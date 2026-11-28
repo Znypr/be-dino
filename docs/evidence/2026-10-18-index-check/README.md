@@ -1,6 +1,6 @@
 # Index check and smart bot runs, 2026-10-18 (BD-1063, BD-1048, BD-575, BD-1076)
 
-Label: **STUDIO EVIDENCE**, desktop Studio on the virtual monitor, unpublished copy, memory profile, test wallet. Written up in [docs/194](../../194-studio-test-bot-and-pace-numbers.md). Copies of the pictures are in `docs/evidence/review-2026-10-17/` (same file names).
+Label: **STUDIO EVIDENCE**, desktop Studio on the virtual monitor, unpublished copy, memory profile, test wallet. Written up in [docs/194](../../194-studio-test-bot-and-pace-numbers.md). This folder is the only copy of the pictures (the review-folder copies were removed in BD-1324).
 
 * Studio 1: `python tools/build.py --profile playtest` on `origin/main` `3ced659f`, `playtest_freshness.py` said "up to date", the stamp on screen read `BUILD redesign-020`, `Config.Build` = `redesign-020 3ced659f`. Window 500 x 465 for the whole session (no phone-size 844 x 390 was possible, the tools cannot resize the window). `FoodLayerEnabled` is **not** in this build (old sector bundles).
 * Studio 2 (throwaway, closed afterwards): PR #518 branch merged with main (`bee8bc25*`, flag on) plus the one-line dot fix. Window 500 x 465, then 296 x 464 after the runs. Both Studios were started with `python tools/monitor4.py launch studio ...` and only my own processes were stopped. The owner's `Place1` window was not running and was never touched.

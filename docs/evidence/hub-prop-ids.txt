@@ -1,0 +1,50 @@
+hub_stall_potion=98505427497881
+hub_cauldron=81536679437657
+hub_forge_altar=88576386735486
+hub_forge_ring=116251053976984 (generated size came out ~0.5 x 0.5 x 0.26 studs, wrong; needs regeneration or scaling)
+hub_crystal_s=95856679662296
+FAILED (Service overloaded, 3 tries): hub_crystal_l, hub_counter_stone, hub_gem_chest, hub_pedestal
+NOT SUCCESSFUL (1-2 tries, overloaded): hub_lectern_book, hub_bench_stone, hub_crate, hub_lantern_hang, cave_rock_round
+NOT ATTEMPTED: all other batch B and all batch A items
+RUN 2 (2026-10-16): no new ids. All generate_mesh calls failed "Service overloaded": hub_crystal_l (5 tries), hub_counter_stone (3), hub_gem_chest, hub_pedestal, hub_lectern_book, hub_bench_stone (1 each). Stopped after 6 items in a row failed. hub_forge_ring still needs regeneration. Remaining untouched: hub_crate, hub_lantern_hang, rest of batch B, batch A.
+RUN 3 (2026-10-16): 
+hub_crystal_l=76296772134575
+hub_counter_stone=110696396541252 (generated 4.39x3.5x2.25, ScaleTo x2 -> 8.78x7.0x4.51)
+hub_gem_chest=83123866209241
+hub_pedestal=79843377019012
+hub_lectern_book=79082701256480
+hub_bench_stone=105287844230946
+hub_crate=96129065956100
+hub_lantern_hang=122897102088665
+hub_sign_arrow=129968732010527
+hub_sign_stone=117452112929711 (gen 2.76x2.76x1, scaled x2.5 -> 6.89x6.9x2.5)
+hub_table_wood=129469433227750 (extra key, not in doc)
+hub_statue_triceratops=105273504274472 (3.39x4.6x5.0)
+hub_statue_trex=72433583459130 (gen 3.56x4.06x4.0, scaled x1.9)
+hub_statue_brachiosaurus=137465469616227 (gen 2.6x3.66x4.0, scaled x2.5 -> 6.49x9.15x10)
+cave_rock_round=130521972633547 (5.08x2.45x5.0; batch A row z=-100)
+cave_stalagmite_s=97873641239255 (gen 3x3.74x2.95, scaled x1.5 -> 4.5x5.6x4.4)
+cave_stalagmite_l=88054312401708 (7x9.93x6.9)
+cave_rock_flat=102304285005689 (5.99x1.49x6.0)
+cave_moss_patch=101810121069576 (gen 2.68x0.8x2.67, scaled x1.8 -> 4.8x1.44x4.8)
+cave_stalactite=130326241213512 (3x8.34x2.98)
+cave_moss_hang=120656688611591 (4x4.31x0.79)
+hub_forge_ring (regenerated)=122312499375339 (old 116251053976984 renamed hub_forge_ring_v0_tiny in Studio)
+RUN 4 (2026-10-16): remaining keys (publishedAssetId; MeshId differs)
+hub_barrel=81905342774801 (2.6x3.5x2.6)
+hub_lantern_post=77903635465292 (2.0x7.2x2.0)
+hub_banner=100217572989345 (gen 3.0x3.1x0.4, scaled x1.8 -> 5.4x5.5x0.8)
+hub_gong=82701218884460 (gen 4.2x4.1x1.5, scaled -> 6.1x6.0x2.2)
+hub_cushion_moss=84347902360493 (gen 1.2 cube, x2.2 -> 2.6)
+hub_wall_frame=106938322985132 (gen 2.5x3.0x0.5, x1.5 -> 3.8x4.5x0.7)
+hub_gate_arch=90142774443313 (gen 11x11x4, x1.45 -> 16x15.9x5.8; open, but NOT wider than tall; first try 98304892423457 7.1x6.9x4 destroyed)
+hub_straw_mat=124268197129005 (gen 1.7x0.6x2.9 -> 2.3x0.8x4.0)
+hub_nest_ledge=87976992587442 (gen 2.5x2.5x1.3 -> 6.0x6.0x3.2)
+cave_lava_fall=117913129539593 (gen 2.4x3.9x4.0 chunky block not a sheet, scaled -> 15x24x24.5)
+cave_lava_rim_rock=139871400645311 (6.0x2.3x4.3)
+cave_stepping_stone=81807707687141 (gen 4x1x4 -> 6x1.4x6)
+cave_wall_boulder_l=123764903718508 (gen 10.2x8.1x10 -> 14x11.1x13.7)
+cave_wall_pillar=125763307295030 (6x16.6x6)
+cave_wall_arch_small=94844835940597 (10x5.6x3.5)
+cave_stalagmite_cluster=127029162299522 (8x8.8x6.3)
+cave_light_cone skipped (FX, doc 104 not found in repo docs/)
