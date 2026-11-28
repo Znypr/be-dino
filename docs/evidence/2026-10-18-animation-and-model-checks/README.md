@@ -17,7 +17,7 @@ Made by `tools/animation_strip.py` (BD-641) and `tools/check_model_for_roblox.py
 | `cockatoo_Walk_from_fbx/` | the same Walk, read from `Cockatoo_HQ_rigged_anim.fbx` | same verdicts as the .blend, so the FBX route works |
 | `real_files/` | files that are NOT character animation: a creature rig with no action, an FX file whose action animates smoke materials, an FX flipbook file | the tool says "no action" or "no bone or object motion" for the first two. The flipbook file (`fx_motifs_v1`) gets numbers that mean nothing (they are particle flipbooks, not a body): shown only so nobody is surprised. |
 
-Cockatoo (real file, 24 fps, side view; picture `animation/cockatoo_Walk/Cockatoo_HQ_strip.png`, also `docs/evidence/review-2026-10-17/35-animation-strip-cockatoo-walk.png`):
+Cockatoo (real file, 24 fps, side view; picture `animation/cockatoo_Walk/Cockatoo_HQ_strip.png`, also `docs/evidence/2026-10-18-animation-and-model-checks/animation/cockatoo_Walk/Cockatoo_HQ_strip.png`):
 
 - **Walk** (1.25 s loop): last frame repeats the first, so a loop plays that pose twice (a small hitch; cut the last frame or the first). Planted feet slide: the cycle moves the feet back at about 1.2 studs per second, and that speed varies by 57 percent during the stance. 1.2 studs per second is 0.16 body heights per second, much slower than the game's walk speed, so at game speed the feet would skate. The mesh dips 2.2 percent of body height below the ground at frame 11. Left and right feet are exactly half a cycle apart and swing the same size (ok). Easing is soft (ok).
 - **Idle**: same repeated last frame. The feet hardly move, so the walk rules are skipped (n/a).

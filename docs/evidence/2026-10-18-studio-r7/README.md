@@ -1,6 +1,6 @@
 # Studio round 7 pictures (2026-10-18)
 
-Build: playtest build of origin/main `6114e456` (screen label **BUILD redesign-020 6114e456**, freshness check: up to date). In-game crystals only, nothing published, no chance or flag forced, no Robux. Report: [docs/200](../../200-studio-round7-real-size-checks.md). Copies are also in `docs/evidence/review-2026-10-17/` (same file names).
+Build: playtest build of origin/main `6114e456` (screen label **BUILD redesign-020 6114e456**, freshness check: up to date). In-game crystals only, nothing published, no chance or flag forced, no Robux. Report: [docs/200](../../200-studio-round7-real-size-checks.md). This folder is the only copy of the pictures (the review-folder copies were removed in BD-1324).
 
 Game view sizes seen (CurrentCamera.ViewportSize): **516 x 481** (Studio maximised on the 1280 x 720 virtual monitor), **1156 x 841** (the same window found maximised on a 1920 x 1080 screen, moved by someone else), **498 x 463** (back on the virtual monitor, not maximised). The tools cannot resize or hide Studio panels.
 
