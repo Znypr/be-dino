@@ -70,6 +70,24 @@ class Monitor4Tests(unittest.TestCase):
             self.assertEqual(m.launch(args), 2)
             popen.assert_not_called()
 
+    def test_hidden_goes_past_every_monitor(self):
+        import argparse
+        mons = [{"index": 1, "size": (1920, 1080), "rect": (0, 0, 1920, 1080)},
+                {"index": 2, "size": (1920, 1080), "rect": (-1920, 0, 0, 1080)},
+                {"index": 3, "size": (1920, 1080), "rect": (1920, 0, 3840, 1080)}]
+        off = m.offscreen_rect(mons)
+        self.assertTrue(off["offscreen"])
+        self.assertEqual(off["rect"], (3840 + m.OFFSCREEN_GAP, 0, 3840 + m.OFFSCREEN_GAP + 1280, 720))
+        for mon in mons:  # no corner of the off-screen rect touches a real monitor
+            for x, y in ((off["rect"][0], off["rect"][1]), (off["rect"][2] - 1, off["rect"][3] - 1)):
+                self.assertFalse(m.contains(mon["rect"], x, y))
+        a = argparse.Namespace(size=(1280, 720), index=None, hidden=False)
+        self.assertIsNone(m.target_monitor(mons, a))
+        a.hidden = True
+        self.assertTrue(m.target_monitor(mons, a)["offscreen"])
+        real = mons + [{"index": 4, "size": (1280, 720), "rect": (3840, 0, 5120, 720)}]
+        self.assertEqual(m.target_monitor(real, a)["index"], 4)  # the real virtual monitor always wins
+
 
 if __name__ == "__main__":
     unittest.main()
