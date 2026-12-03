@@ -53,8 +53,14 @@ assert(C.sat >= .02 and C.sat <= .06, "clear grade saturation slightly positive 
 assert(C.contrast == 0, "clear grade adds no contrast (was +.04): " .. C.contrast)
 assert(C.bloom == 0 and C.dof == 0 and C.rays == 0 and C.glare == 0, "no bloom, depth of field, sun rays or glare in clear daylight")
 assert(C.density == 0 and C.haze == 0, "the clear look itself adds no atmosphere (owner 2026-10-16: no haze)")
-assert(C.fogStart >= 150 and C.vis >= 900, "fog distances stay far (PR #302)")
-assert(W.ClearFog.Desktop.fogStart >= 400 and W.ClearFog.Desktop.fogEnd >= 1400 and W.ClearFog.Tablet.fogStart >= 250, "far clear fog distances stay (PR #302)")
+assert(C.fogStart >= 150 and C.vis >= 900, "base clear-day fog distances stay far (per-biome mist is separate, owner 2026-11-23, docs/250 s9)")
+assert(W.ClearFog.Desktop.fogStart >= 400 and W.ClearFog.Desktop.fogEnd >= 1400 and W.ClearFog.Tablet.fogStart >= 250, "base clear-day fog distances stay far (per-biome mist is separate, owner 2026-11-23, docs/250 s9)")
+-- per-biome mist for depth (owner 2026-11-23, docs/250 s9, BD-1319): allowed, but never so close it swallows the island
+for id, look in BR.Looks do
+    assert(look.fogEnd >= 350, id .. " fog end keeps the island visible (floor 350 studs, owner 2026-11-23): " .. look.fogEnd)
+    assert(look.fogStart >= 25 and look.fogStart < look.fogEnd, id .. " fog starts after the clear near zone and before its end")
+    assert(look.haze <= 1 and look.density <= .5, id .. " mist stays inside the atmosphere range")
+end
 local L = Cfg.IslandLight
 assert(L.Brightness >= 1.6 and L.Brightness < 2, "sun brightness a little below the old 2: " .. L.Brightness)
 for _, key in {"Ambient", "OutdoorAmbient"} do
@@ -94,13 +100,14 @@ def script():
     assert m, 'Config.IslandLight not found'
     light = 'local Cfg={IslandLight={' + m.group(1) + '}}\n'
     return (light + 'local R=' + module('src/shared/ContactShadowRules.luau') + '\nlocal W=' + module('src/shared/WeatherLooks.luau')
+            + '\nlocal BR=' + module('src/shared/BiomeRotation.luau')
             + '\nlocal B=' + module('src/shared/BiomeMap.luau') + '\nlocal G=' + module('src/shared/WorldGeneratedMeshes.luau') + '\n' + BODY)
 
 
 def scan():
     boot = (ROOT / 'src/server/Bootstrap.server.luau').read_text(encoding='utf-8')
-    # No-haze rule (owner 2026-10-16, PR #302): the base atmosphere stays at density .1 / haze .3 / glare 0.
-    assert 'atmosphere.Density, atmosphere.Offset, atmosphere.Glare, atmosphere.Haze = .1, .1, 0, .3' in boot, 'base atmosphere must stay .1/.1/0/.3 (no haze)'
+    # Base clear-day look (owner 2026-10-16 "no milky haze"; per-biome mist is allowed since 2026-11-23, docs/250 s9): the base atmosphere stays at density .1 / haze .3 / glare 0.
+    assert 'atmosphere.Density, atmosphere.Offset, atmosphere.Glare, atmosphere.Haze = .1, .1, 0, .3' in boot, 'base clear-day atmosphere must stay .1/.1/0/.3 (owner: crisp clear daylight, no milky haze)'
     assert 'Config.IslandLight' in boot and 'OutdoorAmbient' in boot, 'Bootstrap applies Config.IslandLight'
     prog = (ROOT / 'src/server/ProgressionService.luau').read_text(encoding='utf-8')
     assert 'GameConfig.IslandLight.Brightness' in prog, 'clear weather restores the island base brightness'
