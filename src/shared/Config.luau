@@ -269,6 +269,11 @@ return table.freeze({
     -- floor yet) and turns into a warm hot spring in the volcano, gliding inside the storm; the arrival card says the biome's line. No food,
     -- save or economy change. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeIdentityEnabled = false,
+    -- BD-1355 (docs/255 proposal 1, owner 2026-12-03 sky colours): true = with BiomeRotationEnabled each biome has its own skybox (Shared/BiomeSkies,
+    -- Blender renders: meadow blue, jungle teal, desert pale gold, tundra icy pale blue, volcano dusky purple-red), one Sky in Lighting whose six
+    -- faces change at the storm's midpoint. Client look only; no gameplay, save or economy change. false = no Sky is created (exactly as before).
+    -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeSkyEnabled = false,
     -- BD-1244 (owner 2026-11-16 "game still looks empty"): true = with WorldV3Enabled the island has calm ambient life, client-only
     -- (Shared/IslandLife, client/IslandLife.client.luau): butterfly flocks beside the paths, dragonflies at the water, gulls circling high and
     -- 2-3 small wild baby dinos grazing near the paths in every zone (herbivore V3 low-poly dinos with the BD-1217 clips). Pooled, shown only
