@@ -30,7 +30,11 @@ def module(path):
 BODY = (ROOT / 'tools' / 'fixtures' / 'rollback_body.luau').read_text(encoding='utf-8')
 
 
-def script():
+def script(body_text=None, mutate=None):
+    """The drill program. BD-1330 reuses the mocked world with its own body (body_text) and, for its mutants, a
+    mutate(path, luau_expression) -> luau_expression hook applied to every CURRENT-code module it embeds."""
+    mutate = mutate or (lambda path, text: text)
+    module = lambda path: mutate(path, profile_sources.module(path))  # noqa: E731
     prefix = verify_rewards.HARNESS.split('local function user(id)')[0]
     # The prefix ends with the default (identity off) repository; its token list is the rewards one.
     s = prefix
@@ -55,7 +59,7 @@ def script():
     ]:
         # BD-1037: the writer of this drill has the nine colours Build 020 knows (profile_sources.drill_progression_module, docs/111, docs/210)
         s = s.replace(token, profile_sources.drill_progression_module() if token == '@@PROGRESSION_CONFIG@@' else module(path))
-    body = BODY
+    body = BODY if body_text is None else body_text
     for token, path in [
         ('@@OLD_CONFIG@@', FIXTURE + 'Config.luau'),
         ('@@OLD_PROGRESSION_CONFIG@@', FIXTURE + 'ProgressionConfig.luau'),

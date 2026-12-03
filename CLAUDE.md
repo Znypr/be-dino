@@ -5,7 +5,7 @@ Roblox dinosaur growth, collection and hatching game: Luau game code built into 
 - `src/` Luau game code (`client/`, `server/`, `shared/`, `loading/`); `src/shared/Config.luau` holds the build id and feature flags. `default.project.json` maps it into the place.
 - `tools/` Python build, bind, verify (about 180 `verify_*.py`), kanban and art scripts; `tests/` Python unittest suite.
 - `resources/` and `assets/` art, meshes, sounds; `build/` generated places (current build is ignored, older Build016-019 files are tracked history).
-- `docs/` design docs: start with `AGENTS.md`, the handbook `docs/114-handbook.md` and the agent brief `docs/160-agent-brief.md`. Task board = one file per task in `docs/kanban/rows/` (entry page `docs/07-kanban.md`).
+- `docs/` design docs: start with `AGENTS.md`, the handbook `docs/114-handbook.md`, the agent brief `docs/160-agent-brief.md` and the team loop `docs/254-autonomous-team-loop.md` (skill `be-dino-team`). Task board = one file per task in `docs/kanban/rows/` (entry page `docs/07-kanban.md`).
 - `.github/workflows/build-generated-place.yml` is the single CI job; `.claude/skills/` holds project skills.
 
 ## Checks (what "checks pass" means)
