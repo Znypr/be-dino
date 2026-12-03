@@ -84,6 +84,7 @@ CLASSIFIED = {
     'Leaderboards.luau': ('world build', 'places the boards at server start'),
     'FoodService.luau': ('world build', 'moves food visuals, not a player'),
     'ProgressionService.luau': ('world build', 'places resource pickups'),
+    'FrozenLakeService.luau': ('world build', 'BD-1343: places the invisible ice slab under the lagoon disc; a swimmer under it is lifted through FallRecovery.teleport'),
     'BiomeService.luau': ('world build', 'BD-1342: sets the lagoon water disc level per biome (a non-colliding world part, not a player)'),
 }
 MOVE = re.compile(r':PivotTo\(|\.CFrame\s*=[^=]|SetPrimaryPartCFrame|:MoveTo\(|:Move\(')
@@ -138,7 +139,7 @@ def static_checks():
     for path in sorted(SERVER.glob('*.luau')):
         for number, line in code_lines(path.read_text()):
             if re.search(r'FallRecovery\)?\.teleport\(', line) and path.name != 'FallRecovery.luau': callers.append(path.name)
-    assert sorted(set(callers)) == ['CaveShowOff.luau', 'DemoTriggerService.luau', 'HubTravelService.luau', 'RunLifecycle.luau'], callers
+    assert sorted(set(callers)) == ['CaveShowOff.luau', 'DemoTriggerService.luau', 'FrozenLakeService.luau', 'HubTravelService.luau', 'RunLifecycle.luau'], callers
     for name in ('Dinosaur', 'LeapService', 'MovementGuard', 'ClassMovementService', 'FoodService'):
         text = (SERVER / f'{name}.luau').read_text()
         assert 'character:PivotTo' not in text, f'{name} must not teleport a character itself'

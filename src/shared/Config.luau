@@ -274,6 +274,11 @@ return table.freeze({
     -- jungle, dark basalt in the volcano; the meadow is untouched. Colours glide inside the storm. Existing meshes only, no new parts, look only.
     -- false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeLandmarksEnabled = false,
+    -- BD-1343 (docs/253 rank 1, Frozen Tundra card): true = with BiomeIdentityEnabled the frozen tundra lagoon can be walked on (one invisible collider at
+    -- the water surface, only while the lake is ice) and is a little slidy (low friction; Calm motion = normal grip). Nobody is stuck at the ice edge;
+    -- swimmers are lifted onto the ice when it appears. Shared/FrozenLakeRules, server/FrozenLakeService. false = the lagoon never collides (as before).
+    -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeFrozenLakeEnabled = false,
     -- BD-1355 (docs/255 proposal 1, owner 2026-12-03 sky colours): true = with BiomeRotationEnabled each biome has its own skybox (Shared/BiomeSkies,
     -- Blender renders: meadow blue, jungle teal, desert pale gold, tundra icy pale blue, volcano dusky purple-red), one Sky in Lighting whose six
     -- faces change at the storm's midpoint. Client look only; no gameplay, save or economy change. false = no Sky is created (exactly as before).
