@@ -44,6 +44,7 @@
  "python tools/verify_combat_teamup.py --runner /tmp/luau/luau": 0.1,
  "python tools/verify_cosmetic_ownership.py --runner /tmp/luau/luau": 0.0,
  "python tools/verify_creature_genes.py --runner /tmp/luau/luau": 0.5,
+ "python tools/verify_daily_egg.py --runner /tmp/luau/luau": 3.0,
  "python tools/verify_demo_director.py --runner /tmp/luau/luau": 0.1,
  "python tools/verify_dino_motion.py --runner /tmp/luau/luau": 0.0,
  "python tools/verify_discovery.py --runner /tmp/luau/luau": 0.0,
