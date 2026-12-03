@@ -98,6 +98,7 @@ VisualTestService.start(Dinosaur)
 require(script.Parent.ProgressionService).start(ProfileRepository)
 require(script.Parent.BiomeService).start() -- BD-1314 (docs/250 S1): the biome clock and terrain colours; no-op while Config.BiomeRotationEnabled is false
 require(script.Parent.OasisService).start() -- BD-1346 part 1: the desert oasis drink (+15 % run speed for 30 s); no-op while Config.BiomeOasisDrinkEnabled is false
+require(script.Parent.FruitShakeService).start() -- BD-1345: jungle fruit shake (3 fruits moved from the zone food, tree rests 30 s); no-op while Config.BiomeFruitShakeEnabled is false
 require(script.Parent.FrozenLakeService).start(MovementGuard.reset) -- BD-1343: the tundra lagoon ice floor; no-op unless BiomeFrozenLakeEnabled (and the identity base) is on
 require(script.Parent.RareHatchService).start() -- BD-428
 require(script.Parent.FusionService).start(ProfileRepository)

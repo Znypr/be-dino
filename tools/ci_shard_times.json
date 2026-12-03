@@ -222,6 +222,7 @@
  "python tools/verify_biome_identity.py --runner /tmp/luau/luau": 0.5,
  "python tools/verify_biome_landmarks.py --runner /tmp/luau/luau": 0.6,
  "python tools/verify_steam_vents.py --runner /tmp/luau/luau": 6.0,
+ "python tools/verify_fruit_shake.py --runner /tmp/luau/luau": 0.8,
  "python tools/verify_frozen_lake.py --runner /tmp/luau/luau": 0.8,
  "python tools/verify_biome_sky.py --runner /tmp/luau/luau": 1.5
 }
