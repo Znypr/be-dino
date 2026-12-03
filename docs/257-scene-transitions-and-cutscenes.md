@@ -25,7 +25,7 @@ events, Adopt Me house doors) cover a place change with a quick wipe and use sho
 |---|---|---|---|---|
 | Island Gate -> run start | plum iris closes over the last 30 % of the 1.5 s gate dwell (scrubbed, stepping out opens it) | - | BD-1364 | built |
 | Run start -> island | iris opens on the island | first run of the session: 1.6 s camera swoop from high over the island down behind the dino, letterbox bars | BD-1364 | built |
-| Run end -> cave hub | cream fade (matches hub travel) under the Run Complete card | - | BD-1365 | backlog |
+| Run end -> cave hub | cream fade (matches hub travel): closes just before the 2 s respawn, opens on the new dino at home, 6 s safety timeout | - | BD-1365 | built |
 | Egg-shaped iris | the iris hole becomes an egg silhouette (Blender mask image, 9-slice free) | - | BD-1370 | backlog, art |
 | First join | - | 3 shot island fly-over behind the logo end of the loading screen (cave mouth, giant tree, lagoon arch), skip with a tap | BD-1367 | backlog |
 | Growth stage up | - | 1.2 s half orbit around the dino under bars while GrowthPop plays | BD-1368 | backlog |

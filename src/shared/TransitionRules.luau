@@ -61,7 +61,7 @@ end
 R.Moments = table.freeze({
     departIsland = table.freeze({recipe = "iris", built = true}), -- Island Gate dwell -> run start (closes on the gate)
     arriveIsland = table.freeze({recipe = "iris", built = true, swoopFirstRun = true}), -- run start -> opens on the island
-    arriveHome = table.freeze({recipe = "fade", built = false}), -- run end -> cave hub (BD-1365)
+    arriveHome = table.freeze({recipe = "fade", built = true}), -- run end -> cave hub (BD-1365): closes before the respawn, opens at home
     biomeChange = table.freeze({recipe = "none", built = false}), -- the storm already is the transition (BD-1314)
 })
 
@@ -171,6 +171,28 @@ function R.swoopCamera(t: any, root: any, facing: any, to: any?): (any, any)
     local eye = {x = root.x - fx * back, y = root.y + up, z = root.z - fz * back}
     local target = {x = root.x, y = root.y + S.lookUp, z = root.z}
     return eye, target
+end
+
+-- BD-1365 going home: the server settles the run ("Settled"), waits Config.RespawnDelaySeconds and respawns the dino in the hub.
+-- The fade closes so it is fully covered a little before that respawn (lead), then opens on the new character at home.
+-- timeout: never leave the screen covered if no new character comes.
+R.Home = table.freeze({lead = 0.1, timeout = 6})
+
+function R.homeCloseDelay(respawnDelay: any, recipe: any): number
+    local d = if finite(respawnDelay) then respawnDelay :: number else 0
+    return math.max(0, d - recipe.close - R.Home.lead)
+end
+
+-- Cover while closing only (the screen then stays covered until the arrival opens it).
+function R.closeCover(recipe: any, t: any): number
+    if not finite(t) or (t :: number) <= 0 then return 0 end
+    if recipe.close <= 0 or (t :: number) >= recipe.close then return 1 end
+    return R.easeIn((t :: number) / recipe.close)
+end
+
+-- The run is settled now (it was not a moment ago): time to go home.
+function R.isRunSettled(before: any, after: any): boolean
+    return after == "Settled" and before ~= "Settled"
 end
 
 -- A run started = RunState went from "Sanctuary" to "Active". Anything else is not a departure.

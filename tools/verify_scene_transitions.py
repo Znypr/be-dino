@@ -124,6 +124,21 @@ assert(R.Swoop.maxStep <= 0.1, "maxStep stays small")
 assert(R.swoopWanted(false, 1) and not R.swoopWanted(false, 2) and not R.swoopWanted(true, 1), "first run only, never calm")
 assert(R.isRunStart("Sanctuary", "Active") and not R.isRunStart("Active", "Ending") and not R.isRunStart(nil, "Active")
     and not R.isRunStart("Settled", "Active"), "only Sanctuary -> Active")
+-- BD-1365 going home
+local fade = R.recipe("arriveHome", false)
+assert(fade.kind == "fade" and fade.color == "cream", "home is the cream fade (like hub travel)")
+local cd = R.homeCloseDelay(2, fade)
+assert(near(cd + fade.close + R.Home.lead, 2), "fully covered a little before the 2 s respawn")
+assert(R.homeCloseDelay(0, fade) == 0 and R.homeCloseDelay(0/0, fade) == 0, "never a negative or NaN delay")
+assert(R.closeCover(fade, 0) == 0 and R.closeCover(fade, fade.close) == 1 and R.closeCover(fade, 99) == 1, "close holds covered")
+local cprev = 0
+for i = 0, 50 do local v = R.closeCover(fade, fade.close * i / 50) assert(v >= cprev - 1e-9 and inRange(v), "closing only rises") cprev = v end
+assert(R.closeCover(R.Recipes.calm, 0.04) > 0, "calm still fades")
+assert(R.closeCover(fade, fade.close * 0.5) < 0.3, "the close starts gently (ease in)")
+assert(R.isRunSettled("Ending", "Settled") and R.isRunSettled("Active", "Settled") and not R.isRunSettled("Settled", "Settled")
+    and not R.isRunSettled("Active", "Ending"), "only the change to Settled sends the dino home")
+assert(R.Home.timeout >= 3 and R.Home.timeout <= 10, "the cover always lets go within a few seconds")
+assert(R.Moments.arriveHome.built == true, "home moment is built")
 print("scene transitions ok")
 '''
 
@@ -141,6 +156,10 @@ MUTANTS = [
     ('measured end ignored', '    local finish = R.swoopEnd(to)\n', '    local finish = S.to\n'),
     ('measured end not clamped', 'return {back = math.clamp(measured.back, S.toMin.back, S.toMax.back), up = math.clamp(measured.up, S.toMin.up, S.toMax.up)}', 'return {back = measured.back, up = measured.up}'),
     ('hitch skips the glide', 'return base + math.min(dt :: number, R.Swoop.maxStep)', 'return base + (dt :: number)'),
+    ('home covers late', 'return math.max(0, d - recipe.close - R.Home.lead)', 'return math.max(0, d)'),
+    ('close is linear', '    return R.easeIn((t :: number) / recipe.close)\nend', '    return (t :: number) / recipe.close\nend'),
+    ('settled repeats', 'return after == "Settled" and before ~= "Settled"', 'return after == "Settled"'),
+    ('home is an iris', 'arriveHome = table.freeze({recipe = "fade"', 'arriveHome = table.freeze({recipe = "iris"'),
     ('any state starts a run', 'return before == "Sanctuary" and after == "Active"', 'return after == "Active"'),
 ]
 
@@ -187,7 +206,9 @@ def static_checks():
     client = read('src/client/SceneTransitions.client.luau')
     if 'if (Config :: any).SceneTransitionsEnabled ~= true then return end' not in client:
         errors.append('SceneTransitions.client must return at once while the flag is off')
-    for needle in ('if watched[character] then return end', 'R.isRunStart(last, now)', 'R.swoopWanted(Settings.calm(), runs)', 'Kit.arrive("arriveIsland"'):
+    for needle in ('if watched[character] then return end', 'R.isRunStart(last, now)', 'R.isRunSettled(last, now)',
+                   'Kit.close("arriveHome", R.Home.timeout)', 'Kit.arrive("arriveHome", false)', 'if goingHome and player.Character == character then',
+                   'if character ~= nil and goingHome then task.spawn(arriveHome, character) end', 'R.swoopWanted(Settings.calm(), runs)', 'Kit.arrive("arriveIsland"'):
         if needle not in client:
             errors.append('SceneTransitions.client is missing ' + needle)
     kit = read('src/client/SceneKit.luau')
@@ -196,7 +217,8 @@ def static_checks():
                    'camera.CameraType = if prevType and prevType ~= Enum.CameraType.Scriptable then prevType else Enum.CameraType.Custom',
                    'gui.ResetOnSpawn', 'cover.Active = false', 'local finish = R.swoopEnd(follow)', 't = R.swoopStep(t, dt)',
                    'dt = RunService.RenderStepped:Wait()', 'measureFollow()',
-                   'if doSwoop and playing == mine and camera and camera.CameraType == Enum.CameraType.Scriptable then'):
+                   'if doSwoop and playing == mine and camera and camera.CameraType == Enum.CameraType.Scriptable then',
+                   'task.delay(timeout, function()', 'draw(recipe, R.closeCover(recipe, t))'):
         if needle not in kit:
             errors.append('SceneKit is missing ' + needle)
     if kit.count('if not enabled() then return end') < 2 or kit.count('if not enabled() or started then return end') != 1:
