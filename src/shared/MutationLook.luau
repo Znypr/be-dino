@@ -48,7 +48,7 @@ function Look.color(rgb: {number}): Color3 return Color3.fromRGB(rgb[1], rgb[2],
 -- BD-1066: a very dark body colour (Black gene, shaded facets) used to stay nearly black under the gentle pull, so a mutated dino read as
 -- a black cut-out in the dim cave (Studio round 4, picture 227). A mutated body is therefore never darker than MinLuma (0..1, luma of the
 -- result): below it the colour is lifted toward the mutation tint just far enough to reach it. Colours already above it are untouched.
-Look.MinLuma = 0.3
+Look.MinLuma = 0.4 -- BD-1331: was 0.3; a mutated Black dino fell below the readable gap on the dark volcano ground (tools/verify_skin_readability.py)
 local function luma(r: number, g: number, b: number): number return 0.299 * r + 0.587 * g + 0.114 * b end
 
 -- Pure, per pixel (0..1 floats): pull a base colour gently toward the tint (amount), then lift it to MinLuma if it is still darker.
