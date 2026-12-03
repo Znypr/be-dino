@@ -206,6 +206,8 @@ jobs:
             python tools/verify_oasis_drink.py --runner /tmp/luau/luau
             python tools/verify_biome_landmarks.py --runner /tmp/luau/luau
             python tools/verify_steam_vents.py --runner /tmp/luau/luau
+            python tools/verify_fruit_shake.py --runner /tmp/luau/luau
+            python tools/verify_frozen_lake.py --runner /tmp/luau/luau
             python tools/verify_biome_sky.py --runner /tmp/luau/luau
             python tools/verify_skin_readability.py --runner /tmp/luau/luau
             python tools/verify_biome_glance.py --runner /tmp/luau/luau
