@@ -37,11 +37,11 @@ BiomeRotation.Looks = {
     meadow = {sun = {255, 240, 184}, horizon = {216, 244, 255}, skyTop = {90, 174, 255}, ambient = {166, 201, 179}, fog = {198, 233, 216},
         fogStart = 100, fogEnd = 620, tint = {255, 252, 242}, sat = .1, contrast = .02, bloom = .15, density = .25, haze = .3},
     jungle = {sun = {184, 255, 242}, horizon = {188, 235, 221}, skyTop = {19, 127, 134}, ambient = {57, 122, 104}, fog = {123, 185, 168},
-        fogStart = 60, fogEnd = 390, tint = {232, 255, 246}, sat = .08, contrast = .04, bloom = .15, density = .3, haze = .7},
+        fogStart = 80, fogEnd = 470, tint = {232, 255, 246}, sat = .02, contrast = .04, bloom = .15, density = .28, haze = .5}, -- BD-1351: lighter cyan mist
     desert = {sun = {255, 224, 161}, horizon = {255, 207, 141}, skyTop = {101, 156, 218}, ambient = {220, 167, 120}, fog = {231, 176, 120},
         fogStart = 90, fogEnd = 500, tint = {255, 236, 210}, sat = -.04, contrast = .06, bloom = 0, density = .3, haze = .6},
-    tundra = {sun = {226, 245, 255}, horizon = {232, 248, 255}, skyTop = {121, 195, 245}, ambient = {156, 199, 232}, fog = {213, 236, 250},
-        fogStart = 80, fogEnd = 450, tint = {236, 246, 255}, sat = -.08, contrast = .02, bloom = .15, density = .3, haze = .5},
+    tundra = {sun = {226, 245, 255}, horizon = {232, 248, 255}, skyTop = {121, 195, 245}, ambient = {156, 199, 232}, fog = {196, 222, 240},
+        fogStart = 90, fogEnd = 520, tint = {236, 246, 255}, sat = -.04, contrast = .06, bloom = .1, density = .26, haze = .4}, -- BD-1351: was white-on-white
     -- volcano mist lighter after the first V3 Studio pass (BD-1351, 2026-12-03): fog 60..370 with haze 1 / density .36 turned the island into a
     -- solid red wall from above; now a dusty ash haze that keeps the island readable (horizon and fog browner, haze .55, fog end 480).
     volcano = {sun = {255, 148, 91}, horizon = {214, 140, 104}, skyTop = {87, 52, 79}, ambient = {117, 80, 87}, fog = {156, 112, 96},
@@ -50,7 +50,8 @@ BiomeRotation.Looks = {
 -- Terrain colours per biome over the toon flat map (WorldToon.Palette keys; meadow = the toon palette itself). Paths and the plaza (Limestone)
 -- stay a readable warm sand in every biome (ChatGPT rule: keep the sandy path). Channels stay <= 245 (the soft-colour rule, verify_world_look).
 BiomeRotation.Terrain = {
-    jungle = {Grass = {58, 170, 72}, LeafyGrass = {40, 140, 70}, Sand = {206, 182, 122}, Limestone = {226, 186, 118}, Ground = {120, 90, 60},
+    -- BD-1351: jungle grass was 58,170,72 / leafy 40,140,70 and rendered neon green in Studio
+    jungle = {Grass = {66, 152, 76}, LeafyGrass = {48, 128, 72}, Sand = {206, 182, 122}, Limestone = {226, 186, 118}, Ground = {120, 90, 60},
         Mud = {96, 74, 52}, Rock = {112, 134, 112}, Slate = {104, 124, 112}, Basalt = {84, 92, 84}, Sandstone = {170, 150, 100}},
     desert = {Grass = {226, 170, 98}, LeafyGrass = {208, 152, 86}, Sand = {245, 198, 122}, Limestone = {245, 205, 140}, Ground = {204, 124, 76},
         Mud = {170, 106, 70}, Rock = {198, 114, 78}, Slate = {172, 112, 92}, Basalt = {150, 96, 80}, Sandstone = {216, 122, 76}},
