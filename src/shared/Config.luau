@@ -269,11 +269,21 @@ return table.freeze({
     -- floor yet) and turns into a warm hot spring in the volcano, gliding inside the storm; the arrival card says the biome's line. No food,
     -- save or economy change. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeIdentityEnabled = false,
+    -- BD-1346 part 1 (docs/253 s3, owner 2026-12-03): true = with BiomeIdentityEnabled, while the desert is the biome, a dino that walks into the
+    -- oasis (the lagoon) gets "Cool!" and +15 % run speed for 30 s, then a 60 s rest (numbers: Shared/BiomeRules.Oasis). Server-authoritative
+    -- (OasisService); stacks on the normal speed path (ProgressionService), no save or economy change, no food. The mirage shimmer is NOT
+    -- part of this (BD-1347 art). false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeOasisDrinkEnabled = false,
     -- BD-1317 landmark variants slice 1 (docs/253, docs/255 finding 1): true = with BiomeRotationEnabled the lagoon arch and the giant tree are recoloured
     -- per biome on the client (Shared/BiomeRules.Landmarks, client/BiomeLandmarks): frozen arch in the tundra, red sandstone in the desert, mossy in the
     -- jungle, dark basalt in the volcano; the meadow is untouched. Colours glide inside the storm. Existing meshes only, no new parts, look only.
     -- false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeLandmarksEnabled = false,
+    -- BD-1344 (docs/253 Volcano card, rank 2): true = with BiomeRotationEnabled AND BiomeIdentityEnabled the volcano has six steam vents on open ground
+    -- (Shared/SteamVentRules, server/SteamVentService, client/SteamVent): each cycles every 40-60 s, glows for 2 s, puffs steam, gives a dino standing on
+    -- it a soft hop (never damage; off with Calm motion) and moves 3-5 treats out of the zone food map (no food added, egg pace docs/119). +6 parts and
+    -- +6 emitters in the volcano only. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeSteamVentsEnabled = false,
     -- BD-1343 (docs/253 rank 1, Frozen Tundra card): true = with BiomeIdentityEnabled the frozen tundra lagoon can be walked on (one invisible collider at
     -- the water surface, only while the lake is ice) and is a little slidy (low friction; Calm motion = normal grip). Nobody is stuck at the ice edge;
     -- swimmers are lifted onto the ice when it appears. Shared/FrozenLakeRules, server/FrozenLakeService. false = the lagoon never collides (as before).

@@ -469,6 +469,7 @@ local function v3Landmarks(parent: Instance, V3: any)
     local generated = ReplicatedStorage:FindFirstChild("GeneratedWorld")
     local rayParams = RaycastParams.new()
     rayParams.FilterType, rayParams.FilterDescendantsInstances = Enum.RaycastFilterType.Include, {workspace.Terrain}
+    rayParams.IgnoreWater = true -- BD-1359: the lagoon arch stands on the pond floor, not on the water surface
     local function groundAt(x: number, z: number): number
         local hit = workspace:Raycast(Vector3.new(x, 200, z), Vector3.new(0, -260, 0), rayParams)
         return if hit then hit.Position.Y else Layout.height(x, z)
@@ -526,7 +527,10 @@ end
 local function pools(parent: Instance)
     for i, pool in Layout.Pools do
         local y = Layout.waterLevel(pool)
-        local disc = part(parent, if pool.spring then "SpringWater" else "MarshWater", Vector3.new(.3, pool.rz * 2, pool.rx * 2),
+        -- BD-1359: turned 90 degrees about Z, Size.Y runs along world X and Size.Z along world Z, so the V3 lagoon takes (rx, rz) = the ellipse
+        -- inPool uses (the older marsh discs keep their built axes; the default world is unchanged)
+        local across = if (Layout :: any).V3 then Vector3.new(.3, pool.rx * 2, pool.rz * 2) else Vector3.new(.3, pool.rz * 2, pool.rx * 2)
+        local disc = part(parent, if pool.spring then "SpringWater" else "MarshWater", across,
             Vector3.new(pool.x, y, pool.z), if pool.spring then Color3.fromRGB(77, 192, 200) else Color3.fromRGB(78, 132, 122), Enum.Material.Glass, false)
         disc.Shape = Enum.PartType.Cylinder
         disc.CFrame = CFrame.new(pool.x, y, pool.z) * CFrame.Angles(0, 0, math.pi / 2)

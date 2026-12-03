@@ -24,7 +24,7 @@ local function setWater(now: number): boolean
     local pool = V3.Pools[1]
     local w = Rules.waterAt(now)
     local y, dx, dz = Rules.disc(pool, w)
-    disc.Size = Vector3.new(disc.Size.X, dz, dx) -- the same axes as Arena.pools: Size (thickness, rz * 2, rx * 2), then turned on its side
+    disc.Size = Vector3.new(disc.Size.X, dx, dz) -- BD-1359: the same axes as Arena.pools: Size (thickness, rx * 2, rz * 2), then turned on its side (Y = world X)
     disc.CFrame = CFrame.new(pool.x, y, pool.z) * CFrame.Angles(0, 0, math.pi / 2)
     disc.Material = (Enum.Material :: any)[w.material]
     disc.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])

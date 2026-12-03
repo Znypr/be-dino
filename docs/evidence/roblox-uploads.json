@@ -2170,5 +2170,25 @@
     "sha256": "ddc28d04962a3b17c1207d079d0d8c24ffb216f56c8607344732df9820d7012d",
     "moderation": "Approved",
     "uploaded": "2026-12-03T02:44:15Z"
+  },
+  {
+    "assetId": "85299916084155",
+    "assetType": "Model",
+    "displayName": "steam_vent",
+    "file": "steam_vent.fbx",
+    "bytes": 25708,
+    "sha256": "377ffcd7dc82454c1240e93b389db0883255f8a34457b11c819203561659b52b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T17:37:59Z"
+  },
+  {
+    "assetId": "70385032589225",
+    "assetType": "Decal",
+    "displayName": "mirage_shimmer",
+    "file": "mirage_shimmer.png",
+    "bytes": 47884,
+    "sha256": "bc89ce10d290ea82572d75c4aaacf6b84df4a2d9e92ae64ef97ce33a42cd363f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T17:38:05Z"
   }
 ]

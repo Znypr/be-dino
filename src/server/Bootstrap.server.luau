@@ -97,6 +97,7 @@ require(script.Parent.FallRecovery).start(MovementGuard.reset) -- BD-210 fall-ou
 VisualTestService.start(Dinosaur)
 require(script.Parent.ProgressionService).start(ProfileRepository)
 require(script.Parent.BiomeService).start() -- BD-1314 (docs/250 S1): the biome clock and terrain colours; no-op while Config.BiomeRotationEnabled is false
+require(script.Parent.OasisService).start() -- BD-1346 part 1: the desert oasis drink (+15 % run speed for 30 s); no-op while Config.BiomeOasisDrinkEnabled is false
 require(script.Parent.FrozenLakeService).start(MovementGuard.reset) -- BD-1343: the tundra lagoon ice floor; no-op unless BiomeFrozenLakeEnabled (and the identity base) is on
 require(script.Parent.RareHatchService).start() -- BD-428
 require(script.Parent.FusionService).start(ProfileRepository)
@@ -192,6 +193,7 @@ if not foodReady then
     workspace:SetAttribute("FoodStartupError", tostring(foodError))
     warn("[Be Dino] FOOD STARTUP FAILED: " .. tostring(foodError))
 end
+require(script.Parent.SteamVentService).start() -- BD-1344 (docs/253): volcano steam vents; returns at once unless Config.BiomeSteamVentsEnabled (and the biome rotation + identity base)
 local PredationService = require(script.Parent.PredationService)
 PredationService.start(RunLifecycle, Dinosaur)
 -- BD-243/244 HP combat returns nil at once while Config.CombatEnabled is false; BD-245 wild predators then also do nothing.
