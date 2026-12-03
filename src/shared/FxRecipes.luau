@@ -360,6 +360,7 @@ end
 -- appears (the reveal), then it fades away. An empty slot means no shell at all, exactly as before.
 R.ShellMinTier = 4
 R.ShellSeconds = {mutation = 6}
+R.ShellPad = 1.18 -- BD-1366: the shell is the dino's bounding box x this on every axis (an ellipsoid that hugs each species)
 function R.wantsShell(kind: string, tier: number?, reduced: boolean?, detail: string?, meshReady: boolean?): boolean
     if not meshReady or reduced or detail == "lite" then return false end
     if kind == "aura" then return (tier or 0) >= R.ShellMinTier end

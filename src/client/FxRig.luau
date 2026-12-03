@@ -101,15 +101,18 @@ end
 -- when that slot holds a real upload, at the full look, never with Reduce Motion (FxRecipes.wantsShell): Epic+ auras wear it for as
 -- long as the aura lives, an event mutation wears it for its reveal (FxRecipes.ShellSeconds). Empty slot = no shell, no fallback shape.
 -- BD-431: the soft UV band texture (slot shellEdge) is put on the mesh only when that slot holds a real upload too.
-local SHELL_NATIVE = 4 -- the mesh is about 4 studs across (radius 2): Scale = wanted size / 4
+-- The FBX stores centimetres, so the uploaded mesh data is 100x: about 400 units across (Studio import showed 393 x 400; a SpecialMesh
+-- at Scale 0.01 draws the planned 4 studs, checked in test Studio 2026-12-03). Scale = wanted size / 400.
+local SHELL_NATIVE = 400
 local function wantsShell(kind: string, resolved, opts): boolean
     return Recipes.wantsShell(kind, resolved.tier, resolved.reduced, opts.detail, Slots.mesh("aura_shell_mesh") ~= nil)
 end
 -- BD-433 shock dome (docs/123 s3): ONE soft one-shot half sphere at the feet for an Epic+ aura equip pop and a Seismic mutation reveal. It exists only
 -- when the mesh slot shock_dome_mesh holds a real upload (FxRecipes.wantsDome), the full look, no Reduce Motion; the scene runs at most
 -- EffectsLod.Domes of them (phone 1) with FxRecipes.DomeGap seconds between two. The UV texture domeGradient is put on only when that slot is real too.
--- The mesh is 4 studs across (radius 2, pivot at the base centre): Scale = wanted diameter / 4.
-local DOME_NATIVE = 4
+-- The mesh is 4 studs across in Blender (radius 2, pivot at the base centre), stored as centimetres, so 400 units uploaded
+-- (Studio import showed 400 x 200 x 400): Scale = wanted diameter / 400.
+local DOME_NATIVE = 400
 local liveDomes, lastDomeAt = 0, -100
 local function wantsDome(kind: string, resolved, opts): boolean
     return Recipes.wantsDome(kind, resolved.id, resolved.tier, resolved.reduced, opts.detail, Slots.mesh("shock_dome_mesh") ~= nil)
@@ -301,11 +304,12 @@ function Rig.attach(root: BasePart, kind: string, item, opts)
         local mesh = Slots.mesh("aura_shell_mesh")
         local shell = Instance.new("Part")
         shell.Name = "FxShell"
-        shell.Size = Vector3.new(SHELL_NATIVE, SHELL_NATIVE, SHELL_NATIVE) -- a FileMesh draws at its own size x Scale: the part only carries it
+        shell.Size = Vector3.new(4, 4, 4) -- a FileMesh draws at its own size x Scale: the part only carries it
         shell.Transparency, shell.Anchored, shell.CanCollide, shell.CanTouch, shell.CanQuery, shell.CastShadow = 0.88, true, false, false, false, false
         shell.Material, shell.Color = Enum.Material.Neon, c3(resolved.layers[1].color[#resolved.layers[1].color])
         local special = Instance.new("SpecialMesh")
-        special.MeshType, special.MeshId, special.Scale = Enum.MeshType.FileMesh, mesh, Vector3.new(1, 1, 1)
+        local s0 = 4 / SHELL_NATIVE -- start at the planned 4 studs; the update tick sets the real size
+        special.MeshType, special.MeshId, special.Scale = Enum.MeshType.FileMesh, mesh, Vector3.new(s0, s0, s0)
         if Assets.isReal("shellEdge") then special.TextureId = Assets.resolve("shellEdge") end
         special.Parent = shell
         local folder = workspace:FindFirstChild("LocalDinoFX")
@@ -317,13 +321,14 @@ function Rig.attach(root: BasePart, kind: string, item, opts)
         local mesh = Slots.mesh("shock_dome_mesh")
         local dome = Instance.new("Part")
         dome.Name = "FxDome"
-        dome.Size = Vector3.new(DOME_NATIVE, DOME_NATIVE, DOME_NATIVE) -- a FileMesh draws at its own size x Scale: the part only carries it
+        dome.Size = Vector3.new(4, 4, 4) -- a FileMesh draws at its own size x Scale: the part only carries it
         dome.Transparency, dome.Anchored, dome.CanCollide, dome.CanTouch, dome.CanQuery, dome.CastShadow = 0.6, true, false, false, false, false
         dome.Material = Enum.Material.Neon
         local tint = c3(resolved.named.primary)
         dome.Color = tint
         local special = Instance.new("SpecialMesh")
-        special.MeshType, special.MeshId, special.Scale = Enum.MeshType.FileMesh, mesh, Vector3.new(1, 1, 1)
+        local d0 = 1.5 / DOME_NATIVE -- start small (FxRecipes.DomeSize.from); the update tick swells it
+        special.MeshType, special.MeshId, special.Scale = Enum.MeshType.FileMesh, mesh, Vector3.new(d0, d0, d0)
         if Assets.isReal("domeGradient") then
             special.TextureId = Assets.resolve("domeGradient")
             special.VertexColor = Vector3.new(tint.R, tint.G, tint.B) -- the white-on-alpha render is tinted by vertex colour
@@ -389,9 +394,23 @@ function Rig:update(scale: number, time: number, moving: boolean)
             self.shell:Destroy()
             self.shell, self.shellMesh = nil, nil
         else
-            self.shell.CFrame = root.CFrame
-            local size = (4.2 + 0.25 * pulse) * scale
-            self.shellMesh.Scale = Vector3.new(size / SHELL_NATIVE, size / SHELL_NATIVE, size / SHELL_NATIVE)
+            -- BD-1366: hug the dino's own box (V3 species differ: long Compy, tall Pachy), not a fixed 4.2-stud ball, or the shell
+            -- hides inside the body. The box is read at most once a second (growth is slow); no model = the old ball.
+            local model = root.Parent
+            if model and model:IsA("Model") and (self.shellBoxAt == nil or time - self.shellBoxAt > 1) then
+                local boxCf, boxSize = model:GetBoundingBox()
+                self.shellBoxAt, self.shellBox, self.shellOffset = time, boxSize, root.CFrame:ToObjectSpace(boxCf)
+            end
+            local breathe = 1 + 0.06 * pulse
+            if self.shellBox then
+                self.shell.CFrame = root.CFrame * self.shellOffset
+                local b = self.shellBox * (Recipes.ShellPad * breathe / SHELL_NATIVE)
+                self.shellMesh.Scale = b
+            else
+                self.shell.CFrame = root.CFrame
+                local size = (4.2 + 0.25 * pulse) * scale
+                self.shellMesh.Scale = Vector3.new(size / SHELL_NATIVE, size / SHELL_NATIVE, size / SHELL_NATIVE)
+            end
             self.shell.Transparency = 1 - 0.14 * math.min(fade, shellFade)
         end
     end

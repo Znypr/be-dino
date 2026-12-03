@@ -7,14 +7,14 @@ Desk study (BD-1362), no game code changed. Reads [70](70-aura-trail-concepts.md
 | Thing | State |
 |---|---|
 | Aura code | `FxRecipes` / `FxRig` / `CosmeticVisuals`: FX v3 layers per tier (glow, ring, motes, smoke flipbook, sparkles Rare+, flame wisps + rays Epic+), Full / Lite / Off, Reduce Motion, global caps `EffectsLod.Live` (phone 24 beams / 14 trails / 16 lights / 1 shell). |
-| Readers already wired, slots empty | `AssetSlots.Meshes.shock_dome_mesh`, `shaft_cone_mesh`, `aura_shell_mesh` are `""`; `FxRig` builds the Epic+ aura shell and the equip dome only when a real id is there. Empty slot = today's look. |
-| Rendered but never uploaded | about **40 `fx_*` textures** in `resources/effects/fx-v2` and `fx-v3` (smoke, flame tongue, star pop, rings, motifs, ribbon, shell edge, dome / shaft gradients) and the **3 FX meshes** in `assets/blender/fx/` (dome 112 tris, shaft 80, shell 144). docs/77 lists every one as "awaiting owner upload" (72 rows in that state). |
+| Readers already wired, slots empty | `AssetSlots.Meshes.shock_dome_mesh`, `shaft_cone_mesh`, `aura_shell_mesh` were `""`; `FxRig` builds the Epic+ aura shell and the equip dome only when a real id is there. **Bound 2026-12-03 (BD-1366), see s7.** |
+| Textures: uploaded, registry stale | **Correction (2026-12-03, same day):** the `fx_*` textures (smoke, flame tongue, star pop, rings, motifs, ribbon, shell edge, dome / shaft gradients) ARE uploaded and bound in `src/shared/EffectAssets.luau` `Requested`; only docs/77 still says "awaiting owner upload". Still empty there: confetti, lavaCrust, rainbowStrip, rimRingUi, paint pieces, weatherCloud. `flameTongue` and `speedStreaks` are bound but nothing reads them yet (BD-432 leftover). The **3 FX meshes** in `assets/blender/fx/` (dome 112 tris, shaft 80, shell 144) were the part never uploaded. |
 | Old blocker, now gone | 143 s3.2 said "the Studio MCP cannot import an FBX, needs the owner". Since BD-659, `tools/roblox_asset_upload.py` uploads FBX / glTF / PNG through Open Cloud (dry run by default, `--upload --register`), the route the V3 dinos and biome art (#707) already use. |
 | Style never picked | BD-086 (pick Candy Pop / Mythic Glow / Storybook Ink, doc 70) is still Backlog, so BD-087..112 never started. 70 recommends Candy Pop with Mythic accents for the top tiers. |
 | Owner verdicts | Lab fire (143): flat sprites, decals and beams "look coded"; kept only F3 footprints, T2 tan dust, A3 warm puff, and the ground-ring decal. Packs (144): Pack 1's property recipe is right, its art is not ours. |
 | Dinos | V3 species are imported MeshParts of different shapes (Hunyuan / Blender), so one round aura shell fits some species badly (a long Compy vs a tall Pachy). |
 
-**Main finding:** the game is still drawing its fallback auras. Nothing new needs to be drawn to take the first step; the ~43 assets already made just have to be uploaded and bound.
+**Main finding (corrected):** the aura textures are live; what was missing was the 3 FX meshes (Epic+ shell, equip dome, light shaft) and the flame-tongue reader. Nothing new needs to be drawn for the first step.
 
 ## 2. Getting our effects in
 
@@ -57,7 +57,7 @@ Costs: per full-look own dino, ESTIMATE (no phone run; 123 scale XS..L).
 
 ## 4. Recommended order
 
-1. **Upload + bind the 43 existing FX assets** (R1, one batch, dry run first). Then a test-Studio capture of all 6 auras on two V3 species, phone viewport. This answers "is our planned look already good?" before any new art.
+1. **Upload + bind the 3 FX meshes** (R1; done 2026-12-03, s7). Then a test-Studio capture of all 6 auras on two V3 species, phone viewport. This answers "is our planned look already good?" before any new art.
 2. **Owner picks the style** (BD-086) from those captures, not from 2D boards.
 3. **Blender mock bench** (2b): V5 silhouette shell and V7 baked flame flipbook as turntable GIFs next to the step-1 captures.
 4. Winners into Studio (R1 upload, R3 lab), V2 recipe tuning, `fx_budget_report.py` + `fx_probe` numbers on a phone profile (BD-429).
@@ -74,3 +74,13 @@ Costs: per full-look own dino, ESTIMATE (no phone run; 123 scale XS..L).
 - No Studio or phone run for this study; costs are estimates from 123 / 126.
 - Animation upload through Open Cloud (R4) is from the docs only.
 - Whether all 40 rendered textures still pass `verify_fx_textures.py` was not rerun.
+
+## 7. Mesh upload (BD-1366, 2026-12-03)
+
+- Uploaded with `tools/roblox_asset_upload.py --upload --register` (all Approved): models aura-shell 76498712689617, shock-dome 86025907832813, shaft-cone 109090787366180 (`docs/evidence/roblox-uploads.json`).
+- Mesh ids read in the session's own test Studio with `InsertService:LoadAsset` (MeshPart.MeshId): `aura_shell_mesh` 130383220756514, `shock_dome_mesh` 124139392929978, `shaft_cone_mesh` 117190227423826, bound in `AssetSlots.Meshes`.
+- **Lesson: FBX units.** The FBX files store centimetres, so Roblox imports them 100x (shell 393 x 400 x 393 studs). A SpecialMesh at Scale 1 drew nothing visible (camera inside a one-sided 400-stud shell); Scale 0.01 drew the planned 4 studs next to a 4-stud cube (test Studio capture). `FxRig` now uses native sizes 400 (`SHELL_NATIVE`, `DOME_NATIVE`) and starts each mesh at its planned size. Future FX meshes: export with unit scale 0.01 or record the native size.
+- The shaft cone has no reader yet (BD-434 cave shafts).
+- **Shell size per species.** In Play (Royal Nova, Legendary, on the playtest dino) the old fixed 4.2-stud ball sat inside a 4 x 6.6 x 7.8-stud dino. `FxRig` now fits the shell to the dino's bounding box on every axis (`FxRecipes.ShellPad` 1.18, box re-read at most once a second): 5.0 x 8.2 x 9.6 studs on that dino. This is variant V5 done cheaply (an ellipsoid per box, not a silhouette mesh).
+- **Open (owner taste):** at today's calm opacity (14 %) the shell is barely visible on the volcano ground; a 35 % preview reads as a pale glass bubble. Opacity unchanged until the style pick (BD-086).
+- Evidence: `docs/evidence/2026-12-03-fx-meshes/` (01-02 scale probe, 03 old size, 04 box fit at 14 %, 05 preview at 35 %). Not verified: phone, other species, the equip dome pop on screen.
