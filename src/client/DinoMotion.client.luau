@@ -253,7 +253,12 @@ local function step(rig: any, now: number, dt: number)
     rig.motion.lean = rig.leanRaw * (if typeof(leanScale) == "number" then math.clamp(leanScale, 0, 3) else 1)
     -- Footfall bob: stride phase advances with distance, so the bob frequency follows speed. Grounded only.
     local humanoid = rig.character:FindFirstChildOfClass("Humanoid")
-    if rig.isLocal and humanoid and speed > 3 and humanoid.FloorMaterial ~= Enum.Material.Air then
+    -- BD-1363: a low-poly dino already gets its stride bob from LowPolyAnimator (locked to the legs, 3.6 Hz at full run). This second bob
+    -- (2.5 steps a second, not locked to anything) beat against it: Studio measured an extra 2.2 to 2.6 Hz bounce (amp 0.074 to 0.088 studs,
+    -- 0.012 without) that shook the head, eyes and nose. The animator owns the bob; DinoMotion keeps its action poses and the turn lean.
+    local visual = rig.character:FindFirstChild("LocalMeshVisual")
+    local animatorBobs = visual ~= nil and visual:GetAttribute("LowPoly") == true
+    if rig.isLocal and humanoid and not animatorBobs and speed > 3 and humanoid.FloorMaterial ~= Enum.Material.Air then
         -- BD-211: the old phase (speed * 1.6 rad/stud) bobbed ~11 times a second at full speed with a sharp
         -- |sin| cusp, which read as a rattle. Footfalls now follow body length, capped at 2.5 steps a second,
         -- with a smooth sin^2 curve.
