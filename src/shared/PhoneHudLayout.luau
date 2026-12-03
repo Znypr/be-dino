@@ -36,6 +36,9 @@ L.Spec = {
     margin = 5.7, marginR = 6.4, marginY = 2.5, -- v8 (ChatGPT round 3, 7.5/10): rail 46 px from the right at 720 p
     banner = {icon = 7.5, line = 5.3, timer = 3.5, pad = 0.5, top = 1.5, w = 93, h = 11, maxShare = 0.6},
     sizePlate = {h = 7.5, w = 50.5, gap = 1, word = 3.0},
+    -- BD-1283 (Config.GrowthStarEnabled, docs/245 #2: "SIZE bar 40-48 % of the width"): the bigger plate, the size word now left and the
+    -- next one right (word = cap % h, maxShare = share of the canvas width)
+    sizePlateStar = {h = 9.5, w = 64, gap = 1, word = 3.4, maxShare = 0.46},
     hint = {cap = 3.0, gap = 0.5, w = 90},
     left = {w = 40.3, h = 14.1, word = 7.1, icon = 11, gap = 1.7, top = 0.281, pad = 2.2, minH = 46}, -- v9 (ChatGPT v8 8.2/10): 4 % narrower, 9 % lower -- pad/icon tightened so the word gets the mock's ~58 % of the width
     tile = {side = 13.1, gap = 0.7, top = 0.125, aspect = 1}, -- v7/v8 ChatGPT: four 94 px squares, 8 px apart, 90 px from the top
@@ -122,7 +125,8 @@ end
 -- p.inset: Roblox's top bar height above the canvas (GuiService:GetGuiInset). v6 (ChatGPT round 2: "everything near the top is
 -- 8-12 % h too low"): sizes and top positions are % of the WHOLE screen (canvas + top bar), like the reference mock; a top piece may
 -- reach up into the top bar (negative canvas y), the bottom pieces keep their canvas-bottom anchor.
-function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?}): any
+-- p.star: BD-1283 growth-star plate (Config.GrowthStarEnabled): Spec.sizePlateStar instead of Spec.sizePlate.
+function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?, star: boolean?}): any
     local W, H, touch = p.W, p.H, p.touch
     local inset = p.inset or 0
     local Hs = H + inset -- the whole screen
@@ -134,7 +138,8 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     local out: any = {W = W, H = H, unit = u, touch = touch, text = {}, inset = inset}
     local t = out.text
     t.bannerLine, t.bannerTimer = L.textSize(S.banner.line, H, touch), L.textSize(S.banner.timer, H, touch)
-    t.sizeWord, t.hint = L.textSize(S.sizePlate.word, H, touch), L.textSize(S.hint.cap, H, touch)
+    local SP = if p.star then S.sizePlateStar else S.sizePlate
+    t.sizeWord, t.hint = L.textSize(SP.word, H, touch), L.textSize(S.hint.cap, H, touch)
     t.leftWord, t.counter = L.textSize(S.left.word, H, touch), L.textSize(S.counter.cap, H, touch)
     t.timer, t.squareWord = L.textSize(S.timer.cap, H, touch), L.textSize(S.square.word, H, touch)
     t.toast, t.homeWord = L.textSize(S.toast.cap, H, touch), L.textSize(S.square.word, H, touch)
@@ -152,10 +157,10 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     local chipsRight = out.chips.admin.x + out.chips.admin.w
     local bannerW = math.min(S.banner.w * u, W * S.banner.maxShare, W - 2 * (chipsRight + u))
     out.banner = {x = (W - bannerW) / 2, y = S.banner.top * u - inset, w = bannerW, h = bannerH, icon = bannerIcon}
-    local plateH = math.max(S.sizePlate.h * u, lineH(t.sizeWord) + 4)
-    local plateW = math.min(S.sizePlate.w * u, W * 0.4)
-    out.sizePlate = {x = (W - plateW) / 2, y = out.banner.y + bannerH + S.sizePlate.gap * u, w = plateW, h = plateH}
-
+    local plateH = math.max(SP.h * u, lineH(t.sizeWord) + 4)
+    local plateW = math.min(SP.w * u, W * (SP.maxShare or 0.4))
+    if p.star then plateW = math.min(plateW, W - 2 * (chipsRight + u)) end -- the wider plate keeps clear of the Tell us / Admin chips
+    out.sizePlate = {x = (W - plateW) / 2, y = out.banner.y + bannerH + SP.gap * u, w = plateW, h = plateH}
     -- left: SHOP and DINOS
     local leftH = math.max(S.left.h * u, S.left.minH)
     local leftIcon = math.min(S.left.icon * u, leftH - 6)
@@ -174,6 +179,11 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     -- the first-run hint under the SIZE plate: never wider than the room between the word buttons (v3: SHOP sits higher now)
     local hintW = math.min(S.hint.w * u, W * 0.6, W - 2 * (m + leftW + u), W - 2 * (chipsRight + u)) -- v6: clear of the chip row too
     out.hint = {x = (W - hintW) / 2, y = out.sizePlate.y + plateH + S.hint.gap * u, w = hintW, h = lineH(t.hint)}
+    if p.star then -- BD-1283: the GROWN! call-out (two lines: GROWN!, then the size word) sits UNDER the hint line, never on it
+        t.grown, t.grownSize = math.floor(t.sizeWord * 1.8 + 0.5), math.floor(t.sizeWord * 1.15 + 0.5)
+        local grownH = lineH(t.grown) + lineH(t.grownSize)
+        out.grown = {x = (W - plateW) / 2, y = out.hint.y + out.hint.h + S.hint.gap * u, w = plateW, h = grownH}
+    end
 
     -- Owner 2026-11-21 ("closer look to reference"): the Codes button (GiftsPanel) joins this row when it fits left of the banner;
     -- otherwise it is nil and GiftsPanel keeps its own clear-spot rule (CodesButtonSpot).
@@ -292,7 +302,9 @@ function L.problems(layout: any): {string}
         end
         if L.overlaps(r, layout.lane) then table.insert(out, "the toast lane covers " .. a.name) end
         if a.name ~= "sizePlate" and L.overlaps(r, layout.hint) then table.insert(out, "the goal hint covers " .. a.name) end
+        if layout.grown and L.overlaps(r, layout.grown) then table.insert(out, "the GROWN! call-out covers " .. a.name) end
     end
+    if layout.grown and (L.overlaps(layout.grown, layout.hint) or L.overlaps(layout.grown, layout.lane)) then table.insert(out, "the GROWN! call-out touches the hint or the toast lane") end
     for _, r in layout.squares do if r.w < L.MinTarget or r.h < L.MinTarget then table.insert(out, "a square is under 44 px") end end
     for _, r in layout.tiles do if r.w < L.MinTarget then table.insert(out, "a tile is under 44 px") end end
     for _, r in layout.left do if r.h < L.MinTarget then table.insert(out, "a word button is under 44 px") end end

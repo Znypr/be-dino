@@ -17,6 +17,9 @@ local Rules = require(Shared:WaitForChild("PlayCuesRules"))
 local HudRules = require(Shared:WaitForChild("HudRules"))
 local Theme = require(Shared:WaitForChild("UITheme"))
 
+-- BD-1283: with the growth-star SIZE plate on, its one call-out per step ("GROWN!" + this same milestone word) replaces the word banner.
+local starOwnsSteps = (Config :: any).GrowthStarEnabled == true and (Config :: any).PhoneHudZonesEnabled == true
+
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local gui = playerGui:WaitForChild("BeDinoUI")
@@ -132,7 +135,7 @@ local function watch(character: Model)
         if pending == 0 then task.delay(Rules.MergeSeconds, flush) end
         pending += value - before
         local milestone = Rules.milestone(HudRules.barFill(before), HudRules.barFill(value))
-        if milestone and not shownWords[milestone] and not menuOpen() then
+        if milestone and not starOwnsSteps and not shownWords[milestone] and not menuOpen() then
             shownWords[milestone] = true
             banner(milestone)
         end
