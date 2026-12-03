@@ -53,14 +53,16 @@ def main():
     print("closed test Studio:", closed or "none")
     time.sleep(3)
     # owner 2026-11-16: test Studio windows only on the virtual monitor (or hidden); monitor4 launches, places and maximises it there
-    out = subprocess.run([sys.executable, "tools/monitor4.py", "launch", "studio", str(TEST)], cwd=ROOT, capture_output=True, text=True)
+    # --hidden: the virtual monitor wins when it exists; without it (gone after a restart, 2026-12-03) the window goes off-screen, never
+    # on the owner's screens (owner 2026-11-16 "only on monitor 4, or hidden"; owner 2026-12-03 "stop blocking the work")
+    out = subprocess.run([sys.executable, "tools/monitor4.py", "launch", "--hidden", "studio", str(TEST)], cwd=ROOT, capture_output=True, text=True)
     print((out.stdout.strip().splitlines() or [""])[-1])
     if out.returncode != 0:
         print(out.stderr[-800:])
         sys.exit(out.returncode)
     time.sleep(a.wait)
-    subprocess.run([sys.executable, "tools/monitor4.py", "place"], cwd=ROOT, capture_output=True, text=True)  # in case Studio moved itself while loading
-    print("Studio opened on the virtual monitor:", TEST.name)
+    subprocess.run([sys.executable, "tools/monitor4.py", "place", "--hidden"], cwd=ROOT, capture_output=True, text=True)  # in case Studio moved itself while loading
+    print("Studio opened on the virtual monitor (or off-screen if it is gone):", TEST.name)
 
 
 if __name__ == "__main__":
