@@ -55,6 +55,18 @@ class Luminance(unittest.TestCase):
         self.assertFalse(luminance.verdict('cave_heart', 0.5)[0])
         self.assertFalse(luminance.verdict('island', 0.1)[0])
 
+    def test_biome_bands(self):
+        # BD-1339: one band per rotating biome; the meadow keeps the old island band, a dark volcano frame is not a jungle frame
+        import luminance
+        self.assertEqual(luminance.RANGES['island_meadow'], luminance.RANGES['island'])
+        for b in ('meadow', 'jungle', 'desert', 'tundra', 'volcano'):
+            lo, hi = luminance.RANGES['island_' + b]
+            self.assertTrue(0 < lo < hi < 1, b)
+        self.assertTrue(luminance.verdict('island_volcano', 0.16)[0])
+        self.assertFalse(luminance.verdict('island_volcano', 0.55)[0])
+        self.assertTrue(luminance.verdict('island_tundra', 0.67)[0])
+        self.assertFalse(luminance.verdict('island_jungle', 0.67)[0])
+
     def test_measure_flat_image(self):
         import luminance
         from PIL import Image

@@ -3,11 +3,18 @@
 Luminance = mean of 0.2126 R + 0.7152 G + 0.0722 B on the sRGB values scaled to 0..1 (display luminance, NOT linearised), taken over the
 3D viewport region only (Studio chrome and HUD are excluded: capture with the ScreenGuis hidden, see docs/117 s3).
 Ranges (LEAD, provisional until the owner confirms them; the handbook says "bright daylight" and "DIM, lamp-lit" without numbers):
-  island        0.35 - 0.75   bright daylight (ClockTime 14, Brightness 1.8 since BD-460)
-  cave_heart    0.15 - 0.35   DIM warm cave, dino still readable
-  cave_station  0.15 - 0.35   same, standing at a station
+  island          0.35 - 0.75   bright daylight (ClockTime 14, Brightness 1.8 since BD-460); same band as island_meadow, kept for old callers
+  island_meadow   0.35 - 0.75   BD-1339: the island rotates five biomes (BiomeRotation.luau), each with its own terrain colours and light, so each
+  island_jungle   0.22 - 0.47   gets its own band. They are MODELLED, not measured: tools/qa/biome_luminance_model.py samples the V3 island's
+  island_desert   0.30 - 0.64   land materials (Grass 27%, Sand 25%, LeafyGrass 18%, Limestone 11%, Ground 11%, Basalt 6%), colours them with the
+  island_tundra   0.42 - 0.91   biome's terrain colours, adds sky, plant and light terms (ambient, sun, grade tint) and anchors the meadow at the old
+  island_volcano  0.10 - 0.22   centre 0.55; the other biomes follow from their colours (modelled means 0.55, 0.35, 0.47, 0.67, 0.16), each band
+                                is the mean +- 36 percent (the old band's relative width). Re-run the script after a palette or look change and
+                                replace these with measured Studio means once the owner's screenshots exist.
+  cave_heart      0.15 - 0.35   DIM warm cave, dino still readable
+  cave_station    0.15 - 0.35   same, standing at a station
 Fails (exit 1) when a mean is outside its range. Also reports the 5th/95th percentile so a flat-black or burnt-out frame is visible.
-Usage: python tools/qa/luminance.py --place cave_heart shot.png [--roi x0 y0 x1 y1 as fractions]
+Usage: python tools/qa/luminance.py --place island_jungle shot.png [--roi x0 y0 x1 y1 as fractions]
        python tools/qa/luminance.py --check-dir DIR      (files named <place>__<anything>.png)
 """
 from pathlib import Path
@@ -15,7 +22,8 @@ import argparse, sys
 import numpy as np
 from PIL import Image
 
-RANGES = {'island': (0.35, 0.75), 'cave_heart': (0.15, 0.35), 'cave_station': (0.15, 0.35)}
+RANGES = {'island': (0.35, 0.75), 'island_meadow': (0.35, 0.75), 'island_jungle': (0.22, 0.47), 'island_desert': (0.30, 0.64),
+          'island_tundra': (0.42, 0.91), 'island_volcano': (0.10, 0.22), 'cave_heart': (0.15, 0.35), 'cave_station': (0.15, 0.35)}
 # The 3D viewport of a maximised Studio window at 1936 x 1048 as fractions (left, top, right, bottom); override with --roi.
 DEFAULT_ROI = (0.062, 0.172, 0.803, 0.922)
 
