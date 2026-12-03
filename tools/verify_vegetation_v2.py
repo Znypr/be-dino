@@ -226,8 +226,23 @@ def main():
     problems = source_checks()
     for p in problems:
         print('FAIL:', p)
-    props = world_colliders.dump(args.runner, 'playtest', world='v3', toon=True, veg2=True)[0]
+    props, _, ext, _ = world_colliders.dump(args.runner, 'playtest', world='v3', toon=True, veg2=True)
     base = world_colliders.dump(args.runner, 'playtest', world='v3', toon=True)[0]
+    # BD-1321 cluster rule (docs/251 s1.2 "cluster, never scatter"): trees in groups, about as many trees as the scattered toon island,
+    # giants as rare as before. Clark-Evans R ~ 1 is a random scatter (the 2026-12-03 baseline was 0.91), below 1 clustered.
+    import placement_map
+    m = placement_map.metrics(props, ext)
+    trees_base = sum(1 for p in base if p['layer'] in placement_map.TREE_LAYERS)
+    print('trees %d (scattered island %d), Clark-Evans R %.2f, grouped %.0f%%, groups %s, colossal %d, open %.0f%%' % (
+        m['trees'], trees_base, m['clark_evans_R'], 100 * m['grouped_share'], m['group_sizes'], m['counts'].get('colossal', 0), 100 * m['open_share']))
+    for ok, what in ((m['clark_evans_R'] <= .6, 'trees must stand in groups (Clark-Evans R <= 0.6)'),
+                     (m['grouped_share'] >= .75, 'at least 75% of the trees in a group'),
+                     (.75 * trees_base <= m['trees'] <= 1.1 * trees_base, 'tree count within 75-110% of the scattered island'),
+                     (m['counts'].get('colossal', 0) <= 13, 'colossal trees stay rare (cap 10 x playtest density)'),
+                     (m['open_share'] >= .7, 'open ground share at least 70%')):
+        if not ok:
+            problems.append('BD-1321: ' + what)
+            print('FAIL:', problems[-1])
     bush = lambda P: sum(1 for p in P if p['layer'] == 'shrub' and p['id'] in ('world_bush_a', 'world_bush_b'))  # noqa: E731
     print('round bushes: toon island %d, vegetation v2 %d; placements %d -> %d' % (bush(base), bush(props), len(base), len(props)))
     if not bush(props) < bush(base) * .9:

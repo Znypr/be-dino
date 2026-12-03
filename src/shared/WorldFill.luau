@@ -158,8 +158,11 @@ function WorldFill.groundDetail(V3: any, blockers: {Blocker}): {Placement}
             along += 21
         end
         -- one fallen log beside each spoke, about halfway out
-        for k = 0, 5 do
-            local lx, lz = at(V3, ux, uz, vx, vz, spoke.to * .55 + k * 7, (if si % 2 == 0 then 1 else -1) * (V3.PathHalfWidth + 9 + (k % 2) * 3))
+        -- (BD-1321: tree groups fill more of the verge, so after the six first spots the other side and nearer in are tried too)
+        for k = 0, 17 do
+            local side = (if si % 2 == 0 then 1 else -1) * (if k >= 6 then -1 else 1)
+            local along = if k < 12 then spoke.to * .55 + (k % 6) * 7 else spoke.to * .4 + (k % 6) * 5
+            local lx, lz = at(V3, ux, uz, vx, vz, along, side * (V3.PathHalfWidth + 9 + (k % 2) * 3))
             if add("fill_log", lx, lz, yaw + .5 + hash(si, 9, 7) * .6, 1, "log", 4) then break end
         end
     end
@@ -175,7 +178,14 @@ function WorldFill.groundDetail(V3: any, blockers: {Blocker}): {Placement}
             local zone = V3.zoneAt(x, z).id
             if zone ~= "meadow" and zone ~= "forest" and zone ~= "pine" then continue end
             if V3.height(x, z) > 30 then continue end
-            add("fill_flower_patch", x, z, hash(cx, cz, 14) * math.pi * 2, .8 + hash(cx, cz, 15) * .45, "patch", 3.6)
+            if not add("fill_flower_patch", x, z, hash(cx, cz, 14) * math.pi * 2, .8 + hash(cx, cz, 15) * .45, "patch", 3.6) then
+                -- BD-1321: a tree group on the spot: one more try at the cell's far side (open meadow between groups)
+                local x2 = V3.CenterX + (cx + .8 - hash(cx, cz, 12) * .6) * 30
+                local z2 = V3.CenterZ + (cz + .8 - hash(cx, cz, 13) * .6) * 30
+                if V3.path(x2, z2) <= 0 and V3.height(x2, z2) <= 30 and V3.zoneAt(x2, z2).id == zone then
+                    add("fill_flower_patch", x2, z2, hash(cx, cz, 14) * math.pi * 2, .8 + hash(cx, cz, 15) * .45, "patch", 3.6)
+                end
+            end
         end
     end
     return out
