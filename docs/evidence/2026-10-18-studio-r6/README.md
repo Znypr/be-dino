@@ -1,6 +1,6 @@
 # Studio round 6 pictures (BD-1089, BD-1085), 2026-10-18
 
-Build: screen label BUILD redesign-020 66d71f3e (playtest profile, up to date with origin/main). Window 500 x 465, in-game crystals only, nothing published, no chance forced. Copies are also in docs/evidence/review-2026-10-17/ (same file names). Report: docs/199.
+Build: screen label BUILD redesign-020 66d71f3e (playtest profile, up to date with origin/main). Window 500 x 465, in-game crystals only, nothing published, no chance forced. This folder is the only copy of the pictures (the review-folder copies were removed in BD-1324). Report: docs/199.
 
 | # | Picture | Verdict |
 | --- | --- | --- |

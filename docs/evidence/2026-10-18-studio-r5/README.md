@@ -1,6 +1,6 @@
 # Studio round 5: verification of what merged on 2026-10-18 (docs/197)
 
-Label: **STUDIO EVIDENCE**. Playtest build of `origin/main` `c677239c`, the label on screen read **BUILD redesign-020 c677239c** (`playtest_freshness.py`: up to date). One player, unpublished copy, memory profile, in-game crystals only. Window: the viewport was **500 x 465** for the whole session (Studio was placed on the virtual monitor by `monitor4.py`; the tools have no resize call). Copies of the pictures are in `docs/evidence/review-2026-10-17/` (same file names, numbers 330 to 357; numbers above 316 were chosen to stay clear of pictures other open PRs add).
+Label: **STUDIO EVIDENCE**. Playtest build of `origin/main` `c677239c`, the label on screen read **BUILD redesign-020 c677239c** (`playtest_freshness.py`: up to date). One player, unpublished copy, memory profile, in-game crystals only. Window: the viewport was **500 x 465** for the whole session (Studio was placed on the virtual monitor by `monitor4.py`; the tools have no resize call). This folder is the only copy of the pictures (the review-folder copies, numbers 330 to 357, were removed in BD-1324).
 
 Tool quirk learned: the mouse tool takes **GUI coordinates** (the position `AbsolutePosition` gives), not the numbers you read off a screenshot (the picture includes a 58 px top inset). My first clicks missed their buttons and landed on the dark backdrop, which closes menus. All clicks after that used the GUI numbers.
 
