@@ -43,6 +43,10 @@ def main():
         print(f"{'OK  ' if v <= cap else 'FAIL'} {name}: {v:,} <= {cap:,}")
         if v > cap:
             bad.append(name)
+    # BD-1349: how much of the triangle number is real. Measured = repo FBX counts (tools/mesh_tris.json); the rest is GEN_TRIS per Roblox-generated mesh.
+    w, cov = PT(r)['cull']['Phone']['worst'], PT(r)['coverage']
+    print(f"INFO phone worst-spot triangles: {w[4]:,} measured + {w[3]} generated meshes x {est.GEN_TRIS:,} estimate = {w[3] * est.GEN_TRIS:,} "
+          f"({w[3] * est.GEN_TRIS / max(1, w[2]):.0%} estimated); ids measured {cov['measured_ids']} / {cov['ids']}, estimated {cov['estimated_ids']} (no repo file)")
     g, ps = r['guidance'], PT(r)['phone_scene']
     for label, v, key in (('phone scene parts', ps['world_parts_lowpoly'], 'attached_parts'),
                           ('phone scene triangles (est)', ps['world_tris_mid'], 'triangles'),

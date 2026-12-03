@@ -1,0 +1,149 @@
+{
+ "fallback": {
+  "world_boulder_bare_l": {
+   "source": "assets/blender/world/fbx/world_boulder_bare_l.fbx",
+   "tris": 60
+  },
+  "world_boulder_bare_m": {
+   "source": "assets/blender/world/fbx/world_boulder_bare_m.fbx",
+   "tris": 40
+  },
+  "world_boulder_bare_s": {
+   "source": "assets/blender/world/fbx/world_boulder_bare_s.fbx",
+   "tris": 20
+  },
+  "world_boulder_mossy_l": {
+   "source": "assets/blender/world/fbx/world_boulder_mossy_l.fbx",
+   "tris": 60
+  },
+  "world_boulder_mossy_m": {
+   "source": "assets/blender/world/fbx/world_boulder_mossy_m.fbx",
+   "tris": 40
+  },
+  "world_boulder_mossy_s": {
+   "source": "assets/blender/world/fbx/world_boulder_mossy_s.fbx",
+   "tris": 20
+  },
+  "world_bush_a": {
+   "source": "assets/blender/world/fbx/world_bush_a.fbx",
+   "tris": 60
+  },
+  "world_bush_b": {
+   "source": "assets/blender/world/fbx/world_bush_b.fbx",
+   "tris": 56
+  },
+  "world_landmark_dino_statue": {
+   "source": "assets/blender/world/fbx/world_landmark_dino_statue.fbx",
+   "tris": 124
+  },
+  "world_rocks_ledge": {
+   "source": "assets/blender/world/fbx/world_rocks_ledge.fbx",
+   "tris": 68
+  },
+  "world_rocks_spires": {
+   "source": "assets/blender/world/fbx/world_rocks_spires.fbx",
+   "tris": 104
+  },
+  "world_tree_canopy_l": {
+   "source": "assets/blender/world/fbx/world_tree_canopy_l.fbx",
+   "tris": 112
+  },
+  "world_tree_canopy_m": {
+   "source": "assets/blender/world/fbx/world_tree_canopy_m.fbx",
+   "tris": 92
+  },
+  "world_tree_canopy_s": {
+   "source": "assets/blender/world/fbx/world_tree_canopy_s.fbx",
+   "tris": 66
+  },
+  "world_tree_conifer_l": {
+   "source": "assets/blender/world/fbx/world_tree_conifer_l.fbx",
+   "tris": 76
+  },
+  "world_tree_conifer_m": {
+   "source": "assets/blender/world/fbx/world_tree_conifer_m.fbx",
+   "tris": 58
+  },
+  "world_tree_conifer_s": {
+   "source": "assets/blender/world/fbx/world_tree_conifer_s.fbx",
+   "tris": 52
+  },
+  "world_tree_cycad_l": {
+   "source": "assets/blender/world/fbx/world_tree_cycad_l.fbx",
+   "tris": 136
+  },
+  "world_tree_cycad_m": {
+   "source": "assets/blender/world/fbx/world_tree_cycad_m.fbx",
+   "tris": 112
+  },
+  "world_tree_cycad_s": {
+   "source": "assets/blender/world/fbx/world_tree_cycad_s.fbx",
+   "tris": 72
+  },
+  "world_tree_dead_l": {
+   "source": "assets/blender/world/fbx/world_tree_dead_l.fbx",
+   "tris": 68
+  },
+  "world_tree_dead_m": {
+   "source": "assets/blender/world/fbx/world_tree_dead_m.fbx",
+   "tris": 50
+  },
+  "world_tree_dead_s": {
+   "source": "assets/blender/world/fbx/world_tree_dead_s.fbx",
+   "tris": 44
+  }
+ },
+ "note": "BD-1349: real triangle counts. See tools/mesh_tris.py. \"shipped\" overrides the GEN_TRIS estimate, \"fallback\" is informative.",
+ "shipped": {
+  "world_fern_a": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_fern_a.fbx",
+   "tris": 48
+  },
+  "world_fern_b": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_fern_b.fbx",
+   "tris": 52
+  },
+  "world_flowers_a": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_flowers_a.fbx",
+   "tris": 36
+  },
+  "world_grass_a": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_grass_a.fbx",
+   "tris": 20
+  },
+  "world_grass_b": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_grass_b.fbx",
+   "tris": 16
+  },
+  "world_horsetail_a": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_horsetail_a.fbx",
+   "tris": 56
+  },
+  "world_landmark_fossil_display": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_landmark_fossil_display.fbx",
+   "tris": 152
+  },
+  "world_landmark_ruins_altar": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_landmark_ruins_altar.fbx",
+   "tris": 152
+  },
+  "world_landmark_stone_arch": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_landmark_stone_arch.fbx",
+   "tris": 100
+  },
+  "world_mushrooms_a": {
+   "how": "fbx",
+   "source": "assets/blender/world/fbx/world_mushrooms_a.fbx",
+   "tris": 60
+  }
+ }
+}
