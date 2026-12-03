@@ -1,0 +1,29 @@
+{
+ "counts": {
+  "landmark": 2,
+  "tree": 230,
+  "shrub": 586,
+  "colossal": 10,
+  "log": 14,
+  "rock": 50,
+  "groundcover": 1579
+ },
+ "placements": 2471,
+ "trees": 240,
+ "clark_evans_R": 0.911,
+ "mean_nn": 17.53,
+ "grouped_share": 0.525,
+ "group_sizes": {
+  "1": 114,
+  "2": 27,
+  "3-4": 16,
+  "5-7": 3
+ },
+ "open_share": 0.814,
+ "bounds": [
+  -325.8158,
+  355.6685,
+  -329.2981,
+  347.3174
+ ]
+}

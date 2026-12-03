@@ -408,7 +408,10 @@ local function biomeKit(parent: Instance)
             if made then made:ScaleTo(p.scale) end
             -- BD-167: per-prop colour variation (a tint of the white MeshPart; landmarks keep their art colours).
             if made and made.PrimaryPart and p.layer ~= "landmark" and not (isNewProp and (data.family == "flowers" or data.family == "ground_mushrooms")) then
-                local tr, tg, tb = Biome.tint(p.biome or "meadow", Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 91), Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 92))
+                local h1, h2 = Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 91), Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 92)
+                local tr, tg, tb -- BD-1321: 3 tint variants (70 / 25 / 5 %) on the vegetation v2 island
+                if Biome.Cluster then tr, tg, tb = Biome.tintVariant(p.biome or "meadow", h1, h2, Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 93))
+                else tr, tg, tb = Biome.tint(p.biome or "meadow", h1, h2) end
                 made.PrimaryPart.Color = Color3.new(tr, tg, tb)
             end
         end
@@ -543,7 +546,7 @@ function Arena.build()
     if caveHub.enabled then Biome.useHub(caveHub.biome) end
     if (Layout :: any).V3 then Biome.useV3(BiomeMap.V3) end -- BD-1209: routes, keep-outs and landmark sites of the round island
     if WorldToon.enabled(Config) then Biome.useToonPlants(WorldToon.Swaps, WorldToon.swapList) end -- BD-1224: round glossy bushes, no spiky fronds
-    if Veg2.enabled(Config) then Biome.BushV2 = Veg2.BushRule Biome.TreeGrowth = Veg2.TreeGrowth end -- BD-1309: trees grow from saplings to old giants -- BD-1239 follow-up: smaller berry bushes, open grass and flowers between clumps
+    if Veg2.enabled(Config) then Biome.BushV2 = Veg2.BushRule Biome.TreeGrowth = Veg2.TreeGrowth Biome.Cluster = Veg2.ClusterRule end -- BD-1321: trees in hero + satellite groups -- BD-1309: trees grow from saplings to old giants -- BD-1239 follow-up: smaller berry bushes, open grass and flowers between clumps
     local extent = Config.ArenaHalfWidth
     -- Simple hidden boundary; irregular rock silhouettes dress it instead of a block wall.
     for _, x in {-extent - 2, extent + 2} do

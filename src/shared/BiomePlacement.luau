@@ -433,6 +433,15 @@ end
 -- field (young .. old, a slow noise field of ageScale studs), so a grove grows old together and its edge is young. nil = the old range.
 BiomePlacement.TreeGrowth = nil :: {min: number, max: number, skew: number, ageScale: number, young: number, old: number}?
 BiomePlacement.BushV2 = nil :: {minHeight: number, maxHeight: number, maxWidth: number, keep: number, flowers: number}?
+-- BD-1321 (docs/251 s1.2, s4: "cluster, never scatter"): when set (Arena, vegetation v2 island) an accepted tree is a HERO and gets satellites:
+-- the group has an odd size (1, 3, 5 or 7, weights per sub-biome), satellites are smaller (satScale x the hero) and stand round the hero with
+-- their crowns touching (spacing x the two trunk radii), mostly the hero's own family (sameFamily). The tree chance is multiplied by heroShare
+-- so the island keeps about the same number of trees, now in groups with open ground between. Shrubs gather at the group edges: a shrub cell
+-- within edge studs of a tree crown keeps edgeBoost x its chance, a lone shrub cell lone x. Tints come in 3 variants (tintVariant).
+-- nil = the grammar exactly as before.
+export type ClusterRule = {heroShare: number, sizes: {[string]: {{number}}}, satScale: {number}, spacing: {number}, sameFamily: number,
+    edge: number, edgeBoost: number, lone: number, heroMin: number, satMin: number, colossalCap: number}
+BiomePlacement.Cluster = nil :: ClusterRule?
 function BiomePlacement.smallScale(data: any, u: number): number
     local v2 = BiomePlacement.BushV2
     if v2 and data.family == "bush" then return BiomePlacement.scaleFor(data, v2.minHeight + (v2.maxHeight - v2.minHeight) * u, v2.maxWidth) end
@@ -583,7 +592,22 @@ function BiomePlacement.tint(biome: string, h1: number, h2: number): (number, nu
         math.clamp(v * w[3] * (1 - hueShift), BiomePlacement.TintMin * .9, 1)
 end
 
-export type Placement = {id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string}
+-- BD-1321 (docs/251 s1.2 "3 tints per mesh (70 / 25 / 5 %)"): on top of tint(), a placement is the main tint (70 %), a deeper cooler
+-- variant (25 %) or a warm sun-faded accent (5 %), so groups read as one family with a few stand-outs. Channels keep tint()'s floor.
+BiomePlacement.TintVariants = {{.70, 1, 1, 1}, {.25, .9, .95, .88}, {.05, 1, .9, .74}}
+function BiomePlacement.tintVariant(biome: string, h1: number, h2: number, h3: number): (number, number, number)
+    local r, g, b = BiomePlacement.tint(biome, h1, h2)
+    local acc, v = 0, BiomePlacement.TintVariants[1]
+    for _, entry in BiomePlacement.TintVariants do
+        acc += entry[1]
+        v = entry
+        if h3 < acc then break end
+    end
+    local floor = BiomePlacement.TintMin * .9
+    return math.clamp(r * v[2], floor, 1), math.clamp(g * v[3], floor, 1), math.clamp(b * v[4], floor, 1)
+end
+
+export type Placement ={id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string}
 
 -- options: {seed, density, extent, height=(x,z)->y, kit=WorldKitData, meshes=WorldKitMeshAssets (ids that are real MeshParts),
 -- map=BiomeMap, layout=IslandLayout (pools)}
@@ -616,6 +640,18 @@ function BiomePlacement.generate(options): {Placement}
     end
     local function inWater(x: number, z: number, margin: number): boolean
         return layout ~= nil and layout.inPool(x, z, margin)
+    end
+    -- BD-1321: studs from (x, z) to the nearest tree crown edge (a tree's spacing radius is .42 of its crown, see add), huge when none is near.
+    local function crownGap(x: number, z: number): number
+        local gx, gz, best = math.floor(x / CELL), math.floor(z / CELL), math.huge
+        for ix = gx - 1, gx + 1 do
+            for iz = gz - 1, gz + 1 do
+                for _, p in grid[ix * 4096 + iz] or {} do
+                    if p.layer == "tree" or p.layer == "colossal" then best = math.min(best, math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2) - p.radius / .42) end
+                end
+            end
+        end
+        return best
     end
     local function add(id: string, x: number, z: number, yaw: number, scale: number, layer: string, sink: number, biome: string, roll: number?, y: number?, radius: number?)
         local data = kit[id]
@@ -745,6 +781,8 @@ function BiomePlacement.generate(options): {Placement}
             pendingGroups = {}
         end
         local cap = math.floor(layer.cap * density)
+        -- BD-1321: grouped trees free ground the colossal layer would fill; the giants stay as rare as before the cluster rule
+        if layer.name == "colossal" and BiomePlacement.Cluster then cap = math.min(cap, math.floor(BiomePlacement.Cluster.colossalCap * density)) end
         local cells = math.floor(2 * extent / layer.cell)
         -- Visit cells in a seeded shuffled order so count caps thin the whole map evenly.
         local order = {}
@@ -770,6 +808,7 @@ function BiomePlacement.generate(options): {Placement}
                     -- BD-1209 (WorldV3): stronger clumping, most trees gather around the zone groves
                     chance *= (clump.base + clump.gain * forest ^ clump.power) * (1 + clump.grove * math.exp(-(grove / clump.groveRadius) ^ 2))
                     if h > 52 and biome ~= "conifer" then chance *= .25 end
+                    if BiomePlacement.Cluster then chance *= BiomePlacement.Cluster.heroShare end -- BD-1321: fewer heroes, each with satellites
                 elseif layer.name == "tree" then
                     chance *= (.18 + 2.1 * forest ^ 1.7) * (1 + 1.4 * math.exp(-(grove / 30) ^ 2))
                     if h > 52 and biome ~= "conifer" then chance *= .25 end
@@ -783,6 +822,8 @@ function BiomePlacement.generate(options): {Placement}
                     chance *= (.3 + 1.5 * forest ^ 1.3) * (1 + .9 * math.exp(-(grove / 40) ^ 2))
                     if BiomePlacement.inClearing(clearings, x, z, 0) then chance *= BiomePlacement.Clearing.shrubKeep end
                     if layout then chance *= 1 + 1.6 * layout.poolProximity(x, z) * (if biome == "marsh" then 1 else .3) end
+                    local CR = BiomePlacement.Cluster
+                    if CR then chance *= if crownGap(x, z) <= CR.edge then CR.edgeBoost else CR.lone end -- BD-1321: shrubs at the group edges
                 elseif layer.name == "groundcover" then
                     -- Clustered tufts: dense in patches, sparse between them, patches drift with the terrain noise.
                     local patch = field(seed, 3, x, z, 22)
@@ -861,6 +902,7 @@ function BiomePlacement.generate(options): {Placement}
                     local g = BiomePlacement.TreeGrowth
                     local age = field(seed, 9, x, z, g.ageScale)
                     scale = (g.min + (g.max - g.min) * BiomePlacement.hash(seed, li, ix, iz, 6) ^ g.skew) * (g.young + (g.old - g.young) * age)
+                    if BiomePlacement.Cluster then scale = math.max(scale, BiomePlacement.Cluster.heroMin) end -- BD-1321: the hero is the group's big tree
                 else
                     local range = if replaced then Spec[id].scale elseif coverSwap then BiomePlacement.Scales.groundcover else BiomePlacement.Scales[lay]
                     scale = range[1] + (range[2] - range[1]) * BiomePlacement.hash(seed, li, ix, iz, 6)
@@ -902,6 +944,7 @@ function BiomePlacement.generate(options): {Placement}
                 local sink = if lay == "rock" then .12 elseif lay == "tree" or lay == "colossal" then .03 else .02 + .03 * sinkRoll
                 add(id, x, z, yaw, scale, if coverSwap then "groundcover" else lay, sink, biome)
                 count += 1
+                local hero = placed[#placed]
                 -- BD-167 undergrowth: ferns, bushes and mushrooms gather around a tree foot (small, never on the trunk, never on a
                 -- walkway), limited by its own cap and the part budget. Layer "shrub" so PropGround treats them as plants.
                 local grouped = false
@@ -951,6 +994,34 @@ function BiomePlacement.generate(options): {Placement}
                             undergrowth += 1
                             -- a jungle plant replaces the undergrowth item it was rolled over (count-neutral), so it owes only the extra triangles
                             if uid == Plants.jungle.key then debt += math.max(0, kit[uid].triangles - (BiomePlacement.Payers[picked] or kit[picked].triangles)) end
+                        end
+                    end
+                end
+                local CR = BiomePlacement.Cluster
+                if lay == "tree" and CR then
+                    -- BD-1321: satellites round the hero (odd group sizes), smaller, crowns touching, mostly the hero's own family
+                    local n = pick(CR.sizes[biome] or CR.sizes.meadow, BiomePlacement.hash(seed, li, ix, iz, 200))
+                    local heroFamily = string.match(id, "^world_tree_(%a+)_") or "canopy"
+                    local heroHeight = data.extent[2] * scale
+                    local base = BiomePlacement.hash(seed, li, ix, iz, 201) * math.pi * 2
+                    for c = 1, n - 1 do
+                        if count >= cap then break end
+                        local family = if BiomePlacement.hash(seed, li, ix, iz, 210 + c) < CR.sameFamily then heroFamily else pick(def.trees, BiomePlacement.hash(seed, li, ix, iz, 220 + c))
+                        local sid = BiomePlacement.substitute("world_tree_" .. family .. "_" .. (if BiomePlacement.hash(seed, li, ix, iz, 230 + c) < .6 then "s" else "m"), kit, meshes)
+                        local sdata = kit[sid]
+                        if not sdata or parts + BiomePlacement.partCost(sid, kit, meshes) > budget then continue end
+                        local ss = math.max(CR.satMin, heroHeight * (CR.satScale[1] + (CR.satScale[2] - CR.satScale[1]) * BiomePlacement.hash(seed, li, ix, iz, 240 + c)) / sdata.extent[2])
+                        local sr = math.max(sdata.extent[1], sdata.extent[3]) * .5 * ss
+                        local sb = sr * .42
+                        local a = base + (c - 1) * math.pi * 2 / (n - 1) + (BiomePlacement.hash(seed, li, ix, iz, 250 + c) - .5) * .8
+                        local d = (hero.radius + sb) * (CR.spacing[1] + (CR.spacing[2] - CR.spacing[1]) * BiomePlacement.hash(seed, li, ix, iz, 260 + c))
+                        local sx, sz = x + math.cos(a) * d, z + math.sin(a) * d
+                        if BiomePlacement.pathClearance(sx, sz) >= sb * .7 and BiomePlacement.keepOutClearance(sx, sz, true) >= sr * .5
+                            and math.max(math.abs(sx), math.abs(sz)) + sr <= extent and not inWater(sx, sz, sr * .5)
+                            and not BiomePlacement.inClearing(clearings, sx, sz, 0) and BiomePlacement.slope(height, sx, sz) <= layer.maxSlope
+                            and clear(sx, sz, sb, true) then
+                            add(sid, sx, sz, BiomePlacement.hash(seed, li, ix, iz, 270 + c) * math.pi * 2, ss, "tree", .03, biome)
+                            count += 1
                         end
                     end
                 end

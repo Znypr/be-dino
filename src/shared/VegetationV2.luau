@@ -92,6 +92,24 @@ VegetationV2.BushRule = table.freeze({minHeight = 3, maxHeight = 5.5, maxWidth =
 -- so the same kit tree shows from a 0.45x sapling to a 2.6x old giant and groves differ in age.
 VegetationV2.TreeGrowth = table.freeze({min = .6, max = 2.0, skew = 1.35, ageScale = 70, young = .75, old = 1.3})
 
+-- BD-1321 (docs/251 s4): trees in hero + satellite groups of 1 / 3 / 5 / 7 (BiomePlacement.Cluster). Sub-biome ids are the BiomeMap ones:
+-- meadow = orchard groups of 3 / 5, fern and conifer = forest stands of 5 / 7, marsh = 3 / 5 along the water, badlands (palm beach) = lone palms
+-- or 3s, volcanic = mostly lone. Satellites are .5-.85 of the hero's height, crowns touching (1.05-1.6 x the two spacing radii). PROVISIONAL.
+VegetationV2.ClusterRule = table.freeze({
+    heroShare = .32,
+    sizes = table.freeze({
+        meadow = {{1, .15}, {3, .55}, {5, .3}},
+        fern = {{3, .3}, {5, .45}, {7, .25}},
+        conifer = {{3, .3}, {5, .45}, {7, .25}},
+        marsh = {{1, .2}, {3, .5}, {5, .3}},
+        badlands = {{1, .45}, {3, .55}},
+        volcanic = {{1, .6}, {3, .4}},
+    }),
+    satScale = {.5, .85}, spacing = {1.05, 1.6}, sameFamily = .75,
+    edge = 10, edgeBoost = 1.6, lone = .45,
+    heroMin = 1.0, satMin = .7, colossalCap = 10, -- hero at least kit size, satellites never below .7 (no sapling dots), giants as rare as before (10)
+})
+
 function VegetationV2.enabled(config: any): boolean
     return type(config) == "table" and config.WorldV3Enabled == true and config.ToonWorldEnabled == true and config.VegetationV2Enabled == true
 end
