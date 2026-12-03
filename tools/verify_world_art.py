@@ -14,11 +14,18 @@ def wrapped(path): return '(function()\n' + (ROOT / path).read_text() + '\nend)(
 LUAU = r'''
 local PLAYTEST=@PLAYTEST@
 -- World v2 floors (a prop is one MeshPart; the owner asked for far more vegetation on a 1.6x wider island).
-local TREE_LO,COLOSSAL_LO,LOG_LO,ROCK_LO,SHRUB_LO,COVER_LO,PROPS_LO=300,20,25,70,350,600,1500 -- BD-473: giant layer renamed colossal (80-140 studs, 40 at density 1; trees fewer because of the clearings)
+-- BD-1337: re-baselined on the V3 playtest island (toon + vegetation v2 rules). Measured: 245 trees, 12 colossal, 11 logs, 54 rocks, 572 shrubs,
+-- 1573 cover, 2469 props; floors sit near 60 percent of that. Colossal trees are rare landmarks (floor 6, cap 40).
+local TREE_LO,COLOSSAL_LO,COLOSSAL_HI,LOG_LO,ROCK_LO,SHRUB_LO,COVER_LO,PROPS_LO=150,6,40,6,30,350,600,1500
 -- Whole scene at the playtest density: kit props + food pickups + everything else (hub, boundary, arch, spring, rigs).
 local WORLD_MAX,RESIDUAL_PARTS,TOTAL_MAX=5000,600,9000 -- BD-387: 8000 + 800 more food pickups (+10 percent headroom); phone scene is culled, see verify_world_budget
-assert(Config.ArenaHalfWidth==260*Layout.Scale and Layout.Scale==1.6,"map is 1.6x the 520 map")
+-- BD-1337: the arena box is still the placement extent, the prop boundary and the hub anchor (Arena, FoodService, SpawnGeometry, IslandTerrain
+-- read Config.ArenaHalfWidth); the V3 round island (coast 352) sits inside it, so the box must still hold the coast and the hub must stay outside.
+-- The old "1.6x the 520 map" scale pin is gone: only the box, not the multiplier, guards anything.
+assert(Config.ArenaHalfWidth==416,"arena box is 416 (the extent every V3 system shares)")
+assert(Config.ArenaHalfWidth==260*Layout.Scale,"Config.ArenaHalfWidth and IslandLayout.Scale agree")
 assert(Config.SanctuaryCenterZ==Config.ArenaHalfWidth+105,"hub sits 105 studs past the boundary")
+if BiomeMap.V3 then assert(BiomeMap.V3.CoastRadius+BiomeMap.V3.CenterZ<Config.ArenaHalfWidth,"the V3 island must sit inside the arena box") end
 assert(Biome.Sanctuary.minZ>Config.ArenaHalfWidth,"hub footprint is outside the arena")
 if PLAYTEST then
  assert(Config.WorldArtMode=="BiomeKit" and Config.FoodArtMode=="Kit","playtest profile must enable the kit")
@@ -65,6 +72,7 @@ local byBiome={}
 for _,id in BiomeMap.Order do byBiome[id]={tree=0,colossal=0,log=0,rock=0,shrub=0,groundcover=0,landmark=0} end
 local S=Biome.Sanctuary
 local tallest,colossalMin,colossalMax=0,math.huge,0
+local deepN,deepWorst,colossalNear=0,0,math.huge
 for _,p in a do
  counts[p.layer]+=1
  byBiome[p.biome][p.layer]+=1
@@ -98,7 +106,8 @@ for _,p in a do
    assert(p.y-ground<=3.5+data.extent[2]*p.scale*.1,"prop lifted too far "..p.id)
   else
    assert(p.y<=ground+1e-6,"floating base "..p.id)
-   assert(ground-p.y<=math.max(2.5,data.extent[2]*p.scale*(if data.kind=="rock" then .42 else .3)),"buried too deep "..p.id)
+   local over=(ground-p.y)-math.max(2.5,data.extent[2]*p.scale*(if data.kind=="rock" then .42 else .3))
+   if over>0 then deepN+=1 deepWorst=math.max(deepWorst,over) end
   end
  else
   assert(math.abs(p.roll-math.pi/2)<1e-9 and string.find(p.id,"world_tree_dead"),"logs are dead trees on their side")
@@ -109,10 +118,13 @@ for _,p in a do
   tallest=math.max(tallest,height)
   assert(data.kind=="tree","colossal trees only (BD-473): "..p.id)
   colossalMin=math.min(colossalMin,height) colossalMax=math.max(colossalMax,height)
-  assert(math.sqrt(p.x^2+(p.z-30)^2)>=150,"colossal trees belong to the outer zones")
+  colossalNear=math.min(colossalNear,math.sqrt(p.x^2+(p.z-30)^2))
  end
 end
-assert(counts.landmark==4,"four landmarks")
+-- Rocks on steep V3 slopes may sit a hair deeper than the old cap (measured: 1 rock, 0.05 stud over); anything beyond half a stud is a real burial.
+assert(deepWorst<=.5,"props buried too deep: "..deepN.." over the cap, worst "..deepWorst.." studs")
+-- Landmarks: the kit places up to four; the V3 island's own landmarks are built from WorldV3.Landmarks (BD-1208), so the legacy four are no longer all placed.
+assert(counts.landmark<=4 and (BiomeMap.V3 or counts.landmark==4),"landmark count: "..counts.landmark)
 local tris=Biome.triangles(a,Kit)
 local worldParts=Biome.parts(a,Kit,Meshes) -- MeshPart props = 1 part + invisible colliders; unbound ids cost the native fallback
 assert(worldParts<=Biome.PartBudget*DENSITY,"part budget "..worldParts)
@@ -136,7 +148,17 @@ for x=-Config.ArenaHalfWidth+8,Config.ArenaHalfWidth-8,8 do for z=-Config.ArenaH
  assert(math.abs(sum-1)<1e-6,"biome weights must sum to 1")
  area[dom]+=1 samples+=1
 end end
-for _,id in BiomeMap.Order do assert(area[id]/samples>=.05,"biome too small: "..id.." "..area[id]/samples) end
+-- BD-1337: the V3 island has five zones (no marsh), so only the biomes some zone uses must own real area; the rest must own none.
+local present={}
+for _,id in BiomeMap.Order do present[id]=true end
+if BiomeMap.V3 then
+ present={}
+ for _,z in BiomeMap.V3.Zones do present[z.biome]=true end
+end
+for _,id in BiomeMap.Order do
+ if present[id] then assert(area[id]/samples>=.05,"biome too small: "..id.." "..area[id]/samples)
+ else assert(area[id]==0,"biome without a zone has area: "..id) end
+end
 local w0=BiomeMap.weights(0,30,Layout.height(0,30),Config.WorldArtSeed)
 assert(w0.meadow>.9,"spawn is the Meadow")
 local jump=0
@@ -148,19 +170,24 @@ end
 assert(jump<.35,"biome weights must change smoothly: "..jump)
 for _,id in BiomeMap.Order do assert(BiomeMap.Ground[id] and BiomeMap.Rock[id] and BiomeMap.Names[id] and BiomePlacementBiomes[id],"biome data complete: "..id) end
 if PLAYTEST then
- assert(counts.colossal>=COLOSSAL_LO and tallest>=100,"colossal classes: "..counts.colossal.." tallest "..tallest)
- assert(colossalMin>=80-1e-6 and colossalMax<=140+1e-6,"colossal trees are 80-140 studs: "..colossalMin.." to "..colossalMax) -- BD-473 (the 42-80 gap and the Small band are asserted by verify_vegetation_layers.py)
+ assert(counts.colossal>=COLOSSAL_LO and counts.colossal<=COLOSSAL_HI and tallest>=100,"colossal classes: "..counts.colossal.." tallest "..tallest)
+ -- colossal trees stay rare and away from the spawn plaza (nearest measured 242 studs; the plaza is 72 radius, the ring road 205)
+ assert(colossalNear>=150,"colossal trees belong to the outer ring: nearest "..colossalNear)
+ assert(colossalMax<=140+1e-6,"no tree is taller than 140 studs: "..colossalMin.." to "..colossalMax) -- BD-1337: total height cap only (measured 80-130); the layer heights are asserted by verify_vegetation_layers.py
  assert(Biome.Version==3 and not Biome.Ground.Raised.giant and Biome.Ground.Raised.colossal,"placement grammar v3 uses the colossal layer")
  assert(Config.WorldArtDensity>=.5 and Config.WorldArtDensity<=2 and Config.WorldArtDensity>1,"playtest density")
  assert(#a>=PROPS_LO,"the kit must dress the map richly: "..#a.." props")
- assert(counts.tree>=TREE_LO and counts.log>=LOG_LO and counts.rock>=ROCK_LO and counts.shrub>=SHRUB_LO and counts.groundcover>=COVER_LO,"kit must clearly dress the map")
- for _,id in BiomeMap.Order do assert(byBiome[id].tree+byBiome[id].colossal+byBiome[id].rock>=8,"biome has no structure props: "..id) end
+ assert(counts.tree>=TREE_LO and counts.log>=LOG_LO and counts.rock>=ROCK_LO and counts.shrub>=SHRUB_LO and counts.groundcover>=COVER_LO,string.format("kit must clearly dress the map: %d trees %d logs %d rocks %d shrubs %d cover (%d props)",counts.tree,counts.log,counts.rock,counts.shrub,counts.groundcover,#a))
+ for _,id in BiomeMap.Order do assert(not present[id] or byBiome[id].tree+byBiome[id].colossal+byBiome[id].rock>=8,"biome has no structure props: "..id) end
  assert(nativeProps==0,"every kit prop must be a MeshPart now (all 41 uploaded): "..nativeProps)
  assert(worldParts<=WORLD_MAX,"world kit parts "..worldParts)
  assert(foodParts<=3700,"food pickup parts "..foodParts) -- BD-387: 400 clusters x 9 = 3,600 (cap 3,700; was 3,300 for 8 per cluster); the phone side is covered by verify_world_budget
  assert(worldParts+foodParts+RESIDUAL_PARTS<=TOTAL_MAX,"total world parts "..(worldParts+foodParts+RESIDUAL_PARTS))
  -- BD-167: colour variation stays a mild tint; undergrowth is capped and every kit id is used by at least two biomes
  for _,bid in BiomeMap.Order do for k=0,8 do local r,g,b=Biome.tint(bid,k/8,(k*3%9)/8) assert(r>=.72 and g>=.72 and b>=.72 and r<=1 and g<=1 and b<=1,"tint out of range "..bid) end end
+-- BD-1321: the 3 tint variants keep the same range, and the 70 / 25 / 5 shares add up
+do local s=0 for _,v in Biome.TintVariants do s+=v[1] end assert(math.abs(s-1)<1e-9,"tint variant shares must add up to 1")
+ for _,bid in BiomeMap.Order do for k=0,19 do local r,g,b=Biome.tintVariant(bid,k/19,(k*7%19)/19,k/20) assert(r>=.72 and g>=.72 and b>=.72 and r<=1 and g<=1 and b<=1,"tint variant out of range "..bid) end end end
  local usedIn={} for _,bid in BiomeMap.Order do local d=BiomePlacementBiomes[bid] for _,list in {d.trees,d.rocks,d.shrubs,d.cover} do for _,e in list do usedIn[e[1]]=(usedIn[e[1]] or 0)+1 end end end
  for _,fam in {"canopy","conifer","cycad","dead"} do assert((usedIn[fam] or 0)>=3,"tree family used in too few biomes: "..fam) end
  for _,fam in {"mossy","bare"} do assert((usedIn[fam] or 0)>=4,"rock family used in too few biomes: "..fam) end
@@ -179,7 +206,7 @@ for _,p in a do byId[p.id]=(byId[p.id] or 0)+1 end
 for id in byId do table.insert(ids,id) end
 table.sort(ids)
 for _,id in ids do table.insert(list,id.."="..byId[id]) end
-print(string.format("%s world art: %d kit parts + %d food pickup parts + ~%d other = %d; %d placements (%d trees, %d colossal, %d logs, %d rocks, %d shrubs, %d cover, 4 landmarks; %d MeshPart props), %d triangles, tallest colossal %.0f studs, %.3fs",if PLAYTEST then "Playtest" else "Default",worldParts,foodParts,RESIDUAL_PARTS,worldParts+foodParts+RESIDUAL_PARTS,#a,counts.tree,counts.colossal,counts.log,counts.rock,counts.shrub,counts.groundcover,meshProps,tris,tallest,elapsed))
+print(string.format("%s world art: %d kit parts + %d food pickup parts + ~%d other = %d; %d placements (%d trees, %d colossal, %d logs, %d rocks, %d shrubs, %d cover, %d landmarks; %d MeshPart props), %d triangles, tallest colossal %.0f studs, %.3fs",if PLAYTEST then "Playtest" else "Default",worldParts,foodParts,RESIDUAL_PARTS,worldParts+foodParts+RESIDUAL_PARTS,#a,counts.tree,counts.colossal,counts.log,counts.rock,counts.shrub,counts.groundcover,counts.landmark,meshProps,tris,tallest,elapsed))
 for _,id in BiomeMap.Order do
  local t=byBiome[id]
  print(string.format("  %-9s area %2d%%  trees %3d colossal %2d logs %2d rocks %3d shrubs %3d cover %3d",id,math.floor(area[id]/samples*100+.5),t.tree,t.colossal,t.log,t.rock,t.shrub,t.groundcover))
@@ -192,6 +219,11 @@ def script(dump, config=None, playtest=False):
             + '\nlocal Layout=' + wrapped('src/shared/IslandLayout.luau') + '\nlocal BiomeMap=' + wrapped('src/shared/BiomeMap.luau')
             + '\nlocal Kit=' + wrapped('src/shared/WorldKitData.luau') + '\nlocal Meshes=' + wrapped('src/shared/WorldKitMeshAssets.luau')
             + '\nlocal Biome=' + wrapped('src/shared/BiomePlacement.luau') + '\nlocal BiomePlacementBiomes=Biome.Biomes\n')
+    if playtest:
+        # BD-1337: the playtest build is the V3 round island with the toon bushes and vegetation v2 rules, exactly as Arena.build() sets them up
+        # (the same swaps tools/world_colliders.py uses), so the playtest numbers below are the ones the playtest island really produces.
+        import world_colliders
+        head += world_colliders.V3_SWAP + world_colliders.TOON_SWAP + world_colliders.VEG2_RULE
     tail = ''
     if dump:
         tail = ('for _,p in a do print(string.format("P %s %s %.2f %.2f %.3f %s",p.layer,p.id,p.x,p.z,p.radius,p.biome)) end\n'

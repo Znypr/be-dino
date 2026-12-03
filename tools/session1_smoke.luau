@@ -316,7 +316,7 @@ runScenario(function(env, server)
                     check("a replayed claim of an opened egg hatches nothing " .. tostring(p.UserId), p.attrs.LastChestClaimStatus ~= "claimed", p.attrs.LastChestClaimStatus)
                 end
             end
-            sleep(Config.HatchRevealSeconds)
+            sleep(1) -- smoke pacing between claims (not a game number; the real hatch is tap driven)
         end
         s.revealed, s.failed = revealed, failed
         return revealed
@@ -358,7 +358,7 @@ runScenario(function(env, server)
     check("eaten run records the predator for telemetry only", players[3003].attrs.LastRunEndReason == "Predation")
     check("exit-home run is at least the nest minimum and drops a nest", env.committed[runs1[3004].runId].outcome.nestCount >= 1, env.committed[runs1[3004].runId].outcome.nestCount)
 
-    -- phase 3: reveal every egg, one by one (15 eggs about 15 s here: HatchRevealSeconds)
+    -- phase 3: reveal every egg, one by one (15 eggs about 15 s here: 1 s smoke pacing)
     local revealDone = 0
     for _, id in ids do task.spawn(function() revealAll(players[id], runs1[id]) revealDone += 1 end) end
     sleep(60)

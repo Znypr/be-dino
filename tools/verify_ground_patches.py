@@ -3,7 +3,7 @@
 
 Runs the REAL GroundPatches and WorldV3 in the pinned Luau runtime over the island on the 4-stud terrain grid and checks:
   * only grass picks change (Grass, LeafyGrass); every other pick stays;
-  * never on the plaza, a path (path > .5), in the sea, soil never above 30 studs (rock may run up the hill) or in the beach and volcano zones;
+  * never on the plaza, a path (path > .5), in the sea, soil never above 30 studs (rock may run up the hill); any layout zone is allowed (docs/250 s7);
   * the outputs are the island's own materials (Ground, Rock, LeafyGrass), each with its mask name;
   * coverage per zone stays natural: patches (worn, floor, shade, rock) cover 3-30 % of the grass of each grass zone, slope rock at most
     15 % of any zone (the pine hill is steep; its flanks may show rock), and every mask shows up somewhere;
@@ -52,7 +52,7 @@ local function run()
     if kind then
       check(MATERIAL[kind] == m, "material of " .. tostring(kind))
       check(not V3.inPlaza(x, z) and V3.path(x, z) <= .5 and (h <= 30 or kind == "rock") and V3.inland(x, z) > 0, "patch off plaza, path, sea; soil below 30 studs")
-      check(zone ~= "beach" and zone ~= "volcano", "patch only in grass zones")
+      -- zone-agnostic (docs/250 s7: one biome at a time, the five side-by-side zones go away); geometry safety is the line above
       grid[i * 1000 + j] = kind
       kinds[kind] = true
     end

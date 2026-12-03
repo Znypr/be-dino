@@ -121,7 +121,8 @@ for i, p in detail do
     check(Fill.clear(Fill.grid(blockers), p.x, p.z, r * .5), "detail clear of the island props")
 end
 check((kinds.fill_edge_stones or 0) >= 20 and (kinds.fill_pebbles or 0) >= 20 and (kinds.fill_log or 0) == #V3.Spokes and (kinds.fill_flower_patch or 0) >= 30,
-    "edge stones, pebbles, one log per spoke, flower patches")
+    string.format("edge stones, pebbles, one log per spoke, flower patches (%d, %d, %d of %d, %d)", kinds.fill_edge_stones or 0,
+        kinds.fill_pebbles or 0, kinds.fill_log or 0, #V3.Spokes, kinds.fill_flower_patch or 0))
 local near = 0
 for _, p in detail do if math.sqrt((p.x - V3.CenterX) ^ 2 + (p.z - V3.CenterZ) ^ 2) <= 300 then near += 1 end end
 for _, s in sites do if math.sqrt((s.x - V3.CenterX) ^ 2 + (s.z - V3.CenterZ) ^ 2) <= 300 then near += if s.key == "set_log_bridge" then 1 else 2 end end
