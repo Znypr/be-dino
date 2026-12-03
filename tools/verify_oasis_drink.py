@@ -46,6 +46,12 @@ assert(not wet(25, 0, 0) and not wet(0, 0, 17) and not wet(15, 0, 12), "outside 
 assert(not wet(0, 20, 0), "high above the surface (a ledge or a jump) does not drink")
 assert(not wet(0/0, 0, 0) and not wet(0, 0/0, 0) and not wet(0, 0, 0/0), "NaN never counts")
 assert(not R.inOasis(0, 0, 0, 15, -1, 0, 0, 0) and not R.inOasis(0, 0, 0/0, 15, -1, 0, 0, 0), "an empty oasis never counts")
+-- nearOasis (lead Studio pass: the drink follows the terrain water beside the disc): wet AND within reach
+assert(R.Oasis.reach > 0 and R.Oasis.reach <= 200, "reach is a sane distance")
+assert(R.nearOasis(0, 0, 95, 0, true) and R.nearOasis(0, 0, -60, 80, true), "in the water beside the disc counts")
+assert(not R.nearOasis(0, 0, 0, 0, false), "dry sand at the disc centre never counts")
+assert(not R.nearOasis(0, 0, R.Oasis.reach + 1, 0, true), "far water (the sea) does not count")
+assert(not R.nearOasis(0/0, 0, 0, 0, true) and not R.nearOasis(0, 0, 0/0, 0, true), "NaN never counts")
 -- start, run, end, rest, again
 local s = R.oasisNew()
 assert(R.oasisSpeedX(s, 0) == 1 and not R.oasisBoosting(s, 0), "nothing before the first drink")
@@ -146,7 +152,7 @@ def static_checks():
         errors.append('BiomeRules must stay pure data and functions (no Instances, no workspace)')
     service = read('src/server/OasisService.luau')
     for needle in ('if not Rules.ruleLive(Rules.OasisBiome, Config) then return end', 'local STEP = .25', 'task.wait(STEP)',
-                   'Rules.inOasis(', 'Rules.oasisStep(s, biome, inWater, now)', 'c:SetAttribute("OasisSpeedX", Rules.oasisSpeedX(s, now))',
+                   'Rules.nearOasis(', 'wetAt(c, p)', 'Enum.Material.Water', 'local size = mats.Size', 'for i = 1, size.X do', 'Rules.oasisStep(s, biome, inWater, now)', 'c:SetAttribute("OasisSpeedX", Rules.oasisSpeedX(s, now))',
                    'c:SetAttribute("OasisSpeedX", nil)', 'Rules.oasisCancel(s, now)', 'PlayerRemoving',
                    'c:GetAttribute("RunState") == "Active"', 'h.Health > 0'):
         if needle not in service:

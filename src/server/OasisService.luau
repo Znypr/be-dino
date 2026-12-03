@@ -27,6 +27,27 @@ local function lagoon(): BasePart?
     return nil
 end
 
+-- In terrain water: the Humanoid is swimming, or the 4-stud voxel at (or just under) the root holds water.
+local function wetAt(c: Model?, p: Vector3): boolean
+    local hum = c and c:FindFirstChildOfClass("Humanoid")
+    if hum and hum:GetState() == Enum.HumanoidStateType.Swimming then return true end
+    local ok, mats = pcall(function()
+        local r = Region3.new(p - Vector3.new(2, 4, 2), p + Vector3.new(2, 0, 2)):ExpandToGrid(4)
+        return (workspace.Terrain:ReadVoxels(r, 4))
+    end)
+    if not ok or not mats then return false end
+    -- index loops: the voxel table also carries a Size field (a Vector3), which a generic for would walk into
+    local size = mats.Size
+    for i = 1, size.X do
+        for j = 1, size.Y do
+            for k = 1, size.Z do
+                if mats[i][j][k] == Enum.Material.Water then return true end
+            end
+        end
+    end
+    return false
+end
+
 function OasisService.start()
     if not Rules.ruleLive(Rules.OasisBiome, Config) then return end
     local states: {[Player]: Rules.OasisState} = {}
@@ -77,8 +98,9 @@ function OasisService.start()
                 local inWater = false
                 if disc and root then
                     local p = (root :: BasePart).Position
-                    -- the disc stands on its side (a cylinder turned 90 degrees), so its Y and Z sizes are the world x and z diameters
-                    inWater = Rules.inOasis(disc.Position.X, disc.Position.Z, disc.Size.Y / 2, disc.Size.Z / 2, disc.Position.Y, p.X, p.Y, p.Z)
+                    -- lead Studio pass 2026-12-03: the disc is on sand under the arch; the lagoon players see is terrain water beside it.
+                    -- A dino drinks when it is IN terrain water near the lagoon (swimming, or water voxels at its feet).
+                    inWater = Rules.nearOasis(disc.Position.X, disc.Position.Z, p.X, p.Z, wetAt(c, p))
                 end
                 local event = Rules.oasisStep(s, biome, inWater, now)
                 if event == "start" and c then

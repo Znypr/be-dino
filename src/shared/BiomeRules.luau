@@ -50,7 +50,10 @@ BiomeRules.Short = {meadow = "Sunny Meadow", jungle = "Jungle", desert = "Desert
 --   boost = the extra share of run speed (multiplies on top of the normal speed path), seconds = how long it lasts, rest = the wait after it
 --   ends, edge = studs outside the water edge that still count as in the water (wading at the rim), height = studs above the water surface
 --   within which a dino counts as in the water (a dino high on a ledge or in a jump over the oasis does not drink).
-BiomeRules.Oasis = {boost = .15, seconds = 30, rest = 60, edge = 1, height = 4}
+BiomeRules.Oasis = {boost = .15, seconds = 30, rest = 60, edge = 1, height = 4, reach = 130}
+-- reach (lead Studio pass 2026-12-03): the Lagoon disc sits on sand under the arch; the lagoon players see is terrain water west of it
+-- (centre about 95 studs away). The service counts a dino as drinking when it is IN terrain water (swimming or water at its feet) within
+-- reach studs of the disc centre (nearOasis); inOasis is kept for the disc itself.
 -- The biome the drink belongs to.
 BiomeRules.OasisBiome = "desert"
 -- The kid text of the cue (short, no numbers: docs/253 s5).
@@ -69,6 +72,13 @@ function BiomeRules.inOasis(cx: number, cz: number, hx: number, hz: number, wate
     if hx ~= hx or hz ~= hz or x ~= x or y ~= y or z ~= z or hx <= 0 or hz <= 0 then return false end
     local dx, dz = (x - cx) / (hx + BiomeRules.Oasis.edge), (z - cz) / (hz + BiomeRules.Oasis.edge)
     return dx * dx + dz * dz < 1 and y - waterY <= BiomeRules.Oasis.height
+end
+
+-- True when a dino in terrain water (wet) is within Oasis.reach studs (horizontal) of the lagoon centre (cx, cz). A dry dino never counts.
+function BiomeRules.nearOasis(cx: number, cz: number, x: number, z: number, wet: boolean): boolean
+    if not wet or cx ~= cx or cz ~= cz or x ~= x or z ~= z then return false end
+    local dx, dz = x - cx, z - cz
+    return dx * dx + dz * dz <= BiomeRules.Oasis.reach * BiomeRules.Oasis.reach
 end
 
 -- True while a boost runs.
