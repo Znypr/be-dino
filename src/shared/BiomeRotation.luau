@@ -42,8 +42,10 @@ BiomeRotation.Looks = {
         fogStart = 90, fogEnd = 500, tint = {255, 236, 210}, sat = -.04, contrast = .06, bloom = 0, density = .3, haze = .6},
     tundra = {sun = {226, 245, 255}, horizon = {232, 248, 255}, skyTop = {121, 195, 245}, ambient = {156, 199, 232}, fog = {213, 236, 250},
         fogStart = 80, fogEnd = 450, tint = {236, 246, 255}, sat = -.08, contrast = .02, bloom = .15, density = .3, haze = .5},
-    volcano = {sun = {255, 148, 91}, horizon = {242, 105, 54}, skyTop = {87, 52, 79}, ambient = {117, 80, 87}, fog = {144, 93, 84},
-        fogStart = 60, fogEnd = 370, tint = {255, 226, 214}, sat = -.1, contrast = .08, bloom = .35, density = .36, haze = 1},
+    -- volcano mist lighter after the first V3 Studio pass (BD-1351, 2026-12-03): fog 60..370 with haze 1 / density .36 turned the island into a
+    -- solid red wall from above; now a dusty ash haze that keeps the island readable (horizon and fog browner, haze .55, fog end 480).
+    volcano = {sun = {255, 148, 91}, horizon = {214, 140, 104}, skyTop = {87, 52, 79}, ambient = {117, 80, 87}, fog = {156, 112, 96},
+        fogStart = 90, fogEnd = 480, tint = {255, 226, 214}, sat = -.1, contrast = .08, bloom = .35, density = .3, haze = .55},
 }
 -- Terrain colours per biome over the toon flat map (WorldToon.Palette keys; meadow = the toon palette itself). Paths and the plaza (Limestone)
 -- stay a readable warm sand in every biome (ChatGPT rule: keep the sandy path). Channels stay <= 245 (the soft-colour rule, verify_world_look).
