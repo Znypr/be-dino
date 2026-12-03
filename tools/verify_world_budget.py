@@ -1,6 +1,6 @@
 """Offline mobile budget guard (BD-321, docs/107). Fails when the playtest world grows past a cap.
 
-Caps are the numbers tools/estimate_world_budget.py produced on 2026-10-16 plus about 20 percent headroom. Exceeding one means
+Caps are the numbers tools/estimate_world_budget.py produced for the V3 playtest scene on 2026-12-03 (BD-1325) plus about 20 percent headroom. Exceeding one means
 a placement/density/culling change made the phone scene heavier: re-run the estimate, read docs/107, then raise the cap on
 purpose (and re-check on a phone, BD-085). Rule-of-thumb phone guidance overruns are printed as WARN, never as failures.
 Usage: python tools/verify_world_budget.py --runner luau.exe
@@ -10,27 +10,33 @@ import argparse, sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import estimate_world_budget as est
 
-PT = lambda r: r['profiles']['playtest']
-# name -> (cap, getter). Measured value in the comment (2026-10-16, main 60699c8 + this branch; BD-473 grammar v3 measured values in [brackets], docs/107).
+PT = lambda r: r['profiles']['v3']
+# name -> (cap, getter). Re-baselined 2026-12-03 (BD-1325) on the V3 playtest scene = what ships: WorldV3 round island, ToonWorld, VegetationV2,
+# WorldFill ground detail + set pieces + moved food, IslandLife (phone caps). Cap = measured value (in the comment) + about 20 percent.
+# The old island numbers (2026-10-16, BD-473) are gone from here: the old island no longer ships; estimate()['profiles']['playtest'] still has them.
 CAPS = {
-    'playtest MeshPart props': (4300, lambda r: PT(r)['mesh_parts']),  # 3,551 [3,569]
-    'playtest kit parts incl. colliders': (5550, lambda r: PT(r)['kit_parts_total']),  # 4,625 [4,440]
-    'playtest parts loaded at join': (9150, lambda r: PT(r)['join_parts']),  # 7,625 [8,640]
-    'phone props kept at spawn': (820, lambda r: PT(r)['cull']['Phone']['spawn'][1]),  # 683 [726]
-    'phone props kept, worst spot': (1090, lambda r: PT(r)['cull']['Phone']['worst'][1]),  # 905 [922]
-    'phone scene parts, worst spot': (3980, lambda r: PT(r)['phone_scene']['world_parts_lowpoly']),  # 3,312 [3,434]
-    'phone scene tris (est), worst spot': (660_000, lambda r: PT(r)['phone_scene']['world_tris_mid']),  # 551,290 [452,134]
+    'playtest MeshPart props': (1760, lambda r: PT(r)['mesh_parts']),  # 1,465 (incl. 92 world fill pieces)
+    'world fill pieces (ground detail + set pieces)': (110, lambda r: PT(r)['fill']['pieces']),  # 92
+    'playtest kit parts incl. colliders': (2190, lambda r: PT(r)['kit_parts_total']),  # 1,823
+    'playtest parts loaded at join': (7230, lambda r: PT(r)['join_parts']),  # 6,023 (1,823 kit + 3,600 food + 600 other)
+    'phone props kept at spawn': (560, lambda r: PT(r)['cull']['Phone']['spawn'][1]),  # 468
+    'phone props kept, worst spot': (850, lambda r: PT(r)['cull']['Phone']['worst'][1]),  # 706
+    'phone scene parts, worst spot': (3300, lambda r: PT(r)['phone_scene']['world_parts_lowpoly']),  # 2,749 (incl. 44 island life parts)
+    'phone scene tris (est), worst spot': (865_000, lambda r: PT(r)['phone_scene']['world_tris_mid']),  # 719,628 (generated meshes at the 1,630 estimate, 586 bushes = 815k)
+    'island life parts at the phone caps': (53, lambda r: r['island_life_phone_parts']),  # 44
     'low-poly dino parts, 12 players + NPCs': (145, lambda r: r['dinos']['low_parts_peak']),  # 119
     'low-poly dino images MiB at cap': (24, lambda r: r['dinos']['img_mib_cap']),  # 19.2 of the 80 MiB budget
     'combat HP replication KB/s, worst': (2.5, lambda r: r['combat']['worst_kbs']),  # 2.04
 }
+# The 2026-10-16 caps of the OLD island (+20 percent), still the yardstick of tools/verify_colossal_lod.py, which compares the old island with fake ids.
+LEGACY_OLD_ISLAND_CAPS = {'parts loaded at join': 9150, 'phone scene parts, worst spot': 3980}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--runner', required=True)
     args = ap.parse_args()
-    r = est.estimate(args.runner)
+    r = est.estimate(args.runner, v3=True)
     bad = []
     for name, (cap, get) in CAPS.items():
         v = get(r)
