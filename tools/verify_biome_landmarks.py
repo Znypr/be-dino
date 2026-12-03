@@ -65,7 +65,7 @@ for _, id in {"tundra", "desert", "jungle", "volcano"} do
 end
 assert(R.Landmarks.tundra[TREE] and R.Landmarks.volcano[TREE], "tundra and volcano change the giant tree")
 assert(R.Landmarks.desert[ARCH].flat and R.Landmarks.tundra[ARCH].flat and R.Landmarks.volcano[ARCH].flat, "tundra, desert, volcano arches lose the green top (flat)")
-assert(not R.Landmarks.jungle[ARCH].flat, "jungle arch keeps its texture (mossy tint)")
+assert(R.Landmarks.jungle[ARCH].flat, "jungle arch is flat mossy stone (a tint read the same as the meadow in Studio)")
 -- the changed arches are told apart (distance in colour; desert vs volcano is the confusable pair)
 local ids = {"tundra", "desert", "jungle", "volcano"}
 for i = 1, #ids do

@@ -117,9 +117,9 @@ BiomeRules.Landmarks = {
     desert = {
         landmark_v3_lagoon_arch = {flat = true, color = {198, 122, 88}, material = "Sandstone"},
     },
-    -- mossy: the texture stays and a cooler green multiplies it (darker green top, slightly cooler stone)
+    -- mossy green stone, flat (lead Studio pass 2026-12-03: the texture tint 160,205,170 looked the same as the meadow arch)
     jungle = {
-        landmark_v3_lagoon_arch = {flat = false, color = {160, 205, 170}, material = ""},
+        landmark_v3_lagoon_arch = {flat = true, color = {84, 112, 108}, material = "Slate"},
     },
     -- dark basalt arch; the tree is an ashier, greyer canopy
     volcano = {
