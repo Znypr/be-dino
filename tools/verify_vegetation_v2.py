@@ -133,6 +133,59 @@ end
 check(not Veg.kitHidden("meadow", "world_bush_a", .9) and not Veg.kitHidden("meadow", "world_tree_canopy_m", .99), "meadow never hides")
 check(not Veg.kitHidden("volcano", "world_tree_canopy_l", .99, "colossal") and not Veg.kitHidden("volcano", "world_tree_dead_m", .99, "log")
     and not Veg.kitHidden("desert", "world_boulder_bare_m", .99), "giants, logs and rocks never hide")
+-- BD-1321 slice 3 part 1: fruit under a hidden tree. Hosts = the placed fruit trees (the food_hosts.py families), shown or hidden per biome with the
+-- same kitHidden answer the client uses; a fruit ringed under a hidden tree with no shown tree in reach is an orphan and gets the biome look.
+check(Veg.isFruitHost("world_tree_canopy_m") and Veg.isFruitHost("world_tree_conifer_l") and Veg.isFruitHost("world_tree_cycad_s")
+    and not Veg.isFruitHost("world_tree_dead_m") and not Veg.isFruitHost("world_bush_a"), "fruit hosts are the canopy, conifer and cycad trees")
+for _, biome in {"desert", "tundra", "volcano"} do
+    local c = Veg.FruitLook[biome]
+    check(c ~= nil and #c == 3 and c[1] >= 0 and c[1] <= 255 and c[2] >= 0 and c[2] <= 255 and c[3] >= 0 and c[3] <= 255, "a fruit look for " .. biome)
+end
+check(Veg.FruitLook.meadow == nil and Veg.FruitLook.jungle == nil, "meadow and jungle keep the fruit as it is")
+do
+    local lonely = {{x = 0, z = 0, reach = 10, shown = false}}
+    check(Veg.fruitOrphaned("desert", 4, 3, lonely), "fruit under a hidden tree is an orphan")
+    check(not Veg.fruitOrphaned("desert", 40, 0, lonely), "fruit far from every tree is not touched")
+    check(not Veg.fruitOrphaned("meadow", 4, 3, lonely) and not Veg.fruitOrphaned("jungle", 4, 3, lonely), "no look, no orphan")
+    local pair = {{x = 0, z = 0, reach = 10, shown = false}, {x = 8, z = 0, reach = 10, shown = true}}
+    check(not Veg.fruitOrphaned("desert", 4, 0, pair), "a shown tree in reach keeps the fruit as it is")
+end
+local orphans, fruitTrees = {}, {}
+for _, biome in {"desert", "tundra", "volcano", "jungle", "meadow"} do orphans[biome] = 0 end
+for i, p in placed do
+    if (p.layer == "tree" or p.layer == "colossal") and Veg.isFruitHost(p.id) then
+        table.insert(fruitTrees, {p = p, roll = (i * 0.618) % 1})
+    end
+end
+check(#fruitTrees > 20, "the island has fruit trees (" .. #fruitTrees .. ")")
+for biome in orphans do
+    local hosts = {}
+    for _, t in fruitTrees do
+        table.insert(hosts, {x = t.p.x, z = t.p.z, reach = Veg.fruitReach(Kit[t.p.id].extent, t.p.scale), shown = not Veg.kitHidden(biome, t.p.id, t.roll, t.p.layer)})
+    end
+    -- the fruit ring of every host tree (food_hosts.py: rings at .38 and .62 of the crown radius)
+    for _, h in hosts do
+        for k = 0, 3 do
+            local a, r = k * math.pi / 2, h.reach * .5
+            if Veg.fruitOrphaned(biome, h.x + math.cos(a) * r, h.z + math.sin(a) * r, hosts) then orphans[biome] += 1 end
+        end
+    end
+end
+check(orphans.meadow == 0 and orphans.jungle == 0, "no fruit is touched in the meadow or the jungle")
+check(orphans.desert > 0 and orphans.volcano > 0, "desert and volcano have orphan fruit to re-skin (" .. orphans.desert .. ", " .. orphans.volcano .. ")")
+check(orphans.desert < #fruitTrees * 4, "some desert fruit still hangs under shown trees")
+print(string.format("orphan fruit sample per biome: desert %d, tundra %d, volcano %d of %d", orphans.desert, orphans.tundra, orphans.volcano, #fruitTrees * 4))
+-- part 2: the giant-tree landmark has a kit tree for every non-meadow biome, a real published key, and the meadow keeps the generated mesh
+for _, biome in {"jungle", "desert", "tundra", "volcano"} do
+    local key = Veg.LandmarkKit[biome]
+    check(key ~= nil and Veg.Assets[key] ~= nil and Veg.ready(key), "a landmark kit tree for " .. biome)
+    local isTree = false
+    for _, roll in {0, .3, .62, .9, .99} do
+        if Veg.kitVisual(biome, "world_tree_canopy_l", roll, "tree") == key then isTree = true end
+    end
+    check(isTree, "the landmark kit piece is one of the biome's own trees: " .. tostring(key))
+end
+check(Veg.LandmarkKit.meadow == nil, "the meadow keeps the generated giant tree")
 for key in Veg.Assets do check(used[key], "v2 key is used: " .. key) end
 -- BD-1239 follow-up: berry bushes no taller than the bush rule allows (kit height x scale), lower domes
 for _, p in placed do
@@ -200,6 +253,16 @@ def source_checks():
     # BD-1321 slice 2: hidden trees never leave invisible walls - Arena tags only standing-tree colliders, BiomeService switches them by kitHidden
     if 'if veg2On and roll and layer == "tree" then collider:SetAttribute("KitSlot", id)' not in arena or 'ancientColliders(made), p.layer)' not in arena:
         errors.append('Arena must tag the standing-tree colliders (KitSlot / KitRoll) with vegetation v2 on')
+    # BD-1321 slice 3: fruit under a hidden tree is re-skinned on the client only (colour; the server's food, positions and points are untouched),
+    # and the giant-tree landmark swaps to the biome's kit tree through LandmarkKit, hiding the generated mesh locally and never touching its collider.
+    for needle in ('Veg.fruitOrphaned(biome, item.Position.X, item.Position.Z, fruitHosts)', 'Veg.FruitLook[biome]', 'item:GetAttribute("Drumstick") ~= true',
+                   'Veg.LandmarkKit[biome]', 'landmark_v3_giant_tree', 'base.LocalTransparencyModifier = 1', 'base.LocalTransparencyModifier = 0',
+                   'food.ChildAdded:Connect', 'if token ~= paintToken then return end'):
+        if needle not in kits:
+            errors.append('BiomeKits.client must contain (BD-1321 slice 3): ' + needle)
+    for forbidden in ('item.Position =', 'item.CFrame', 'item:Destroy()', 'item.Parent', 'item:SetAttribute', 'Points'):
+        if forbidden in kits:
+            errors.append('BiomeKits.client must not change the food itself (look only): ' + forbidden)
     service = read('src/server/BiomeService.luau')
     for needle in ('Veg.kitHidden(biome, slot, roll, nil)', 'd.CanCollide, d.CanQuery = not hidden, not hidden', 'local veg2 = Veg.enabled(Config)'):
         if needle not in service:
