@@ -26,6 +26,26 @@ class ChecksForTests(unittest.TestCase):
     def test_workflow_change_selects_everything(self):
         self.assertEqual(len(checks_for.select([".github/workflows/build-generated-place.yml"], LINES)), len(LINES))
 
+    def test_workflow_adding_one_list_line_selects_only_that_line(self):
+        wf = checks_for.WORKFLOW
+        got = checks_for.select([wf], LINES, edits=["+" + LINES[3]])
+        self.assertEqual([c for c, _ in got], [LINES[3]])
+
+    def test_workflow_added_line_plus_changed_verifier_keeps_ci_order(self):
+        wf = checks_for.WORKFLOW
+        got = [c for c, _ in checks_for.select([wf, "tools/verify_alpha.py"], LINES, edits=["+" + LINES[3]])]
+        self.assertEqual(got, [LINES[0], LINES[3]])
+
+    def test_workflow_other_edit_selects_everything(self):
+        wf = checks_for.WORKFLOW
+        got = checks_for.select([wf], LINES, edits=["+" + LINES[3], "+runs-on: windows-latest"])
+        self.assertEqual(len(got), len(LINES))
+        got = checks_for.select([wf], LINES, edits=["-timeout-minutes: 30"])
+        self.assertEqual(len(got), len(LINES))
+
+    def test_sharder_change_still_selects_everything(self):
+        self.assertEqual(len(checks_for.select(["tools/ci_shard.py"], LINES, edits=[])), len(LINES))
+
     def test_plan_always_has_fast_checks_first(self):
         cmds = [c for c, _ in checks_for.plan(["README.md"], LINES)]
         self.assertEqual(cmds[:len(checks_for.FAST)], checks_for.FAST)

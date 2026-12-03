@@ -264,6 +264,11 @@ return table.freeze({
     -- light, fog, colour grade and terrain colours per biome, a title card and the biome in the HUD banner. Client look and terrain colours only;
     -- no gameplay, save or economy change. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeRotationEnabled = false,
+    -- BD-1342 (docs/253 base slice, BD-1327 identity cards): true = with BiomeRotationEnabled each biome has its own water and title line
+    -- (Shared/BiomeRules): the lagoon rises in the jungle, shrinks to a small oasis in the desert, freezes to ice in the tundra (look only, no
+    -- floor yet) and turns into a warm hot spring in the volcano, gliding inside the storm; the arrival card says the biome's line. No food,
+    -- save or economy change. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeIdentityEnabled = false,
     -- BD-1244 (owner 2026-11-16 "game still looks empty"): true = with WorldV3Enabled the island has calm ambient life, client-only
     -- (Shared/IslandLife, client/IslandLife.client.luau): butterfly flocks beside the paths, dragonflies at the water, gulls circling high and
     -- 2-3 small wild baby dinos grazing near the paths in every zone (herbivore V3 low-poly dinos with the BD-1217 clips). Pooled, shown only
