@@ -108,7 +108,7 @@ VegetationV2.ClusterRule = table.freeze({
     satScale = {.5, .85}, spacing = {1.7, 2.4}, sameFamily = .75,
     edge = 10, edgeBoost = 1.05, lone = .95,
     heroMin = 1.0, satMin = .7, colossalCap = 10, -- hero at least kit size, satellites never below .7 (no sapling dots), giants as rare as before (10)
-    -- BD-1365 map fill (BiomePlacement.fillPass; owner 2026-12-03 "not dense, not connected, hollow"). PROVISIONAL, tuned with tools/placement_map.py --biome all.
+    -- BD-1373 map fill (BiomePlacement.fillPass; owner 2026-12-03 "not dense, not connected, hollow"). PROVISIONAL, tuned with tools/placement_map.py --biome all.
     fill = table.freeze({
         minHeight = 1.2, plazaMargin = 13, -- dry land only; 13 studs beyond the plaza keep-out ring = 25 studs clear round the plaza
         accept = .3, heroMin = 1.9, heroMax = 2.6, heroSizes = {.05, .4}, trunkOff = 4, -- sub-biome tree weight / accept = chance (volcano and beach zones stay sparse); trunks 4 studs more off a path
@@ -116,7 +116,7 @@ VegetationV2.ClusterRule = table.freeze({
         link = 22, line = table.freeze({min = 26, max = 60, step = 11, chance = .55, gap = .25, wobble = 3, scale = {.8, 1.15}}), -- 2. tree lines
         shoulder = table.freeze({step = 12, inner = 2, outer = 7, gapScale = 34, gate = .38, keep = .8, shrub = .35, cover = .35, tree = .2, treeOff = {8, 13}}), -- 3.
         sizes = table.freeze({meadow = {{3, .1}, {5, .4}, {7, .5}}, fern = {{5, .3}, {7, .7}}, conifer = {{5, .3}, {7, .7}}, marsh = {{3, .4}, {5, .6}}}), -- fuller groves than the layers make
-        reserved = {{-42, -270, 7}, {93.6, -214.2, 7}, {130.2, 110.2, 7}, {-250, 197.6, 7}}, -- the four hill-top ambers of the food map stay put: no fill tree within 7 studs (BD-1365)
+        reserved = {{-42, -270, 7}, {93.6, -214.2, 7}, {130.2, 110.2, 7}, {-250, 197.6, 7}}, -- the four hill-top ambers of the food map stay put: no fill tree within 7 studs (BD-1373)
         fernShare = .3,
         floor = table.freeze({count = 2, fresh = .45, old = .12, reach = {.3, .95}, shrub = .8}), -- 4. grove floor
     }),
@@ -351,7 +351,7 @@ end
 function VegetationV2.thin(placed: {any}): {any}
     local out = {}
     for _, p in placed do
-        if p.layer ~= "groundcover" or p.fill == true or VegetationV2.keepCover(p.x, p.z) then table.insert(out, p) end -- BD-1365: the map fill's own clumps stay
+        if p.layer ~= "groundcover" or p.fill == true or VegetationV2.keepCover(p.x, p.z) then table.insert(out, p) end -- BD-1373: the map fill's own clumps stay
     end
     return out
 end

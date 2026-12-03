@@ -98,7 +98,7 @@ def pct(values, q):
 
 def analyse(res):
     ext = res['ext']
-    # BD-1365: the bands judge the layer grammar; the map fill (BiomePlacement.fillPass, p.fill) adds trees and shrubs on purpose and has its own guard (verify_map_fill.py)
+    # BD-1373: the bands judge the layer grammar; the map fill (BiomePlacement.fillPass, p.fill) adds trees and shrubs on purpose and has its own guard (verify_map_fill.py)
     veg = [(p, height(p, ext)) for p in res['props'] if p['layer'] in VEG and ext[p['id']][0] in ('tree', 'shrub') and not p.get('fill')]
     out = dict(veg=veg)
     out['shrub'] = [h for p, h in veg if p['layer'] == 'shrub']

@@ -1,4 +1,4 @@
-# BD-1365 map fill: dense, connected, not hollow (2026-12-03)
+# BD-1373 map fill: dense, connected, not hollow (2026-12-03)
 
 Owner 2026-12-03: "the map still looks outdated ... not dense, not connected and hollow." Offline measurement only (no Studio, no phone): `python tools/placement_map.py --runner <luau> --biome all`.
 
