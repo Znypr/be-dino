@@ -73,11 +73,12 @@ Rules.MergeSeconds = 0.25 -- bites closer than this add up into one "+N" (no num
 Rules.MaxPops = 3 -- at most this many numbers in the air
 Rules.BannerSeconds = 1.6
 -- SIZE bar quarters (HudRules.barFill) and their word. One banner per quarter per run.
+-- BD-1283: THE size ladder. `plate` is the short size word the growth-star SIZE plate shows (Shared/GrowthStarRules reads this table; no copy).
 Rules.Milestones = table.freeze({
-    {fill = 0.25, word = "Bigger!"},
-    {fill = 0.5, word = "Big dino!"},
-    {fill = 0.75, word = "Huge!"},
-    {fill = 1, word = "Giant!"},
+    {fill = 0.25, word = "Bigger!", plate = "BIGGER"},
+    {fill = 0.5, word = "Big dino!", plate = "BIG"},
+    {fill = 0.75, word = "Huge!", plate = "HUGE"},
+    {fill = 1, word = "Giant!", plate = "GIANT"},
 })
 
 -- "+N" for a growth step. perFood = Config.GrowthPerFood. N is food points, rounded, at least 1. Bad input: nil (no pop).

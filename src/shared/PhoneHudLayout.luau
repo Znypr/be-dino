@@ -179,6 +179,11 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     -- the first-run hint under the SIZE plate: never wider than the room between the word buttons (v3: SHOP sits higher now)
     local hintW = math.min(S.hint.w * u, W * 0.6, W - 2 * (m + leftW + u), W - 2 * (chipsRight + u)) -- v6: clear of the chip row too
     out.hint = {x = (W - hintW) / 2, y = out.sizePlate.y + plateH + S.hint.gap * u, w = hintW, h = lineH(t.hint)}
+    if p.star then -- BD-1283: the GROWN! call-out (two lines: GROWN!, then the size word) sits UNDER the hint line, never on it
+        t.grown, t.grownSize = math.floor(t.sizeWord * 1.8 + 0.5), math.floor(t.sizeWord * 1.15 + 0.5)
+        local grownH = lineH(t.grown) + lineH(t.grownSize)
+        out.grown = {x = (W - plateW) / 2, y = out.hint.y + out.hint.h + S.hint.gap * u, w = plateW, h = grownH}
+    end
 
     -- Owner 2026-11-21 ("closer look to reference"): the Codes button (GiftsPanel) joins this row when it fits left of the banner;
     -- otherwise it is nil and GiftsPanel keeps its own clear-spot rule (CodesButtonSpot).
@@ -297,7 +302,9 @@ function L.problems(layout: any): {string}
         end
         if L.overlaps(r, layout.lane) then table.insert(out, "the toast lane covers " .. a.name) end
         if a.name ~= "sizePlate" and L.overlaps(r, layout.hint) then table.insert(out, "the goal hint covers " .. a.name) end
+        if layout.grown and L.overlaps(r, layout.grown) then table.insert(out, "the GROWN! call-out covers " .. a.name) end
     end
+    if layout.grown and (L.overlaps(layout.grown, layout.hint) or L.overlaps(layout.grown, layout.lane)) then table.insert(out, "the GROWN! call-out touches the hint or the toast lane") end
     for _, r in layout.squares do if r.w < L.MinTarget or r.h < L.MinTarget then table.insert(out, "a square is under 44 px") end end
     for _, r in layout.tiles do if r.w < L.MinTarget then table.insert(out, "a tile is under 44 px") end end
     for _, r in layout.left do if r.h < L.MinTarget then table.insert(out, "a word button is under 44 px") end end
