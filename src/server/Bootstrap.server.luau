@@ -191,6 +191,7 @@ if not foodReady then
     workspace:SetAttribute("FoodStartupError", tostring(foodError))
     warn("[Be Dino] FOOD STARTUP FAILED: " .. tostring(foodError))
 end
+require(script.Parent.SteamVentService).start() -- BD-1344 (docs/253): volcano steam vents; returns at once unless Config.BiomeSteamVentsEnabled (and the biome rotation + identity base)
 local PredationService = require(script.Parent.PredationService)
 PredationService.start(RunLifecycle, Dinosaur)
 -- BD-243/244 HP combat returns nil at once while Config.CombatEnabled is false; BD-245 wild predators then also do nothing.
