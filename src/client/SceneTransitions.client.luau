@@ -17,7 +17,10 @@ local Kit = require(script.Parent:WaitForChild("SceneKit"))
 local player = Players.LocalPlayer
 local runs = 0
 
+local watched: {[Model]: boolean} = setmetatable({}, {__mode = "k"}) :: any
 local function watch(character: Model)
+    if watched[character] then return end -- the first character can arrive both here and through CharacterAdded
+    watched[character] = true
     local last = character:GetAttribute("RunState")
     character:GetAttributeChangedSignal("RunState"):Connect(function()
         local now = character:GetAttribute("RunState")

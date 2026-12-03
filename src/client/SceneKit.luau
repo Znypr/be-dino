@@ -19,6 +19,16 @@ local DISPLAY_ORDER = 35 -- above the HUD, below the biome title card (40) and t
 local ui: any = nil
 local gateShown, gateTarget = 0, 0 -- iris cover while the player stands in the Island Gate
 local playing = 0 -- serial of the running open/cutscene; 0 = idle
+local follow: any = nil -- {back, up}: where the follow camera sits behind the dino, measured while idle (the swoop ends there: no snap)
+
+local function measureFollow()
+    local camera = workspace.CurrentCamera
+    local character = Players.LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not camera or camera.CameraType ~= Enum.CameraType.Custom or not root or not root:IsA("BasePart") then return end
+    local d = camera.CFrame.Position - root.Position
+    follow = {back = Vector3.new(d.X, 0, d.Z).Magnitude, up = d.Y}
+end
 
 local function enabled(): boolean return (Config :: any).SceneTransitionsEnabled == true end
 local function rgb(name: string): Color3
@@ -99,6 +109,9 @@ function Kit.arrive(moment: string, swoop: boolean)
     local doSwoop = swoop and not calm
     gateShown, gateTarget = 0, 0
     draw(recipe, 1)
+    local u = build()
+    u.gui:SetAttribute("Arrivals", (u.gui:GetAttribute("Arrivals") or 0) + 1) -- QA: how many arrivals played (Studio checks)
+    u.gui:SetAttribute("LastSwoop", doSwoop)
     task.spawn(function()
         local camera = workspace.CurrentCamera
         local player = Players.LocalPlayer
@@ -110,26 +123,28 @@ function Kit.arrive(moment: string, swoop: boolean)
         local prevType = camera and camera.CameraType
         if doSwoop and camera then camera.CameraType = Enum.CameraType.Scriptable end
         local total = if doSwoop then math.max(R.Swoop.seconds, recipe.open) else recipe.open
-        local start = os.clock()
+        local finish = R.swoopEnd(follow)
+        local t, dt = 0, 0
         while playing == mine do
-            local t = os.clock() - start
+            t = R.swoopStep(t, dt) -- a load hitch counts as one short step, so the glide is never skipped
             if skip then t = total end
             draw(recipe, R.openCover(recipe, t))
             if doSwoop then
                 bars(R.letterbox(t, total))
+                if camera and camera.CameraType ~= Enum.CameraType.Scriptable then camera.CameraType = Enum.CameraType.Scriptable end -- keep it for the 1.6 s
                 local character = player.Character
                 local root = character and character:FindFirstChild("HumanoidRootPart")
                 if camera and root and root:IsA("BasePart") then
                     local p, look = root.Position, root.CFrame.LookVector
-                    local eye, target = R.swoopCamera(t, {x = p.X, y = p.Y, z = p.Z}, {x = look.X, z = look.Z})
+                    local eye, target = R.swoopCamera(t, {x = p.X, y = p.Y, z = p.Z}, {x = look.X, z = look.Z}, finish)
                     if eye and target then camera.CFrame = CFrame.lookAt(Vector3.new(eye.x, eye.y, eye.z), Vector3.new(target.x, target.y, target.z)) end
                 end
             end
             if t >= total then break end
-            RunService.RenderStepped:Wait()
+            dt = RunService.RenderStepped:Wait()
         end
         if tap then tap:Disconnect() end
-        if doSwoop and camera and camera.CameraType == Enum.CameraType.Scriptable then
+        if doSwoop and playing == mine and camera and camera.CameraType == Enum.CameraType.Scriptable then -- a newer arrival owns the camera otherwise
             camera.CameraType = if prevType and prevType ~= Enum.CameraType.Scriptable then prevType else Enum.CameraType.Custom
         end
         if playing == mine then
@@ -149,6 +164,7 @@ function Kit.start()
     local iris = R.Recipes.iris
     RunService.RenderStepped:Connect(function(dt: number)
         if playing ~= 0 then return end
+        measureFollow()
         local before = gateShown
         gateShown = R.settle(gateShown, gateTarget, dt)
         if gateShown ~= before or gateShown > 0 then draw(if Settings.calm() then R.Recipes.calm else iris, gateShown) end

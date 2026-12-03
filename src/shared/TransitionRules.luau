@@ -5,6 +5,8 @@
 -- All timings are PROVISIONAL (docs/257 s4). Reduce Motion (calm) = a short plain fade: no iris, no letterbox, no camera move.
 local R = {}
 
+local function finite(n: any): boolean return typeof(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge end
+
 R.Version = 1
 
 -- Colours as plain {r, g, b} so this file stays service-free. Plum matches the Island Gate bar, cream matches the hub travel fade.
@@ -28,16 +30,32 @@ R.Letterbox = table.freeze({fraction = 0.11, inSeconds = 0.3, outSeconds = 0.35}
 -- Gate departure: the iris starts closing while the player stands in the Island Gate arch, scrubbed by the gate's own dwell
 -- progress (CaveGateRules, 1.5 s). From CloseFrom to 1 the iris goes from open to closed, so it is shut the moment the run
 -- starts. Stepping out of the arch opens it again (the gate progress falls back to 0).
-R.Gate = table.freeze({closeFrom = 0.7, settle = 12}) -- settle: how fast the shown radius chases the target (per second)
+R.Gate = table.freeze({closeFrom = 0.7, settle = 20}) -- settle: how fast the shown radius chases the target (per second)
 
 -- The arrival swoop: a short camera glide from high over the island down to the dino, under letterbox bars. Only on the
 -- FIRST run of a session (later runs: iris only), never with Reduce Motion, any tap or key skips it.
 R.Swoop = table.freeze({
     seconds = 1.6,
     from = table.freeze({back = 70, up = 55}), -- studs behind and above the dino at the start
-    to = table.freeze({back = 16, up = 9}), -- close to where the follow camera sits
+    to = table.freeze({back = 16, up = 9}), -- default end; the client passes the player's own follow camera offset instead
+    toMin = table.freeze({back = 6, up = 2}), toMax = table.freeze({back = 40, up = 30}), -- a measured end is clamped to this
     lookUp = 2, -- look at a point this far above the dino's root
+    maxStep = 0.05, -- seconds: one frame never moves the swoop on more than this (the island load hitch must not skip the glide)
 })
+
+-- The swoop end: the measured follow camera offset {back, up} if it is sane (clamped), else the default.
+function R.swoopEnd(measured: any): any
+    local S = R.Swoop
+    if typeof(measured) ~= "table" or not finite(measured.back) or not finite(measured.up) then return S.to end
+    return {back = math.clamp(measured.back, S.toMin.back, S.toMax.back), up = math.clamp(measured.up, S.toMin.up, S.toMax.up)}
+end
+
+-- Advance the swoop clock by one frame: a long frame (a hitch) counts as at most maxStep.
+function R.swoopStep(t: any, dt: any): number
+    local base = if finite(t) then t :: number else 0
+    if not finite(dt) or (dt :: number) <= 0 then return base end
+    return base + math.min(dt :: number, R.Swoop.maxStep)
+end
 
 -- The moments the kit knows (docs/257 s3). built = false: planned, not wired yet (its row is named).
 R.Moments = table.freeze({
@@ -47,7 +65,6 @@ R.Moments = table.freeze({
     biomeChange = table.freeze({recipe = "none", built = false}), -- the storm already is the transition (BD-1314)
 })
 
-local function finite(n: any): boolean return typeof(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge end
 local function clamp01(n: any): number return if finite(n) then math.clamp(n :: number, 0, 1) else 0 end
 
 function R.easeInOut(t: any): number
@@ -138,8 +155,8 @@ function R.swoopWanted(calm: any, runsThisSession: any): boolean
 end
 
 -- Camera of the swoop at time t. root = {x, y, z} of the dino root, facing = {x, z} unit-ish look direction of the dino.
--- Returns (eye {x, y, z}, target {x, y, z}). Bad input returns nil.
-function R.swoopCamera(t: any, root: any, facing: any): (any, any)
+-- `to` = optional end offset {back, up} (R.swoopEnd). Returns (eye {x, y, z}, target {x, y, z}). Bad input returns nil.
+function R.swoopCamera(t: any, root: any, facing: any, to: any?): (any, any)
     if typeof(root) ~= "table" or not finite(root.x) or not finite(root.y) or not finite(root.z) then return nil, nil end
     local fx, fz = 0, -1
     if typeof(facing) == "table" and finite(facing.x) and finite(facing.z) then
@@ -148,8 +165,9 @@ function R.swoopCamera(t: any, root: any, facing: any): (any, any)
     end
     local S = R.Swoop
     local u = R.easeInOut(clamp01((if finite(t) then t else 0) :: number / S.seconds))
-    local back = S.from.back + (S.to.back - S.from.back) * u
-    local up = S.from.up + (S.to.up - S.from.up) * u
+    local finish = R.swoopEnd(to)
+    local back = S.from.back + (finish.back - S.from.back) * u
+    local up = S.from.up + (finish.up - S.from.up) * u
     local eye = {x = root.x - fx * back, y = root.y + up, z = root.z - fz * back}
     local target = {x = root.x, y = root.y + S.lookUp, z = root.z}
     return eye, target
