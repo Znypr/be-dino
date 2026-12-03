@@ -25,7 +25,7 @@ return table.freeze({
     MovementGuardMaxVerticalSpeed = 120,
     TerrainResolution = 4,
     TerrainTop = 120,
-    ArenaHalfWidth = 416, -- world v2: 1.6x the 260 of the 520 map (IslandLayout.Scale)
+    ArenaHalfWidth = 416, -- 260 (old 520 map) x IslandLayout.Scale 1.6 = 416; the half width of the current island (WorldV3 uses the same island bounds)
     SanctuaryCenterZ = 521, -- hub centre: ArenaHalfWidth + 105 (it sits past the north boundary)
     FastTravelPerk = false, -- BD-391/405 (docs/115 D22): true = fast travel to shops is a Crystal Shop perk (crystals, no Robux); false = unchanged. Needs CaveHub.
     CaveHub = false, -- BD-280 (docs/104): true = big cave Sanctuary at CaveHubLayout.CenterZ; false = the current hub, unchanged
@@ -312,6 +312,7 @@ return table.freeze({
     -- (nests, potions, shop, dinos; the cave home's own generated meshes, Shared/PlazaHubLayout) and a walk-up prompt opens that screen through
     -- the rail's own path (HubTravelClient.press, then openScreen), so a run keeps its "At home" rule. No save, economy or reward change.
     -- false = the plaza exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    -- PARKED (owner 2026-11-23, BD-1312: "the shops should only be in the cave"): OFF in the playtest profile too. Code stays for a later move into the cave.
     PlazaHubEnabled = false,
     -- BD-1248 (owner 2026-11-16: the plaza stalls are "not what famous roblox experiences do with their 3d shops and texts"; concept approved
     -- "Yes, build them"): true = with WorldV3Enabled and PlazaHubEnabled the four stalls become themed shop buildings (Shared/PlazaShopsLayout):
@@ -319,6 +320,7 @@ return table.freeze({
     -- signboard per shop with the word and an icon on its face (no floating words), and a small low-poly dino shopkeeper behind each counter.
     -- Same spots, prompts and "At home" rule. false = the BD-1221 stalls exactly as before. Pinned off in the default profile, ON in the
     -- playtest profile (docs/157). Free, no Robux.
+    -- PARKED (owner 2026-11-23, BD-1312: shops only in the cave): OFF in the playtest profile too; needs PlazaHubEnabled, which is parked as well.
     PlazaShopsV2Enabled = false,
     -- BD-1261 (docs/244 s2.14; owner 2026-11-17 phone test: "dino shadows are really low quality"; new phone UI standard approved "Yes, build
     -- it", first slice): true = ONE soft blob under each dino, a Decal of Roblox's built-in glow texture on one flat invisible part
@@ -470,7 +472,7 @@ return table.freeze({
     CollectionTestGrantVersion = 1,
 
     ChestTimerSeconds = 0, -- Reveals, rather than offline incubation, pace new eggs.
-    HatchRevealSeconds = 1, -- PROVISIONAL owner decision 2026-10-13: 1 s per egg reveal (was 5 s)
+    -- (BD-1338: the old HatchRevealSeconds key is gone; no game code read it. The hatch runs through HatchStage + HatchStoryboard, tap driven, docs/226.)
     -- PROVISIONAL run-size species boost (BD-044 five tiers). A batch of N run eggs multiplies each tier's
     -- weight by 1 + s * (SpeciesRunBoost[tier] - 1), s = (clamp(N, 1, EggRarityBoostMaxEggs) - 1) / (max - 1).
     -- 2026-10-15 (BD-165, docs/88 exponential rarity): the boost was gentle (Rare+ at most 1.1x).
@@ -496,7 +498,7 @@ return table.freeze({
     -- exactly ONE run egg; no direct N(c)=c copies and no 10/100/500 threshold eggs.
     -- Run eggs beyond the five-slot reveal queue wait in a server-side ordered bank.
     RunRewardConfigVersion = 4, -- 3: five species rarity tiers + run-size boost (BD-044); 4: much rarer new species, boost starts above 15 eggs (BD-1032). Only stamped on new rewards: banked eggs keep the species committed at settlement.
-    HatchPageSize = 10, -- PROVISIONAL: queued run eggs committed per claim transaction; at 1 s/egg = 6 claims/min/player (size 5 would be 12/min and bust the 8/12-player budgets)
+    HatchPageSize = 10, -- PROVISIONAL: queued run eggs committed per claim transaction; a page is claimed per tap-driven hatch, so size 10 keeps claims low (size 5 would double the page claims and could bust the 8/12-player budgets; the 1 s/egg basis was the old timed reveal, not the current hatch)
     RunEggMaxPerRun = 150, -- PROVISIONAL: catches stop counting at 150 eggs per run (6,250 food); a 5,000-food run (120 eggs) is not truncated
     RunEggBankCapacity = 1000, -- PROVISIONAL: banked run eggs behind the queue (~540 B each, ~0.54 MB); a run starts only while banked <= capacity - RunEggMaxPerRun (500)
     SettledRunLedgerSize = 200, -- PROVISIONAL: settled run IDs kept for exactly-once settlement beyond recentOperations
@@ -626,7 +628,8 @@ return table.freeze({
     -- (or after this many seconds in the hub, so a slow client is never locked out); falls are checked every tick.
     WorldReadyTimeoutSeconds = 20,
     FallRecoveryTickSeconds = 0.2,
-    -- BD-225 spike (docs/77): low-poly generated base dinos (Compy, Raptor, Triceratops). OFF by default; shipped look unchanged.
+    -- BD-225 (docs/77): low-poly generated dinos, no longer a spike: the real dino models. OFF in the default profile, ON in the playtest profile since 2026-10-16
+    -- (tools/release_profiles.py; docs/107 part budget), still gated by the published-server and phone checks BD-309/BD-097.
     LowPolyDinos = false,
     -- BD-397 (docs/118): v2 hatch (3D egg viewport, two paint buckets that coat the egg texture, condition, cracks). OFF by
     -- default: the shipped v1 sequence is unchanged. ON = the server loads HatchV2Assets; the client falls back to v1 for any

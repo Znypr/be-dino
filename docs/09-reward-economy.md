@@ -48,6 +48,24 @@ The rarity counts describe **15/150 individual eggs revealed**, not extra guaran
 - Batch UI for 150 eggs; user-controlled fast reveal/skip or summary options need owner design while retaining individually inspectable results and atomic persistence.
 - Migration of existing earned direct dinosaur copies, saved eggs, rewards and legacy `ChestThresholds` without duplication, regressions, or paid-egg bypasses.
 
+### Provisional numbers (BD-1338, 2026-12-03): to close in a balance pass
+
+Every number below is marked PROVISIONAL in `src/shared/Config.luau` or its Shared module and has **no owner confirmation yet**. Values are listed as they are; this table changes none. "Owner-confirmed?" = open until the owner says a number in chat.
+
+| Number | Where | Value | Owner-confirmed? |
+|---|---|---|---|
+| Run streak window | `RunStreakWindowSeconds` | 120 s | open |
+| Run streak crystals (streak 1..5) | `RunStreakCrystals` | 0, 5, 10, 15, 20 | open |
+| Run streak minimum run | `RunStreakMinRunSeconds` | 60 s | open |
+| Starter run eggs / minimum / never-Cracked | `StarterRunEggs`, `StarterRunMinEggs`, `StarterRunSafeEggs` | 3 / 3 / 3 | open |
+| Player-kill egg | `PredationEggPerKill`, `PredationEggMaxPerRun` | 0.25 egg per kill, at most 3 per run (BD-439 says owner 2026-10-16; the figures are still marked PROVISIONAL) | open |
+| Index milestones | `Shared/IndexMilestones` (`IndexMilestonesEnabled`) | 50 / 100 / 200 / 500 | open |
+| Index zones | `Shared/IndexZones` (`IndexZonesEnabled`), crystals `half` / `all` | 100 / 250. Zone names Meadow, Forest, Beach, Volcano; the world rotation biomes are Meadow, Jungle, Desert, Tundra, Volcano. The two lists do not match, so decide which one the Index follows | open |
+| Extra nest per catches | `NestEggsPerExtraNest` | 30 eggs (1,250 food) | open |
+| Run egg cap | `RunEggMaxPerRun` | 150 eggs per run | open |
+| Run egg bank | `RunEggBankCapacity` | 1,000 | open |
+| Hatch page size | `HatchPageSize` | 10 | open |
+
 ---
 
 ## Historical alpha calculations

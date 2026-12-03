@@ -403,7 +403,7 @@ id: `astra`
 - Eggs from food: 12 eggs per 500 food points (PROVISIONAL). One catch is one egg; one egg is one dino.
 - Waiting eggs: 5 in the queue, 10 more in overflow, up to 1,000 banked; a run stops counting at 150 eggs.
 - Each good egg gives 1 dinosaur.
-- Each egg shows for 1 second(s) when it hatches.
+- Eggs hatch one at a time; the player taps to continue.
 - Nests: 5 spots, 3 hours each, 6 to 12 eggs (PROVISIONAL). A run needs 120 seconds and 1 catch to drop one; one more nest per 30 extra eggs. A nest with no free spot turns into 50 crystals.
 - Nest luck: BIG 6%, Shiny 1.5%, +2 condition tiers.
 - Shop egg: 150 crystals.
