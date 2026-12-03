@@ -106,7 +106,7 @@ VegetationV2.ClusterRule = table.freeze({
         volcanic = {{1, .6}, {3, .4}},
     }),
     satScale = {.5, .85}, spacing = {1.7, 2.4}, sameFamily = .75,
-    edge = 10, edgeBoost = 1.3, lone = 1,
+    edge = 10, edgeBoost = 1.05, lone = .95,
     heroMin = 1.0, satMin = .7, colossalCap = 10, -- hero at least kit size, satellites never below .7 (no sapling dots), giants as rare as before (10)
 })
 
