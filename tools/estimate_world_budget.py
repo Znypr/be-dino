@@ -25,6 +25,8 @@ GUIDANCE = {
     'lights': (16, 'dynamic lights'),
 }
 GEN_LOW, GEN_HIGH = 500, 3000  # ESTIMATE: sensitivity range for the generated-mesh triangle count
+import mesh_tris
+SHIPPED = {k: v['tris'] for k, v in mesh_tris.load()['shipped'].items() if v.get('how') == 'studio'}  # BD-1349: measured published meshes override GEN_TRIS
 GEN_TRIS = 1630      # ESTIMATE: a Roblox generate_mesh prop; CaveHubLayout's own provisional average (410,800 tris / 252 props)
 WEDGE_TRIS = 8       # ESTIMATE: a WedgePart draws about 8 triangles; legacy dino models are wedge builds
 LOWPOLY_PARTS = 7    # docs/105: one MeshPart per body part
@@ -222,12 +224,25 @@ def eff(p, kit):
     k = kit[p['id']]
     if 'v3' in k and p['layer'] != 'colossal':
         return False, k['v3']
+    if k['gen'] and p['id'].split(':')[-1] in SHIPPED:
+        return False, SHIPPED[p['id'].split(':')[-1]]
     return k['gen'], k['tris']
 
 
 def tris_of(p, kit):
     gen, tris = eff(p, kit)
     return GEN_TRIS if gen else tris  # all kit ids are MeshParts now (verify_world_art asserts it)
+
+
+def coverage(props, kit):
+    """BD-1349: how many distinct ids (and placements) have a real triangle count (repo FBX via tools/mesh_tris.json, or a measured published mesh)
+    and how many still use the flat GEN_TRIS estimate (a Roblox generate_mesh asset has no repo file)."""
+    ids = {}
+    for p in props:
+        ids.setdefault(p['id'], [0, eff(p, kit)[0]])[0] += 1
+    est = {i: n for i, (n, g) in ids.items() if g}
+    return dict(ids=len(ids), measured_ids=len(ids) - len(est), estimated_ids=len(est),
+                measured_placements=sum(n for n, g in ids.values() if not g), estimated_placements=sum(est.values()), estimated=sorted(est))
 
 
 def culling(props, kit, radius, budget, hyst, centre):
@@ -264,6 +279,7 @@ def estimate(runner, v3=False):
                 row['tris'] += tris_of(p, kit)
                 row['gen'] += eff(p, kit)[0]
         P['mesh_parts'] = len(props)
+        P['coverage'] = coverage(props, kit)
         P['food_parts'] = fp
         if name == 'v3':
             fills = [p for p in props if p['layer'] == 'fill']
@@ -368,6 +384,8 @@ def main():
     print(table(res))
     for n, P in res['profiles'].items():
         print(f"\n[{n}] kit_on={P['kit_on']} mesh_parts={P['mesh_parts']} colliders={P['collider_parts']} tris~{P['tris_total']:,} generated-mesh props={P['gen_props']}")
+        c = P['coverage']
+        print(f"   triangle sources: {c['measured_ids']} of {c['ids']} ids measured ({c['measured_placements']} placements), {c['estimated_ids']} ids estimated at GEN_TRIS ({c['estimated_placements']} placements; no repo mesh file)")
         for k, r in sorted(P['by_kind'].items()):
             print(f"   {k:12s} props {r['props']:5d} colliders {r['colliders']:4d} tris {r['tris']:,}")
         for c, r in P['cull'].items():

@@ -5,6 +5,7 @@ Owner 2026-11-23:
 - Earlier the same day: "instead of having differnet biomes on the map, how about every few minutes - similar to steal an egg where there is night and everything is closed up and reset - we have an event where the map is updated from 1 biome to another, which mean during biome events different dinos are hatchable or so. like we go from a desert biome, to a quick storm, which updates the map to a jungle biome or so."
 
 Craft layer (what each biome kit needs, placement, ground patches, shared core kit): [251](251-biome-craft-and-map-plan.md).
+Identity cards (landmark, play rule, water and weather per biome, BD-1327): [253](253-biome-identity-cards.md).
 
 Status: PLAN, owner picks done (section 7). Colours, timings and boosts stay PROVISIONAL until Studio tuning. Board: the Design Board, Map page ("Biome overhaul").
 
