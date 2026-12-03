@@ -1219,5 +1219,7 @@ require(script.Parent.ProfileSkins)(ProfileRepository, shared)
 require(script.Parent.ProfileCodes)(ProfileRepository, shared)
 -- BD-1299: the Dino Index zone reward claim (inert while Config.IndexZonesEnabled is false)
 require(script.Parent.ProfileIndexZones)(ProfileRepository, shared)
+-- BD-1173: the daily free egg with a free streak freeze (inert while Config.DailyEggEnabled is false)
+require(script.Parent.ProfileDailyEgg)(ProfileRepository, shared)
 
 return ProfileRepository

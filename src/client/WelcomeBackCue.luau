@@ -25,6 +25,9 @@ end
 
 -- notify = Bootstrap's toast function; open = Bootstrap's menu opener (open("eggs") is the Nests and eggs screen).
 function Cue.attach(notify: any, open: any)
+    -- BD-1173: the daily free egg card is the other join card; attached here because Bootstrap.client is at its size ceiling (docs/150).
+    -- It checks its own flag (Config.DailyEggEnabled) first and does nothing while that is off, whatever this card's flag says.
+    require(script.Parent.DailyEggCue).attach(notify)
     if Config.WelcomeBackEnabled ~= true or attached then return end
     attached = true
     local player = Players.LocalPlayer
