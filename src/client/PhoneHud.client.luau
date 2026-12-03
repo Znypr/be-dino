@@ -184,6 +184,41 @@ local combat = (Config :: any).CombatEnabled == true
 healthTrack.Visible, heart.Visible = combat, combat
 local hintLabel = word(root, "GoalHint", 6)
 hintLabel.Visible = false
+-- BD-1283 slice 1 (docs/245 #2), ONLY with Config.GrowthStarEnabled: a bigger plate, the size word now on the left ("BIG"), the next one
+-- on the right ("HUGE"), the bar fills from one to the next in the docs/245 green; reaching a step = ONE call-out under the hint line:
+-- "GROWN!" and the step's milestone word ("GIANT!") (Shared/GrowthStarRules reads the PlayCuesRules ladder; GrowthPop's banner stays quiet).
+local Star = if (Config :: any).GrowthStarEnabled == true then require(Shared:WaitForChild("GrowthStarRules")) else nil
+local Sfx = if Star then require(Shared:WaitForChild("Sfx")) else nil
+local nextWord: TextLabel? = nil
+local grownBox: Frame? = nil
+local grownWord: TextLabel? = nil
+local grownSize: TextLabel? = nil
+if Star then
+    local ink = Color3.fromHex(Star.Border)
+    local chipStroke = plate:FindFirstChildOfClass("UIStroke")
+    if chipStroke then chipStroke.Color = ink end
+    local trackStroke = growthTrack:FindFirstChildOfClass("UIStroke")
+    if trackStroke then trackStroke.Color = ink end
+    growthFill.BackgroundColor3 = Color3.new(1, 1, 1) -- a UIGradient multiplies the colour: the colour lives in the gradient
+    local shine = Instance.new("UIGradient")
+    shine.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromHex(Star.Highlight)), ColorSequenceKeypoint.new(0.45, Color3.fromHex(Star.Fill)), ColorSequenceKeypoint.new(1, Color3.fromHex(Star.Fill))})
+    shine.Rotation, shine.Parent = 90, growthFill
+    sizeWord.Text = Star.Steps[1].word
+    local made = word(plate, "NextWord", 7, rgb(Kit.Tone.value), 0)
+    made.TextXAlignment = Enum.TextXAlignment.Center
+    nextWord = made
+    local holder = box(root, "GrownCallout", 8) -- the pulse scales both lines together from the middle
+    holder.Visible = false
+    local callScale = Instance.new("UIScale")
+    callScale.Parent = holder
+    local top = word(holder, "GrownWord", 8, Color3.new(1, 1, 1))
+    top.Text, top.TextXAlignment = Star.GrownWord, Enum.TextXAlignment.Center
+    local callShine = Instance.new("UIGradient")
+    callShine.Color, callShine.Rotation, callShine.Parent = ColorSequence.new(Color3.fromHex(Star.Highlight), Color3.fromHex(Star.Fill)), 90, top
+    local under = word(holder, "GrownSize", 8, Color3.new(1, 1, 1))
+    under.TextXAlignment = Enum.TextXAlignment.Center
+    grownBox, grownWord, grownSize = holder, top, under
+end
 
 -- ===== Counters (BD-1268) =====
 local function counter(name: string, iconId: string, fill: Color3, italic: boolean?): (Frame, TextLabel, UIScale)
@@ -462,7 +497,7 @@ local function layout()
     local jump = jumpRect()
     lastJump = if jump then string.format("%d,%d,%d,%d", jump.x, jump.y, jump.w, jump.h) else ""
     local lay = L.compute({W = size.X, H = size.Y, touch = touchMode(), jump = jump, tiles = #visibleTiles, chomp = chomp ~= nil, timers = 3,
-        inset = if gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y})
+        inset = if gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y, star = Star ~= nil})
     local u, T = lay.unit, lay.text
     outlinePx = math.max(2, math.floor(0.6 * u + 0.5)) -- 4-5 px at 720 p
     placeOutlines()
@@ -478,6 +513,27 @@ local function layout()
     inner(sizeWord, {x = u, y = 0, w = wordW, h = p.h})
     sizeWord.TextSize = T.sizeWord
     local trackX, trackW = wordW + u * 1.5, p.w - wordW - u * 3
+    if Star then -- BD-1283: a word box on each side, both as wide as the longest ladder word; the track in between
+        local widest = textWidth(Star.TopWord, T.sizeWord)
+        for _, step in Star.Steps do widest = math.max(widest, textWidth(step.word, T.sizeWord)) end
+        wordW = math.ceil(widest + 2 * L.Stroke.word + u)
+        inner(sizeWord, {x = u, y = 0, w = wordW, h = p.h})
+        inner(nextWord :: TextLabel, {x = p.w - u - wordW, y = 0, w = wordW, h = p.h})
+        ;(nextWord :: TextLabel).TextSize = T.sizeWord
+        trackX, trackW = u * 1.5 + wordW, p.w - 2 * (u * 1.5 + wordW)
+        local chipStroke = plate:FindFirstChildOfClass("UIStroke")
+        if chipStroke then chipStroke.Thickness = lay.buttonStroke end
+        local g = lay.grown -- under the hint line (PhoneHudLayout keeps it off the hint, the lane and every HUD piece)
+        place(grownBox :: Frame, g)
+        local topH = math.ceil(T.grown * 1.15)
+        for _, item in {{grownWord :: TextLabel, T.grown, 0, topH}, {grownSize :: TextLabel, T.grownSize, topH, g.h - topH}} do
+            local label, size = item[1] :: TextLabel, item[2] :: number
+            inner(label, {x = 0, y = item[3], w = g.w, h = item[4]})
+            label.TextSize = size
+            local line = label:FindFirstChildOfClass("UIStroke")
+            if line then line.Thickness = Kit.stroke(size) end -- the storyboard rim (BD-1340)
+        end
+    end
     if combat then
         inner(growthTrack, {x = trackX, y = p.h * 0.16, w = trackW, h = p.h * 0.36})
         inner(heart, {x = trackX, y = p.h * 0.58, w = p.h * 0.3, h = p.h * 0.3})
@@ -651,6 +707,43 @@ local Biome = require(ReplicatedStorage.Shared.BiomeRotation) -- BD-1314
 local biomeOn = Biome.enabled(require(ReplicatedStorage.Shared.Config))
 local lastEggs: number? = nil
 local lastGrowth = -1
+-- BD-1283: the ONE call-out per step under the hint line ("GROWN!" + the milestone word): a 0.5 s scale pulse (none with Reduce Motion),
+-- held, then faded; the existing level_up cue.
+local lastStarGrowth: any, lastStarCharacter: Instance? = nil, nil
+local grownSeq = 0
+local function grownCallout(step: number)
+    local callout = grownBox
+    if Star == nil or callout == nil then return end
+    grownSeq += 1
+    local seq = grownSeq
+    local scale = callout:FindFirstChildOfClass("UIScale") :: UIScale
+    ;(grownSize :: TextLabel).Text = Star.calloutWord(step)
+    local labels = {grownWord :: TextLabel, grownSize :: TextLabel}
+    for _, label in labels do
+        label.TextTransparency = 0
+        local line = label:FindFirstChildOfClass("UIStroke")
+        if line then line.Transparency = 0 end
+    end
+    callout.Visible = true
+    local motion = Theme.MotionEnabled
+    scale.Scale = if motion then Star.PulseFrom else 1
+    task.spawn(function()
+        for _, key in Star.pulseKeys(motion) do
+            Theme.animate(scale, key.seconds, {Scale = key.scale})
+            task.wait(key.seconds)
+        end
+    end)
+    if Sfx then Sfx.playCue(Star.Sound) end
+    task.delay(Star.HoldSeconds, function()
+        if seq ~= grownSeq then return end -- a newer call-out took over
+        for _, label in labels do
+            Theme.animate(label, Star.FadeSeconds, {TextTransparency = 1})
+            local line = label:FindFirstChildOfClass("UIStroke")
+            if line then Theme.animate(line, Star.FadeSeconds, {Transparency = 1}) end
+        end
+        task.delay(Star.FadeSeconds, function() if seq == grownSeq then callout.Visible = false end end)
+    end)
+end
 local lastLeapWord = ""
 task.spawn(function()
     while root.Parent do
@@ -677,6 +770,19 @@ task.spawn(function()
         plate.Visible = running
         local growth = if character then character:GetAttribute("GrowthScore") else 0
         local fill = HudRules.barFill(growth)
+        if Star then -- BD-1283: the step words, the fill from this step to the next, GROWN! on a new step
+            local now, nextOne, stepFill = Star.plate(growth)
+            if sizeWord.Text ~= now then sizeWord.Text = now end
+            local nw = nextWord :: TextLabel
+            if nw.Text ~= nextOne then nw.Text = nextOne end
+            fill = stepFill
+            local step = Star.grown(lastStarGrowth, growth, running and character == lastStarCharacter)
+            if step then
+                growthFill.Size, lastGrowth = UDim2.fromScale(0, 1), 0 -- the new step's bar starts empty (no tween back down)
+                grownCallout(step)
+            end
+            lastStarGrowth, lastStarCharacter = growth, character
+        end
         if math.abs(fill - lastGrowth) > 0.002 then
             lastGrowth = fill
             Theme.animate(growthFill, 0.25, {Size = UDim2.fromScale(fill, 1)})
