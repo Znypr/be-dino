@@ -221,6 +221,15 @@ local function collect(visual: Model): {any}
                 side = part:GetAttribute("LPSide") or 1, lead = part:GetAttribute("LPLead") == true, joint = part:GetAttribute("LPJoint")})
         end
     end
+    -- BD-1369: a piece with LPFollow (beak, hair, ears, crest) is posed as its anchor part and turns about the anchor's joint
+    for _, item in list do
+        local follow = item.part:GetAttribute("LPFollow")
+        if follow then
+            for _, other in list do
+                if other ~= item and other.part.Name == follow then item.anchor = other break end
+            end
+        end
+    end
     return list
 end
 
@@ -322,7 +331,8 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
         if amp == 0 and item.role ~= "wing" then
             item.weld.C1 = CFrame.identity
         else
-            local pivot = pivotFor(item.role, part.Size, item.side, item.joint)
+            local src = item.anchor or item -- BD-1369: an attached piece uses its anchor's size, joint and rest frame
+            local pivot = pivotFor(src.role, src.part.Size, src.side, src.joint)
             -- Joint pivot rotation (the anchor never moves, no stretch) + shared whole-body bob + head peck forward in studs (-Z), both
             -- expressed in the part's own frame through the weld's rest rotation.
             local lift = 0 -- BD-556: a Water flipper pivots at mid height and its tip dipped up to 0.3 stud into the ground: hold the lowest corner at its rest height
@@ -330,10 +340,14 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
                 local up = item.weld.C0.Rotation:Inverse() * Vector3.new(0, 1, 0)
                 lift = Pose.restLift({part.Size.X, part.Size.Y, part.Size.Z}, {pivot.X, pivot.Y, pivot.Z}, out.pitch, out.yaw, out.roll, {up.X, up.Y, up.Z})
             end
-            local shift = item.weld.C0.Rotation:Inverse() * Vector3.new(0, bob, -out.fwd)
+            local shift = src.weld.C0.Rotation:Inverse() * Vector3.new(0, bob, -out.fwd)
             if lift > 0 then shift += item.weld.C0.Rotation:Inverse() * Vector3.new(0, lift, 0) end
             local anim = CFrame.new(shift) * CFrame.new(pivot) * CFrame.Angles(out.pitch, out.yaw, out.roll) * CFrame.new(-pivot)
                 * CFrame.new(0, out.dy * height, out.dz * height)
+            if src ~= item then -- move rigidly with the anchor: the same motion expressed in this piece's own frame
+                local m = item.weld.C0:Inverse() * src.weld.C0
+                anim = m * anim * m:Inverse()
+            end
             item.weld.C1 = anim:Inverse()
         end
     end

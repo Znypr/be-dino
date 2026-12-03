@@ -802,7 +802,10 @@ def scan():
                  'src/shared/FxRecipes.luau', 'src/shared/EffectsLod.luau']:
         assert not re.search(r'rbxassetid://\d+', src(path)), path + ' must not contain asset ids'
     slots = src('src/shared/AssetSlots.luau')
-    assert re.search(r'shock_dome_mesh = "",', slots), 'shock_dome_mesh must stay empty until uploaded'
+    m = re.search(r'shock_dome_mesh = "(rbxassetid://\d+)?",', slots)  # BD-1366: empty or a registered upload
+    assert m, 'shock_dome_mesh must be empty or one rbxassetid'
+    if m.group(1):
+        assert m.group(1).split('//')[1] in src('docs/77-asset-registry.md'), 'shock_dome_mesh bound id is not in the asset registry'
     ea = src('src/shared/EffectAssets.luau')
     for key in ['domeGradient', 'shaftGradient']:
         m = re.search(key + r' = \{id = "(rbxassetid://\d+)?", fallback', ea)

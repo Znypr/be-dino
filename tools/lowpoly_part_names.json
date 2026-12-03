@@ -1,0 +1,41 @@
+{
+  "_note": "BD-1369: MeshPart names of every live low-poly species model, dumped from Studio (InsertService:LoadAsset of each LowPolyDinoAssets assetId, 2026-12-03). tools/verify_lowpoly_dinos.py pins that each name gets a pose role. Update this file when a species model changes or a species is added.",
+  "species": {
+    "quetzalcoatlus": ["body_geom", "left leg_geom", "left wing_geom", "neck and head_geom", "right leg_geom", "right wing_geom", "tail_geom"],
+    "duck": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail feathers_geom"],
+    "eaglesaurus": ["beak_geom", "body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail_geom"],
+    "cockatoosaurus": ["body_geom", "crest_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail_geom"],
+    "microraptor": ["Body", "Head", "LegL", "LegR", "Tail", "WingL", "WingR"],
+    "triceratops": ["back left leg_geom", "back right leg_geom", "body_geom", "front left leg_geom", "front right leg_geom", "head_geom", "tail_geom"],
+    "pachycephalosaurus": ["body_geom", "head_geom", "left arm_geom", "left leg_geom", "right arm_geom", "right leg_geom", "tail_geom"],
+    "tyrannosaurus": ["body_geom", "head_geom", "left arm_geom", "left leg_geom", "right arm_geom", "right leg_geom", "tail_geom"],
+    "brachiosaurus": ["back left leg_geom", "back right leg_geom", "body_geom", "front left leg_geom", "front right leg_geom", "neck and head_geom", "tail_geom"],
+    "mosasaurus": ["back left flipper_geom", "back right flipper_geom", "body_geom", "front left flipper_geom", "front right flipper_geom", "head_geom", "tail_geom"],
+    "stegosaurus": ["back left leg_geom", "back right leg_geom", "body_geom", "front left leg_geom", "front right leg_geom", "head_geom", "tail_geom"],
+    "ankylosaurus": ["Body", "Head", "LegBL", "LegBR", "LegFL", "LegFR", "Tail"],
+    "chickosaurus": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail feathers_geom"],
+    "penguin": ["body_geom", "head_geom", "left flipper_geom", "left foot_geom", "right flipper_geom", "right foot_geom", "tail_geom"],
+    "dodo": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail feathers_geom"],
+    "gallimimus": ["body_geom", "left arm_geom", "left leg_geom", "neck and head_geom", "right arm_geom", "right leg_geom", "tail_geom"],
+    "foxosaurus": ["body_geom", "hair_geom", "head_geom", "left ear_geom", "left leg_geom", "right ear_geom", "right leg_geom", "tail_geom"],
+    "therizinosaurus": ["body_geom", "head_geom", "left arm_geom", "left leg_geom", "right arm_geom", "right leg_geom", "tail_geom"],
+    "spinosaurus": ["body_geom", "head_geom", "left arm_geom", "left leg_geom", "right arm_geom", "right leg_geom", "tail_geom"],
+    "dimorphodon": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail_geom"],
+    "archaeopteryx": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail_geom"],
+    "parasaurolophus": ["Body", "Head", "LegBL", "LegBR", "LegFL", "LegFR", "Tail"],
+    "budgiesaurus": ["Body", "Head", "LegL", "LegR", "Tail", "WingL", "WingR"],
+    "ichthyosaurus": ["body_geom", "dorsal fin_geom", "head_geom", "left flipper_geom", "right flipper_geom", "tail_geom"],
+    "pigeon": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail feathers_geom"],
+    "pteranodon": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail_geom"],
+    "compy": ["\"body\"_geom", "\"head\"_geom", "\"left arm\"_geom", "\"left leg\"_geom", "\"right arm\"_geom", "\"right leg\"_geom", "\"tail\"_geom"],
+    "baryonyx": ["body_geom", "head_geom", "left arm_geom", "left leg_geom", "right arm_geom", "right leg_geom", "tail_geom"],
+    "raptor": ["\"body\"_geom", "\"head\"_geom", "\"left arm\"_geom", "\"left leg\"_geom", "\"right arm\"_geom", "\"right leg\"_geom", "\"tail\"_geom"],
+    "elasmosaurus": ["back left flipper_geom", "back right flipper_geom", "body_geom", "front left flipper_geom", "front right flipper_geom", "neck and head_geom", "tail_geom"],
+    "plesiosaurus": ["back left flipper_geom", "back right flipper_geom", "body_geom", "front left flipper_geom", "front right flipper_geom", "neck and head_geom", "tail_geom"]
+  },
+  "attached": {
+    "eaglesaurus": ["beak_geom"],
+    "cockatoosaurus": ["crest_geom"],
+    "foxosaurus": ["hair_geom", "left ear_geom", "right ear_geom"]
+  }
+}
