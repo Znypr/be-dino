@@ -26,7 +26,7 @@ events, Adopt Me house doors) cover a place change with a quick wipe and use sho
 | Island Gate -> run start | plum iris closes over the last 30 % of the 1.5 s gate dwell (scrubbed, stepping out opens it) | - | BD-1364 | built |
 | Run start -> island | iris opens on the island | first run of the session: 1.6 s camera swoop from high over the island down behind the dino, letterbox bars | BD-1364 | built |
 | Run end -> cave hub | cream fade (matches hub travel) under the Run Complete card | - | BD-1365 | backlog |
-| Egg-shaped iris | the iris hole becomes an egg silhouette (Blender mask image, 9-slice free) | - | BD-1366 | backlog, art |
+| Egg-shaped iris | the iris hole becomes an egg silhouette (Blender mask image, 9-slice free) | - | BD-1370 | backlog, art |
 | First join | - | 3 shot island fly-over behind the logo end of the loading screen (cave mouth, giant tree, lagoon arch), skip with a tap | BD-1367 | backlog |
 | Growth stage up | - | 1.2 s half orbit around the dino under bars while GrowthPop plays | BD-1368 | backlog |
 | Biome change | none: the storm already is the transition (BD-1314) | - | - | no change |
@@ -47,4 +47,4 @@ events, Adopt Me house doors) cover a place change with a quick wipe and use sho
 
 ## 6. Open questions for the owner (do not block slice 1)
 1. Iris colour: plum (like the gate bar) or a jungle green?
-2. Should the egg-shaped iris (BD-1366) replace the circle everywhere once it exists?
+2. Should the egg-shaped iris (BD-1370) replace the circle everywhere once it exists?

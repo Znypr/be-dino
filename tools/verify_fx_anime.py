@@ -448,9 +448,16 @@ def scan():
         if m.group(1):  # bound after the 2026-10-17 batch upload: the id must be a registered docs/77 row, never invented
             assert m.group(1).split('//')[1] in src('docs/77-asset-registry.md'), key + ' bound id is not in the asset registry'
     slots = src('src/shared/AssetSlots.luau')
+    # BD-1366: a mesh slot is empty or holds an uploaded id that the asset registry lists (no invented ids).
     for key in ['shock_dome_mesh', 'shaft_cone_mesh', 'aura_shell_mesh']:
-        assert re.search(key + r' = "",', slots), key + ' mesh slot must stay empty until uploaded'
-    print('Source scan passed: readers wired to the pure plans, no invented asset ids, slots empty')
+        m = re.search(key + r' = "(rbxassetid://\d+)?",', slots)
+        assert m, key + ' mesh slot must be empty or one rbxassetid'
+        if m.group(1):
+            assert m.group(1).split('//')[1] in src('docs/77-asset-registry.md'), key + ' bound id is not in the asset registry'
+    # The FX FBX files store centimetres: the uploaded mesh data is 100x, so FxRig's native sizes must be 400 (docs/256 s7).
+    for needle in ['local SHELL_NATIVE = 400', 'local DOME_NATIVE = 400']:
+        assert needle in rig, 'FxRig must keep ' + needle + ' (uploaded FX meshes are 100x)'
+    print('Source scan passed: readers wired to the pure plans, no invented asset ids, mesh slots empty or registered')
 
 
 if __name__ == '__main__':

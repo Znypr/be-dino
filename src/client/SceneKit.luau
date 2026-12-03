@@ -2,7 +2,7 @@
 -- BD-1364 (docs/257): the scene transition and mini cutscene player. One ScreenGui ("SceneTransitions") with an iris ring,
 -- a solid cover and two letterbox bars, plus a short camera swoop. All numbers and curves come from Shared/TransitionRules
 -- (tools/verify_scene_transitions.py). Every entry point returns at once while Config.SceneTransitionsEnabled is false.
--- Plain UI shapes only (a circle ring and bars), no art asset; an egg-shaped iris mask is a later Blender task (BD-1366).
+-- Plain UI shapes only (a circle ring and bars), no art asset; an egg-shaped iris mask is a later Blender task (BD-1370).
 -- Reduce Motion (Settings.calm): a short plain fade, no iris, no bars, no camera move.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
