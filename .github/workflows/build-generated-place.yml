@@ -203,6 +203,7 @@ jobs:
             python tools/verify_lowpoly_clips.py --runner /tmp/luau/luau
             python tools/verify_biome_rotation.py --runner /tmp/luau/luau
             python tools/verify_biome_identity.py --runner /tmp/luau/luau
+            python tools/verify_oasis_drink.py --runner /tmp/luau/luau
             python tools/verify_biome_landmarks.py --runner /tmp/luau/luau
             python tools/verify_biome_sky.py --runner /tmp/luau/luau
             python tools/verify_skin_readability.py --runner /tmp/luau/luau
