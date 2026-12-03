@@ -403,6 +403,12 @@ return table.freeze({
     -- Skip button once the save has loaded (Shared/LoadingScene, src/loading/Loading.client.luau). Client presentation only. false = the warm
     -- loading screen exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     LoadingSceneEnabled = false,
+    -- BD-1364 (docs/257 slice 1): true = scene transitions. Standing in the Island Gate closes a plum iris over the end of the dwell; when
+    -- the run starts the iris opens on the island, and on the FIRST run of a session the camera swoops down to the dino under letterbox
+    -- bars (any tap skips). Reduce Motion: a short plain fade, no iris, bars or camera move. Shared/TransitionRules, client/SceneKit,
+    -- client/SceneTransitions.client. Client presentation only, plain UI shapes. false = exactly as before. Pinned off in the default
+    -- profile, ON in the playtest profile (docs/157). Free, no Robux.
+    SceneTransitionsEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

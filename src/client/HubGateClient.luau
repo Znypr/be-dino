@@ -40,6 +40,7 @@ function Client.attach(gui: Instance)
     holder.Parent = gui
 
     local session = Rules.newSession()
+    local scene: any = if (Config :: any).SceneTransitionsEnabled == true then require(script.Parent:WaitForChild("SceneKit")) else nil -- BD-1364
     RunService.Heartbeat:Connect(function()
         local character = player.Character
         local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
@@ -55,6 +56,7 @@ function Client.attach(gui: Instance)
         local show = inside and state.runState == "Sanctuary" and state.inHub and (session.since ~= nil)
         if holder.Visible ~= show then holder.Visible = show end
         if show then fill.Size = UDim2.fromScale(Rules.barFraction(progress, Settings.calm()), 1) end
+        if scene then scene.gate(if show then progress else 0) end -- BD-1364: the iris closes over the end of the dwell (flag off: nil)
     end)
 end
 
