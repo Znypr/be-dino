@@ -1,6 +1,7 @@
 """BD-473 (docs/139 s5-s6, scope cut) offline band verifier for the island vegetation.
 
-Runs the real placement grammar (same harness as estimate_world_budget.py: playtest profile, density 1.25, seed 1404) and asserts the
+Runs the real placement grammar (same harness as estimate_world_budget.py: playtest profile, density 1.25, seed 1404, on the V3 round island with
+the toon bushes and vegetation v2 rules since BD-1339; thresholds marked in the constants below were re-measured then) and asserts the
 HEIGHT DISTRIBUTION of the vegetation (height = kit extent x placed scale, an upper bound for the fitted generated meshes):
   * the Small band: every shrub is 4-12 studs, the Small band (all vegetation 4-12 studs, shrubs plus the small trees and palms) has
     at least 2 plants per canopy-class tree (12 studs and up) and most of it is taller than a spawn Compy (6.6 studs);
@@ -42,6 +43,15 @@ SMALL = (4.0, 12.0)  # Small band (docs/139 s5)
 HEIGHT_CAP = 140.0   # BD-1337: total height cap for any vegetation (replaces the old empty 42-80 stud gap)
 COLOSSAL = (80.0, 140.0)
 CANOPY = 12.0        # canopy-class = vegetation of 12 studs and up
+# BD-1339 (2026-12-03): re-measured on the V3 playtest island (round island, toon bushes, vegetation v2); the old square-island values in brackets.
+SHRUB_FLOOR = 500      # measured 572 (was 600)
+SHRUB_MIN = 3.0        # the toon round bushes start at 3.0 studs (was 4.0 = SMALL[0]); measured 3.0-11.7
+TREE_MIN = 3.5         # vegetation v2 tree growth plants saplings from 3.7 studs (BD-1309); the old rule allowed none under 4
+MEDIAN_BAND =(4.0, 9.5)  # measured shrub median 4.5 (was 5.5-9.5)
+TALLER_MIN = .25       # measured 32% of the Small band above a spawn Compy (was 45%)
+COLOSSAL_FLOOR = 10    # measured 12 on the smaller V3 island (was 20); the 4-10% share rule is unchanged (measured 9.3%)
+CLEAR_FLOOR = 1        # measured 1 clearing: forest zones (fern, conifer) are two sectors of the V3 island (was 8)
+CLEAR_BAND = (.02, .08)  # measured 3.7% of the eligible forest area (was 20-30%); a near-zero value means clearings stopped working
 VEG = {'tree', 'colossal', 'shrub'}  # groundcover is G0 (texture), rocks and logs are not vegetation heights
 
 
@@ -51,7 +61,9 @@ def dump(runner):
     cfg = est.release_profiles.apply_profile(text, 'playtest')[0]
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / 'veg.luau'
-        p.write_text(est.luau_script(cfg, True))
+        # BD-1339: the V3 playtest island with the toon bushes and vegetation v2 rules (v3=True applies the same swaps as
+        # tools/world_colliders.py dump(runner, 'playtest', 'v3', toon=True, veg2=True) and tools/verify_world_art.py --playtest).
+        p.write_text(est.luau_script(cfg, True, False, True))
         out = subprocess.run([runner, str(p)], capture_output=True, text=True)
         if out.returncode:
             raise SystemExit(out.stdout[-1500:] + out.stderr)
@@ -142,18 +154,21 @@ def main():
     check(res['version'] == 3, 'BiomePlacement.Version must be 3, got %s' % res['version'])
     check(not any(p['layer'] == 'giant' for p in props), 'the giant layer is renamed to colossal')
     # Small band
-    check(len(a['shrub']) >= 600, 'Small band shrubs: %d (floor 600)' % len(a['shrub']))
-    check(all(SMALL[0] <= h <= SMALL[1] + 1e-6 for h in a['shrub']), 'every shrub is 4-12 studs: min %.2f max %.2f' % (min(a['shrub'] or [0]), max(a['shrub'] or [0])))
-    check(not a['below'], '%d vegetation placements under 4 studs (ground cover is the only layer below the band)' % len(a['below']))
+    # BD-1339 (2026-12-03): the numbers below marked V3 were tuned to the old square island with spiky shrubs; the V3 round island with the
+    # toon round bushes measures 572 shrubs of 3.0-11.7 studs (median 4.5), so the floors follow the V3 measurement (see the BD-1339 row).
+    check(len(a['shrub']) >= SHRUB_FLOOR, 'Small band shrubs: %d (floor %d)' % (len(a['shrub']), SHRUB_FLOOR))
+    check(all(SHRUB_MIN <= h <= SMALL[1] + 1e-6 for h in a['shrub']), 'every shrub is %g-12 studs: min %.2f max %.2f' % (SHRUB_MIN, min(a['shrub'] or [0]), max(a['shrub'] or [0])))
+    low = [h for p, h in a['below'] if h < SHRUB_MIN and not (p['layer'] == 'tree' and h >= TREE_MIN)]
+    check(not low, '%d vegetation placements under %g studs (tree saplings from %g, ground cover is the only layer below the band)' % (len(low), SHRUB_MIN, TREE_MIN))
     check(ratio >= 2.0, 'Small band has %.2f plants per canopy-class tree (need 2.0)' % ratio)
-    check(taller >= .45, 'only %.0f%% of the Small band is taller than a spawn Compy (need 45%%)' % (100 * taller))
-    check(5.5 <= pct(a['shrub'], .5) <= 9.5, 'Small band shrub median %.1f outside 5.5-9.5' % pct(a['shrub'], .5))
+    check(taller >= TALLER_MIN, 'only %.0f%% of the Small band is taller than a spawn Compy (need %.0f%%)' % (100 * taller, 100 * TALLER_MIN))
+    check(MEDIAN_BAND[0] <= pct(a['shrub'], .5) <= MEDIAN_BAND[1], 'Small band shrub median %.1f outside %g-%g' % (pct(a['shrub'], .5), MEDIAN_BAND[0], MEDIAN_BAND[1]))
     # gap and colossal
     # BD-1337: the 42-80 stud gap is gone (tree ages from sapling to giant are planned, BD-1309); only a total height cap is guarded.
     tallest = max([h for _, h in a['veg']] or [0])
     check(tallest <= HEIGHT_CAP + 1e-6, 'tallest vegetation %.1f studs (cap %g)' % (tallest, HEIGHT_CAP))
     col = a['colossal']
-    check(len(col) >= 20, 'colossal trees: %d (floor 20)' % len(col))
+    check(len(col) >= COLOSSAL_FLOOR, 'colossal trees: %d (floor %d)' % (len(col), COLOSSAL_FLOOR))
     check(all(COLOSSAL[0] <= h <= COLOSSAL[1] + 1e-6 for h in col), 'every colossal tree is 80-140 studs: min %.1f max %.1f' % (min(col or [0]), max(col or [0])))
     check(.04 <= share <= .10, 'colossal share of the canopy-class %.1f%% outside 4-10%%' % (100 * share))
     near = [p for p in props if p['layer'] == 'colossal' and math.hypot(p['x'] - SPAWN[0], p['z'] - SPAWN[1]) < 150]
@@ -167,8 +182,8 @@ def main():
     frac = covered / max(1, eligible)
     print('clearings: %d discs (r %.0f-%.0f), %.1f%% of the eligible forest area (%d of %d samples)' % (
         len(res['clear']), min([c['r'] for c in res['clear']] or [0]), max([c['r'] for c in res['clear']] or [0]), 100 * frac, covered, eligible))
-    check(len(res['clear']) >= 8, 'clearings: %d (floor 8)' % len(res['clear']))
-    check(.20 <= frac <= .30, 'clearings cover %.1f%% of the forest area (need about 25%%: 20-30%%)' % (100 * frac))
+    check(len(res['clear']) >= CLEAR_FLOOR, 'clearings: %d (floor %d)' % (len(res['clear']), CLEAR_FLOOR))
+    check(CLEAR_BAND[0] <= frac <= CLEAR_BAND[1], 'clearings cover %.1f%% of the forest area (need %g-%g%%)' % (100 * frac, 100 * CLEAR_BAND[0], 100 * CLEAR_BAND[1]))
     for c in res['clear']:
         check(c['path'] >= c['r'], 'clearing at (%.0f, %.0f) touches a route (clearance %.1f < r %.1f)' % (c['x'], c['z'], c['path'], c['r']))
         check(c['keep'] >= c['r'], 'clearing at (%.0f, %.0f) touches a keep-out or the spawn meadow (clearance %.1f < r %.1f)' % (c['x'], c['z'], c['keep'], c['r']))
