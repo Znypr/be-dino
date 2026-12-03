@@ -531,6 +531,7 @@ local function pools(parent: Instance)
         disc.Shape = Enum.PartType.Cylinder
         disc.CFrame = CFrame.new(pool.x, y, pool.z) * CFrame.Angles(0, 0, math.pi / 2)
         disc.Transparency = if pool.spring then .28 else .2
+        if (Layout :: any).V3 and i == 1 then disc:SetAttribute("Lagoon", true) end -- BD-1342: BiomeService finds the V3 lagoon by this tag (water per biome)
         if pool.spring then
             local falls = part(parent, "Waterfall", Vector3.new(12, 16, .3) * Layout.Scale,
                 Vector3.new(pool.x + 5, y + 8 * Layout.Scale, pool.z - 19), Color3.fromRGB(183, 236, 232), Enum.Material.Glass, false)

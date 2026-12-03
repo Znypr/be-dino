@@ -6,6 +6,7 @@ local Theme=require(Shared.UITheme)
 local WL=require(Shared.WeatherLooks)
 local Slot=require(Shared.WeatherTitleSlot)
 local HudRects=require(Shared.HubPromptBubbleRules) -- the names of the HUD rectangles (attributes of BeDinoUI) and the reader for them
+local Kit=require(Shared.ToyboxKit) -- BD-1342: the Toybox outline rule for the biome identity line
 return function(ctx:any)
 local player:Player=ctx.player
 local Cave=ctx.Cave
@@ -116,16 +117,19 @@ local function softenTitle()
 end
 local SUB_DEFAULT=sub.Text
 -- BD-1314: `line` (optional) replaces the line under the word for this card (the biome cards); nil = the usual weather line, as before.
-local function showTitle(id:string,name:string,soft:boolean?,line:string?)
+-- BD-1342: `toybox` = the biome identity line: its outline follows the Toybox text rule (ToyboxKit.stroke of the line's size); nil = 3 px, as before.
+local SUB_STROKE=subStroke.Thickness
+local function showTitle(id:string,name:string,soft:boolean?,line:string?,toybox:boolean?)
     titleToken+=1 local mine=titleToken
     sub.Text=line or SUB_DEFAULT
+    subStroke.Thickness=if toybox then Kit.stroke(sub.AbsoluteSize.Y/math.max(titleScale.Scale,.01)) else SUB_STROKE
     soft=soft or inHall() -- re-checked here: the cave may have been entered since the weather changed
     titleBig=not soft
     if menuOpen() then
         task.spawn(function()
             local waited=0
             while menuOpen() and waited<20 do task.wait(.25) waited+=.25 end
-            if mine==titleToken and not menuOpen() then showTitle(id,name,soft or inHall(),line) end
+            if mine==titleToken and not menuOpen() then showTitle(id,name,soft or inHall(),line,toybox) end
         end)
         return
     end
