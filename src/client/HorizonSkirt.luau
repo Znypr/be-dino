@@ -10,6 +10,7 @@ HorizonSkirt.BelowDeg = 25 -- the solid part reaches this far below eye level
 HorizonSkirt.AboveDeg = 12 -- the fade reaches this far above eye level
 HorizonSkirt.MinRadius, HorizonSkirt.MaxRadius = 60, 1200
 HorizonSkirt.RadiusShare = .9 -- of Lighting.FogEnd: inside the fully fogged distance, so the band and the nearly fogged land meet in one colour
+HorizonSkirt.Overlap = .25 -- studs each band runs past the ring corner: closes hairline gaps without visible double-opacity seams
 
 export type Skirt = {update: (camera: Vector3, color: Color3, fogEnd: number, visible: boolean) -> ()}
 
@@ -55,7 +56,8 @@ function HorizonSkirt.new(parent: Instance): Skirt
         local below, above = math.tan(math.rad(HorizonSkirt.BelowDeg)) * r, math.tan(math.rad(HorizonSkirt.AboveDeg)) * r
         if math.abs(r - lastR) > .5 then
             lastR = r
-            local w = 2 * r * math.tan(math.pi / n) + 2
+            -- hairline overlap only: a 2-stud overlap stacked the half-clear fade of two bands into dark poles in the sky (Studio 2026-12-03)
+            local w = 2 * r * math.tan(math.pi / n) + HorizonSkirt.Overlap
             for _, it in items do it.part.Size = Vector3.new(w, below + above, .2) end
         end
         if color ~= lastColor then
