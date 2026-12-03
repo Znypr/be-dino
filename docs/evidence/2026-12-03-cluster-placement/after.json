@@ -1,28 +1,28 @@
 {
  "counts": {
   "landmark": 2,
-  "tree": 213,
-  "shrub": 564,
+  "tree": 245,
+  "shrub": 669,
   "colossal": 12,
-  "log": 12,
+  "log": 11,
   "rock": 54,
-  "groundcover": 1582
+  "groundcover": 1576
  },
- "placements": 2439,
- "trees": 225,
- "clark_evans_R": 0.427,
- "mean_nn": 8.4,
- "grouped_share": 0.884,
+ "placements": 2569,
+ "trees": 257,
+ "clark_evans_R": 0.561,
+ "mean_nn": 10.45,
+ "grouped_share": 0.809,
  "group_sizes": {
-  "2": 7,
-  "5-7": 15,
-  "1": 26,
-  "3-4": 24,
-  "8+": 3
+  "2": 10,
+  "1": 49,
+  "8+": 4,
+  "5-7": 11,
+  "3-4": 21
  },
- "open_share": 0.809,
+ "open_share": 0.792,
  "bounds": [
-  -325.8158,
+  -326.1113,
   355.6685,
   -329.2981,
   347.3174

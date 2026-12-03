@@ -46,6 +46,7 @@ CAP = {('bush', 'berry'): 7, ('tree', 'fruit'): 5, ('rock', 'amber'): 4, ('rock'
 GAP_LIMIT = 25.0        # studs: no walkable spot farther than this from food after the moves = the written V3 rule (BD-1309: on the hillier island the V3 map
                         # itself reaches 24.4 at a forest hillside, so the old 23 could never be met)
 GAP_STEP = 4.0          # studs: the lattice the gap guard checks
+GAP_P95 = 13.9          # studs: v2 island only (BD-1321), the gap guard also keeps the 95th percentile under the verify limit (14)
 GAP_ROUNDS = 400
 BUSH_OUT = 0.9          # berries: studs outside the bush footprint (Studio 2026-11-16: inside the rim the dome hid most of them)
 TREE_RINGS = (0.38, 0.62)   # fruit: rings at these shares of the crown radius (under the crown)
@@ -71,6 +72,8 @@ def set_mode(veg2):
     PY_PATH = ROOT / 'tools' / ('food_layer_data_v3_hosts_veg2.py' if VEG2 else 'food_layer_data_v3_hosts.py')
     CAP[('bush', 'berry')] = 9 if VEG2 else 7   # v2: fewer bushes (BushRule), each carries a couple more berries round its rim
     REACH['berry'] = 36.0 if VEG2 else 30.0     # v2: the bushes stand a little further apart
+    REACH['fruit'] = 45.0 if VEG2 else 30.0     # v2 (BD-1321): trees stand in groups with open ground between, so fruit walks a little further to a grove
+    CAP[('tree', 'fruit')] = 8 if VEG2 else 5   # v2 (BD-1321): fewer separate tree spots, each grove tree carries a couple more fruits
 
 
 def zone_of(centre, x, z):
@@ -221,8 +224,12 @@ def anchor(v3_points, hosts, ground, layer, info):
     import layer_stats
     for _ in range(GAP_ROUNDS):
         search = layer_stats.Buckets([(p[0], p[1]) for p in out])
-        worst = max(((search.nearest(x, z), x, z) for x, z in lattice), default=(0.0, 0.0, 0.0))
-        if worst[0] <= GAP_LIMIT:
+        dists = [(search.nearest(x, z), x, z) for x, z in lattice]
+        worst = max(dists, default=(0.0, 0.0, 0.0))
+        ranked = sorted(d[0] for d in dists)
+        p95 = ranked[int(0.95 * (len(ranked) - 1))] if ranked else 0.0
+        # BD-1321: also the 95th percentile (verify_food_hosts gap_p95_max 14): grouped trees pull more fruit off the open ground
+        if worst[0] <= GAP_LIMIT and (not VEG2 or p95 <= GAP_P95):
             break
         _, gx, gz = worst
         movers = sorted((math.hypot(v3_points[i][0] - gx, v3_points[i][1] - gz), i) for i in range(len(out)) if host_of[i] is not None)
@@ -244,12 +251,37 @@ def anchor(v3_points, hosts, ground, layer, info):
             raise SystemExit('the gap at (%.1f, %.1f) cannot be closed' % (gx, gz))
     else:
         raise SystemExit('the gap guard did not finish in %d rounds' % GAP_ROUNDS)
+    # company guard (BD-1321): an amber that had company in the V3 map keeps it, so the set of lone hill-top ambers stays the V3 one. When every food
+    # round it moved away, the moved food (the amber itself first, then its nearest V3 neighbours) goes back to its V3 spot until it has company.
+    def alone(i):
+        return not any(j != i and math.hypot(out[j][0] - out[i][0], out[j][1] - out[i][1]) <= LONE_CLEAR for j in range(len(out)))
+    for i, (ax, az, kind) in enumerate(v3_points):
+        if kind != 'amber' or not alone(i) or not any(j != i and math.hypot(v3_points[j][0] - ax, v3_points[j][1] - az) <= LONE_CLEAR for j in range(len(out))):
+            continue
+        movers = [i] + [j for _, j in sorted((math.hypot(v3_points[j][0] - ax, v3_points[j][1] - az), j) for j in range(len(out)) if j != i)]
+        for j in movers:
+            if not alone(i):
+                break
+            if host_of[j] is None:
+                continue
+            x, z, k = v3_points[j]
+            space.remove(out[j][0], out[j][1])
+            spot = free_near(x, z, space, ground, layer, centre, kept_clear)
+            if spot is None:
+                space.add(out[j][0], out[j][1])
+                continue
+            hosts[host_of[j]].used -= 1
+            taken.discard((out[j][0], out[j][1]))
+            host_of[j] = None
+            out[j] = (spot[0], spot[1], k, None)
+            space.add(*spot)
+            reverted += 1
     return out, {'fixed': len(fixed), 'stayed': stayed, 'nudged': nudged, 'reverted': reverted}
 
 
 def free_near(x, z, space, ground, layer, centre, kept_clear):
     """(x, z) itself when no food is closer than MIN_SPACING, else the first free valid cell of a fixed spiral round it (same zone), else None."""
-    if space.free(x, z):
+    if space.free(x, z) and ground.ok(x, z):  # BD-1321: a new tree may now stand on the V3 spot: then the spiral finds the nearest clear one
         return (x, z)
     for k in range(1, 200):
         r = 0.5 + 0.06 * k
