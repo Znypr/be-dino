@@ -61,5 +61,5 @@ One wave = up to 3 helpers at once (owner 2026-11-20 cap, non-overlapping files)
 1. No Studio pictures for weeks of world work: the virtual monitor was off and nothing told us. Fix: `studio_cycle.py` reports it at the start of every wave; the Studio pass is a cadence (s3).
 2. Source-string pins in verifiers break on harmless edits (2026-12-03: `verify_colossal_lod` broke on a new argument). Prefer behaviour checks.
 3. Helpers sometimes edit with scripts instead of the Edit tool (three reports on 2026-12-03). Fix candidate: a pre-tool hook in helper sessions.
-4. Local checks miss CI-only flag variants (`verify_food_hosts --veg2` on 2026-12-03). Fix candidate: `tools/checks_for.py <files>` that lists every check (and variant) CI will run for a diff.
+4. Local checks miss CI-only flag variants (`verify_food_hosts --veg2` on 2026-12-03). Shipped: `python tools/checks_for.py [files]` lists every check (and flag variant) CI will run for a diff, with `--run` to execute them; it reads the CI list in the workflow, so it cannot drift.
 5. Mock vs game drift: the hatch mock and the game use different art; the text rule was ported by hand (BD-1340). Fix candidate: one shared numbers file both read.
