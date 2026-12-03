@@ -21,8 +21,14 @@ BiomeSkies.Decals = {
 }
 
 -- IMAGE ids read from the Decals (paste tools/studio/biome_sky_image_ids.luau into a test Studio; it prints this table).
--- Empty until then: with any biome missing, ready() is false and the client creates no Sky (the default sky stays, as today).
-BiomeSkies.Images = {} :: {[string]: {[string]: number}}
+-- Read 2026-12-03 in the lead's test Studio. With any biome missing, ready() is false and the client creates no Sky (default sky stays).
+BiomeSkies.Images = {
+    meadow = {Bk = 132141792676148, Dn = 102671562711202, Ft = 108659649998294, Lf = 121701596338701, Rt = 94109245687954, Up = 105483808154535},
+    jungle = {Bk = 99472803242956, Dn = 105751955894426, Ft = 119234002664361, Lf = 80905719837287, Rt = 114977496917032, Up = 91097931536959},
+    desert = {Bk = 114638201245408, Dn = 96873941336545, Ft = 86311373858391, Lf = 105113721523973, Rt = 127560413835626, Up = 134088102587004},
+    tundra = {Bk = 98417528717435, Dn = 83053896711638, Ft = 95558343271238, Lf = 98474900039652, Rt = 91487436824292, Up = 122089654031410},
+    volcano = {Bk = 73741774295272, Dn = 134274993633313, Ft = 94136668741608, Lf = 111877826975380, Rt = 117330237651501, Up = 116656780945728},
+} :: {[string]: {[string]: number}}
 
 function BiomeSkies.enabled(config: any): boolean
     return BiomeRotation.enabled(config) and config.BiomeSkyEnabled == true

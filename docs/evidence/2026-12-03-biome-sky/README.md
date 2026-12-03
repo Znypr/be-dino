@@ -15,4 +15,12 @@ horizon, clouds soft with a tinted underside). Draft 1 had clouds as tiny specks
 elevation scale); draft 3 (this one) puffy clouds about twice as wide as tall, above the 12-degree fog band (HorizonSkirt).
 
 Known limits: the clouds repeat every 90 degrees (on purpose, so the sky joins whatever Roblox's face orientation is); Up is a pure radial
-gradient and Dn one flat colour for the same reason. NOT verified: the look in Studio, the face orientation in Roblox, phone.
+gradient and Dn one flat colour for the same reason.
+
+## Studio pass (lead, 2026-12-03)
+Image ids read from the 30 Decals in the lead's test Studio (InsertService, all 30 resolved, pasted into `BiomeSkies.Images`), playtest
+place rebuilt, each biome forced with BiomeTestOffset, camera tilted up a little. `studio-meadow.jpg`, `studio-jungle.jpg`,
+`studio-desert.jpg`, `studio-tundra.jpg`, `studio-volcano.jpg`: every biome shows its own sky (client `Lighting.BiomeSky` faces = that
+biome's ids, fetch status Success), soft clouds, no visible seam or wrong-way face in the player view. OK.
+Notes: the desert sky and sand are close in tone (pale gold on gold); the arch keeps its warm look everywhere (docs/255 proposal 4).
+NOT verified: phone, the swap during the storm (logic is pinned by verify_biome_sky), looking straight up.
