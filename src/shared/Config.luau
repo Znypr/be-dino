@@ -136,6 +136,12 @@ return table.freeze({
     -- is stored, never in the first session of a new save, once per join. false = no card, no remote data, the join is exactly as before.
     -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WelcomeBackEnabled = false,
+    -- BD-1173 (docs/221 row 14, docs/research/2026-11-10; absorbs BD-1197): true = once per UTC day (server clock) a player can claim ONE free egg (the common
+    -- Crystal Shop egg, no new item) from a toast card at join or after a run; a daily streak counts days in a row and ONE free streak freeze is used by
+    -- itself when a single day is missed (it refills after 7 more claim days, PROVISIONAL; rules in Shared/DailyEggRules). Additive profile field dailyEgg,
+    -- created by the first claim. Streak repair is never sold: free, no Robux, no paid line. false = no remote, no card, nothing read or written.
+    -- Pinned off in the default profile, ON in the playtest profile (docs/157).
+    DailyEggEnabled = false,
     -- BD-1199 (docs/239, docs/235: sessions under 6 min lose Day 1, hits chain runs): true = after the last egg of a hatch a big green "PLAY AGAIN" button starts the next run through the
     -- normal run-start remote (the server still checks everything) with a small grey "HOME" beside it, and runs started within RunStreakWindowSeconds of the last run end count a gentle
     -- run streak 1..5 that pays a small crystal bonus in the existing settlement. Session-only state, nothing saved. false = no button, no streak, no bonus, the run flow is exactly as before.

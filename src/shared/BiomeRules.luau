@@ -18,13 +18,16 @@ BiomeRules.FoodPace = {min = -.05, max = .10} -- docs/253 s2 rule 2: each biome 
 -- The water of the lagoon (WorldV3.Pools[1]) per biome, relative to the disc as Arena built it (meadow = as built).
 --   rise = studs added to the water level, scale = the disc's radius factor (rx and rz), material = an Enum.Material name,
 --   color = {r,g,b} 0..245 (soft-colour rule), transparency 0..1. The disc never collides in this slice (the ice floor is BD-1343).
-export type Water = {rise: number, scale: number, material: string, color: {number}, transparency: number}
+--   sea / seaClear = Terrain.WaterColor and WaterTransparency (terrain water: the sea AND the visible lagoon surface, which covers the disc;
+--   Studio 2026-12-03: the disc colour alone barely showed). meadow = IslandTerrain's built water (64,182,214 / .35) exactly.
+export type Water = {rise: number, scale: number, material: string, color: {number}, transparency: number, sea: {number}, seaClear: number}
 BiomeRules.Water = {
-    meadow = {rise = 0, scale = 1, material = "Glass", color = {78, 132, 122}, transparency = .2}, -- the lagoon at its normal level
-    jungle = {rise = 1, scale = 1, material = "Glass", color = {60, 140, 112}, transparency = .22}, -- about 1 stud higher (lush)
-    desert = {rise = -.3, scale = .55, material = "Glass", color = {72, 176, 182}, transparency = .18}, -- a small oasis: lower, smaller disc
-    tundra = {rise = 0, scale = 1, material = "Ice", color = {196, 226, 240}, transparency = .05}, -- frozen solid (look only until BD-1343)
-    volcano = {rise = 0, scale = 1, material = "Glass", color = {128, 176, 150}, transparency = .25}, -- a warm hot spring (warmer tint)
+    meadow = {rise = 0, scale = 1, material = "Glass", color = {78, 132, 122}, transparency = .2, sea = {64, 182, 214}, seaClear = .35}, -- the lagoon at its normal level
+    jungle = {rise = 1, scale = 1, material = "Glass", color = {60, 140, 112}, transparency = .22, sea = {44, 160, 140}, seaClear = .4}, -- about 1 stud higher (lush green water)
+    desert = {rise = -.3, scale = .55, material = "Glass", color = {72, 176, 182}, transparency = .18, sea = {60, 196, 204}, seaClear = .3}, -- a small oasis: lower, smaller disc, bright oasis blue
+    tundra = {rise = 0, scale = 1, material = "Ice", color = {196, 226, 240}, transparency = .05, sea = {120, 176, 212}, seaClear = .3}, -- frozen solid (look only until BD-1343), cold steel-blue sea
+    -- volcano: a milky aqua hot spring against the red ground (Studio 2026-12-03: the old 128,176,150 disc read as a pale blue puddle)
+    volcano = {rise = 0, scale = 1, material = "Glass", color = {104, 204, 192}, transparency = .1, sea = {104, 204, 192}, seaClear = .3},
 }
 -- The materials a water rule may use (verify_biome_identity checks every rule against this list).
 BiomeRules.Materials = {Glass = true, Ice = true}
@@ -77,7 +80,9 @@ function BiomeRules.waterBlend(from: string, to: string, s: number): Water
     s = if s == s then math.clamp(s, 0, 1) else 1
     return {rise = lerp(a.rise, b.rise, s), scale = lerp(a.scale, b.scale, s), material = if s < .5 then a.material else b.material,
         color = {lerp(a.color[1], b.color[1], s), lerp(a.color[2], b.color[2], s), lerp(a.color[3], b.color[3], s)},
-        transparency = lerp(a.transparency, b.transparency, s)}
+        transparency = lerp(a.transparency, b.transparency, s),
+        sea = {lerp(a.sea[1], b.sea[1], s), lerp(a.sea[2], b.sea[2], s), lerp(a.sea[3], b.sea[3], s)},
+        seaClear = lerp(a.seaClear, b.seaClear, s)}
 end
 
 -- The water at biome-clock time t.

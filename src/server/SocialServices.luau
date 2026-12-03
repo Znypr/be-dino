@@ -12,6 +12,7 @@ function Social.start()
     if Config.BadgesEnabled == true then require(script.Parent.BadgeAwardService).start() end -- BD-1229
     if Config.CodesEnabled == true then require(script.Parent.CodeService).start(require(script.Parent.ProfileRepository)) end -- BD-1233
     if Config.IndexZonesEnabled == true then require(script.Parent.IndexZoneService).start(require(script.Parent.ProfileRepository)) end -- BD-1299: Dino Index zone rewards
+    if Config.DailyEggEnabled == true then require(script.Parent.DailyEggService).start(require(script.Parent.ProfileRepository)) end -- BD-1173: daily free egg + free streak freeze
 end
 
 return Social

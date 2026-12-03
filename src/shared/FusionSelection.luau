@@ -739,7 +739,7 @@ end
 -- Dino Details view model (BD-062) -------------------------------------------------
 Sel.DetailsParentLimit = 12
 Sel.EggSourceNames = {alpha_chest = "Run reward egg", run = "Run egg", crystal_shop = "Crystal Shop egg",
-    chest_claim = "Reward egg", progression = "Progression egg"}
+    chest_claim = "Reward egg", progression = "Progression egg", daily = "Daily egg"}
 
 local function geneLine(g, catalog): string
     if type(g) ~= "table" or not g.primaryColorId then return "Unknown genes" end

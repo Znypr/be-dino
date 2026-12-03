@@ -20,6 +20,7 @@ function Origin.sourceText(egg: any): string
     local kind = egg.kind
     if source == "nest" or kind == "nest_egg" then return "Nest egg" end
     if source == "crystal_shop" or kind == "crystal_shop" then return "Shop egg" end
+    if source == "daily" then return "Daily egg" end -- BD-1173: the free daily egg
     if source == "run" or kind == "run_egg" or kind == "alpha_chest" or kind == "run" then return "Run egg" end
     return "Special egg"
 end
