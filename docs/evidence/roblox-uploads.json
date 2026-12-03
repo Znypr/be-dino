@@ -2190,5 +2190,35 @@
     "sha256": "bc89ce10d290ea82572d75c4aaacf6b84df4a2d9e92ae64ef97ce33a42cd363f",
     "moderation": "Approved",
     "uploaded": "2026-12-03T17:38:05Z"
+  },
+  {
+    "assetId": "76498712689617",
+    "assetType": "Model",
+    "displayName": "aura-shell",
+    "file": "aura-shell.fbx",
+    "bytes": 15692,
+    "sha256": "301ab9d87fb3046b0048671fac4bf74584ac124f6d235b7d5392a7588254664d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T21:37:48Z"
+  },
+  {
+    "assetId": "86025907832813",
+    "assetType": "Model",
+    "displayName": "shock-dome",
+    "file": "shock-dome.fbx",
+    "bytes": 14828,
+    "sha256": "aac449fa3f8e8e667c6c71b1f0d7cbf1c946706989aea148e7d8402fa6b4fab6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T21:37:58Z"
+  },
+  {
+    "assetId": "109090787366180",
+    "assetType": "Model",
+    "displayName": "shaft-cone",
+    "file": "shaft-cone.fbx",
+    "bytes": 14076,
+    "sha256": "b4b0402d240a987f5104febffafba9d1953efba255f7265105af8f3928b6d03f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T21:38:10Z"
   }
 ]

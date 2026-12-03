@@ -141,9 +141,9 @@ Slots.Meshes = {
     -- bind:begin Meshes
     hatch_bucket_mesh = "",
     golden_drumstick_mesh = "",
-    shock_dome_mesh = "",
-    shaft_cone_mesh = "",
-    aura_shell_mesh = "",
+    shock_dome_mesh = "rbxassetid://124139392929978",
+    shaft_cone_mesh = "rbxassetid://117190227423826",
+    aura_shell_mesh = "rbxassetid://130383220756514",
     -- bind:end Meshes
 }
 local function valid(id: any): boolean return type(id) == "string" and string.match(id, "^rbxassetid://%d+$") ~= nil end

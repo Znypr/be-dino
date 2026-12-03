@@ -284,6 +284,16 @@ return table.freeze({
     -- it a soft hop (never damage; off with Calm motion) and moves 3-5 treats out of the zone food map (no food added, egg pace docs/119). +6 parts and
     -- +6 emitters in the volcano only. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeSteamVentsEnabled = false,
+    -- BD-1345 (docs/253 Jungle, rank 3): true = with the biome identity rules on, in the jungle a dino that bumps a big canopy tree makes 3 fruits drop
+    -- around it, then that tree rests about 30 s (server/FruitShakeService, Shared/FruitShakeRules, numbers in BiomeRules.FruitShake). The fruits are MOVED
+    -- from the same food zone (FoodService.shakeDown), never added: egg pace (docs/119) is unchanged. A small client tree shake (no shake with Reduce
+    -- Motion). No new parts or art. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeFruitShakeEnabled = false,
+    -- BD-1343 (docs/253 rank 1, Frozen Tundra card): true = with BiomeIdentityEnabled the frozen tundra lagoon can be walked on (one invisible collider at
+    -- the water surface, only while the lake is ice) and is a little slidy (low friction; Calm motion = normal grip). Nobody is stuck at the ice edge;
+    -- swimmers are lifted onto the ice when it appears. Shared/FrozenLakeRules, server/FrozenLakeService. false = the lagoon never collides (as before).
+    -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeFrozenLakeEnabled = false,
     -- BD-1316 (docs/250 S3, owner 2026-11-23): true = with BiomeRotationEnabled AND BiomeIdentityEnabled the dinos featured in the current biome
     -- (BiomeRotation.Featured, 3-4 per biome) hatch about twice as often (x2 weight, Shared/BiomeFeatured, rolled on the server in RewardMath while the
     -- workspace attribute CurrentBiome is set) and the hatch card shows a "Featured in <Biome>" ribbon for them. Nobody drops to 0: every dino stays
@@ -399,6 +409,12 @@ return table.freeze({
     -- Skip button once the save has loaded (Shared/LoadingScene, src/loading/Loading.client.luau). Client presentation only. false = the warm
     -- loading screen exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     LoadingSceneEnabled = false,
+    -- BD-1364 (docs/257 slice 1): true = scene transitions. Standing in the Island Gate closes a plum iris over the end of the dwell; when
+    -- the run starts the iris opens on the island, and on the FIRST run of a session the camera swoops down to the dino under letterbox
+    -- bars (any tap skips). Reduce Motion: a short plain fade, no iris, bars or camera move. Shared/TransitionRules, client/SceneKit,
+    -- client/SceneTransitions.client. Client presentation only, plain UI shapes. false = exactly as before. Pinned off in the default
+    -- profile, ON in the playtest profile (docs/157). Free, no Robux.
+    SceneTransitionsEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

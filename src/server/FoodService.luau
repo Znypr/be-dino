@@ -9,6 +9,7 @@ local Layout = require(ReplicatedStorage.Shared.IslandLayout)
 local FoodCatchRules = require(ReplicatedStorage.Shared.FoodCatchRules)
 local PointGrid = require(ReplicatedStorage.Shared.PointGrid) -- BD-361: pickups are found per player through a grid, not by scanning every food
 local SpecialFoods = require(ReplicatedStorage.Shared.SpecialFoods) -- BD-207 (flag off by default)
+local FruitShakeRules = require(ReplicatedStorage.Shared.FruitShakeRules) -- BD-1345 (flag BiomeFruitShakeEnabled): pure pick of the fruits that drop
 local FoodRespawn = require(ReplicatedStorage.Shared.FoodRespawn) -- BD-1081: respawn time by food kind (flag off = the one old time)
 local MouthReach = require(ReplicatedStorage.Shared.MouthReach) -- BD-515: eating happens at the mouth (the same pure function a client preview can use)
 -- BD-381 rule: the LowPolyDinos flag is read only through LowPoly.enabled (verify_lowpoly_views); a test harness without it falls back to the root rule
@@ -85,8 +86,15 @@ function FoodService.lendFood(origin: Vector3, reach: number, targets: {{number}
     return if lender ~= nil then lender.lend(origin, reach, targets, lifetime, arc) else 0
 end
 function FoodService.returnLent() if lender ~= nil then lender.returnAll() end end
+-- BD-1345 (jungle fruit shake): MOVES up to `count` visible fruits (then berries) from the zone round (x, z) to a ring round it; never adds food.
+-- Nil until start() has built the map. Returns how many moved. Moved food goes home when eaten or after `back` seconds (see the tick).
+local shakeFn: any = nil
+function FoodService.shakeDown(x: number, z: number, count: number, zone: number, ring: number, back: number): number
+    return if shakeFn ~= nil then shakeFn(x, z, count, zone, ring, back) else 0
+end
 function FoodService.start(dinosaur,repository)
     owned = nil
+    shakeFn = nil
     workspace:SetAttribute("FoodSpawnStatus", "Building")
     workspace:SetAttribute("FoodCount", 0)
     workspace:SetAttribute("FoodStartupError", "")
@@ -455,6 +463,42 @@ function FoodService.start(dinosaur,repository)
         end,
     }
     -- BD-1344 lend end
+    -- BD-1345: foods moved by the jungle fruit shake -> {home = the ground point they came from, returnAt}. Empty unless the shake runs.
+    local shaken = {}
+    local function setAt(food, ground: Vector3)
+        food.part.Position = ground + Vector3.new(0, halfHeight(food.part) + 0.35, 0)
+        if food.visual then food.visual:PivotTo(CFrame.new(ground + Vector3.new(0,.35,0))) end
+        local p = food.part.Position
+        PointGrid.move(grid, food, p.X, p.Z)
+    end
+    shakeFn = function(x: number, z: number, count: number, zone: number, ring: number, back: number): number
+        local cands = {}
+        PointGrid.query(grid, x, z, zone, function(food)
+            if food.hidden or food.owner ~= nil or shaken[food] then return end
+            if lentHome[food] then return end -- never a treat a steam vent has lent out (BD-1344)
+            local p = food.part.Position
+            local dx, dz = p.X - x, p.Z - z
+            if dx * dx + dz * dz <= zone * zone then table.insert(cands, {kind = food.kind.id, d = math.sqrt(dx * dx + dz * dz), ref = food}) end
+        end)
+        local picked = FruitShakeRules.pick(cands, count)
+        local spots = FruitShakeRules.ringSpots(x, z, #picked, ring, eventRandom:NextNumber(0, math.pi * 2))
+        local moved = 0
+        for i, c in picked do
+            local ground = nil
+            for _, k in {1, 1.4, .75} do -- the same ground, water, slope and obstacle rule as every food; a blocked spot tries a wider, then a closer ring
+                ground = groundAt(x + (spots[i].x - x) * k, z + (spots[i].z - z) * k)
+                if ground then break end
+            end
+            if ground then
+                local food = c.ref
+                local p = food.part.Position
+                shaken[food] = {home = Vector3.new(p.X, p.Y - halfHeight(food.part) - 0.35, p.Z), returnAt = os.clock() + back}
+                setAt(food, ground)
+                moved += 1
+            end
+        end
+        return moved
+    end
     Players.PlayerRemoving:Connect(function(player) previous[player] = nil AdminMutationScale.clear(adminMutationScales, player) windows[player] = nil owned.clear(player) end)
     task.spawn(function()
         while true do
@@ -502,6 +546,12 @@ function FoodService.start(dinosaur,repository)
                 end
             end
             for food, home in lentHome do if now >= home.expires then lentRestore(food) end end -- BD-1344: an uneaten treat goes back to its place on the map
+            for food, info in shaken do -- BD-1345: a dropped fruit goes home once eaten (it is hidden then) or when nobody ate it for a while
+                if food.hidden or now >= info.returnAt then
+                    shaken[food] = nil
+                    setAt(food, info.home)
+                end
+            end
             for food in ownedFoods do -- BD-1175: owner-only food goes when its owner left, got a new character or ended the run
                 local owner = food.owner
                 local character = owner.Character
