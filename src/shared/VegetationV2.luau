@@ -242,6 +242,52 @@ function VegetationV2.kitHidden(biomeId: string, kitId: string, roll: number, la
     return u >= keep
 end
 
+-- BD-1321 slice 3 (docs/251 s3): fruit under a hidden tree. The food map is fixed and server-owned (tools/food_hosts.py hangs fruit under the
+-- canopy, conifer and cycad crowns), so a biome that hides the tree must not leave a lone orange on open sand. The client tints that fruit
+-- (look only: position, points and pickup range stay exactly as the server has them) with the biome's own fruit colour: prickly-pear red in
+-- the desert (the kit fruit cactus has red fruits), frost blue in the tundra, ash-berry violet at the volcano. The jungle hides no tree.
+VegetationV2.FruitLook = table.freeze({
+    desert = table.freeze({214, 72, 104}),
+    tundra = table.freeze({150, 198, 236}),
+    volcano = table.freeze({126, 82, 168}),
+})
+local FRUIT_TREES = table.freeze({canopy = true, conifer = true, cycad = true}) -- the same families food_hosts.py TREE_PREFIXES uses
+
+function VegetationV2.isFruitHost(kitId: string): boolean
+    local family = string.match(kitId, "^world_tree_(%a+)")
+    return family ~= nil and FRUIT_TREES[family] == true
+end
+
+-- Studs round a tree's pivot that count as "under its crown": the kit crown radius at the slot scale, a little slack for the trunk offset.
+function VegetationV2.fruitReach(extent: {number}, scale: number): number
+    return math.min(extent[1], extent[3]) * scale / 2 + 2.5
+end
+
+-- True when the fruit at (x, z) lay under at least one tree that this biome hides and under none that it still shows (an orphan: it gets the
+-- biome fruit look). trees = {{x, z, reach, shown}}. Fruit under a shown tree, and every fruit in a biome without a look, stay as they are.
+function VegetationV2.fruitOrphaned(biomeId: string, x: number, z: number, trees: {any}): boolean
+    if VegetationV2.FruitLook[biomeId] == nil then return false end
+    local sawHidden = false
+    for _, t in trees do
+        local dx, dz = x - t.x, z - t.z
+        if dx * dx + dz * dz <= t.reach * t.reach then
+            if t.shown then return false end
+            sawHidden = true
+        end
+    end
+    return sawHidden
+end
+
+-- BD-1321 slice 3: the giant-tree landmark (WorldGeneratedMeshes landmark_v3_giant_tree, 88 studs, the meadow look) shows an existing kit tree
+-- of the biome at its own height, the same way the colossal slots already stretch kit trees to 80-140 studs. No new art; a biome without an
+-- entry (meadow) keeps the generated landmark.
+VegetationV2.LandmarkKit = table.freeze({
+    jungle = "veg2_jungle_canopy",
+    desert = "veg2_desert_saguaro",
+    tundra = "veg2_tundra_pine",
+    volcano = "veg2_volcano_red_tree",
+})
+
 function VegetationV2.kitVisual(biomeId: string, kitId: string, roll: number, layer: string?): string?
     if layer == "log" then return nil end
     local kit = KITS[biomeId]

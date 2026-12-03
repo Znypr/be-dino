@@ -17,7 +17,7 @@ if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end
 local BATCH = 120 -- slots re-skinned per frame (about 1,500 slots: the swap finishes in well under a second, inside the storm)
 local MESH = "BiomeKitMesh"
 
-type Slot = {model: Model, id: string, roll: number, layer: string, scale: number, applied: string}
+type Slot = {model: Model, id: string, roll: number, layer: string, scale: number, applied: string, pos: Vector3}
 local slots: {Slot} = {}
 local seen: {[Instance]: boolean} = {}
 local current = "meadow"
@@ -70,9 +70,82 @@ local function track(item: Instance)
     local scale, layer, roll = item:GetAttribute("KitScale"), item:GetAttribute("KitLayer"), item:GetAttribute("KitRoll")
     if type(scale) ~= "number" or type(layer) ~= "string" or type(roll) ~= "number" or layer == "log" or not Kit[item.Name] then return end
     seen[item] = true
-    local slot: Slot = {model = item, id = item.Name, roll = roll, layer = layer, scale = scale, applied = "meadow"}
+    local slot: Slot = {model = item, id = item.Name, roll = roll, layer = layer, scale = scale, applied = "meadow", pos = item:GetPivot().Position}
     table.insert(slots, slot)
     if current ~= "meadow" then apply(slot, current) end
+end
+
+-- BD-1321 slice 3, part 1: fruit that lay under a tree this biome hides gets the biome fruit colour (Veg.FruitLook), local only. The server's
+-- food (position, points, pickup range) is never touched; a drumstick keeps its own look. Back in a biome without a look every fruit is restored.
+local fruitHosts: {any} = {}
+local fruitColors: {[BasePart]: Color3} = setmetatable({}, {__mode = "k"})
+local paintToken = 0
+
+local function paintFruit(item: Instance, biome: string)
+    if item.Name ~= "fruit" or not item:IsA("BasePart") then return end
+    local look = Veg.FruitLook[biome]
+    if look and item:GetAttribute("Drumstick") ~= true and Veg.fruitOrphaned(biome, item.Position.X, item.Position.Z, fruitHosts) then
+        if not fruitColors[item] then fruitColors[item] = item.Color end
+        item.Color = Color3.fromRGB(look[1], look[2], look[3])
+    elseif fruitColors[item] then
+        item.Color = fruitColors[item]
+        fruitColors[item] = nil
+    end
+end
+
+local function paintFruits(biome: string)
+    paintToken += 1
+    local token = paintToken
+    table.clear(fruitHosts)
+    for _, slot in slots do
+        if (slot.layer == "tree" or slot.layer == "colossal") and Veg.isFruitHost(slot.id) then
+            table.insert(fruitHosts, {x = slot.pos.X, z = slot.pos.Z, reach = Veg.fruitReach(Kit[slot.id].extent, slot.scale),
+                shown = not Veg.kitHidden(biome, slot.id, slot.roll, slot.layer)})
+        end
+    end
+    local folder = workspace:FindFirstChild("Food")
+    if not folder then return end
+    for i, item in folder:GetChildren() do
+        paintFruit(item, biome)
+        if i % BATCH == 0 then
+            task.wait()
+            if token ~= paintToken then return end
+        end
+    end
+end
+
+-- BD-1321 slice 3, part 2: the giant-tree landmark shows the biome's own kit tree (Veg.LandmarkKit) at the landmark's height and footprint,
+-- resting on the same ground; the generated meadow mesh is hidden locally. Its small trunk collider stays as the server built it.
+local LANDMARK = "landmark_v3_giant_tree"
+local landmark: MeshPart? = nil
+
+local function applyLandmark(biome: string)
+    local base = landmark
+    if not base then return end
+    local old = base:FindFirstChild(MESH)
+    if old then old:Destroy() end
+    local key = Veg.LandmarkKit[biome]
+    local folder = ReplicatedStorage:FindFirstChild("GeneratedWorld")
+    local template = if key and Veg.ready(key) and folder then folder:FindFirstChild(key) else nil
+    if not key or not template or not template:IsA("MeshPart") then
+        base.LocalTransparencyModifier = 0 -- meadow, or the kit mesh did not load: the generated landmark stays
+        return
+    end
+    local mesh = template:Clone()
+    mesh.Name = MESH
+    local size = base.Size
+    mesh.Size = template.Size * Veg.fit("tree", {size.X, size.Y, size.Z}, {template.Size.X, template.Size.Y, template.Size.Z})
+    mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = true, false, false, false, true
+    mesh.Color = Color3.new(1, 1, 1)
+    mesh.CFrame = base.CFrame * CFrame.new(0, (mesh.Size.Y - size.Y) / 2, 0)
+    base.LocalTransparencyModifier = 1
+    mesh.Parent = base
+end
+
+local function trackLandmark(item: Instance)
+    if item.Name ~= LANDMARK or not item:IsA("MeshPart") then return end
+    landmark = item
+    applyLandmark(current)
 end
 
 local function swapAll(biome: string)
@@ -81,12 +154,30 @@ local function swapAll(biome: string)
         apply(slot, biome)
         if i % BATCH == 0 then task.wait() end
     end
+    applyLandmark(biome)
+    paintFruits(biome)
 end
 
 local function biomeNow(): string
     local b = workspace:GetAttribute("CurrentBiome")
     return if type(b) == "string" and Rotation.Looks[b] then b else "meadow"
 end
+
+task.spawn(function()
+    local arena = workspace:WaitForChild("BeDinoArena", 120)
+    local landmarks = if arena then arena:WaitForChild("Landmarks", 60) else nil
+    if landmarks then
+        for _, child in landmarks:GetChildren() do trackLandmark(child) end
+        landmarks.ChildAdded:Connect(trackLandmark) -- the landmark mesh is placed once its asset has loaded
+    end
+end)
+
+task.spawn(function()
+    local food = workspace:WaitForChild("Food", 120)
+    if food then
+        food.ChildAdded:Connect(function(item) paintFruit(item, current) end) -- food that spawns or respawns later gets the same look
+    end
+end)
 
 task.spawn(function()
     local arena = workspace:WaitForChild("BeDinoArena", 120)
