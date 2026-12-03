@@ -417,6 +417,12 @@ return table.freeze({
     -- client/SceneTransitions.client. Client presentation only, plain UI shapes. false = exactly as before. Pinned off in the default
     -- profile, ON in the playtest profile (docs/157). Free, no Robux.
     SceneTransitionsEnabled = false,
+    -- BD-1372 (docs/144 s7, docs/256 V2): true = the aura, trail and mutation particles use the property recipe of the Creator Store "Fire
+    -- Particle VFX Pack" the owner picked (Shared/FxRecipes.PackLook): no world lighting and a Brightness lift instead of additive glow (they
+    -- stop washing out in daylight), flat spinning flame swirls, sprites that pop in from 0, hold full colour and fade only at the end.
+    -- Our own textures only; no pack asset is used. Client presentation only. false = exactly as before. Pinned off in the default profile,
+    -- ON in the playtest profile (docs/157). Free, no Robux.
+    FxPackLookEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

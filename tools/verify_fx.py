@@ -311,6 +311,33 @@ do
     for _, key in MAPPED do Assets.Requested[key].id = saved[key] end
     assert(Assets.isReal("motifAurora") == (saved.motifAurora ~= "") and R.resolve("mutation", Look.get("aurora"), {device = "desktop", real = Assets.isReal}).layers[3].tex == (if saved.motifAurora ~= "" then "motifAurora" else "sparkSheet"), "slots restored")
 end
+-- BD-1372 pack look (Config.FxPackLookEnabled): bigger sprites and rate floors still fit every device budget (resolve drops what does not
+-- fit), particle layers only, never smaller than the plain look, Reduce Motion exactly as without the pack look.
+local packCount = 0
+for _, dev in R.DeviceOrder do
+    local budget = R.Devices[dev]
+    local function packCheck(kind, item)
+        local plain, pack = R.resolve(kind, item, {device = dev}), R.resolve(kind, item, {device = dev, pack = true})
+        assert(pack.cost.emitters <= budget.emitters and pack.cost.alive <= budget.alive + 1e-6, kind .. " " .. tostring(item.id) .. " " .. dev .. " pack look over budget")
+        for _, l in pack.layers do
+            local p = layerById(plain, l.id)
+            if p and p.size and l.size then assert(l.size >= p.size - 1e-6, "pack look never shrinks " .. l.id) end
+        end
+        local r0, r1 = R.resolve(kind, item, {reduce = true}), R.resolve(kind, item, {reduce = true, pack = true})
+        assert(#r0.layers == #r1.layers and r0.cost.alive == r1.cost.alive, "Reduce Motion ignores the pack look")
+        packCount += 1
+    end
+    for _, a in Config.Auras do packCheck("aura", a) end
+    for _, tr in Config.Trails do packCheck("trail", tr) end
+    for _, id in Look.Order do packCheck("mutation", Look.get(id)) end
+end
+assert(R.packLook({kind = "ring"}) == nil and R.packLook({kind = "glow"}) == nil and R.packLook({kind = "emitter", flat = true}) == R.PackLook.swirl)
+assert(R.packLook({kind = "emitter", tex = "flameSheet"}) == R.PackLook.flame and R.packLook({kind = "burst", tex = "whatever"}) == R.PackLook.spark)
+for name, look in R.PackLook do
+    assert(look.bright >= 1 and look.bright <= 4, name .. " Brightness stays 1..4 (higher burns our pale tints to white)")
+    assert(look.light >= 0 and look.light <= 0.5, name .. " LightEmission stays low (pack recipe)")
+end
+print(string.format("FxRecipes pack look passed: %d resolutions within budget, sizes never shrink, Reduce Motion unchanged", packCount))
 print(string.format("FxRecipes passed: %d resolutions (auras %d, trails %d, mutations %d) x 3 devices, tiers monotonic, phone rate x0.5, Reduce Motion light/ribbon only",
     count, #Config.Auras, #Config.Trails, #Look.Order))
 '''
@@ -348,7 +375,7 @@ def scan():
     assert 'FxRig' not in (ROOT / 'src/client/Bootstrap.client.luau').read_text(encoding='utf-8')
     # BD-186..189: the world rig hands the recipe the slot check, and the recipe owns the one mutation -> texture table
     rig = (ROOT / 'src/client/FxRig.luau').read_text(encoding='utf-8')
-    assert rig.count(', real = Assets.isReal})') == 2, 'FxRig.cost and FxRig.attach must both pass real = Assets.isReal'
+    assert rig.count(', real = Assets.isReal, pack = ') == 2, 'FxRig.cost and FxRig.attach must both pass real = Assets.isReal (and the BD-1372 pack flag)'
     assert 'R.MutationTex = {' in (ROOT / 'src/shared/FxRecipes.luau').read_text(encoding='utf-8')
     print('Source scan passed: world dino and shop previews use the FX framework, no invented asset ids')
 

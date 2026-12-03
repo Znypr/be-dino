@@ -173,6 +173,37 @@ R.Motifs = {
     bloodmoon = {tex = "glowPlate", rise = 0.3, speed = 0.3, size = 1.3, rate = 0.7},    -- slow round crimson motes
 }
 
+-- BD-1372 (docs/144 s7, docs/256 V2; Config.FxPackLookEnabled): the property recipe of the Creator Store "Fire Particle VFX Pack"
+-- (id 126470813643435, read from its emitters in Studio 2026-12-03), put on OUR textures. No pack asset is used. Per family:
+--   bright = Brightness with LightInfluence 0 (glows without going white; replaces additive LightEmission 1, which vanishes in daylight)
+--   light  = LightEmission (the pack keeps it low: 0.1..0.4)
+--   size   = {t, x} keys, x times the layer size: every sprite pops in from 0 (pack: FlameSwirl, Sparks, FlamebitsFlipbook, SmokeFlipbook)
+--   hold   = full colour until this part of the life, then a fade to clear (pack: 0.75..0.85; ours used to fade all the way)
+--   orient = ParticleOrientation name; spin = fixed RotSpeed (pack FlameSwirl turns at -400 deg/s); squash = {t, x} keys; fps = flipbook rate
+--   locked = LockedToPart for layers that stay on the dino (swirls, aura flame and mist hug the body; trail layers stay in the world)
+--   mul    = layer size multiplier and rate = minimum rate (per second, before the tier/device factor): the pack's sprites are 2..6 studs
+--            and its swirl emits 2/s, ours were 0.3..1.3 studs and 0.6/s, too small to read (showcase tuning 2026-12-03)
+-- Flame Brightness is 2.2, not the pack's 5.8: our flame colours are pale palette tints and 5.8 burns them to white.
+R.PackLook = {
+    smoke = {bright = 1.3, light = 0.2, hold = 0.85, size = {{0, 0}, {0.24, 0.55}, {1, 1.35}}, fps = 16, mul = 1.3, locked = true},  -- SmokeFlipbook
+    spark = {bright = 3.6, light = 0.2, hold = 0.79, size = {{0, 0}, {0.53, 1.15}, {1, 0}}, fps = 16, mul = 1.6},                  -- Sparks
+    flame = {bright = 2.2, light = 0.1, hold = 0.8, size = {{0, 0}, {0.14, 1.3}, {1, 0.65}}, orient = "FacingCameraWorldUp", fps = 21.6,
+        squash = {{0, 0}, {0.4, -0.04}, {1, -0.5}}, mul = 3, rate = 3, locked = true},                                              -- FlamebitsFlipbook + FlameSlice squash
+    swirl = {bright = 2.8, light = 0.2, hold = 0.75, size = {{0, 0}, {0.29, 0.8}, {0.6, 1.05}, {1, 1.2}}, orient = "VelocityPerpendicular",
+        spin = -400, locked = true, mul = 2, rate = 2},                                                                              -- FlameSwirl
+    ring = {bright = 2.0, light = 0.3, hold = 0.75},                                                                                 -- CircularSmoke (keeps our grow size)
+    band = {bright = 2.0, light = 0.35},                                       -- orbit beams and trail ribbons: same unlit + Brightness rule
+}
+R.PackFamily = {smokeSheet = "smoke", smokeWispy = "smoke", smokeDense = "smoke", flameSheet = "flame", motifEmbers = "flame",
+    swirl = "swirl", ringShock = "ring", ringSeismic = "ring"}
+-- Pure: the pack look for one particle layer (emitter or burst), or nil for any other kind. Flat layers are swirls; unknown textures
+-- (sparks, stars, crystals, mutation motifs) use the spark recipe.
+function R.packLook(layer)
+    if layer.kind ~= "emitter" and layer.kind ~= "burst" then return nil end
+    if layer.flat then return R.PackLook.swirl end
+    return R.PackLook[R.PackFamily[layer.tex] or "spark"]
+end
+
 -- BD-186..189 / docs/92: which Blender texture each mutation uses, per slot. Semantic EffectAssets keys only. A key is used ONLY while
 -- its slot holds a valid upload (the caller passes `real`); otherwise the layer keeps exactly today's key and look.
 --   glow  = the soft plate behind the hatch dino (hatch reveal only: the world glow is a PointLight, it has no texture)
@@ -335,6 +366,11 @@ function R.resolve(kind: string, item, opts)
         end
         if mapped and R.MutationTexColoured[mapped] then
             layer.grad, layer.color, layer.coloured = {"primary"}, {{255, 255, 255}}, true -- coloured art: no tint
+        end
+        local look = if opts.pack then R.packLook(layer) else nil
+        if look then -- BD-1372: pack sizes and rates, counted in the device budget below like every other layer
+            if layer.size then layer.size *= (look.mul or 1) end
+            if look.rate and layer.rate then layer.rate = math.max(layer.rate, look.rate * rateF) end
         end
         local candidate = copy(out.layers)
         table.insert(candidate, layer)

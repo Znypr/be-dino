@@ -14,6 +14,8 @@ local Assets = require(Shared.EffectAssets)
 local Slots = require(Shared.AssetSlots)
 local Lod = require(Shared.EffectsLod)
 local Guards = require(Shared.PhoneGuards)
+local FxConfig = require(Shared.Config) -- BD-1372; test harnesses may stub it as nil
+local PACK_LOOK = type(FxConfig) == "table" and (FxConfig :: any).FxPackLookEnabled == true -- opts.packLook overrides (side-by-side showcase)
 local Players = game:GetService("Players")
 
 local Rig = {}
@@ -77,8 +79,14 @@ local function fadeSeq(alpha: number): NumberSequence -- soft in, long soft out 
     return NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, peak),
         NumberSequenceKeypoint.new(0.6, peak + (1 - peak) * 0.4), NumberSequenceKeypoint.new(1, 1)})
 end
-local function sizeSeq(layer, scale: number): NumberSequence
+local function keysSeq(keys: {{number}}, mul: number): NumberSequence
+    local out = {}
+    for i, k in keys do out[i] = NumberSequenceKeypoint.new(k[1], k[2] * mul) end
+    return NumberSequence.new(out)
+end
+local function sizeSeq(layer, scale: number, look): NumberSequence
     local s = layer.size * scale
+    if look and look.size and not layer.grow then return keysSeq(look.size, s) end -- BD-1372 pack pop-in curve
     if layer.grow then
         return NumberSequence.new({NumberSequenceKeypoint.new(0, s * 0.3), NumberSequenceKeypoint.new(1, s * layer.grow)})
     elseif layer.curve == "sizePop" then
@@ -121,7 +129,7 @@ Rig.wantsDome = wantsDome
 -- Cost of a look as the global budget sees it (FxRecipes cost plus shells), without building anything.
 function Rig.cost(kind: string, item, opts)
     opts = opts or {}
-    local resolved = Recipes.resolve(kind, item, {device = opts.device or Rig.device(), reduce = opts.reduce, detail = opts.detail, real = Assets.isReal})
+    local resolved = Recipes.resolve(kind, item, {device = opts.device or Rig.device(), reduce = opts.reduce, detail = opts.detail, real = Assets.isReal, pack = if opts.packLook ~= nil then opts.packLook == true else PACK_LOOK})
     local out = {}
     for k, v in resolved.cost do out[k] = v end
     out.shells = if wantsShell(kind, resolved, opts) then 1 else 0
@@ -134,8 +142,9 @@ local FEET = -1.7 -- anchor height below the root part (studs at scale 1)
 function Rig.attach(root: BasePart, kind: string, item, opts)
     opts = opts or {}
     local device = opts.device or Rig.device()
+    local packLook = if opts.packLook ~= nil then opts.packLook == true else PACK_LOOK
     -- real = Assets.isReal: a mutation uses its Blender textures (FxRecipes.MutationTex) only for slots that hold a valid upload.
-    local resolved = Recipes.resolve(kind, item, {device = device, reduce = opts.reduce, detail = opts.detail, real = Assets.isReal})
+    local resolved = Recipes.resolve(kind, item, {device = device, reduce = opts.reduce, detail = opts.detail, real = Assets.isReal, pack = packLook})
     local self = setmetatable({root = root, resolved = resolved, device = device, scale = 1, lastScale = -1, age = 0, wasMoving = false, lastPop = -10,
         objects = {}, emitters = {}, moving = {}, orbits = {}, trails = {}, beams = {}, lights = {}, bursts = {}, pillars = {}, alive = true}, Rig)
 
@@ -236,7 +245,20 @@ function Rig.attach(root: BasePart, kind: string, item, opts)
             end
             e.Parent = parent
             own(e)
-            local entry = {emitter = e, layer = layer, moving = emitsMoving}
+            -- BD-1372 (Config.FxPackLookEnabled): the Fire Particle VFX Pack property recipe on our textures (Recipes.PackLook)
+            local look = if packLook then Recipes.packLook(layer) else nil
+            if look then
+                e.LightInfluence, e.Brightness, e.LightEmission = 0, look.bright, look.light
+                e.Size = sizeSeq(layer, 1, look)
+                local peak = 1 - layer.alpha
+                e.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, peak), NumberSequenceKeypoint.new(look.hold, peak), NumberSequenceKeypoint.new(1, 1)})
+                if look.orient then e.Orientation = (Enum.ParticleOrientation :: any)[look.orient] end
+                if look.spin then e.RotSpeed = NumberRange.new(look.spin) end
+                if look.squash then e.Squash = keysSeq(look.squash, 1) end
+                if look.locked and not emitsMoving then e.LockedToPart = true end
+                if sheet and look.fps then e.FlipbookFramerate = NumberRange.new(look.fps) end
+            else e.Brightness = 1 end -- pooled emitters: reset
+            local entry = {emitter = e, layer = layer, moving = emitsMoving, look = look}
             if k == "burst" then table.insert(self.bursts, entry) else
                 table.insert(self.emitters, entry)
             end
@@ -270,6 +292,9 @@ function Rig.attach(root: BasePart, kind: string, item, opts)
                 beam.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.92), NumberSequenceKeypoint.new(0.2, 1 - layer.alpha),
                     NumberSequenceKeypoint.new(0.8, 1 - layer.alpha), NumberSequenceKeypoint.new(1, 0.92)})
                 beam.LightEmission, beam.FaceCamera, beam.Segments, beam.Enabled = 0.9, true, 10, true
+                if not packLook then beam.Brightness = 1 else -- BD-1372 (pooled beams: reset)
+                    beam.LightInfluence, beam.Brightness, beam.LightEmission = 0, Recipes.PackLook.band.bright, Recipes.PackLook.band.light
+                end
                 if k == "ring" then
                     beam.Attachment0, beam.Attachment1 = points[i][1], points[i % n + 1][1]
                 else
@@ -293,6 +318,9 @@ function Rig.attach(root: BasePart, kind: string, item, opts)
                 ribbon.WidthScale = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0)})
                 ribbon.Lifetime, ribbon.MinLength, ribbon.FaceCamera, ribbon.LightEmission = layer.life, 0.12, true, layer.light or 0.8
                 ribbon.Texture = ribbonTexture()
+                if not packLook then ribbon.Brightness = 1 else -- BD-1372 (pooled beams: reset)
+                    ribbon.LightInfluence, ribbon.Brightness, ribbon.LightEmission = 0, Recipes.PackLook.band.bright, Recipes.PackLook.band.light
+                end
                 ribbon.Enabled = false
                 ribbon.Parent = root
                 own(ribbon)
@@ -442,7 +470,7 @@ function Rig:update(scale: number, time: number, moving: boolean)
         local on = (not entry.moving) or moving
         e.Enabled = on
         if on and fade < 1 then e.Rate = entry.layer.rate * fade elseif on and e.Rate ~= entry.layer.rate then e.Rate = entry.layer.rate end
-        if rebuild then e.Size = sizeSeq(entry.layer, scale) end
+        if rebuild then e.Size = sizeSeq(entry.layer, scale, entry.look) end
         if on and entry.layer.shape == "Disc" and anchor then
             e.Speed = NumberRange.new(entry.layer.speed * 0.5 * scale, entry.layer.speed * scale)
         end
