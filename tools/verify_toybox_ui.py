@@ -10,7 +10,7 @@ AssetSlots.luau (an engine mock stands in for Roblox; nothing is drawn):
      with every Toybox line removed, and ToyboxSkin is never required;
   3. the kit numbers: every place gets its header colour (amber shop, green potions, blue dinos, purple fusion, cream eggs, dark
      settings), every screen name the client opens has a place and none uses the red header; the nearest gloss button for each Theme
-     colour; text outline 3 px at every size (owner 2026-11-14); text never under 14 px; the X never under 48 px on screen;
+     colour; text outline .09 x size + 1.7 px, 3..8 (BD-1340, owner 2026-12-03 storyboard; small text keeps 2026-11-14 3 px); text never under 14 px; the X never under 48 px on screen;
   4. the pictures (Pillow): every file of resources/ui/v2/toybox/final is in the kit with its real size and nothing else is in the
      folder; every 9-slice rect keeps the rounded corners out of the stretching centre, and the centre really is stretchable (no shine
      stripe of a header and no stud of a card inside it; a header never stretches up or down);
@@ -183,13 +183,17 @@ local Kit = (__KIT__)()
 local function eq(a, b, what) assert(a == b, what .. ": got " .. tostring(a) .. ", want " .. tostring(b)) end
 -- ---- floors and text
 eq(Kit.MinText, 14, "text floor") eq(Kit.MinClose, 48, "X floor")
-eq(Kit.stroke(14), 3, "small text outline (owner 2026-11-14: 3 px)") eq(Kit.stroke(27), 3, "27 px outline") eq(Kit.stroke(28), 3, "28 px outline") eq(Kit.stroke(60), 3, "big text outline")
+-- BD-1340 (owner 2026-12-03, storyboard mock approved): outline = .09 x size + 1.7, whole px, 3..8; small text keeps C-57's 3 px
+eq(Kit.stroke(14), 3, "small text outline (owner 2026-11-14: 3 px)") eq(Kit.stroke(16), 3, "16 px outline") eq(Kit.stroke(28), 4, "28 px outline")
+eq(Kit.stroke(40), 5, "40 px outline") eq(Kit.stroke(60), 7, "big text outline (storyboard TAP!)") eq(Kit.stroke(200), 8, "outline cap")
+eq(Kit.stroke(8), 3, "text under the floor still gets the 14 px outline")
 eq(Kit.stroke(0 / 0), 3, "a broken size still gets an outline")
 for tier, colour in {"cream", "green", "blue", "purple", "amber", "red"} do eq(Kit.raritySlot(tier), "toybox_header_" .. colour, "rarity header " .. tier) end
 eq(Kit.raritySlot(99), "toybox_header_cream", "an unknown tier gets the Common header")
 for _, size in {1, 8, 13, 13.9} do eq(Kit.textSize(size), 14, "text under the floor") end
 eq(Kit.textSize(14), 14, "floor itself") eq(Kit.textSize(23), 23, "bigger text keeps its size") eq(Kit.textSize(0 / 0), 14, "a broken size")
-for _, size in {1, 14, 20, 28, 40, 80} do local s = Kit.stroke(size) assert(s >= 3 and s <= 4, "outline is 3..4 px") end
+local last = 0
+for _, size in {1, 14, 20, 28, 40, 80} do local s = Kit.stroke(size) assert(s >= 3 and s <= 8 and s >= last, "outline is 3..8 px and never thinner on bigger text") last = s end
 assert(Kit.DropPixels >= 2 and Kit.DropPixels <= 4, "a small drop")
 -- ---- the X: a square of the button's short side, never under 48 px on screen
 eq(Kit.closeSide(80, 62, 1), 62, "desktop X") eq(Kit.closeSide(48, 37, 0.6), 80, "a 37 px X grows to 48 px on screen (80 design px at 60%)")
@@ -489,7 +493,7 @@ assert(count(w.shade, isToybox) == 0, "no id bound: no picture and no Toybox ins
 assert(w.panel.BackgroundTransparency == 0 and w.header.BackgroundTransparency == 0 and buy.BackgroundTransparency == 0, "no id bound: nothing is hidden")
 assert(w.panel:FindFirstChild("FossilTexture").Visible and w.header:FindFirstChild("FossilTexture").Visible, "no id bound: the old texture stays")
 assert(buy.TextTransparency == 0 and buy:FindFirstChildOfClass("UIStroke").Enabled and w.closeButton.TextTransparency == 0, "no id bound: buttons keep their own word and edge")
-assert(strokeOf(card) == 3 and strokeOf(big) == 3 and strokeOf(w.heading) == 3, "flag on: text outline 3 px at every size")
+assert(strokeOf(card) == 3 and strokeOf(big) == 4 and strokeOf(w.heading) == 5, "flag on: text outline grows with the size (BD-1340: 16 px -> 3, 30 px -> 4, 40 px -> 5)")
 Theme.Toybox.place("auras") -- no header strip: must not error
 '''
 
@@ -529,7 +533,7 @@ assert(drop.Position == UDim2.fromOffset(0, Kit.DropPixels) and tostring(drop.Te
 buy.Text = "Sold"
 assert(word.Text == "Sold" and drop.Text == "Sold", "the label follows the button's Text")
 buy.TextSize = 30
-assert(word.TextSize == 30 and strokeOf(word) == 3 and strokeOf(drop) == 3, "30 px text: 3 px outline")
+assert(word.TextSize == 30 and strokeOf(word) == 4 and strokeOf(drop) == 4, "30 px text: 4 px outline (BD-1340), resized with the word")
 buy.TextTransparency = .25
 assert(word.TextTransparency == .25 and drop.TextTransparency == .25 and buy.TextTransparency == 1, "a dimmed word dims the label; the button's own word stays hidden")
 for key, color in {dark = C.card, red = C.red, gold = C.gold, blue = C.blue, purple = C.purple, grey = Theme.RarityColors[1], green = C.accent} do
@@ -566,7 +570,7 @@ assert(w.header.BackgroundTransparency == 1, "a screen's flat header colour stay
 local title = w.header:FindFirstChild("ToyboxDrop")
 assert(title and title.Text == "Dino Index" and title.ZIndex < w.heading.ZIndex and title.Position == w.heading.Position + UDim2.fromOffset(0, 3), "the title has its drop, 3 px under it")
 w.heading.Text = "Eggs"
-assert(title.Text == "Eggs" and title.TextSize == 40 and strokeOf(title) == 3 and strokeOf(w.heading) == 3, "the drop follows the title; 3 px outline")
+assert(title.Text == "Eggs" and title.TextSize == 40 and strokeOf(title) == 5 and strokeOf(w.heading) == 5, "the drop follows the title; 5 px outline at 40 px (BD-1340)")
 -- ---- the X
 local x = w.closeButton:FindFirstChild("ToyboxFace")
 assert(x and x.Image == ids.toybox_close and x.ScaleType == Enum.ScaleType.Fit, "the red gloss X, drawn whole")
@@ -756,8 +760,9 @@ MUTANTS = {
     # the kit numbers
     'text floor 12 px': (KIT, 'Kit.MinText = 14', 'Kit.MinText = 12'),
     'X floor 40 px': (KIT, 'Kit.MinClose = 48', 'Kit.MinClose = 40'),
-    'thin 2 px outline': (KIT, 'Kit.StrokeSmall, Kit.StrokeBig, Kit.StrokeBigFrom = 3, 3, 28', 'Kit.StrokeSmall, Kit.StrokeBig, Kit.StrokeBigFrom = 2, 3, 28'),
-    'heavy 6 px outline': (KIT, 'Kit.StrokeSmall, Kit.StrokeBig, Kit.StrokeBigFrom = 3, 4, 28', 'Kit.StrokeSmall, Kit.StrokeBig, Kit.StrokeBigFrom = 3, 6, 28'),
+    'thin 2 px outline': (KIT, 'Kit.StrokeShare, Kit.StrokeBase, Kit.StrokeMin, Kit.StrokeMax = 0.09, 1.7, 3, 8', 'Kit.StrokeShare, Kit.StrokeBase, Kit.StrokeMin, Kit.StrokeMax = 0.09, 0.7, 2, 8'),
+    'flat 3 px outline at every size': (KIT, 'Kit.StrokeShare, Kit.StrokeBase, Kit.StrokeMin, Kit.StrokeMax = 0.09, 1.7, 3, 8', 'Kit.StrokeShare, Kit.StrokeBase, Kit.StrokeMin, Kit.StrokeMax = 0, 3, 3, 8'),
+    'heavy outline on big words': (KIT, 'Kit.StrokeShare, Kit.StrokeBase, Kit.StrokeMin, Kit.StrokeMax = 0.09, 1.7, 3, 8', 'Kit.StrokeShare, Kit.StrokeBase, Kit.StrokeMin, Kit.StrokeMax = 0.15, 1.7, 3, 12'),
     'the X ignores the window scale': (KIT, '    return math.max(short, Kit.MinClose) / s\n', '    return math.max(short, Kit.MinClose)\n'),
     'the Crystal Shop is green': (KIT, 'Kit.PlaceHeader = {shop = "amber",', 'Kit.PlaceHeader = {shop = "green",'),
     'Settings is blue': (KIT, 'fusion = "purple", eggs = "cream", settings = "dark"}', 'fusion = "purple", eggs = "cream", settings = "blue"}'),

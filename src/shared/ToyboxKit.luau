@@ -8,7 +8,10 @@ local Kit = {}
 
 Kit.MinText = 14 -- docs/72 floor: no text under 14 px
 Kit.MinClose = 48 -- docs/202 R6 / BD-1117: the X is a square of at least 48 px on screen
-Kit.StrokeSmall, Kit.StrokeBig, Kit.StrokeBigFrom = 3, 3, 28 -- owner 2026-11-14 (C-57): text outline 3 px at every size (picked 4 px, then after seeing it in Studio: "3px was better")
+-- BD-1340 (owner 2026-12-03, approved the hatch storyboard mock: "every word's outline as on the storyboard"): the outline is a share of the
+-- text size PLUS a fixed base, so small words keep the 3 px rim of C-57 (owner 2026-11-14: "3px was better") and big words (TAP!, BEST FIND!)
+-- get the thicker rim the storyboard shows. 0.09 x size + 1.7 = the mock's rule (0.09 x size + 0.0045 x screen height) on a ~375 px phone.
+Kit.StrokeShare, Kit.StrokeBase, Kit.StrokeMin, Kit.StrokeMax = 0.09, 1.7, 3, 8
 Kit.DropPixels = 3 -- the dark copy of a title or button word sits this far under it
 Kit.Outline = {13, 15, 20} -- the same dark as Theme.Colors.outline / TextStyle.Dark
 
@@ -133,10 +136,10 @@ function Kit.buttonSlot(r: number, g: number, b: number): string
     return "toybox_button_" .. Kit.buttonKey(r, g, b)
 end
 
--- Text: one outlined style. 3 px outline, 4 px from 28 px text up; never under 14 px.
+-- Text: one outlined style. Outline = share x size + base, whole pixels, 3..8 px (14 px text: 3, 28 px: 4, 60 px: 7); never under 14 px.
 function Kit.stroke(textSize: number): number
-    local size = if textSize == textSize then textSize else Kit.MinText
-    return if size >= Kit.StrokeBigFrom then Kit.StrokeBig else Kit.StrokeSmall
+    local size = if textSize == textSize then math.max(textSize, Kit.MinText) else Kit.MinText
+    return math.clamp(math.floor(Kit.StrokeShare * size + Kit.StrokeBase + .5), Kit.StrokeMin, Kit.StrokeMax)
 end
 function Kit.textSize(size: number): number
     local wanted = if size == size then size else Kit.MinText
