@@ -158,26 +158,37 @@ function BiomePlacement.useToonPlants(swaps: {[string]: string}, swapList: ({{an
         if def.shrubs then def.shrubs = swapList(def.shrubs) end
     end
 end
+-- BD-1371: half width (studs from the centre line) of the corridor that stays free of blocking props along a V3 trail or the ring road (was 15 /
+-- 14 round the 7-stud paths). 11 keeps a 22-stud lane: wider than the biggest dino's collider (2.6 x 4.8 = 12.5 studs, ScaleLadder.Dino) with room
+-- to pass, while the planting comes closer to the thinner trails.
+BiomePlacement.TrailCorridor = 11
 function BiomePlacement.useV3(V3: any)
+    -- BD-1371: the curving trails and the bent ring road as polylines (8-stud steps; WorldV3.centreLines)
     local paths = {}
-    for _, spoke in V3.Spokes do
-        local x1, z1 = V3.polar(spoke.angle, spoke.to)
-        table.insert(paths, {width = 15, points = {{V3.CenterX, V3.CenterZ}, {x1, z1}}})
-    end
-    local ring = {}
-    for i = 0, 48 do table.insert(ring, {V3.polar(i * 7.5, V3.RingRadius)}) end
-    table.insert(paths, {width = 14, points = ring})
+    for _, line in V3.centreLines(8) do table.insert(paths, {width = BiomePlacement.TrailCorridor, points = line.points}) end
     BiomePlacement.Paths = paths
+    -- BD-1371: the whole centre zone (plaza + planted ring) is kept free of the layers and the map fill (it was the plaza + 12); only the centre
+    -- beds plant it (centreBeds). This entry stays first: tools read keepouts[1] as the centre.
     local keep = {
-        {x = V3.CenterX, z = V3.CenterZ, radius = V3.PlazaRadius + 12, all = false},
-        {x = V3.CenterX, z = V3.CenterZ, radius = V3.PlazaRadius, all = true},
+        {x = V3.CenterX, z = V3.CenterZ, radius = V3.CentreRadius, all = true},
         {x = 0, z = 400, radius = 40, all = true},
     }
+    local beds = {}
+    for _, b in V3.CentreBeds or {} do
+        local x, z = V3.polar(b[1], b[2])
+        table.insert(beds, {x, z, b[3], b[4]})
+    end
+    BiomePlacement.CentreBeds = beds
+    BiomePlacement.CentrePlaza, BiomePlacement.CentreX, BiomePlacement.CentreZ = V3.PlazaRadius, V3.CenterX, V3.CenterZ
     for _, site in V3.Landmarks do
         local x, z = V3.polar(site.angle, site.r)
         table.insert(keep, {x = x, z = z, radius = if site.id == "volcano" then 60 else 34, all = true})
     end
     for _, pool in V3.Pools do table.insert(keep, {x = pool.x, z = pool.z, radius = math.max(pool.rx, pool.rz) + 10, all = true}) end
+    if V3.Centrepiece then -- BD-1371: the centrepiece footprint (the food maps read it like a landmark disc)
+        local cx, cz = V3.centrepiecePoint()
+        table.insert(keep, {x = cx, z = cz, radius = V3.Centrepiece.radius, all = true})
+    end
     BiomePlacement.KeepOuts = keep
     local function site(id: string, dr: number): (number, number)
         for _, s in V3.Landmarks do if s.id == id then return V3.polar(s.angle + 8, s.r + dr) end end
@@ -607,7 +618,7 @@ function BiomePlacement.tintVariant(biome: string, h1: number, h2: number, h3: n
     return math.clamp(r * v[2], floor, 1), math.clamp(g * v[3], floor, 1), math.clamp(b * v[4], floor, 1)
 end
 
-export type Placement ={id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string, fill: boolean?}
+export type Placement ={id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string, fill: boolean?, centre: boolean?}
 
 -- options: {seed, density, extent, height=(x,z)->y, kit=WorldKitData, meshes=WorldKitMeshAssets (ids that are real MeshParts),
 -- map=BiomeMap, layout=IslandLayout (pools)}
@@ -1040,7 +1051,107 @@ function BiomePlacement.generate(options): {Placement}
     local FR: any = if BiomePlacement.Cluster then BiomePlacement.Cluster.fill else nil
     if FR then BiomePlacement.fillPass(FR, placed, {seed = seed, extent = extent, height = height, kit = kit, meshes = meshes, map = map, clearings = clearings,
         crownGap = crownGap, clear = clear, inWater = inWater, add = add, satellites = satellites, parts = function(): number return parts end, budget = budget}) end
+    if #BiomePlacement.CentreBeds > 0 then BiomePlacement.centreBeds(placed, {seed = seed, kit = kit, meshes = meshes, clear = clear, add = add,
+        parts = function(): number return parts end, budget = budget}) end
     return placed
+end
+
+-- BD-1371 centre zone (owner 2026-12-03 "thinner paths, and center zone, more organic map"): WorldV3.CentreBeds as world circles {x, z, r, kind},
+-- set by useV3. The centre zone itself is a keep-out for every layer and the map fill, so ONLY these beds plant it: a ring of groves, shrub beds and
+-- flower beds broken by the trail mouths, the plaza hub stalls and the centrepiece. Each bed is a tight group (docs/251 s1.2 "cluster, never
+-- scatter"; hero + satellites; ground cover hides the trunk feet), never on a trail corridor, never on the plaza. Pieces are marked fill = true
+-- (VegetationV2.thin keeps them) and centre = true (tools/verify_organic_paths.py judges them; the map fill guard skips them).
+BiomePlacement.CentreBeds = {} :: {{any}}
+BiomePlacement.CentrePlaza = 0 -- the plaza radius round (CentreX, CentreZ): no bed piece inside it + 2 studs
+BiomePlacement.CentreX, BiomePlacement.CentreZ = 0, 30
+BiomePlacement.CentreRule = {
+    grove = {trees = {{"world_tree_canopy_m", .55}, {"world_tree_canopy_s", .25}, {"world_tree_cycad_m", .2}}, hero = {1.05, 1.4}, sats = 3, satScale = {.6, .85},
+        shrubs = 4, cover = 8},
+    shrubs = {shrubs = 6, cover = 7},
+    flowers = {shrubs = 1, cover = 13},
+    shrubIds = {{"world_bush_a", .45}, {"world_bush_b", .35}, {"world_fern_b", .2}},
+    coverIds = {{"world_flowers_a", .7}, {"world_grass_a", .15}, {"world_grass_b", .15}},
+}
+function BiomePlacement.centreBeds(placed: {Placement}, ctx: any)
+    local seed, kit, meshes, clear, add = ctx.seed, ctx.kit, ctx.meshes, ctx.clear, ctx.add
+    local R = BiomePlacement.CentreRule
+    local hash = BiomePlacement.hash
+    local CB = 120 -- hash stream of the centre beds
+    local function room(id: string): boolean
+        return kit[id] ~= nil and ctx.parts() + BiomePlacement.partCost(id, kit, meshes) <= ctx.budget
+    end
+    local function free(x: number, z: number, r: number): boolean
+        local dx, dz = x - BiomePlacement.CentreX, z - BiomePlacement.CentreZ
+        if dx * dx + dz * dz < (BiomePlacement.CentrePlaza + 2 + r) ^ 2 then return false end
+        return BiomePlacement.pathClearance(x, z) >= r + 1
+    end
+    local function put(id: string, x: number, z: number, scale: number, layer: string, sink: number, yawRoll: number)
+        add(id, x, z, yawRoll * math.pi * 2, scale, layer, sink, "meadow")
+        placed[#placed].fill = true
+        placed[#placed].centre = true
+    end
+    for bi, bed in BiomePlacement.CentreBeds do
+        local bx, bz, br, kind = bed[1], bed[2], bed[3], bed[4]
+        local rule = R[kind]
+        if not rule then continue end
+        -- 1. groves: a hero tree a little off the bed centre and two smaller satellites round it, crowns touching
+        if rule.trees then
+            local hid = BiomePlacement.substitute(pick(rule.trees, hash(seed, CB, bi, 1)), kit, meshes)
+            local data = kit[hid]
+            if data and room(hid) then
+                local hs = rule.hero[1] + (rule.hero[2] - rule.hero[1]) * hash(seed, CB, bi, 2)
+                local a0 = hash(seed, CB, bi, 3) * math.pi * 2
+                local hx, hz = bx + math.cos(a0) * br * .2, bz + math.sin(a0) * br * .2
+                local hr = math.max(data.extent[1], data.extent[3]) * .5 * hs
+                if free(hx, hz, hr * .42) and clear(hx, hz, hr * .42, true) then
+                    put(hid, hx, hz, hs, "tree", .03, hash(seed, CB, bi, 4))
+                    for s = 1, rule.sats do
+                        local sid = BiomePlacement.substitute(pick(rule.trees, hash(seed, CB, bi, 10 + s)), kit, meshes)
+                        local sd = kit[sid]
+                        if sd and room(sid) then
+                            local ss = hs * (rule.satScale[1] + (rule.satScale[2] - rule.satScale[1]) * hash(seed, CB, bi, 20 + s))
+                            local sr = math.max(sd.extent[1], sd.extent[3]) * .5 * ss
+                            local a = a0 + math.pi * (.7 + .6 * s) + (hash(seed, CB, bi, 30 + s) - .5) * .8
+                            local d = (hr + sr) * .42 * 2.1
+                            local sx, sz = hx + math.cos(a) * d, hz + math.sin(a) * d
+                            if free(sx, sz, sr * .42) and clear(sx, sz, sr * .42, true) then put(sid, sx, sz, ss, "tree", .03, hash(seed, CB, bi, 40 + s)) end
+                        end
+                    end
+                end
+            end
+        end
+        -- 2. shrubs round the bed edge (the grove's skirt) or through a shrub bed
+        for s = 1, rule.shrubs do
+            local id = pick(R.shrubIds, hash(seed, CB, bi, 50 + s))
+            if BiomePlacement.ToonSwaps then id = BiomePlacement.ToonSwaps[id] or id end
+            id = BiomePlacement.substitute(id, kit, meshes)
+            local data = kit[id]
+            if data and room(id) then
+                local u = hash(seed, CB, bi, 60 + s)
+                local scale = BiomePlacement.smallScale(data, u)
+                local r = math.max(data.extent[1], data.extent[3]) * .5 * scale
+                local a = (s + hash(seed, CB, bi, 70 + s) * .7) / rule.shrubs * math.pi * 2
+                local d = br * (if rule.trees then .75 + .25 * hash(seed, CB, bi, 80 + s) else .2 + .6 * hash(seed, CB, bi, 80 + s))
+                local x, z = bx + math.cos(a) * d, bz + math.sin(a) * d
+                if free(x, z, math.max(1.5, r * .5)) and clear(x, z, r * BiomePlacement.SmallBand.spacingShare, false) then
+                    put(id, x, z, scale, "shrub", .02 + .03 * u, hash(seed, CB, bi, 90 + s))
+                end
+            end
+        end
+        -- 3. ground cover: flower and grass clumps packed in a sunflower spiral (dense centre, ragged edge), the bed's floor
+        for c = 1, rule.cover do
+            local id = BiomePlacement.substitute(pick(R.coverIds, hash(seed, CB, bi, 100 + c)), kit, meshes)
+            local data = kit[id]
+            if data and room(id) then
+                local range = BiomePlacement.Scales.groundcover
+                local scale = range[1] + (range[2] - range[1]) * hash(seed, CB, bi, 110 + c)
+                local a = c * 2.39996 + hash(seed, CB, bi, 120 + c) * .5
+                local d = br * (.15 + .95 * math.sqrt(c / rule.cover)) * (.85 + .3 * hash(seed, CB, bi, 130 + c))
+                local x, z = bx + math.cos(a) * d, bz + math.sin(a) * d
+                if free(x, z, 1.5) and clear(x, z, 1.4, false) then put(id, x, z, scale, "groundcover", .03, hash(seed, CB, bi, 140 + c)) end
+            end
+        end
+    end
 end
 
 -- BD-1365 map fill (owner 2026-12-03: "the map feels not dense, not connected and hollow"; docs/251 s3 open share 40-55 % for the meadow, jungle

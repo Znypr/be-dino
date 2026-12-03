@@ -15,14 +15,16 @@ PT = lambda r: r['profiles']['v3']
 # WorldFill ground detail + set pieces + moved food, IslandLife (phone caps). Cap = measured value (in the comment) + about 20 percent.
 # The old island numbers (2026-10-16, BD-473) are gone from here: the old island no longer ships; estimate()['profiles']['playtest'] still has them.
 CAPS = {
-    'playtest MeshPart props': (2500, lambda r: PT(r)['mesh_parts']),  # 2,361 after the BD-1365 map fill (was 1,465; cap was 1,760)
+    # BD-1371 (organic map, owner 2026-12-03 "not dense ... hallow"): thinner trails + the planted centre zone add about 10 percent props;
+    # caps re-set to the new measure + about 5 percent, a LEAD decision to confirm on a phone (BD-085).
+    'playtest MeshPart props': (2850, lambda r: PT(r)['mesh_parts']),  # 2,704 after BD-1371 (2,361 after BD-1365, was 1,465)
     'world fill pieces (ground detail + set pieces)': (110, lambda r: PT(r)['fill']['pieces']),  # 92
-    'playtest kit parts incl. colliders': (3450, lambda r: PT(r)['kit_parts_total']),  # 3,247 after BD-1365 (was 1,823)
-    'playtest parts loaded at join': (7850, lambda r: PT(r)['join_parts']),  # 7,447 after BD-1365 (was 6,023)
-    'phone props kept at spawn': (1020, lambda r: PT(r)['cull']['Phone']['spawn'][1]),  # 964 after BD-1365 (was 468)
-    'phone props kept, worst spot': (1160, lambda r: PT(r)['cull']['Phone']['worst'][1]),  # 1,096 after BD-1365 (was 706)
-    'phone scene parts, worst spot': (3900, lambda r: PT(r)['phone_scene']['world_parts_lowpoly']),  # 3,667 after BD-1365 (was 2,749) (incl. 44 island life parts)
-    'phone scene tris (est), worst spot': (1_190_000, lambda r: PT(r)['phone_scene']['world_tris_mid']),  # 1,124,780 after BD-1365 (was 719,628) (generated meshes at the 1,630 estimate, 586 bushes = 815k)
+    'playtest kit parts incl. colliders': (3870, lambda r: PT(r)['kit_parts_total']),  # 3,683 after BD-1371 (3,247 after BD-1365)
+    'playtest parts loaded at join': (8300, lambda r: PT(r)['join_parts']),  # 7,883 after BD-1371 (7,447 after BD-1365)
+    'phone props kept at spawn': (1340, lambda r: PT(r)['cull']['Phone']['spawn'][1]),  # 1,267 after BD-1371 (964 after BD-1365; the centre beds sit at spawn)
+    'phone props kept, worst spot': (1440, lambda r: PT(r)['cull']['Phone']['worst'][1]),  # 1,362 after BD-1371 (1,096 after BD-1365)
+    'phone scene parts, worst spot': (4250, lambda r: PT(r)['phone_scene']['world_parts_lowpoly']),  # 4,026 after BD-1371 (3,667 after BD-1365) (incl. 44 island life parts)
+    'phone scene tris (est), worst spot': (1_420_000, lambda r: PT(r)['phone_scene']['world_tris_mid']),  # 1,347,528 after BD-1371 (1,124,780 after BD-1365)
     'island life parts at the phone caps': (53, lambda r: r['island_life_phone_parts']),  # 44
     'low-poly dino parts, 12 players + NPCs': (145, lambda r: r['dinos']['low_parts_peak']),  # 119
     'low-poly dino images MiB at cap': (24, lambda r: r['dinos']['img_mib_cap']),  # 19.2 of the 80 MiB budget

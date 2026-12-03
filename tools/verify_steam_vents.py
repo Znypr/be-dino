@@ -236,7 +236,7 @@ MUTANTS = [
     ('flag ignores the identity base', 'and config.BiomeIdentityEnabled == true ', ''),
     ('flag ignores the rotation', 'BiomeRotation.enabled(config) and config.BiomeIdentityEnabled == true and config.BiomeSteamVentsEnabled == true',
      'config.BiomeIdentityEnabled == true and config.BiomeSteamVentsEnabled == true'),
-    ('vent on the plaza', '{x = -10.5, z = -89.5},', '{x = 12.0, z = 40.0},'),
+    ('vent on the plaza', '{x = -20.2, z = -86.9},', '{x = 12.0, z = 40.0},'),
     ('vent in the lagoon', '{x = -118.2, z = 9.2},', '{x = -240.0, z = -110.0},'),
     ('seven vents', '    {x = 99.6, z = 113.6},\n', '    {x = 99.6, z = 113.6},\n    {x = 60.0, z = -200.0},\n'),
     ('all vents together', 'return hash(i, 2) * SteamVentRules.period(i)', 'return 0'),

@@ -92,18 +92,17 @@ function IslandLife.herdSpots(world: any, zoneId: string, count: number): {{x: n
     if not zone or not list then return {} end
     local spoke = spokeOf(world, zone)
     local out = {}
-    local a = math.rad(spoke.angle)
-    local ux, uz = math.cos(a), math.sin(a)
     local tries = 0
-    local first, span = world.PlazaRadius + 25, math.max(90, spoke.to - world.PlazaRadius - 50) -- a short spoke (volcano) still spreads 90 studs into its zone
+    -- BD-1371: the herds start past the planted centre zone (CentreRadius, was the plaza + 25 = 97) and follow the curving trail
+    local inner = math.max(world.PlazaRadius + 25, (world.CentreRadius or 0) + 25)
+    local first, span = inner, math.max(90, spoke.to - inner - 25) -- a short spoke (volcano) still spreads 90 studs into its zone
     while #out < count and tries < 60 do
         tries += 1
         -- spread evenly along the path (slot #out of count), with a little jitter, so a walk down any path meets them one by one
         local along = first + (#out + .5) / count * span + (hash01(tries, #zoneId) - .5) * span / count * .6
         local side = if hash01(tries, 7) < .5 then -1 else 1
-        local off = (10 + hash01(tries, 3) * 5) * side -- just off the path edge (half width 7): the forest bushes hide anything further in
-        local x = world.CenterX + ux * along - uz * off
-        local z = world.CenterZ + uz * along + ux * off
+        local off = (10 + hash01(tries, 3) * 5) * side -- just off the path edge: the forest bushes hide anything further in
+        local x, z = world.trailPoint(spoke, along, off)
         local clear = true
         for _, other in out do
             if (other.x - x) ^ 2 + (other.z - z) ^ 2 < 30 * 30 then clear = false break end
@@ -119,6 +118,7 @@ end
 -- out, too far to read, so two babies wander the open plaza either side of the main path (Studio-checked open ground, clear of the stalls),
 -- about 55 studs from the spawn camera. Angle and distance from the plaza centre. LEAD decision (owner delegated 2026-10-16), docs/115.
 -- Lead review 2026-11-16: three babies 40-60 studs from spawn, a little bigger (scale), so they read in that first frame.
+-- BD-1371: the paved plaza is now radius 30 inside a planted centre zone (radius 72); the babies stand on that open centre ground.
 IslandLife.SpawnHerd = {
     {angle = 46, r = 40, species = "triceratops", zone = "meadow", scale = .7},
     {angle = 86, r = 40, species = "stegosaurus", zone = "forest", scale = .7}, -- clear of the BD-1248 Potions shop (Studio scan 2026-11-17)
@@ -145,11 +145,15 @@ function IslandLife.flockSpots(world: any): {{x: number, z: number, zone: string
             local got, tries = 0, 0
             while got < want and tries < 40 do
                 tries += 1
-                local along = world.PlazaRadius + 10 + hash01(tries, 41 + #zoneId) * (spoke.to - world.PlazaRadius - 30)
+                -- BD-1371: from the edge of the old plaza (82 studs out: past the centre zone) along the curving trail, swung up to 15 degrees off it
+                local inner = math.max(world.PlazaRadius, world.CentreRadius or 0) + 10
+                local along = inner + hash01(tries, 41 + #zoneId) * (spoke.to - inner - 20)
                 local off = (9 + hash01(tries, 17) * 8) * (if hash01(tries, 5) < .5 then -1 else 1)
-                local a = math.rad(spoke.angle + (hash01(tries, 23) - .5) * 30)
-                local x = world.CenterX + math.cos(a) * along - math.sin(a) * off
-                local z = world.CenterZ + math.sin(a) * along + math.cos(a) * off
+                local px, pz = world.trailPoint(spoke, along, off)
+                local swing = math.rad((hash01(tries, 23) - .5) * 30)
+                local dx, dz = px - world.CenterX, pz - world.CenterZ
+                local x = world.CenterX + dx * math.cos(swing) - dz * math.sin(swing)
+                local z = world.CenterZ + dx * math.sin(swing) + dz * math.cos(swing)
                 if IslandLife.goodSpot(world, zoneId, x, z) then
                     got += 1
                     table.insert(out, {x = x, z = z, zone = zoneId, kind = if (got + #zoneId) % 2 == 0 then "life_butterfly_orange" else "life_butterfly_blue"})

@@ -165,8 +165,8 @@ WL.forEachNonZero(a, function(ix, iz, v)
         local ang = math.rad(sp.angle)
         local dx, dz = x - V3.CenterX, z - V3.CenterZ
         local along = dx * math.cos(ang) + dz * math.sin(ang)
-        local across = math.abs(-dx * math.sin(ang) + dz * math.cos(ang))
-        if along > Fill.Trail.first - 2 and along < Fill.Trail.first + Fill.Trail.step * Fill.Trail.clusters + 8 and across < V3.PathHalfWidth then table.insert(onPath, {x, z}) end
+        local across, w = V3.trailDistance(sp, x, z) -- BD-1371: distance to the curving trail's centre line, its half width there
+        if along > Fill.Trail.first - 2 and along < Fill.Trail.first + Fill.Trail.step * Fill.Trail.clusters + 8 and across < w then table.insert(onPath, {x, z}) end
     end
 end)
 check(#onPath >= moved, "the moved foods are on the spoke paths (" .. #onPath .. ")")

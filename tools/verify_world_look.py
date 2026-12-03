@@ -127,13 +127,12 @@ for _, st in Plaza.Stalls do
     for _, p in list do
         local x, z = Plaza.place(st, p.at, V3.CenterX, V3.CenterZ)
         local r = math.sqrt((x - V3.CenterX) ^ 2 + (z - V3.CenterZ) ^ 2)
-        check(r < V3.PlazaRadius - 6 and r > 24, "on the plaza, clear of the spawn: " .. st.station .. " r=" .. math.floor(r))
+        -- BD-1371: the plaza is a small paved disc now; the stalls stand round it in the planted centre zone
+        check(r < V3.CentreRadius - 6 and r > 24, "in the centre zone, clear of the spawn: " .. st.station .. " r=" .. math.floor(r))
         check(V3.path(x, z) < .5 or r < V3.PlazaRadius, "off the spoke paths: " .. st.station)
         for _, sp in V3.Spokes do
-            local a = math.rad(sp.angle)
-            local across = math.abs(-(x - V3.CenterX) * math.sin(a) + (z - V3.CenterZ) * math.cos(a))
-            local along = (x - V3.CenterX) * math.cos(a) + (z - V3.CenterZ) * math.sin(a)
-            check(along < 0 or across > V3.PathHalfWidth + 3, "not on the spoke line " .. sp.angle .. ": " .. st.station)
+            local d, w = V3.trailDistance(sp, x, z)
+            check(d > w + 3, "not on the trail " .. sp.angle .. ": " .. st.station)
         end
     end
     local cx, cz = Plaza.place(st, {0, 0}, V3.CenterX, V3.CenterZ)

@@ -99,7 +99,7 @@ SEED_V3 = 103
 VERSION_V3 = 'bd1208-foodlayer-v3island-1'
 PLAZA_MARGIN = 1.5     # studs: no food on the plaza (WorldV3.PlazaRadius) or this close to its edge
 STARTER_V3_ANGLES = (18.0, 312.0)   # degrees around the plaza centre: the starter patches sit in the meadow, either side of its spoke path (345)
-STARTER_V3_RADIUS = 86.0            # studs from the plaza centre (plaza radius 72 + patch radius 14)
+STARTER_V3_RADIUS = 86.0            # studs from the plaza centre (centre zone radius 72 + patch radius 14; BD-1371: was the plaza radius 72)
 BAND = (8.0, 40.0)     # studs from a path centre line where the food patches are wanted (the plan says about 8 to 30; the wider band is what fits at the 14 stud patch spacing)
 BAND_BOOST = 12.0      # density bonus inside the band (peak, in units of the base density)
 MEADOW_BOOST = 1.5     # density bonus inside the meadow sector (angles -60 to 30 around the plaza)
@@ -908,8 +908,33 @@ def generate(ground_model, obstacles=None):
 
 
 # ------------------------------------------------------------------------------ BD-1208: the V3 island
+PATH_FAR = 48.0  # BD-1371: path_distance answers at most this (the grid search reach); every rule here looks closer than BAND[1] + 2
+
+
 def path_distance(info, x, z):
-    """Studs from (x, z) to the nearest path centre line: the ring road or a spoke (the geometry of WorldV3.path, without its noise)."""
+    """Studs from (x, z) to the nearest path centre line: the ring road or a spoke (the geometry of WorldV3.path, without its noise).
+    BD-1371: with the curving trails the dump carries their centre lines (info['lines'], 4-stud polylines); then the distance is to those."""
+    lines = info.get('lines')
+    if lines:
+        grid = info.get('_line_grid')
+        if grid is None:  # the segments bucketed by 16-stud cells (built once per model)
+            grid = {}
+            for pts in lines.values():
+                for (x1, z1), (x2, z2) in zip(pts, pts[1:]):
+                    for gx in range(int(math.floor(min(x1, x2) / 16)), int(math.floor(max(x1, x2) / 16)) + 1):
+                        for gz in range(int(math.floor(min(z1, z2) / 16)), int(math.floor(max(z1, z2) / 16)) + 1):
+                            grid.setdefault((gx, gz), []).append((x1, z1, x2, z2))
+            info['_line_grid'] = grid
+        gx, gz = int(math.floor(x / 16)), int(math.floor(z / 16))
+        best = PATH_FAR
+        for ix in range(gx - 3, gx + 4):
+            for iz in range(gz - 3, gz + 4):
+                for x1, z1, x2, z2 in grid.get((ix, iz), ()):
+                    ex, ez = x2 - x1, z2 - z1
+                    ll = ex * ex + ez * ez
+                    t = 0.0 if ll <= 0 else max(0.0, min(1.0, ((x - x1) * ex + (z - z1) * ez) / ll))
+                    best = min(best, math.hypot(x - x1 - ex * t, z - z1 - ez * t))
+        return best
     cx, cz = info['centre']
     dx, dz = x - cx, z - cz
     best = abs(math.hypot(dx, dz) - info['ring'])

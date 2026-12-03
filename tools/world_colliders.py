@@ -33,7 +33,7 @@ import estimate_world_budget as est  # noqa: E402
 import release_profiles  # noqa: E402
 
 DUMP = r'''
-for _, p in a do print(string.format("P\t%s\t%s\t%.4f\t%.4f\t%.4f\t%.6f\t%.6f\t%.6f\t%d", p.layer, p.id, p.x, p.y, p.z, p.yaw, p.roll or 0, p.scale, if p.fill then 1 else 0)) end
+for _, p in a do print(string.format("P\t%s\t%s\t%.4f\t%.4f\t%.4f\t%.6f\t%.6f\t%.6f\t%d\t%d", p.layer, p.id, p.x, p.y, p.z, p.yaw, p.roll or 0, p.scale, if p.fill then 1 else 0, if p.centre then 1 else 0)) end
 for _, path in Biome.Paths do
  for i = 1, #path.points - 1 do print(string.format("S\t%.2f\t%.3f\t%.3f\t%.3f\t%.3f", path.width, path.points[i][1], path.points[i][2], path.points[i + 1][1], path.points[i + 1][2])) end
 end
@@ -198,7 +198,8 @@ def parse(stdout):
     for line in stdout.splitlines():
         f = line.split('\t')
         if f[0] == 'P':
-            props.append(dict(layer=f[1], id=f[2], x=float(f[3]), y=float(f[4]), z=float(f[5]), yaw=float(f[6]), roll=float(f[7]), scale=float(f[8]), fill=len(f) > 9 and f[9] == '1'))
+            props.append(dict(layer=f[1], id=f[2], x=float(f[3]), y=float(f[4]), z=float(f[5]), yaw=float(f[6]), roll=float(f[7]), scale=float(f[8]), fill=len(f) > 9 and f[9] == '1',
+                              centre=len(f) > 10 and f[10] == '1'))  # BD-1371: a centre zone bed piece (BiomePlacement.centreBeds)
         elif f[0] == 'S':
             GEOMETRY['paths'].append(tuple(float(v) for v in f[1:]))
         elif f[0] == 'K':
