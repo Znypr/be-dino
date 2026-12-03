@@ -139,6 +139,37 @@ assert(R.isRunSettled("Ending", "Settled") and R.isRunSettled("Active", "Settled
     and not R.isRunSettled("Active", "Ending"), "only the change to Settled sends the dino home")
 assert(R.Home.timeout >= 3 and R.Home.timeout <= 10, "the cover always lets go within a few seconds")
 assert(R.Moments.arriveHome.built == true, "home moment is built")
+-- BD-1367 first-join intro
+local I = R.Intro
+assert(#I.order == 3 and I.order[1] == "volcano" and I.order[2] == "giant_tree" and I.order[3] == "lagoon_arch", "volcano, giant tree, lagoon arch")
+assert(I.volcano.size > 0 and I.volcano.aim > 0 and I.volcano.aim <= 1, "volcano aim inside the cone")
+assert(R.Swoop.maxStep >= 0.08, "maxStep keeps real time at 10+ fps (Studio 2026-12-03: 0.05 stretched the intro)")
+assert(R.introWanted(false, 1, true, false), "a starter on the first run gets it")
+assert(not R.introWanted(true, 1, true, false) and not R.introWanted(false, 2, true, false) and not R.introWanted(false, 1, false, false)
+    and not R.introWanted(false, 1, true, true) and not R.introWanted(false, 1, nil, false), "never calm, a later run, a returning player or a streamed world")
+assert(near(R.introLength(3), 3 * I.shotSeconds) and R.introLength(0) == 0 and R.introLength(0/0) == 0, "length")
+assert(R.introLength(3) + R.Swoop.seconds <= 6.5, "the whole intro stays short")
+local s1, u1 = R.introShot(0, 3) assert(s1 == 1 and u1 == 0, "starts on shot 1")
+local s2, u2 = R.introShot(I.shotSeconds * 1.5, 3) assert(s2 == 2 and near(u2, 0.5), "middle of shot 2")
+local s3 = R.introShot(R.introLength(3) - 1e-3, 3) assert(s3 == 3, "last shot to the end")
+assert(R.introShot(R.introLength(3), 3) == nil and R.introShot(-1, 3) == nil and R.introShot(0.5, 0) == nil, "no shot outside")
+assert(R.introDip(0, 3) == 0 and R.introDip(I.shotSeconds * 0.5, 3) == 0, "clear in the middle of a shot and at the start")
+for k = 1, 3 do assert(near(R.introDip(k * I.shotSeconds, 3), 1), "fully covered on cut " .. k) end
+assert(R.introDip(I.shotSeconds + I.dip * 0.5, 3) > 0 and R.introDip(I.shotSeconds + I.dip * 1.01, 3) == 0, "the dip is short")
+assert(R.introDip(1, 0) == 0, "no intro, no dip")
+local anchor = {x = 0, y = 20, z = 480, size = 40}
+local ea, ta = R.shotCamera(anchor, {x = 0, z = 30}, 0.5)
+assert(ea and ta and near(ta.x, 0) and near(ta.z, 480), "looks at the landmark")
+assert(ea.z < anchor.z and ea.y > anchor.y, "stands on the island side, above it")
+local dEye = math.sqrt((ea.x - anchor.x)^2 + (ea.z - anchor.z)^2)
+assert(near(dEye, 40 * I.distK + I.distBase, 1e-6), "distance from the size")
+local e0a = R.shotCamera(anchor, {x = 0, z = 30}, 0)
+local e1a = R.shotCamera(anchor, {x = 0, z = 30}, 1)
+assert(math.abs(e0a.x - e1a.x) > 5, "the camera drifts during a shot")
+local big = R.shotCamera({x = 0, y = 0, z = 0, size = 5000}, {x = 100, z = 0}, 0.5)
+assert(big.x <= I.sizeMax * I.distK + I.distBase + 1e-6, "a huge landmark never throws the camera out to sea")
+assert(R.shotCamera({x = 0/0, y = 0, z = 0}, nil, 0) == nil, "bad anchor gives no camera")
+assert(R.shotCamera({x = 5, y = 0, z = 5}, {x = 5, z = 5}, 0.5) ~= nil, "anchor on the centre still works")
 print("scene transitions ok")
 '''
 
@@ -151,7 +182,7 @@ MUTANTS = [
     ('iris too small', 'local half = math.sqrt((w :: number) ^ 2 + (h :: number) ^ 2) / 2 + 4', 'local half = math.min(w :: number, h :: number) / 2'),
     ('settle overshoots', 'local v = s + (g - s) * k', 'local v = s + (g - s) * k * 8'),
     ('bars never slide out', 'if left < L.outSeconds then', 'if false then'),
-    ('swoop every run', 'return calm ~= true and runsThisSession == 1', 'return calm ~= true'),
+    ('swoop every run', 'return calm ~= true and runsThisSession == 1\nend', 'return calm ~= true\nend'),
     ('swoop in front', 'local eye = {x = root.x - fx * back, y = root.y + up, z = root.z - fz * back}', 'local eye = {x = root.x + fx * back, y = root.y + up, z = root.z + fz * back}'),
     ('measured end ignored', '    local finish = R.swoopEnd(to)\n', '    local finish = S.to\n'),
     ('measured end not clamped', 'return {back = math.clamp(measured.back, S.toMin.back, S.toMax.back), up = math.clamp(measured.up, S.toMin.up, S.toMax.up)}', 'return {back = measured.back, up = measured.up}'),
@@ -160,6 +191,12 @@ MUTANTS = [
     ('close is linear', '    return R.easeIn((t :: number) / recipe.close)\nend', '    return (t :: number) / recipe.close\nend'),
     ('settled repeats', 'return after == "Settled" and before ~= "Settled"', 'return after == "Settled"'),
     ('home is an iris', 'arriveHome = table.freeze({recipe = "fade"', 'arriveHome = table.freeze({recipe = "iris"'),
+    ('intro for everyone', 'return calm ~= true and runsThisSession == 1 and starter == true and streaming ~= true', 'return calm ~= true and runsThisSession == 1'),
+    ('no dip at cuts', 'local v = 1 - math.abs((t :: number) - cut) / R.Intro.dip', 'local v = 0'),
+    ('camera on the sea side', 'local dx, dz = cx - anchor.x, cz - anchor.z', 'local dx, dz = anchor.x - cx, anchor.z - cz'),
+    ('no drift', 'local a = base + math.rad(I.drift) * (clamp01(u) - 0.5)', 'local a = base'),
+    ('size not clamped', 'math.min(anchor.size :: number, I.sizeMax)', '(anchor.size :: number)'),
+    ('shots off by one', 'local index = math.floor((t :: number) / s) + 1', 'local index = math.floor((t :: number) / s)'),
     ('any state starts a run', 'return before == "Sanctuary" and after == "Active"', 'return after == "Active"'),
 ]
 
@@ -208,17 +245,23 @@ def static_checks():
         errors.append('SceneTransitions.client must return at once while the flag is off')
     for needle in ('if watched[character] then return end', 'R.isRunStart(last, now)', 'R.isRunSettled(last, now)',
                    'Kit.close("arriveHome", R.Home.timeout)', 'Kit.arrive("arriveHome", false)', 'if goingHome and player.Character == character then',
-                   'if character ~= nil and goingHome then task.spawn(arriveHome, character) end', 'R.swoopWanted(Settings.calm(), runs)', 'Kit.arrive("arriveIsland"'):
+                   'if character ~= nil and goingHome then task.spawn(arriveHome, character) end', 'R.swoopWanted(Settings.calm(), runs)', 'Kit.arrive("arriveIsland"',
+                   'R.introWanted(Settings.calm(), runs, Private.num("StarterRun") == 1, workspace.StreamingEnabled)',
+                   'while not Private.isReady() and waited < 1.5 do', 'if hit and hit.Instance == workspace.Terrain then',
+                   'local mesh = workspace:FindFirstChild(LandmarkMesh[id], true)'):
         if needle not in client:
             errors.append('SceneTransitions.client is missing ' + needle)
     kit = read('src/client/SceneKit.luau')
     for needle in ('local function enabled(): boolean return (Config :: any).SceneTransitionsEnabled == true end',
-                   'if not enabled() then return end', 'local doSwoop = swoop and not calm', 'if skip then t = total end',
+                   'if not enabled() then return end', 'if skip then t = total end',
                    'camera.CameraType = if prevType and prevType ~= Enum.CameraType.Scriptable then prevType else Enum.CameraType.Custom',
                    'gui.ResetOnSpawn', 'cover.Active = false', 'local finish = R.swoopEnd(follow)', 't = R.swoopStep(t, dt)',
                    'dt = RunService.RenderStepped:Wait()', 'measureFollow()',
                    'if doSwoop and playing == mine and camera and camera.CameraType == Enum.CameraType.Scriptable then',
-                   'task.delay(timeout, function()', 'draw(recipe, R.closeCover(recipe, t))'):
+                   'task.delay(timeout, function()', 'draw(recipe, R.closeCover(recipe, t))',
+                   'local doSwoop = (swoop or shots > 0) and not calm', 'math.max(R.openCover(recipe, t), R.introDip(t, shots))',
+                   'eye, target = R.shotCamera(anchors[shot], intro and intro.center, along)', 'R.swoopCamera(t - introLen,',
+                   'camera:GetPropertyChangedSignal("CameraType"):Connect(function()', 'if guard then guard:Disconnect() end'):
         if needle not in kit:
             errors.append('SceneKit is missing ' + needle)
     if kit.count('if not enabled() then return end') < 2 or kit.count('if not enabled() or started then return end') != 1:

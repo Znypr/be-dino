@@ -100,18 +100,23 @@ function Kit.gate(progress: number)
 end
 
 -- Play the opening half (screen starts covered) of a moment, optionally with the arrival swoop. Never yields.
-function Kit.arrive(moment: string, swoop: boolean)
+-- intro (BD-1367) = optional {anchors = {{x, y, z, size}...}, center = {x, z}}: shots of the world before the swoop (forces the swoop).
+function Kit.arrive(moment: string, swoop: boolean, intro: any?)
     if not enabled() then return end
     playing += 1
     local mine = playing
     local calm = Settings.calm()
     local recipe = R.recipe(moment, calm)
-    local doSwoop = swoop and not calm
+    local anchors = if intro and not calm and typeof(intro.anchors) == "table" then intro.anchors else {}
+    local shots = #anchors
+    local introLen = R.introLength(shots)
+    local doSwoop = (swoop or shots > 0) and not calm
     gateShown, gateTarget = 0, 0
     draw(recipe, 1)
     local u = build()
     u.gui:SetAttribute("Arrivals", (u.gui:GetAttribute("Arrivals") or 0) + 1) -- QA: how many arrivals played (Studio checks)
     u.gui:SetAttribute("LastSwoop", doSwoop)
+    u.gui:SetAttribute("LastIntroShots", shots)
     task.spawn(function()
         local camera = workspace.CurrentCamera
         local player = Players.LocalPlayer
@@ -122,28 +127,47 @@ function Kit.arrive(moment: string, swoop: boolean)
         end) else nil
         local prevType = camera and camera.CameraType
         if doSwoop and camera then camera.CameraType = Enum.CameraType.Scriptable end
-        local total = if doSwoop then math.max(R.Swoop.seconds, recipe.open) else recipe.open
+        local lastCF: CFrame? = nil
+        -- Studio 2026-12-03: Bootstrap's characterAdded sets Custom once during the join cutscene; take it back in the same frame
+        -- (with the last cutscene camera), so no frame of the follow camera flashes in.
+        local guard = if doSwoop and camera then camera:GetPropertyChangedSignal("CameraType"):Connect(function()
+            if playing == mine and camera.CameraType ~= Enum.CameraType.Scriptable then
+                camera.CameraType = Enum.CameraType.Scriptable
+                if lastCF then camera.CFrame = lastCF end
+            end
+        end) else nil
+        local total = if doSwoop then introLen + math.max(R.Swoop.seconds, recipe.open) else recipe.open
         local finish = R.swoopEnd(follow)
         local t, dt = 0, 0
         while playing == mine do
             t = R.swoopStep(t, dt) -- a load hitch counts as one short step, so the glide is never skipped
             if skip then t = total end
-            draw(recipe, R.openCover(recipe, t))
+            draw(recipe, math.max(R.openCover(recipe, t), R.introDip(t, shots))) -- the iris blinks shut at each intro cut
             if doSwoop then
                 bars(R.letterbox(t, total))
-                if camera and camera.CameraType ~= Enum.CameraType.Scriptable then camera.CameraType = Enum.CameraType.Scriptable end -- keep it for the 1.6 s
-                local character = player.Character
-                local root = character and character:FindFirstChild("HumanoidRootPart")
-                if camera and root and root:IsA("BasePart") then
-                    local p, look = root.Position, root.CFrame.LookVector
-                    local eye, target = R.swoopCamera(t, {x = p.X, y = p.Y, z = p.Z}, {x = look.X, z = look.Z}, finish)
-                    if eye and target then camera.CFrame = CFrame.lookAt(Vector3.new(eye.x, eye.y, eye.z), Vector3.new(target.x, target.y, target.z)) end
+                if camera and camera.CameraType ~= Enum.CameraType.Scriptable then camera.CameraType = Enum.CameraType.Scriptable end -- keep it for the cutscene
+                local eye, target
+                local shot, along = R.introShot(t, shots)
+                if shot then
+                    eye, target = R.shotCamera(anchors[shot], intro and intro.center, along)
+                else
+                    local character = player.Character
+                    local root = character and character:FindFirstChild("HumanoidRootPart")
+                    if root and root:IsA("BasePart") then
+                        local p, look = root.Position, root.CFrame.LookVector
+                        eye, target = R.swoopCamera(t - introLen, {x = p.X, y = p.Y, z = p.Z}, {x = look.X, z = look.Z}, finish)
+                    end
+                end
+                if camera and eye and target then
+                    lastCF = CFrame.lookAt(Vector3.new(eye.x, eye.y, eye.z), Vector3.new(target.x, target.y, target.z))
+                    camera.CFrame = lastCF :: CFrame
                 end
             end
             if t >= total then break end
             dt = RunService.RenderStepped:Wait()
         end
         if tap then tap:Disconnect() end
+        if guard then guard:Disconnect() end -- before the hand-back below, which sets Custom on purpose
         if doSwoop and playing == mine and camera and camera.CameraType == Enum.CameraType.Scriptable then -- a newer arrival owns the camera otherwise
             camera.CameraType = if prevType and prevType ~= Enum.CameraType.Scriptable then prevType else Enum.CameraType.Custom
         end
