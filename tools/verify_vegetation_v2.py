@@ -111,21 +111,28 @@ for _, roll in {0, .3, .62, .9, .99} do
     end
 end
 for id in junglePlain do check(false, "jungle slot keeps a non-jungle look: " .. id) end
--- natural density: only collider-free slots may be hidden, the share hidden matches KitDensity, the jungle hides nothing
+-- natural density: collider-free slots and (BD-1321 slice 2) standing trees may be hidden; a hidden tree's trunk collider is switched off by
+-- BiomeService with the same kitHidden answer. Giants, logs and rocks never hide; the jungle hides nothing; desert and volcano are open.
 for biome, density in Veg.KitDensity do
-    local seen, hidden = 0, 0
+    local seen, hidden, trees, treesHidden = 0, 0, 0, 0
     for i, p in placed do
         local roll = (i * 0.618) % 1
         if Veg.kitHidden(biome, p.id, roll, p.layer) then
-            check(Kit[p.id] and #Kit[p.id].colliders == 0, "only collider-free slots are hidden: " .. p.id)
-            hidden += 1
+            check(Kit[p.id] and (#Kit[p.id].colliders == 0 or p.layer == "tree"), "only collider-free slots or standing trees are hidden: " .. p.id .. " " .. p.layer)
+            if p.layer == "tree" then treesHidden += 1 else hidden += 1 end
         end
         if p.layer == "shrub" or p.layer == "groundcover" then seen += 1 end
+        if p.layer == "tree" then trees += 1 end
     end
-    if biome == "jungle" then check(hidden == 0, "the jungle stays dense") end
-    if biome == "desert" or biome == "volcano" then check(hidden > seen * .3, biome .. " is sparse (" .. hidden .. " of " .. seen .. " small slots hidden)") end
+    if biome == "jungle" then check(hidden == 0 and treesHidden == 0, "the jungle stays dense") end
+    if biome == "desert" or biome == "volcano" then
+        check(hidden > seen * .3, biome .. " is sparse (" .. hidden .. " of " .. seen .. " small slots hidden)")
+        check(treesHidden > trees * .5, biome .. " has open ground (" .. treesHidden .. " of " .. trees .. " trees hidden)")
+    end
 end
-check(not Veg.kitHidden("meadow", "world_bush_a", .9) and not Veg.kitHidden("volcano", "world_tree_canopy_m", .99), "meadow and trees never hide")
+check(not Veg.kitHidden("meadow", "world_bush_a", .9) and not Veg.kitHidden("meadow", "world_tree_canopy_m", .99), "meadow never hides")
+check(not Veg.kitHidden("volcano", "world_tree_canopy_l", .99, "colossal") and not Veg.kitHidden("volcano", "world_tree_dead_m", .99, "log")
+    and not Veg.kitHidden("desert", "world_boulder_bare_m", .99), "giants, logs and rocks never hide")
 for key in Veg.Assets do check(used[key], "v2 key is used: " .. key) end
 -- BD-1239 follow-up: berry bushes no taller than the bush rule allows (kit height x scale), lower domes
 for _, p in placed do
@@ -190,6 +197,13 @@ def source_checks():
                    'GetAttributeChangedSignal("CurrentBiome")', 'mesh.CanCollide, mesh.CanTouch, mesh.CanQuery'):
         if needle not in kits:
             errors.append('BiomeKits.client must contain: ' + needle)
+    # BD-1321 slice 2: hidden trees never leave invisible walls - Arena tags only standing-tree colliders, BiomeService switches them by kitHidden
+    if 'if veg2On and roll and layer == "tree" then collider:SetAttribute("KitSlot", id)' not in arena or 'ancientColliders(made), p.layer)' not in arena:
+        errors.append('Arena must tag the standing-tree colliders (KitSlot / KitRoll) with vegetation v2 on')
+    service = read('src/server/BiomeService.luau')
+    for needle in ('Veg.kitHidden(biome, slot, roll, nil)', 'd.CanCollide, d.CanQuery = not hidden, not hidden', 'local veg2 = Veg.enabled(Config)'):
+        if needle not in service:
+            errors.append('BiomeService must switch the tagged colliders: ' + needle)
     if ':Destroy()' in kits.replace('old:Destroy()', '') or '.Parent = nil' in kits:
         errors.append('BiomeKits.client may only remove its own kit mesh')
     if 'if made and veg2On then made:SetAttribute("KitScale", p.scale) made:SetAttribute("KitLayer", p.layer) made:SetAttribute("KitRoll"' not in arena:

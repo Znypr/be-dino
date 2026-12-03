@@ -223,7 +223,7 @@ local function propProp(key: string): Model?
     return propCache[key]:Clone()
 end
 -- One kit prop = the uploaded MeshPart model (1 part) plus simplified invisible box colliders scaled with it.
-local function kitProp(folder: Instance, id: string, pivot: CFrame, scale: number, biome: string?, roll: number?, made: Model?, kitAll: any?, fitted: {{number}}?): boolean
+local function kitProp(folder: Instance, id: string, pivot: CFrame, scale: number, biome: string?, roll: number?, made: Model?, kitAll: any?, fitted: {{number}}?, layer: string?): boolean
     local model = made or generatedProp(id, biome or "meadow", roll or .5) or Resources.clone(id)
     if model then
         if not made then model:ScaleTo(scale) end
@@ -244,6 +244,8 @@ local function kitProp(folder: Instance, id: string, pivot: CFrame, scale: numbe
             Color3.fromRGB(113, 133, 139), Enum.Material.Slate, true)
         collider.CFrame = pivot * CFrame.new(Vector3.new(c[1], c[2], c[3]) * scale) * CFrame.Angles(0, c[7], 0)
         collider.Transparency = 1
+        -- BD-1321 slice 2: BiomeService switches this box off while the biome kit hides the slot (VegetationV2.kitHidden, same roll as the model)
+        if veg2On and roll and layer == "tree" then collider:SetAttribute("KitSlot", id) collider:SetAttribute("KitRoll", roll) end
     end
     return model ~= nil
 end
@@ -441,7 +443,7 @@ local function biomeKit(parent: Instance)
                 Color3.fromRGB(113, 133, 139), Enum.Material.Slate, true)
             collider.CFrame = pivot * CFrame.new(0, data.extent[2] * .45 * p.scale, 0)
             collider.Transparency = 1
-        elseif not kitProp(folder, p.id, pivot, p.scale, p.biome, Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 77), made, kitAll, ancientColliders(made)) then
+        elseif not kitProp(folder, p.id, pivot, p.scale, p.biome, Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 77), made, kitAll, ancientColliders(made), p.layer) then
             missing += 1
         end
         if i % 40 == 0 then task.wait() end

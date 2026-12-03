@@ -202,13 +202,15 @@ end
 
 -- BD-1315 natural density (owner 2026-11-23: "think about ... how plants are naturally planted normally in biomes"): the share of the
 -- collider-free small slots (bushes, mushroom clumps, ferns, flowers, grass) each kit keeps; the rest show nothing in that biome. Desert
--- and volcano are sparse with rare flowers, the tundra keeps pine stands but few flowers, the jungle stays dense. Trees, boulders, spires
--- and ledges always show (they have colliders, so hiding them would leave invisible walls).
+-- and volcano are sparse with rare flowers, the tundra keeps pine stands but few flowers, the jungle stays dense.
+-- BD-1321 slice 2 (docs/251 s3 open share: desert and volcano 65-80 %, tundra 45-60 %): standing trees hide too. Their trunk colliders carry
+-- KitSlot / KitRoll (Arena.kitProp) and BiomeService switches them off with the same kitHidden answer, so a hidden tree is never an invisible
+-- wall. Colossal trees, logs, boulders, spires and ledges always show (rocks suit every biome; the giants are landmarks).
 VegetationV2.KitDensity = table.freeze({
-    jungle = table.freeze({bush = 1, small = 1, leafy = 1, flowers = 1, grass = 1}),
-    desert = table.freeze({bush = .55, small = .45, leafy = .35, flowers = .2, grass = .5}),
-    tundra = table.freeze({bush = .8, small = .6, leafy = .6, flowers = .25, grass = .7}),
-    volcano = table.freeze({bush = .45, small = .5, leafy = .3, flowers = .15, grass = .35}),
+    jungle = table.freeze({bush = 1, small = 1, leafy = 1, flowers = 1, grass = 1, tree = 1}),
+    desert = table.freeze({bush = .55, small = .45, leafy = .35, flowers = .2, grass = .5, tree = .35}),
+    tundra = table.freeze({bush = .8, small = .6, leafy = .6, flowers = .25, grass = .7, tree = .85}),
+    volcano = table.freeze({bush = .45, small = .5, leafy = .3, flowers = .15, grass = .35, tree = .3}),
 })
 
 -- True when this slot shows nothing in that biome (only the collider-free groups above). roll = the same per-slot roll kitVisual gets;
@@ -217,7 +219,7 @@ function VegetationV2.kitHidden(biomeId: string, kitId: string, roll: number, la
     local density = VegetationV2.KitDensity[biomeId]
     local group = slotGroup(kitId)
     local keep = density and group and density[group]
-    if keep == nil or layer == "log" then return false end
+    if keep == nil or layer == "log" or layer == "colossal" then return false end
     local u = (roll * 7.31 + .137) % 1
     return u >= keep
 end
