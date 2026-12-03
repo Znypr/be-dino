@@ -157,7 +157,7 @@ function WorldFill.groundDetail(V3: any, blockers: {Blocker}): {Placement}
         end
         -- one fallen log beside each spoke, about halfway out
         -- (BD-1321: tree groups fill more of the verge, so after the six first spots the other side and nearer in are tried too)
-        -- (BD-1365: the map fill plants the verges, so 18 more spots are tried: further in and out, a little further from the path)
+        -- (BD-1373: the map fill plants the verges, so 18 more spots are tried: further in and out, a little further from the path)
         for k = 0, 35 do
             local side = (if si % 2 == 0 then 1 else -1) * (if k >= 6 and k < 18 or k >= 30 then -1 else 1)
             local along = if k < 12 then spoke.to * .55 + (k % 6) * 7 elseif k < 18 then spoke.to * .4 + (k % 6) * 5 else spoke.to * (.3 + (k % 3) * .2) + (k % 6) * 6

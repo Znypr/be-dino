@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BD-1365 map fill guard (owner 2026-12-03: "the map feels not dense, not connected and hollow"; docs/251 s3 open share per biome).
+"""BD-1373 map fill guard (owner 2026-12-03: "the map feels not dense, not connected and hollow"; docs/251 s3 open share per biome).
 
 Runs the REAL placement grammar of the playtest island (tools/world_colliders.dump: World V3, toon bushes, vegetation v2, the ClusterRule fill pass of
 BiomePlacement.fillPass) and checks, offline, with the same measures as tools/placement_map.py:

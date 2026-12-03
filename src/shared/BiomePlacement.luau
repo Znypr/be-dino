@@ -1154,7 +1154,7 @@ function BiomePlacement.centreBeds(placed: {Placement}, ctx: any)
     end
 end
 
--- BD-1365 map fill (owner 2026-12-03: "the map feels not dense, not connected and hollow"; docs/251 s3 open share 40-55 % for the meadow, jungle
+-- BD-1373 map fill (owner 2026-12-03: "the map feels not dense, not connected and hollow"; docs/251 s3 open share 40-55 % for the meadow, jungle
 -- 15-25 %): an ADDITIVE pass after every layer, run only when ClusterRule.fill is set (the vegetation v2 island), so the old placements keep their
 -- exact positions. Four steps, each with the same spacing, path, keep-out, water, clearing and slope rules as the layers:
 --   1. groves: the biggest voids between tree crowns (farthest first) get a hero + satellite group, sometimes a second group a stride away;

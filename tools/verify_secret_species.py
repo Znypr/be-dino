@@ -85,8 +85,8 @@ local function mkSecret() return @@SECRET@@ end -- an all-empty copy (neutral un
 local function mkShipped() return @@SECRET_SHIPPED@@ end -- the module exactly as shipped
 local BOUND = {@@BOUND@@}
 local function mkRM(cfg, secret)
-  local MODS = {Config = cfg, ProgressionConfig = ProgressionConfig, Secret = secret}
-  local SERVICES = {ReplicatedStorage = {Shared = {Config = "Config", ProgressionConfig = "ProgressionConfig", SecretSpeciesConfig = "Secret"}}}
+  local MODS = {Config = cfg, ProgressionConfig = ProgressionConfig, Secret = secret, Featured = {enabled = function() return false end}} -- BD-1316: no biome here, never live
+  local SERVICES = {ReplicatedStorage = {Shared = {Config = "Config", ProgressionConfig = "ProgressionConfig", SecretSpeciesConfig = "Secret", BiomeFeatured = "Featured"}}}
   local game = {GetService = function(_, n) return SERVICES[n] end}
   local script = {Parent = {}}
   local require = function(id) return MODS[id] end
@@ -203,8 +203,8 @@ check(goldenHash(RMonEmpty, "nest") == GOLDEN, "flag ON, nest, slots empty: iden
 -- the module is never even required with the flag off
 local requested = 0
 do
-  local MODS = {Config = Config, ProgressionConfig = ProgressionConfig}
-  local SERVICES = {ReplicatedStorage = {Shared = {Config = "Config", ProgressionConfig = "ProgressionConfig", SecretSpeciesConfig = "Secret"}}}
+  local MODS = {Config = Config, ProgressionConfig = ProgressionConfig, Featured = {enabled = function() return false end}} -- BD-1316: no biome here, never live
+  local SERVICES = {ReplicatedStorage = {Shared = {Config = "Config", ProgressionConfig = "ProgressionConfig", SecretSpeciesConfig = "Secret", BiomeFeatured = "Featured"}}}
   local game = {GetService = function(_, n) return SERVICES[n] end}
   local script = {Parent = {}}
   local require = function(id) if id == "Secret" then requested += 1 end return MODS[id] end

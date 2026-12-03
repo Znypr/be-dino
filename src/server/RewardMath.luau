@@ -120,6 +120,23 @@ function RewardMath.speciesWeights(eggCount: number?)
     return rows
 end
 
+-- BD-1316 (docs/250 S3): the featured dinos of the biome the island is in get about x2 weight (Shared/BiomeFeatured), server only, while
+-- Config.BiomeFeaturedEnabled is on AND the biome rules are live. Returns `rows` itself (same table, nothing read, nothing changed) with the flag
+-- off, so a flag-off build rolls exactly as before. `biome` is for tests; the game reads the workspace attribute CurrentBiome (set by BiomeService).
+-- Nobody drops to 0 and the number of random draws is the same, so every dino stays hatchable and only the odds move.
+function RewardMath.featuredWeights(rows: {any}, biome: string?): {any}
+    if (Config :: any).BiomeFeaturedEnabled ~= true then return rows end
+    local Featured = require(ReplicatedStorage.Shared.BiomeFeatured)
+    if not Featured.enabled(Config) then return rows end
+    local current = biome
+    if current == nil then
+        local ok, value = pcall(function() return workspace:GetAttribute("CurrentBiome") end)
+        current = if ok and type(value) == "string" then value else nil
+    end
+    if current == nil then return rows end
+    return Featured.apply(rows, current)
+end
+
 -- Species roll for one egg. Quantity is now always one dinosaur.
 -- `origin` (BD-604, docs/149) names where the egg comes from: "run" (earned in a run) or "nest" (a free bonus nest) are the ONLY origins that
 -- may carry a secret species, and only while Config.SecretSpeciesEnabled is true. Every other caller (the crystal shop, legacy chests) passes
@@ -127,7 +144,7 @@ end
 -- SecretSpeciesConfig is never required.
 function RewardMath.computeChestReward(rng: Random?, eggCount: number?, origin: string?)
     local random = rng or Random.new()
-    local rows = RewardMath.speciesWeights(eggCount)
+    local rows = RewardMath.featuredWeights(RewardMath.speciesWeights(eggCount))
     local speciesRow = weightedChoice(rows, random)
     local quantityRow = weightedChoice(Config.ChestQuantityWeights, random)
     local reward = {

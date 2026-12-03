@@ -46,7 +46,7 @@ Phone budget (tools/verify_world_budget.py, offline estimate):
 | phone scene tris (est), worst spot | 1,124,780 | 1,347,528 | 1,420,000 |
 
 The extra props come from two sources. The centre beds add about 108 pieces right at spawn. The narrower trail corridors (11 studs instead of 14-15) leave more shoulder ground to fill.
-Caps were raised on purpose to the new value plus about 5% (LEAD decision, the same route as BD-1365). This still needs a phone check (BD-085).
+Caps were raised on purpose to the new value plus about 5% (LEAD decision, the same route as BD-1373). This still needs a phone check (BD-085).
 
 ## Pictures
 - `before.png` / `after.png`: meadow placement map (tools/placement_map.py). before.png is the #719 after-map.

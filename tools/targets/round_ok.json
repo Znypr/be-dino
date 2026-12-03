@@ -2,6 +2,12 @@
  "_about": "BD-1077 (docs/193 s5): every full-round shape in src/ that is round ON PURPOSE (button, bar, dot, circle, panel, art, effect, key). A TAG is never listed here: it uses src/shared/ChipStyle.luau. tools/verify_chip_style.py fails on a round shape that is not listed here and on a line here that matches no code. 'contains' is a piece of the source line; 'count' is how many lines it must match when more than one.",
  "allow": [
   {
+   "file": "src/client/SceneKit.luau",
+   "contains": "corner.CornerRadius = UDim.new(0.5, 0) corner.Parent = hole",
+   "kind": "effect",
+   "why": "BD-1364 scene transition iris: the hole must be a true circle so its thick outline closes evenly over the screen (docs/257)"
+  },
+  {
    "file": "src/client/AdminPanel.client.luau",
    "contains": "Theme.decorate(knob, 16)",
    "kind": "dot",

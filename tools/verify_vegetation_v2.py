@@ -312,7 +312,7 @@ def main():
     trees_base = sum(1 for p in base if p['layer'] in placement_map.TREE_LAYERS)
     print('trees %d (scattered island %d), Clark-Evans R %.2f, grouped %.0f%%, groups %s, colossal %d, open %.0f%%' % (
         m['trees'], trees_base, m['clark_evans_R'], 100 * m['grouped_share'], m['group_sizes'], m['counts'].get('colossal', 0), 100 * m['open_share']))
-    # BD-1365 (map fill, owner 2026-12-03 "not dense, not connected, hollow"): the island is filled to the docs/251 s3 meadow open share (40-58 % with the
+    # BD-1373 (map fill, owner 2026-12-03 "not dense, not connected, hollow"): the island is filled to the docs/251 s3 meadow open share (40-58 % with the
     # buildable-land definition of tools/placement_map.py), so there are about 3x the trees of the scattered island, in bigger groves; R stays clearly below 1.
     for ok, what in ((m['clark_evans_R'] <= .92, 'trees must stand in groups (Clark-Evans R <= 0.92)'),
                      (m['grouped_share'] >= .75, 'at least 75% of the trees in a group'),
@@ -322,7 +322,7 @@ def main():
         if not ok:
             problems.append('BD-1321: ' + what)
             print('FAIL:', problems[-1])
-    bush = lambda P: sum(1 for p in P if p['layer'] == 'shrub' and not p.get('fill') and p['id'] in ('world_bush_a', 'world_bush_b'))  # noqa: E731  (BD-1365: the map fill's own bushes are not the layer rule's)
+    bush = lambda P: sum(1 for p in P if p['layer'] == 'shrub' and not p.get('fill') and p['id'] in ('world_bush_a', 'world_bush_b'))  # noqa: E731  (BD-1373: the map fill's own bushes are not the layer rule's)
     print('round bushes: toon island %d, vegetation v2 %d; placements %d -> %d' % (bush(base), bush(props), len(base), len(props)))
     if not bush(props) < bush(base) * .9:
         problems.append('the v2 bush rule must thin the round bushes (%d of %d)' % (bush(props), bush(base)))
@@ -331,7 +331,7 @@ def main():
     kept = lambda P, k: sum(1 for p in P if p['layer'] != 'groundcover' or p.get('fill') or keep_cover(p['x'], p['z'], k))  # noqa: E731
     now, before = kept(props, keep), kept(base, PR619_KEEP)
     print('in game (ground cover thinned): %d placements, PR #619 rule %d' % (now, before))
-    # BD-1365: the map fill adds about 920 pieces on purpose (docs/107 update 2026-12-03); BD-1371: the thinner trails and the planted
+    # BD-1373: the map fill adds about 920 pieces on purpose (docs/107 update 2026-12-03); BD-1371: the thinner trails and the planted
     # centre zone add about 80 more in game (2,954 vs 2,874). Anything beyond that is a regression.
     FILL_ALLOWANCE = 1150
     if now > before + FILL_ALLOWANCE:
