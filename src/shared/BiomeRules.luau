@@ -50,10 +50,10 @@ BiomeRules.Short = {meadow = "Sunny Meadow", jungle = "Jungle", desert = "Desert
 --   boost = the extra share of run speed (multiplies on top of the normal speed path), seconds = how long it lasts, rest = the wait after it
 --   ends, edge = studs outside the water edge that still count as in the water (wading at the rim), height = studs above the water surface
 --   within which a dino counts as in the water (a dino high on a ledge or in a jump over the oasis does not drink).
-BiomeRules.Oasis = {boost = .15, seconds = 30, rest = 60, edge = 1, height = 4, reach = 130}
--- reach (lead Studio pass 2026-12-03): the Lagoon disc sits on sand under the arch; the lagoon players see is terrain water west of it
--- (centre about 95 studs away). The service counts a dino as drinking when it is IN terrain water (swimming or water at its feet) within
--- reach studs of the disc centre (nearOasis); inOasis is kept for the disc itself.
+BiomeRules.Oasis = {boost = .15, seconds = 30, rest = 60, edge = 1, height = 4, reach = 60}
+-- reach (lead Studio pass 2026-12-03): most of the lagoon basin is sand today (the arch stands in it; follow-up row), only a small
+-- terrain-water pond is left beside the disc. The service counts a dino as drinking when it is IN terrain water (swimming or water at its
+-- feet) within reach studs of the lagoon centre (WorldV3.Pools[1]: rx 48, rz 36, plus a margin), so the sea beach 70+ studs away never counts.
 -- The biome the drink belongs to.
 BiomeRules.OasisBiome = "desert"
 -- The kid text of the cue (short, no numbers: docs/253 s5).

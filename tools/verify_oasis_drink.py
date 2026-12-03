@@ -47,8 +47,9 @@ assert(not wet(0, 20, 0), "high above the surface (a ledge or a jump) does not d
 assert(not wet(0/0, 0, 0) and not wet(0, 0/0, 0) and not wet(0, 0, 0/0), "NaN never counts")
 assert(not R.inOasis(0, 0, 0, 15, -1, 0, 0, 0) and not R.inOasis(0, 0, 0/0, 15, -1, 0, 0, 0), "an empty oasis never counts")
 -- nearOasis (lead Studio pass: the drink follows the terrain water beside the disc): wet AND within reach
-assert(R.Oasis.reach > 0 and R.Oasis.reach <= 200, "reach is a sane distance")
-assert(R.nearOasis(0, 0, 95, 0, true) and R.nearOasis(0, 0, -60, 80, true), "in the water beside the disc counts")
+assert(R.Oasis.reach >= 48 and R.Oasis.reach < 70, "reach covers the lagoon (rx 48) but not the sea beach (about 70 studs out)")
+assert(R.nearOasis(0, 0, 30, 0, true) and R.nearOasis(0, 0, -20, 40, true), "in the lagoon water counts")
+assert(not R.nearOasis(0, 0, 70, 0, true), "the sea beach does not count")
 assert(not R.nearOasis(0, 0, 0, 0, false), "dry sand at the disc centre never counts")
 assert(not R.nearOasis(0, 0, R.Oasis.reach + 1, 0, true), "far water (the sea) does not count")
 assert(not R.nearOasis(0/0, 0, 0, 0, true) and not R.nearOasis(0, 0, 0/0, 0, true), "NaN never counts")
