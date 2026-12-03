@@ -189,7 +189,33 @@ function WorldV3.height(x: number, z: number): number
     -- Paths stay walkable: they lose the small bumps (not the hills).
     local p = WorldV3.path(x, z)
     if p > 0 then h -= math.noise(x / 23, z / 23, 15) * .6 * p end
-    return h
+    -- BD-1359: the lagoon basin is carved LAST, over the beach blend, the dunes and the paths (the old dip in landHeight was blended away to
+    -- almost nothing by the beach flattening above and the +3 dunes, so the pond was sand).
+    return WorldV3.carveLagoon(x, z, h, c)
+end
+
+-- BD-1359: distance of (x, z) from the lagoon centre in pool-ellipse units (1 = the rim that inPool and the Arena disc use; rx runs along world X).
+function WorldV3.poolD(x: number, z: number): number
+    local pool = WorldV3.Pools[1]
+    local dx, dz = (x - pool.x) / pool.rx, (z - pool.z) / pool.rz
+    return math.sqrt(dx * dx + dz * dz)
+end
+WorldV3.LagoonDepth = 3 -- studs below the water level at the centre of the basin
+WorldV3.LagoonShore = 1.45 -- the sandy shore blends back into the land between d = 1 and this
+-- BD-1359: the ground height with the lagoon basin owning every cell inside the pool ellipse (a smooth bowl, deepest at the centre, reaching the
+-- pool level exactly at the rim) and a gentle shore up to LagoonShore; fades out towards the sea so the coast never steps. h = height before the
+-- carve, c = WorldV3.inland(x, z).
+function WorldV3.carveLagoon(x: number, z: number, h: number, c: number): number
+    local d = WorldV3.poolD(x, z)
+    if d >= WorldV3.LagoonShore then return h end
+    local pool = WorldV3.Pools[1]
+    local target
+    if d < 1 then
+        target = pool.level - WorldV3.LagoonDepth * (1 - d * d) + math.noise(x / 14, z / 14, 61.2) * .35 * (1 - d * d)
+    else
+        target = lerp(pool.level, h, smoothstep(1, WorldV3.LagoonShore, d))
+    end
+    return lerp(h, target, smoothstep(0, 14, c))
 end
 
 function WorldV3.inPool(x: number, z: number, margin: number): boolean
@@ -241,6 +267,9 @@ function WorldV3.surface(x: number, z: number, h: number): string?
     if WorldV3.path(x, z) > .5 and h < 30 then return "Limestone" end
     local c = WorldV3.inland(x, z)
     if c < 0 or (c < 30 and h < 2.4) then return "Sand" end
+    -- BD-1359: the lagoon bed and its low shore are soft sand (a gentle sandy shore, no grass under the water)
+    local d = WorldV3.poolD(x, z)
+    if d < 1.15 or (d < WorldV3.LagoonShore and h < 1.6) then return "Sand" end
     -- Volcano foot: warm dirt, not black basalt (the dark rock belongs to the cone itself).
     if h < 12 and WorldV3.zoneAt(x, z).id == "volcano" then return if math.noise(x / 30, z / 30, 6.1) > .1 then "Ground" else "Grass" end
     -- Palm beach inland: sunny grass with sandy patches (not a desert).

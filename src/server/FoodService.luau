@@ -77,6 +77,15 @@ function FoodService.groundOk(x: number, z: number): boolean return owned ~= nil
 function FoodService.addOwned(player: Player, kindId: string, x: number, z: number): boolean return owned ~= nil and owned.add(player, kindId, x, z) end
 function FoodService.clearOwned(player: Player) if owned ~= nil then owned.clear(player) end end
 function FoodService.ownedCount(player: Player): number return if owned ~= nil then owned.count(player) else 0 end
+-- BD-1344 (docs/253 steam vents): treats are MOVED from the zone food map, never added. lendFood takes up to #targets visible foods from within `reach` studs of
+-- `origin` (nearest first), lifts them to the targets (x, z pairs) in a short arc and remembers where each came from; a lent food goes back home when it is eaten
+-- (so it respawns where the map put it), after `lifetime` seconds, or at returnLent(). Food count, kinds and respawn times are untouched (docs/119 egg pace).
+-- Returns how many were moved. Before FoodService.start has run (or with no vents) it moves nothing.
+local lender: any = nil
+function FoodService.lendFood(origin: Vector3, reach: number, targets: {{number}}, lifetime: number, arc: number): number
+    return if lender ~= nil then lender.lend(origin, reach, targets, lifetime, arc) else 0
+end
+function FoodService.returnLent() if lender ~= nil then lender.returnAll() end end
 -- BD-1345 (jungle fruit shake): MOVES up to `count` visible fruits (then berries) from the zone round (x, z) to a ring round it; never adds food.
 -- Nil until start() has built the map. Returns how many moved. Moved food goes home when eaten or after `back` seconds (see the tick).
 local shakeFn: any = nil
@@ -404,6 +413,56 @@ function FoodService.start(dinosaur,repository)
             return true
         end,
     }
+    -- BD-1344 lend begin (the steam vents move existing foods; nothing here creates a pickup)
+    local lentHome: {[any]: {part: Vector3, visual: CFrame?, expires: number}} = {}
+    local function lentRestore(food)
+        local home = lentHome[food]
+        if not home then return end
+        lentHome[food] = nil
+        food.part.Position = home.part
+        if food.visual and home.visual then food.visual:PivotTo(home.visual) end
+        PointGrid.move(grid, food, home.part.X, home.part.Z)
+    end
+    lender = {
+        lend = function(origin: Vector3, reach: number, targets: {{number}}, lifetime: number, arc: number): number
+            local near = {}
+            PointGrid.query(grid, origin.X, origin.Z, reach, function(food)
+                if food.hidden or food.owner ~= nil or lentHome[food] or food.part:GetAttribute("StarterFood") == true then return end
+                local p = food.part.Position
+                local d = (p.X - origin.X) ^ 2 + (p.Z - origin.Z) ^ 2
+                if d <= reach * reach then table.insert(near, {food = food, d = d}) end
+            end)
+            table.sort(near, function(a, b) return a.d < b.d end)
+            local moved = 0
+            for _, target in targets do
+                local entry = near[moved + 1]
+                if not entry then break end
+                local ground = groundAt(target[1], target[2]) -- the SAME ground, water, slope and obstacle rule as every other food
+                if ground then
+                    moved += 1
+                    local food = entry.food
+                    lentHome[food] = {part = food.part.Position, visual = if food.visual then food.visual:GetPivot() else nil, expires = os.clock() + lifetime}
+                    local rest = ground + Vector3.new(0, halfHeight(food.part) + 0.35, 0)
+                    PointGrid.move(grid, food, rest.X, rest.Z)
+                    task.spawn(function()
+                        for step = 1, 6 do
+                            if lentHome[food] == nil then return end -- eaten or sent home on the way
+                            local a = step / 6
+                            local at = origin:Lerp(rest, a) + Vector3.new(0, math.sin(a * math.pi) * arc, 0)
+                            food.part.Position = at
+                            if food.visual then food.visual:PivotTo(CFrame.new(at - Vector3.new(0, halfHeight(food.part), 0))) end
+                            task.wait(.05)
+                        end
+                    end)
+                end
+            end
+            return moved
+        end,
+        returnAll = function()
+            for food in lentHome do lentRestore(food) end
+        end,
+    }
+    -- BD-1344 lend end
     -- BD-1345: foods moved by the jungle fruit shake -> {home = the ground point they came from, returnAt}. Empty unless the shake runs.
     local shaken = {}
     local function setAt(food, ground: Vector3)
@@ -416,6 +475,7 @@ function FoodService.start(dinosaur,repository)
         local cands = {}
         PointGrid.query(grid, x, z, zone, function(food)
             if food.hidden or food.owner ~= nil or shaken[food] then return end
+            if lentHome[food] then return end -- never a treat a steam vent has lent out (BD-1344)
             local p = food.part.Position
             local dx, dz = p.X - x, p.Z - z
             if dx * dx + dz * dz <= zone * zone then table.insert(cands, {kind = food.kind.id, d = math.sqrt(dx * dx + dz * dz), ref = food}) end
@@ -485,6 +545,7 @@ function FoodService.start(dinosaur,repository)
                     hiddenFoods[food] = nil
                 end
             end
+            for food, home in lentHome do if now >= home.expires then lentRestore(food) end end -- BD-1344: an uneaten treat goes back to its place on the map
             for food, info in shaken do -- BD-1345: a dropped fruit goes home once eaten (it is hidden then) or when nobody ate it for a while
                 if food.hidden or now >= info.returnAt then
                     shaken[food] = nil
@@ -523,6 +584,7 @@ function FoodService.start(dinosaur,repository)
                     food.readyAt = now + FoodRespawn.seconds(food.kind.id, respawnTiers, Config.FoodRespawnByKind, Config.FoodRespawnSeconds) -- BD-1081: one table lookup per eaten food, the hiddenFoods tick below is unchanged
                     food.hidden = true
                     hiddenFoods[food] = true
+                    lentRestore(food) -- BD-1344: an eaten treat respawns where the map put it
                     show(food, false)
                 end
                 claim.candidate.gained += food.kind.points * adminFoodMultiplier

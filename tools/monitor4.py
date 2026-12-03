@@ -120,6 +120,26 @@ def pick_virtual(mons: list[dict], size=VIRTUAL_SIZE, index: int | None = None) 
     return hits[0] if hits else None
 
 
+OFFSCREEN_GAP = 400
+
+
+def offscreen_rect(mons: list[dict], size=VIRTUAL_SIZE) -> dict:
+    """Pure, tested. A pretend monitor past the right edge of every real one (owner 2026-11-16: agent Studio 'on monitor 4, or hidden').
+    Used only with --hidden when the virtual monitor is gone; a window there is on no screen. Never maximised (that would jump to a real one)."""
+    right = max((m["rect"][2] for m in mons), default=0)
+    top = min((m["rect"][1] for m in mons), default=0)
+    x = right + OFFSCREEN_GAP
+    return {"index": 0, "rect": (x, top, x + size[0], top + size[1]), "size": tuple(size), "offscreen": True}
+
+
+def target_monitor(mons: list[dict], args) -> dict | None:
+    """The virtual monitor if there is one; else, with --hidden, the off-screen rect; else None (STOP)."""
+    virt = pick_virtual(mons, args.size, args.index)
+    if virt or not getattr(args, "hidden", False):
+        return virt
+    return offscreen_rect(mons, args.size)
+
+
 def exe_of(pid: int) -> str:
     _, k32 = _windows()
     h = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
@@ -168,13 +188,13 @@ def top_windows(edge_title: str = "Claude") -> list[dict]:
 def place(args) -> int:
     user32, _ = _windows()
     mons = monitors()
-    virt = pick_virtual(mons, args.size, args.index)
+    virt = target_monitor(mons, args)
     if not virt:
         print("STOP: no %dx%d monitor found. Monitors: %s" % (args.size[0], args.size[1], [(m["index"], m["size"]) for m in mons]))
         return 2
     moved = 0
     maximised = 0
-    want_max = getattr(args, "maximize", False)
+    want_max = getattr(args, "maximize", False) and not virt.get("offscreen")
     for w in top_windows(args.edge_title):
         splash = is_splash(w["title"])  # owner 2026-11-16: the splash is moved too (it showed on the owner's screen); never maximised
         cx, cy = (w["rect"][0] + w["rect"][2]) // 2, (w["rect"][1] + w["rect"][3]) // 2
@@ -249,6 +269,13 @@ def launch(args) -> int:
     if not exe or not os.path.isfile(exe):
         print("STOP: could not find %s" % args.what)
         return 2
+    # 2026-12-03: check for the virtual monitor BEFORE starting anything. The old order started Studio first and only then found no
+    # monitor (after a restart the virtual display was gone), which left a test Studio window on the owner's screen.
+    mons = monitors()
+    if not target_monitor(mons, args):
+        print("STOP: no %dx%d monitor found, nothing started (add --hidden to open it off-screen). Monitors: %s" % (
+            args.size[0], args.size[1], [(m["index"], m["size"]) for m in mons]))
+        return 2
     print("starting:", " ".join(cmd))
     si = subprocess.STARTUPINFO()
     si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
@@ -306,6 +333,8 @@ def main(argv=None) -> int:
         p.add_argument("--dry-run", action="store_true")
         p.add_argument("--force-foreground", action="store_true")
         if name in ("place", "launch", "watch"):
+            p.add_argument("--hidden", action="store_true",
+                           help="no virtual monitor: put agent windows off-screen (right of all monitors, 1280x720, never maximised)")
             p.add_argument("--maximize", action="store_true", help="also maximise studio/blender windows on the virtual monitor (never Place1, never Edge)")
         if name == "launch":
             p.add_argument("--no-maximize", action="store_true", help="launch studio without maximising it (the default for studio is to maximise)")
