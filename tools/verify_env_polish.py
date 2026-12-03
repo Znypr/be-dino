@@ -60,6 +60,8 @@ for id, look in BR.Looks do
     assert(look.fogEnd >= 350, id .. " fog end keeps the island visible (floor 350 studs, owner 2026-11-23): " .. look.fogEnd)
     assert(look.fogStart >= 25 and look.fogStart < look.fogEnd, id .. " fog starts after the clear near zone and before its end")
     assert(look.haze <= 1 and look.density <= .5, id .. " mist stays inside the atmosphere range")
+    -- BD-1351 (Studio 2026-12-03): volcano haze 1 / density .36 hid the whole island from above; mist stays at or under these
+    assert(look.haze <= .7 and look.density <= .32, id .. " mist stays light enough to see the island from above (haze <= .7, density <= .32)")
 end
 local L = Cfg.IslandLight
 assert(L.Brightness >= 1.6 and L.Brightness < 2, "sun brightness a little below the old 2: " .. L.Brightness)
