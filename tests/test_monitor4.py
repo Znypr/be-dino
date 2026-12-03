@@ -57,6 +57,19 @@ class Monitor4Tests(unittest.TestCase):
         self.assertEqual(m.MAXIMIZE_KINDS, ("studio", "blender"))
         self.assertEqual(m.SW_SHOWMAXIMIZED, 3)
 
+    def test_launch_starts_nothing_without_the_virtual_monitor(self):
+        # 2026-12-03: after a restart the virtual display was gone and launch started Studio on the owner's screen before checking
+        import argparse
+        from unittest import mock
+        args = argparse.Namespace(what="studio", file=None, size=(1280, 720), index=None, edge_title="Claude", dry_run=False,
+                                  force_foreground=False, no_maximize=False)
+        owner_only = [{"index": 1, "size": (1920, 1080), "rect": (0, 0, 1920, 1080)}]
+        with mock.patch.object(m, "monitors", return_value=owner_only), \
+                mock.patch.object(m, "find_studio_exe", return_value=sys.executable), \
+                mock.patch.object(m.subprocess, "Popen") as popen:
+            self.assertEqual(m.launch(args), 2)
+            popen.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

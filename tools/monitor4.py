@@ -249,6 +249,12 @@ def launch(args) -> int:
     if not exe or not os.path.isfile(exe):
         print("STOP: could not find %s" % args.what)
         return 2
+    # 2026-12-03: check for the virtual monitor BEFORE starting anything. The old order started Studio first and only then found no
+    # monitor (after a restart the virtual display was gone), which left a test Studio window on the owner's screen.
+    mons = monitors()
+    if not pick_virtual(mons, args.size, args.index):
+        print("STOP: no %dx%d monitor found, nothing started. Monitors: %s" % (args.size[0], args.size[1], [(m["index"], m["size"]) for m in mons]))
+        return 2
     print("starting:", " ".join(cmd))
     si = subprocess.STARTUPINFO()
     si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
