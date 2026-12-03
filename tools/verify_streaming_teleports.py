@@ -84,6 +84,7 @@ CLASSIFIED = {
     'Leaderboards.luau': ('world build', 'places the boards at server start'),
     'FoodService.luau': ('world build', 'moves food visuals, not a player'),
     'ProgressionService.luau': ('world build', 'places resource pickups'),
+    'BiomeService.luau': ('world build', 'BD-1342: sets the lagoon water disc level per biome (a non-colliding world part, not a player)'),
 }
 MOVE = re.compile(r':PivotTo\(|\.CFrame\s*=[^=]|SetPrimaryPartCFrame|:MoveTo\(|:Move\(')
 

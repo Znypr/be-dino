@@ -7,6 +7,31 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Biome = require(ReplicatedStorage.Shared.BiomeRotation)
 local Toon = require(ReplicatedStorage.Shared.WorldToon)
 local Veg = require(ReplicatedStorage.Shared.VegetationV2)
+local Rules = require(ReplicatedStorage.Shared.BiomeRules)
+local V3 = require(ReplicatedStorage.Shared.WorldV3)
+
+-- BD-1342 (docs/253 base slice): the lagoon disc (Arena tags it Lagoon) takes each biome's water: level, size, material and tint, gliding
+-- inside the storm (BiomeRules.waterAt). Look only: the disc never collides here (the ice floor is BD-1343) and no food moves or is added.
+-- Returns false while the disc is not built yet (try again next pass).
+local function setWater(now: number): boolean
+    local arena = workspace:FindFirstChild("BeDinoArena")
+    if not arena then return false end
+    local disc: BasePart? = nil
+    for _, d in arena:GetChildren() do
+        if d:IsA("BasePart") and d:GetAttribute("Lagoon") == true then disc = d break end
+    end
+    if not disc then return false end
+    local pool = V3.Pools[1]
+    local w = Rules.waterAt(now)
+    local y, dx, dz = Rules.disc(pool, w)
+    disc.Size = Vector3.new(disc.Size.X, dz, dx) -- the same axes as Arena.pools: Size (thickness, rz * 2, rx * 2), then turned on its side
+    disc.CFrame = CFrame.new(pool.x, y, pool.z) * CFrame.Angles(0, 0, math.pi / 2)
+    disc.Material = (Enum.Material :: any)[w.material]
+    disc.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
+    disc.Transparency = w.transparency
+    workspace:SetAttribute("BiomeWater", w.material)
+    return true
+end
 
 -- BD-1321 slice 2: the trunk colliders of the trees the current biome kit hides (VegetationV2.kitHidden, the same answer the client swap uses)
 -- stop colliding, so a desert or volcano with open ground has no invisible walls. Only boxes Arena tagged (KitSlot / KitRoll) are touched.
@@ -42,6 +67,8 @@ function BiomeService.start()
         end
         local lastKey, lastBiome = "", ""
         local veg2 = Veg.enabled(Config)
+        local identity = Rules.enabled(Config) -- BD-1342: the water rule per biome; off = the lagoon stays exactly as Arena built it
+        local lastWater = ""
         while true do
             local now = Biome.clock(workspace:GetServerTimeNow(), workspace:GetAttribute("BiomeTestOffset"), game:GetService("RunService"):IsStudio())
             local s = Biome.state(now)
@@ -63,6 +90,8 @@ function BiomeService.start()
                     terrain:SetMaterialColor((Enum.Material :: any)[name], Color3.fromRGB(rgb[1], rgb[2], rgb[3]))
                 end
             end
+            -- BD-1342: the lagoon follows the same blend key (written only when it moved, or until the disc exists)
+            if identity and key ~= lastWater and setWater(now) then lastWater = key end
             task.wait(if from ~= to then .25 else 1)
         end
     end)
