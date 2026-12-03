@@ -45,6 +45,71 @@ BiomeRules.Rules = {
 -- The short name on the title line ("Jungle! ..."): docs/253 s3 title lines.
 BiomeRules.Short = {meadow = "Sunny Meadow", jungle = "Jungle", desert = "Desert", tundra = "Tundra", volcano = "Volcano"}
 
+-- BD-1346 part 1 (docs/253 s3, owner 2026-12-03): the desert oasis drink. Walking into the oasis while the desert is the biome gives
+-- +15 % run speed for 30 s, then a 60 s rest before it works again. Every number is PROVISIONAL (LEAD) until a Studio and phone check.
+--   boost = the extra share of run speed (multiplies on top of the normal speed path), seconds = how long it lasts, rest = the wait after it
+--   ends, edge = studs outside the water edge that still count as in the water (wading at the rim), height = studs above the water surface
+--   within which a dino counts as in the water (a dino high on a ledge or in a jump over the oasis does not drink).
+BiomeRules.Oasis = {boost = .15, seconds = 30, rest = 60, edge = 1, height = 4}
+-- The biome the drink belongs to.
+BiomeRules.OasisBiome = "desert"
+-- The kid text of the cue (short, no numbers: docs/253 s5).
+BiomeRules.OasisCue = {title = "Cool!", body = "Run fast!"}
+
+-- Per-player drink state: boostUntil = 0 while no boost runs, else the clock time it ends; restUntil = the clock time a new drink works again.
+export type OasisState = {boostUntil: number, restUntil: number}
+
+function BiomeRules.oasisNew(): OasisState
+    return {boostUntil = 0, restUntil = 0}
+end
+
+-- True when a point is in the water ellipse: centre (cx, cz), half sizes (hx along x, hz along z; the disc as BiomeService draws it), the
+-- water surface at waterY. x, y, z = the dino's root. Inside the edge margin and not more than Oasis.height above the surface.
+function BiomeRules.inOasis(cx: number, cz: number, hx: number, hz: number, waterY: number, x: number, y: number, z: number): boolean
+    if hx ~= hx or hz ~= hz or x ~= x or y ~= y or z ~= z or hx <= 0 or hz <= 0 then return false end
+    local dx, dz = (x - cx) / (hx + BiomeRules.Oasis.edge), (z - cz) / (hz + BiomeRules.Oasis.edge)
+    return dx * dx + dz * dz < 1 and y - waterY <= BiomeRules.Oasis.height
+end
+
+-- True while a boost runs.
+function BiomeRules.oasisBoosting(s: OasisState, now: number): boolean
+    return s.boostUntil > 0 and now < s.boostUntil
+end
+
+-- The speed multiplier the drink adds: 1 + boost while boosting, else exactly 1.
+function BiomeRules.oasisSpeedX(s: OasisState, now: number): number
+    return if BiomeRules.oasisBoosting(s, now) then 1 + BiomeRules.Oasis.boost else 1
+end
+
+-- One step of the drink for one dino: biome = the current biome id, inWater = BiomeRules.inOasis answer, now = a steady clock in seconds.
+-- Returns "start" when a boost begins, "end" when one stops (time up, or the biome changed), else nil. A boost never restarts while it runs
+-- or during the rest; a boost cut short by a biome change still gets the full rest after it.
+function BiomeRules.oasisStep(s: OasisState, biome: string, inWater: boolean, now: number): string?
+    if s.boostUntil > 0 then
+        if biome ~= BiomeRules.OasisBiome then
+            s.boostUntil, s.restUntil = 0, now + BiomeRules.Oasis.rest
+            return "end"
+        elseif now >= s.boostUntil then
+            s.boostUntil = 0
+            return "end"
+        end
+        return nil
+    end
+    if biome == BiomeRules.OasisBiome and inWater and now >= s.restUntil then
+        s.boostUntil = now + BiomeRules.Oasis.seconds
+        s.restUntil = s.boostUntil + BiomeRules.Oasis.rest
+        return "start"
+    end
+    return nil
+end
+
+-- A dino that dies or leaves the island loses a running boost (the rest keeps counting).
+function BiomeRules.oasisCancel(s: OasisState, now: number)
+    if s.boostUntil > 0 then
+        s.boostUntil, s.restUntil = 0, now + BiomeRules.Oasis.rest
+    end
+end
+
 function BiomeRules.enabled(config: any): boolean
     return BiomeRotation.enabled(config) and config.BiomeIdentityEnabled == true
 end
