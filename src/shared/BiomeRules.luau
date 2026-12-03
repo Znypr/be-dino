@@ -128,6 +128,16 @@ BiomeRules.Landmarks = {
     },
 }
 
+-- BD-1345 (docs/253 Jungle, rank 3): the jungle fruit shake numbers. Read by Shared/FruitShakeRules (the pure rules), server/FruitShakeService and
+-- FoodService.shakeDown. All PROVISIONAL (LEAD) until a Studio and phone check. Fruits are MOVED from the food map, never added.
+--   fruits = how many pickups drop per bump, rest = seconds that tree rests after a bump, radius = studs from the trunk (plus half the dino's
+--   VisualScale) that count as a bump, height = studs above or below the trunk foot, drop = the ring the fruits land on round the trunk,
+--   zone = studs round the tree the fruits are taken from (that food zone), back = seconds a dropped fruit nobody ate waits before it goes
+--   home, sizes = the canopy tree sizes that shake (the small satellites do not), kinds = what may drop (fruit first, then berries; never
+--   egg, amber or the special food).
+BiomeRules.FruitShake = {biome = "jungle", fruits = 3, rest = 30, radius = 5.5, height = 7, drop = 5.5, zone = 45, back = 90,
+    sizes = {m = true, l = true}, kinds = {"fruit", "berry"}}
+
 function BiomeRules.landmarksEnabled(config: any): boolean
     return BiomeRotation.enabled(config) and config ~= nil and config.BiomeLandmarksEnabled == true
 end

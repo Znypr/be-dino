@@ -97,6 +97,7 @@ require(script.Parent.FallRecovery).start(MovementGuard.reset) -- BD-210 fall-ou
 VisualTestService.start(Dinosaur)
 require(script.Parent.ProgressionService).start(ProfileRepository)
 require(script.Parent.BiomeService).start() -- BD-1314 (docs/250 S1): the biome clock and terrain colours; no-op while Config.BiomeRotationEnabled is false
+require(script.Parent.FruitShakeService).start() -- BD-1345: jungle fruit shake (3 fruits moved from the zone food, tree rests 30 s); no-op while Config.BiomeFruitShakeEnabled is false
 require(script.Parent.RareHatchService).start() -- BD-428
 require(script.Parent.FusionService).start(ProfileRepository)
 require(script.Parent.ObjectiveService).start(ProfileRepository) -- BD-073: returns at once (no remote, no profile access) while Config.ObjectivesEnabled is false
