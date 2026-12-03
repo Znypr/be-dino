@@ -411,8 +411,11 @@ local tileList: {Owned} = {
     adopt(pieces.potions, "tile", MOCK.purple, Nav.potions),
     adopt(pieces.settings, "tile", MOCK.grey, Nav.settings),
 }
-local leap = adopt(pieces.leap, "square", MOCK.brown, "leap", nil, "LEAP")
-local chomp: Owned? = if bite then adopt(bite, "square", MOCK.brown, "bite", (Slots.Images :: any).hud_bite, "CHOMP") else nil
+-- BD-1354: with HudCohesionEnabled (R3) LEAP / CHOMP wear the same kit gradients as the right-side buttons (grey / green) instead of the dark brown
+local cohesion = (Config :: any).HudCohesionEnabled == true
+local Cohesion = require(Shared:WaitForChild("HudCohesionRules"))
+local leap = adopt(pieces.leap, "square", (MOCK :: any)[Cohesion.abilityFill(cohesion, "leap")], "leap", nil, "LEAP")
+local chomp: Owned? = if bite then adopt(bite, "square", (MOCK :: any)[Cohesion.abilityFill(cohesion, "chomp")], "bite",(Slots.Images :: any).hud_bite, "CHOMP") else nil
 for _, old in {pieces.crystal, pieces.eggPlate.Parent, pieces.sizeBar, pieces.hint, pieces.goal, railFrame, timerFrame} do park(old) end
 
 -- ===== Layout =====
