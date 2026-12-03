@@ -274,6 +274,11 @@ return table.freeze({
     -- (OasisService); stacks on the normal speed path (ProgressionService), no save or economy change, no food. The mirage shimmer is NOT
     -- part of this (BD-1347 art). false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeOasisDrinkEnabled = false,
+    -- BD-1317 landmark variants slice 1 (docs/253, docs/255 finding 1): true = with BiomeRotationEnabled the lagoon arch and the giant tree are recoloured
+    -- per biome on the client (Shared/BiomeRules.Landmarks, client/BiomeLandmarks): frozen arch in the tundra, red sandstone in the desert, mossy in the
+    -- jungle, dark basalt in the volcano; the meadow is untouched. Colours glide inside the storm. Existing meshes only, no new parts, look only.
+    -- false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeLandmarksEnabled = false,
     -- BD-1355 (docs/255 proposal 1, owner 2026-12-03 sky colours): true = with BiomeRotationEnabled each biome has its own skybox (Shared/BiomeSkies,
     -- Blender renders: meadow blue, jungle teal, desert pale gold, tundra icy pale blue, volcano dusky purple-red), one Sky in Lighting whose six
     -- faces change at the storm's midpoint. Client look only; no gameplay, save or economy change. false = no Sky is created (exactly as before).
