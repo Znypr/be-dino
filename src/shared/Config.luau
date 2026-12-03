@@ -294,6 +294,12 @@ return table.freeze({
     -- swimmers are lifted onto the ice when it appears. Shared/FrozenLakeRules, server/FrozenLakeService. false = the lagoon never collides (as before).
     -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeFrozenLakeEnabled = false,
+    -- BD-1316 (docs/250 S3, owner 2026-11-23): true = with BiomeRotationEnabled AND BiomeIdentityEnabled the dinos featured in the current biome
+    -- (BiomeRotation.Featured, 3-4 per biome) hatch about twice as often (x2 weight, Shared/BiomeFeatured, rolled on the server in RewardMath while the
+    -- workspace attribute CurrentBiome is set) and the hatch card shows a "Featured in <Biome>" ribbon for them. Nobody drops to 0: every dino stays
+    -- hatchable in every biome; no profile rewrite, no Robux. false = the species roll is exactly as before. Pinned off in the default profile, ON in the
+    -- playtest profile (docs/157).
+    BiomeFeaturedEnabled = false,
     -- BD-1355 (docs/255 proposal 1, owner 2026-12-03 sky colours): true = with BiomeRotationEnabled each biome has its own skybox (Shared/BiomeSkies,
     -- Blender renders: meadow blue, jungle teal, desert pale gold, tundra icy pale blue, volcano dusky purple-red), one Sky in Lighting whose six
     -- faces change at the storm's midpoint. Client look only; no gameplay, save or economy change. false = no Sky is created (exactly as before).
