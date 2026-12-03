@@ -155,6 +155,10 @@ def static_checks():
             errors.append('HorizonSkirt is missing ' + needle)
     if 'Instance.new' in sk.split('local function update(')[1]:
         errors.append('HorizonSkirt must not create Instances in update() (per frame)')
+    # Studio 2026-12-03: a 2-stud band overlap stacked the half-clear fade into dark poles in the sky; keep it a hairline
+    m = re.search(r'HorizonSkirt\.Overlap\s*=\s*([0-9.]+)', sk)
+    if not m or not (0 < float(m.group(1)) <= .5) or '+ HorizonSkirt.Overlap' not in sk:
+        errors.append('HorizonSkirt band overlap must be a hairline (0 < Overlap <= .5 studs) and used for the band width')
     hud = read('src/client/PhoneHud.client.luau')
     if 'if biomeOn and (id == "clear" or id == "") then line, timer = Biome.bannerWords(Biome.clock(' not in hud:
         errors.append('PhoneHud does not gate the biome banner on the flag')
