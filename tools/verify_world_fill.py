@@ -120,7 +120,7 @@ for i, p in detail do
     local r = math.max(Fill.Assets[p.key].size[1], Fill.Assets[p.key].size[3]) * .3
     check(Fill.clear(Fill.grid(blockers), p.x, p.z, r * .5), "detail clear of the island props")
 end
-check((kinds.fill_edge_stones or 0) >= 20 and (kinds.fill_pebbles or 0) >= 20 and (kinds.fill_log or 0) == #V3.Spokes and (kinds.fill_flower_patch or 0) >= 30,
+check((kinds.fill_edge_stones or 0) >= 20 and (kinds.fill_pebbles or 0) >= 20 and (kinds.fill_log or 0) == #V3.Spokes and (kinds.fill_flower_patch or 0) >= 10, -- BD-1373: the map fill plants most of the open grass, so fewer flower patches fit (was 30)
     string.format("edge stones, pebbles, one log per spoke, flower patches (%d, %d, %d of %d, %d)", kinds.fill_edge_stones or 0,
         kinds.fill_pebbles or 0, kinds.fill_log or 0, #V3.Spokes, kinds.fill_flower_patch or 0))
 local near = 0
@@ -165,8 +165,8 @@ WL.forEachNonZero(a, function(ix, iz, v)
         local ang = math.rad(sp.angle)
         local dx, dz = x - V3.CenterX, z - V3.CenterZ
         local along = dx * math.cos(ang) + dz * math.sin(ang)
-        local across = math.abs(-dx * math.sin(ang) + dz * math.cos(ang))
-        if along > Fill.Trail.first - 2 and along < Fill.Trail.first + Fill.Trail.step * Fill.Trail.clusters + 8 and across < V3.PathHalfWidth then table.insert(onPath, {x, z}) end
+        local across, w = V3.trailDistance(sp, x, z) -- BD-1371: distance to the curving trail's centre line, its half width there
+        if along > Fill.Trail.first - 2 and along < Fill.Trail.first + Fill.Trail.step * Fill.Trail.clusters + 8 and across < w then table.insert(onPath, {x, z}) end
     end
 end)
 check(#onPath >= moved, "the moved foods are on the spoke paths (" .. #onPath .. ")")

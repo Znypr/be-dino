@@ -312,25 +312,30 @@ def main():
     trees_base = sum(1 for p in base if p['layer'] in placement_map.TREE_LAYERS)
     print('trees %d (scattered island %d), Clark-Evans R %.2f, grouped %.0f%%, groups %s, colossal %d, open %.0f%%' % (
         m['trees'], trees_base, m['clark_evans_R'], 100 * m['grouped_share'], m['group_sizes'], m['counts'].get('colossal', 0), 100 * m['open_share']))
-    for ok, what in ((m['clark_evans_R'] <= .6, 'trees must stand in groups (Clark-Evans R <= 0.6)'),
+    # BD-1373 (map fill, owner 2026-12-03 "not dense, not connected, hollow"): the island is filled to the docs/251 s3 meadow open share (40-58 % with the
+    # buildable-land definition of tools/placement_map.py), so there are about 3x the trees of the scattered island, in bigger groves; R stays clearly below 1.
+    for ok, what in ((m['clark_evans_R'] <= .92, 'trees must stand in groups (Clark-Evans R <= 0.92)'),
                      (m['grouped_share'] >= .75, 'at least 75% of the trees in a group'),
-                     (.75 * trees_base <= m['trees'] <= 1.1 * trees_base, 'tree count within 75-110% of the scattered island'),
+                     (.75 * trees_base <= m['trees'] <= 3.6 * trees_base, 'tree count within 75-360% of the scattered island'),
                      (m['counts'].get('colossal', 0) <= 13, 'colossal trees stay rare (cap 10 x playtest density)'),
-                     (m['open_share'] >= .7, 'open ground share at least 70%')):
+                     (.40 <= m['open_share'] <= .58, 'meadow open ground share 40-58 percent (docs/251 s3)')):
         if not ok:
             problems.append('BD-1321: ' + what)
             print('FAIL:', problems[-1])
-    bush = lambda P: sum(1 for p in P if p['layer'] == 'shrub' and p['id'] in ('world_bush_a', 'world_bush_b'))  # noqa: E731
+    bush = lambda P: sum(1 for p in P if p['layer'] == 'shrub' and not p.get('fill') and p['id'] in ('world_bush_a', 'world_bush_b'))  # noqa: E731  (BD-1373: the map fill's own bushes are not the layer rule's)
     print('round bushes: toon island %d, vegetation v2 %d; placements %d -> %d' % (bush(base), bush(props), len(base), len(props)))
     if not bush(props) < bush(base) * .9:
         problems.append('the v2 bush rule must thin the round bushes (%d of %d)' % (bush(props), bush(base)))
         print('FAIL:', problems[-1])
     keep = float(re.search(r'VegetationV2.CoverKeep = ([.\d]+)', read('src/shared/VegetationV2.luau')).group(1))
-    kept = lambda P, k: sum(1 for p in P if p['layer'] != 'groundcover' or keep_cover(p['x'], p['z'], k))  # noqa: E731
+    kept = lambda P, k: sum(1 for p in P if p['layer'] != 'groundcover' or p.get('fill') or keep_cover(p['x'], p['z'], k))  # noqa: E731
     now, before = kept(props, keep), kept(base, PR619_KEEP)
     print('in game (ground cover thinned): %d placements, PR #619 rule %d' % (now, before))
-    if now > before:
-        problems.append('the v2 island must not have more placements in game than the PR #619 rule (%d > %d)' % (now, before))
+    # BD-1373: the map fill adds about 920 pieces on purpose (docs/107 update 2026-12-03); BD-1371: the thinner trails and the planted
+    # centre zone add about 80 more in game (2,954 vs 2,874). Anything beyond that is a regression.
+    FILL_ALLOWANCE = 1150
+    if now > before + FILL_ALLOWANCE:
+        problems.append('the v2 island must not have more placements in game than the PR #619 rule plus the map fill (%d > %d + %d)' % (now, before, FILL_ALLOWANCE))
         print('FAIL:', problems[-1])
     rows = ',\n'.join('{layer="%s",id="%s",x=%.3f,z=%.3f,scale=%.4f}' % (p['layer'], p['id'], p['x'], p['z'], p['scale']) for p in props)
     expected = len(re.findall(r'(veg2_\w+) = \{assetId = "(\d+)"', read('src/shared/VegetationV2.luau')))

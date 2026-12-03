@@ -15,9 +15,9 @@ local SteamVentRules = {}
 -- The six vents: open ground picked from WorldV3 (every spot checked by tools/verify_steam_vents.py): off every path and the plaza keep-out, away from the
 -- lagoon and the landmark sites, gentle ground (under 4 degrees), far inland (the coast is 150+ studs away). x, z in studs; the height comes from the terrain at run time.
 SteamVentRules.Spots = {
-    {x = -10.5, z = -89.5},
+    {x = -20.2, z = -86.9}, -- BD-1371: 10 studs west of -10.5, -89.5 (the curving volcano trail runs there now)
     {x = 41.4, z = -124.5},
-    {x = 126.9, z = -29.2},
+    {x = 101.8, z = -35.9}, -- BD-1371: was 126.9, -29.2 (the curving meadow trail runs there now)
     {x = -41.0, z = 142.8},
     {x = -118.2, z = 9.2},
     {x = 99.6, z = 113.6},

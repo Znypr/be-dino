@@ -41,12 +41,10 @@ function GroundPatches.wornCentres(V3: any): {{number}}
     local cached = wornCache[V3]
     if cached then return cached end
     local out = {}
+    -- BD-1371: where the curving trails cross the bent ring road, and the trail ends
+    for _, j in V3.junctions() do table.insert(out, {j[1], j[2], GroundPatches.Worn.junction}) end
     for _, spoke in V3.Spokes do
-        if spoke.to > V3.RingRadius + 10 then
-            local x, z = V3.polar(spoke.angle, V3.RingRadius)
-            table.insert(out, {x, z, GroundPatches.Worn.junction})
-        end
-        local ex, ez = V3.polar(spoke.angle, spoke.to - 6)
+        local ex, ez = V3.trailPoint(spoke, spoke.to - 6, 0)
         table.insert(out, {ex, ez, GroundPatches.Worn.spokeEnd})
     end
     wornCache[V3] = out

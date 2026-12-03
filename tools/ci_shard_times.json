@@ -132,6 +132,7 @@
  "python tools/verify_objectives.py --runner /tmp/luau/luau": 0.1,
  "python tools/verify_objectives_panel.py --runner /tmp/luau/luau": 0.4,
  "python tools/verify_odds_copy.py --runner /tmp/luau/luau": 0.0,
+ "python tools/verify_organic_paths.py --runner /tmp/luau/luau": 6.0,
  "python tools/verify_outcomes.py --runner /tmp/luau/luau": 81.7,
  "python tools/verify_owner_feedback_p1.py --runner /tmp/luau/luau": 0.0,
  "python tools/verify_paid_random_gate.py --runner /tmp/luau/luau": 0.0,

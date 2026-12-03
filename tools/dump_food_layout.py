@@ -187,6 +187,9 @@ print(string.format("V3	%g	%g	%g	%g	%g", V3.CenterX, V3.CenterZ, V3.PlazaRadius,
 for _, s in V3.Spokes do print(string.format("SP	%g	%g", s.angle, s.to)) end
 for _, k in BP.KeepOuts do print(string.format("KO	%.3f	%.3f	%.3f	%s", k.x, k.z, k.radius, tostring(k.all))) end
 for _, s in V3.Landmarks do local x, z = V3.polar(s.angle, s.r) print(string.format("LM	%s	%.3f	%.3f", s.id, x, z)) end
+if V3.Centrepiece then local x, z = V3.centrepiecePoint() print(string.format("LM	centrepiece	%.3f	%.3f", x, z)) end
+if V3.CentreRadius then print(string.format("CE	%g", V3.CentreRadius)) end
+if V3.centreLines then for i, line in V3.centreLines(4) do for _, p in line.points do print(string.format("CL	%d	%.3f	%.3f", i, p[1], p[2])) end end end
 for _, g in V3.Groves do local x, z = V3.polar(g[1], g[2]) print(string.format("GR	%.3f	%.3f", x, z)) end
 for _, p in V3.Pools do print(string.format("PO	%.3f	%.3f	%.3f	%.3f", p.x, p.z, p.rx, p.rz)) end
 local CELL = @CELL@
@@ -226,7 +229,8 @@ def ground_model(runner, cell=1.0, height_cell=8.0, world=None):
     Returns {"arena": half width, "cell": studs, "mask": [row strings of 0/1, rows[iz][ix], x = -arena + (ix + 0.5) cell],
     "hcell": studs, "height": rows[iz][ix] of the island height in studs, same x/z rule}.
     world='v3' (BD-1208): the redesigned island instead (src/shared/WorldV3.luau read directly); the model also holds "path" (rows of 0/1:
-    WorldV3.path above 0.02) and "v3": {"centre", "plaza", "ring", "half_width", "spokes", "keepouts", "landmarks", "groves", "pools"}."""
+    WorldV3.path above 0.02) and "v3": {"centre", "plaza", "ring", "half_width", "spokes", "keepouts", "landmarks", "groves", "pools",
+    "centre_radius", "lines" (BD-1371: {index: [(x, z), ...]} the trail and ring centre lines)}."""
     if world == 'v3':
         src = GROUND_BODY_V3.replace('@GROUND@', GROUND_LUAU)
         for token, path in (('@CONFIG@', 'src/shared/Config.luau'), ('@WORLDV3@', 'src/shared/WorldV3.luau'), ('@BIOMEPLACEMENT@', 'src/shared/BiomePlacement.luau')):
@@ -267,6 +271,10 @@ def ground_model(runner, cell=1.0, height_cell=8.0, world=None):
             info['groves'].append((float(p[1]), float(p[2])))
         elif p[0] == 'PO':
             info['pools'].append((float(p[1]), float(p[2]), float(p[3]), float(p[4])))
+        elif p[0] == 'CE':
+            info['centre_radius'] = float(p[1])
+        elif p[0] == 'CL':  # BD-1371: the curving trail and ring centre lines (polylines, 4-stud steps)
+            info.setdefault('lines', {}).setdefault(int(p[1]), []).append((float(p[2]), float(p[3])))
     model = {'arena': arena, 'cell': 2 * arena / len(mask), 'mask': mask, 'hcell': 2 * arena / len(heights), 'height': heights}
     if world == 'v3':
         model['path'] = paths
