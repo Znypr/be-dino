@@ -1046,6 +1046,10 @@ function Seq.play(args: Args): Handle
                 add({kind = "stop", side = "left", text = why, line = Timeline.StopLine}, fill)
             end
             if r.big then add({kind = "ribbon", side = "right", text = "BIG", minW = 150, tilt = 7}, Theme.Colors.purple) end
+            if not failed and (Config :: any).BiomeFeaturedEnabled == true then -- BD-1316 (docs/250 S3): "FEATURED IN JUNGLE" for a dino featured in the biome now (flag off = never required)
+                local okF, featuredWords = pcall(function() return require(Shared.BiomeFeatured).badgeText(Config, workspace:GetAttribute("CurrentBiome"), r.speciesId) end)
+                if okF and type(featuredWords) == "string" then add({kind = "ribbon", side = "right", text = featuredWords, minW = 260, tilt = 4}, Theme.Colors.accent) end
+            end
             if r.newFind and not failed then -- BD-436: a first-time colour, pattern or mutation. BD-1039 (flag): "New pattern!" and "New colour!" instead of one "NEW!"
                 local ok, fresh = pcall(function() return HttpService:JSONDecode(PrivateState.str("LastChestNewJson", "{}")) end)
                 local words = NewFinds.ribbons(if ok then fresh else nil, Config.PatternColourIndexEnabled)

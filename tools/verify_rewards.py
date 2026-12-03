@@ -86,8 +86,10 @@ local warn=function() end
 local script={Parent={}}
 storage.Shared.SecretSpeciesConfig="SecretSpeciesConfig" -- docs/152: a separate statement, so the derived harnesses that patch the storage line above keep matching
 local SecretSpecies=nil -- RewardMath requires it lazily while Config.SecretSpeciesEnabled is on; the real (pure) module is loaded right below
+storage.Shared.BiomeFeatured="BiomeFeatured" -- BD-1316: RewardMath.featuredWeights requires it lazily while Config.BiomeFeaturedEnabled is on (all-on rehearsal); no biome here = never live
+local BiomeFeaturedStub={enabled=function() return false end}
 local require=function(id)
- if id=="Config" then return GameConfig elseif id=="ProgressionConfig" then return ProgressionConfig elseif id=="SecretSpeciesConfig" then return SecretSpecies end
+ if id=="Config" then return GameConfig elseif id=="ProgressionConfig" then return ProgressionConfig elseif id=="SecretSpeciesConfig" then return SecretSpecies elseif id=="BiomeFeatured" then return BiomeFeaturedStub end
  error("unexpected module "..tostring(id))
 end
 SecretSpecies=@@SECRET_SPECIES@@
