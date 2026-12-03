@@ -376,12 +376,28 @@ def role_body():
     lines = ["local roles = {}"]
     for plan, names in PART_SETS.items():
         lines.append("roles[%s] = {%s}" % (json.dumps(plan), ", ".join(json.dumps(n) for n in names)))
+    manifest = check_part_names()
+    for species, names in manifest['species'].items():
+        lines.append("roles[%s] = {%s}" % (json.dumps('live ' + species), ", ".join(json.dumps(n) for n in names)))
+    lines.append("local attached = {}")
+    for species, names in manifest['attached'].items():
+        lines.append("attached[%s] = {%s}" % (json.dumps(species), ", ".join(json.dumps(n) for n in names)))
+    lines.append(r'''
+for species, names in attached do
+    for _, name in names do assert(P.roleOf(name) == "head" and P.primaryRole(name) == nil, species .. ": " .. name .. " must be a head-attached extra") end
+end
+''')
     lines.append(r'''
 local expect = {body = "body", head = "head", tail = "tail", neck = "neck", wing = "wing", flipper = "flipper", arm = "arm", leg = "leg"}
 local function want(name)
     local n = string.lower(name)
     if string.find(n, "head") then return "head" end
     for _, k in {"tail", "wing", "flipper", "neck", "arm", "leg", "body"} do if string.find(n, k, 1, true) then return k end end
+    if string.find(n, "fin", 1, true) then return "flipper" end
+    if string.find(n, "foot", 1, true) then return "leg" end
+    local isAttached = false
+    for _, names in attached do for _, a in names do if a == name then isAttached = true end end end
+    if isAttached then return "head" end
     return nil
 end
 for plan, names in roles do
@@ -394,9 +410,31 @@ for plan, names in roles do
     assert(seen.body and seen.head or seen.neck, plan .. ": body/head missing")
 end
 assert(P.roleOf("xyz") == nil)
+-- BD-1369: head-attached extras get the head role by name, whole words only
+for _, n in {"beak_geom", "crest_geom", "hair_geom", "left ear_geom", "right ear_geom", "Beak", "top crest"} do assert(P.roleOf(n) == "head", n) end
+assert(P.roleOf("bear") == nil and P.roleOf("tail feathers_geom") == "tail" and P.roleOf("head crest") == "head")
+-- pickAnchor: the named role wins, then most overlap, then nearest
+local cands = {{role = "body", box = {0, 0, 0, 4, 4, 8}}, {role = "head", box = {0, 3, -5, 2, 2, 3}}, {role = "tail", box = {0, 0, 6, 1, 1, 5}}}
+assert(P.pickAnchor({0, 4, -6, 1, 1, 1}, cands, "head") == 2, "beak -> head")
+assert(P.pickAnchor({0, 0, 1, 1, 1, 1}, cands, nil) == 1, "inside the body -> body (most overlap)")
+assert(P.pickAnchor({0, 0, 20, 1, 1, 1}, cands, nil) == 3, "no overlap -> nearest")
+assert(P.pickAnchor({0, 0, 0, 1, 1, 1}, {}, nil) == nil)
 print("lowpoly role tests passed")
 ''')
     return "\n".join(lines)
+
+
+def check_part_names():
+    """BD-1369: every part name of every live low-poly species gets a role; beak, hair, ears and crest are head parts."""
+    data = json.loads((ROOT / 'tools/lowpoly_part_names.json').read_text(encoding='utf-8'))
+    assets = (ROOT / 'src/shared/LowPolyDinoAssets.luau').read_text(encoding='utf-8')
+    live = set(re.findall(r'^    (\w+) = \{assetId', assets, re.M))
+    # verify_secret_species.py wires FAKE entries (ids 99900000000...) into a scratch copy: those have no real model to dump
+    fake = set(re.findall(r'^    (\w+) = \{assetId = 99900000000', assets, re.M))
+    assert set(data['species']) == live - fake, 'tools/lowpoly_part_names.json species differ from LowPolyDinoAssets: %s' % sorted(set(data['species']) ^ (live - fake))
+    for names in data['attached'].values():
+        assert names
+    return data
 
 
 if __name__ == '__main__':
@@ -406,6 +444,8 @@ if __name__ == '__main__':
     anim = (ROOT / 'src/client/LowPolyAnimator.client.luau').read_text(encoding='utf-8')
     assert 'Pose.bob(' in anim and 'CFrame.new(pivot) * CFrame.Angles(out.pitch, out.yaw, out.roll) * CFrame.new(-pivot)' in anim, 'BD-388: pivot rotation + shared whole-body bob'
     assert 'weld.C0.Rotation:Inverse() * Vector3.new(0, bob, -out.fwd)' in anim, 'BD-388: same bob for every part, peck in studs'
+    lpd = (ROOT / 'src/shared/LowPolyDinos.luau').read_text(encoding='utf-8')
+    assert 'LPFollow' in lpd and 'Pose.pickAnchor(' in lpd and 'LPFollow' in anim and 'item.anchor' in anim and 'm * anim * m:Inverse()' in anim, 'BD-1369: attached pieces follow their anchor part (LPFollow)'
     rv = (ROOT / 'src/client/ResourceVisuals.client.luau').read_text(encoding='utf-8')
     assert 'BD-389' in rv and 'for _, wait in {0.3, 0.7, 1.5, 3, 6, 10}' in rv, 'BD-389: respawn retry ladder for the local mesh'
     print("BD-388 animator source ok: joint-pivot rotation, shared bob, peck in studs")

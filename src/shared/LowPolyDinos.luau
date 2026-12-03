@@ -244,12 +244,33 @@ function LowPoly.clone(speciesId: string, genes: any?): Model?
     local origin = box.Position - Vector3.new(0, size.Y / 2, 0)
     local bodyZ = box.Position.Z
     local k: number = info.scale
+    -- BD-1369: a piece with no body-part word (beak, hair, ears, crest, anything new) takes the pose of the part it belongs to and turns about that
+    -- part's joint (LPFollow = that part's name, read by LowPolyAnimator), so it never slides against it.
+    local anchorOf: {[MeshPart]: MeshPart} = {}
+    local cands: {any} = {}
+    local candParts: {MeshPart} = {}
     for _, part in parts do
-        local role = LowPoly.roleOf(part.Name)
+        local primary = Pose.primaryRole(part.Name)
+        if primary then
+            table.insert(cands, {role = primary, box = {part.Position.X, part.Position.Y, part.Position.Z, part.Size.X, part.Size.Y, part.Size.Z}})
+            table.insert(candParts, part)
+        end
+    end
+    for _, part in parts do
+        if not Pose.primaryRole(part.Name) and #cands > 0 then
+            local pick = Pose.pickAnchor({part.Position.X, part.Position.Y, part.Position.Z, part.Size.X, part.Size.Y, part.Size.Z}, cands, Pose.attachedRole(part.Name))
+            if pick then anchorOf[part] = candParts[pick] end
+        end
+    end
+    for _, part in parts do
+        local anchor = anchorOf[part]
+        local role = if anchor then Pose.primaryRole(anchor.Name) else LowPoly.roleOf(part.Name)
         part:SetAttribute("LPRole", role or "body")
+        if anchor and role ~= "body" then part:SetAttribute("LPFollow", anchor.Name) end
+        local ref = anchor or part
         part:SetAttribute("LPTexture", part.TextureID) -- the model's own texture (eyes, belly), kept as the fallback
-        part:SetAttribute("LPSide", if part.Position.X < box.Position.X then -1 else 1)
-        part:SetAttribute("LPLead", part.Position.Z < bodyZ)
+        part:SetAttribute("LPSide", if ref.Position.X < box.Position.X then -1 else 1)
+        part:SetAttribute("LPLead", ref.Position.Z < bodyZ)
         part.CanCollide, part.CanTouch, part.CanQuery, part.Massless = false, false, false, true
         -- BD-1307: the model's own joint (PivotOffset from the Blender origin), as a fraction of the part size so it survives the scale below
         local po = part.PivotOffset.Position
