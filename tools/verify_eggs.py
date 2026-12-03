@@ -14,8 +14,8 @@ def module(path):
 def script():
     return 'local Progression=' + module('src/shared/ProgressionConfig.luau') + '\nlocal script={Parent={ProgressionConfig=true}}\nlocal require=function()return Progression end\nlocal Genetics=' + module('src/shared/EggGenetics.luau') + '\nlocal Config=' + module('src/shared/Config.luau') + '''
 local script={Parent={Config="Config",EggGenetics="Genetics",GeneTextureAssets="TextureAssets"}}
-local require=function(id)return if id=="Genetics" then Genetics elseif id=="TextureAssets" then {} else Config end
-local game={GetService=function()return {Shared={Config=true}}end}
+local require=function(id)return if id=="Genetics" then Genetics elseif id=="TextureAssets" then {} elseif id=="BiomeFeatured" then {enabled=function()return false end} else Config end
+local game={GetService=function()return {Shared={Config=true,BiomeFeatured="BiomeFeatured"}}end}
 ''' + 'local Traits=' + module('src/shared/EggTraits.luau') + '\nlocal Textures=' + module('src/shared/GeneTextures.luau') + '\nlocal Rewards=' + module('src/server/RewardMath.luau') + '''
 local pixels=buffer.create(8)
 for i,value in {40,180,240,123,20,22,29,255} do buffer.writeu8(pixels,i-1,value) end
