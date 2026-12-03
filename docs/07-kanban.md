@@ -710,3 +710,55 @@ BD-023 (Review / test): startup/collision/food fixes and resource-based visual r
 
 ### Proposed: notification system and mini objectives (2026-10-14, Backlog)
 Feature-intake analysis only; nothing built. See [65](65-intake-notifications.md) and [66](66-intake-mini-objectives.md).
+
+## Triage 2026-12-03 (BD-1350, backlog triage role of docs/254)
+
+Label: **BOARD AUDIT.** Rows only (no game code). Method: each row's own text against `git log origin/main` (a squash subject naming the BD id and `(#N)`), the files it names, `Config.luau` flags and the green CI on main. The board has no "needs Studio check" status and none was invented (`tools/kanban_lib.py` list stays as is). Review / test rows with a merged PR, an evidence path or verifier, and a stated wait got a note `Triage 2026-12-03 (BD-1350): merged #N (git log); waits: Studio/phone/owner.` - filter with `python tools/kanban.py list --text "waits: Studio"`. The git-subject match is only a lower bound: 2026-10-16/17 board-audit tags ("Merged: #197") were not trusted (docs/141 s5).
+
+| Status | Before | After |
+| --- | ---: | ---: |
+| Backlog | 189 | 177 |
+| In progress | 13 | 13 |
+| Review / test | 565 | 549 |
+| Blocked | 1 | 1 |
+| Done | 62 | 70 |
+| Superseded | 10 | 31 |
+| Parked / Spike | 4 | 4 |
+
+(Counts are `python tools/kanban.py board`, which also counts the legacy "Review / test (...)" spellings; the new row BD-1350 is in the after column.) 141 rows touched: 8 to Done (tooling rows whose criterion is proven by files, tests and green CI: BD-1052, BD-1060, BD-1061, BD-1062, BD-1302, BD-1303, BD-993, BD-1324), 21 to Superseded (BD-1118, BD-397, BD-206, BD-195 to BD-199, BD-462 to BD-464, BD-167, BD-1186, BD-1188, BD-1197, BD-1255, BD-1256, BD-1266, BD-1267, BD-1274, BD-1285, each with the replacing id in its note), 1 Backlog to Review / test (BD-1191, polish loop merged #582), 96 Review / test tagged, 12 In progress marked STALE, 1 umbrella note (BD-1206). Not touched: the 400+ older Review / test rows without a git-visible PR; they already carry "Left" notes from docs/141 s8 and need Studio or phone eyes, not a status change. Priority fixes: BD-1172 (game icon) P1 to P2, it is a public-launch task, not a private playtest one.
+
+Supersede calls are judgment from row text, flags and the V3 / biome-kit / storyboard work; each is reversible with `set-status`. The weakest: BD-397 (HatchV2 code and `Config.HatchV2` still exist, flag off) and BD-195 to BD-198 (the kit v2 FBX files stay as archive).
+
+### Stale In progress (no commit naming the id for 7 days or more)
+
+BD-1222 (never committed), BD-1241, BD-1243 (2026-11-17), BD-1252, BD-1253, BD-1265 (2026-11-21), BD-1286, BD-1287, BD-1292, BD-1296 (2026-11-22), BD-1288 (slice 1 merged 2026-11-22, only BD-1340 since), BD-1311 (2026-11-23). BD-1321 is live (slice 3 merged today). Each row got a STALE note.
+
+### Backlog top 15 for the private friends playtest
+
+Ranked by value for the playtest, then effort (S under 1 h, M about half a day). Owner rows first when they unblock everything else.
+
+| Rank | Row | Pri | Who | Effort | Why |
+| --- | --- | --- | --- | --- | --- |
+| 1 | BD-1021 publish the playtest build to newbuild | P0 | owner | S | nothing else can be played by friends before this |
+| 2 | BD-612 six Robux crystal products still exist and are enabled | P1 | owner | S | paid line must be closed before any publish (docs/224 A1); 2 min in Creator Hub |
+| 3 | BD-1136 Creator Hub questionnaire answer for Paid Random Items | P1 | owner | S | friends cannot join cleanly without it |
+| 4 | BD-085 + BD-1004 phone measurement pass (BD-322 checklist) | P0 | owner phone | M | frame time and parts on a real phone were never measured; the old phone kit waits |
+| 5 | BD-317 friends playtest gate (docs/145) | P0 | lead | S | one go / no-go list over rows 1-4 and the Studio checks |
+| 6 | BD-1283 growth as the star: SIZE bar with next milestone, GROWN! pulse | P1 | agent | M | the core loop's reward moment (docs/245 #2); one small slice, owner approves the look |
+| 7 | BD-1085 + BD-1111 Studio checks: small windows, screens moved out of Bootstrap | P1 | agent (Studio) | S | closes about 20 "NOT verified: Studio" notes at once |
+| 8 | BD-1165 juice on bite, grow-up, egg crack (sound first) | P1 | agent | M | retention feel (docs/221); overlaps BD-1286 (in progress), fold it in |
+| 9 | BD-1281 spawn landmark and busy foreground | P1 | agent | M | first 10 seconds of a new player (docs/245 #1) |
+| 10 | BD-1316 biome rotation S3: featured dinos per biome boost | P2 | agent | M | gives the biome clock (BD-1314, merged) a reason to matter (docs/250) |
+| 11 | BD-1322 biome craft: shared core kit batch 1 | P1 | agent + Blender | M | docs/251 art gap, no pots or base plates (docs/250 rule) |
+| 12 | BD-1173 gentle daily free egg (absorbed BD-1197) | P2 | agent | M | return reason for day 2 (docs/221); no sold streak repair |
+| 13 | BD-1326 name clash with the live "Be Dino" game | P1 | owner | S | docs/252 adoption 1; decide before the icon (BD-1172) and any public step |
+| 14 | BD-502 StreamingEnabled for the playtest profile | P1 | lead + phone | M | biggest phone-join cost lever (docs/147); needs the phone run of row 4 |
+| 15 | BD-1187 make five more species playable | P1 | agent | M | content for the first hour; owner said yes 2026-11-14 |
+
+Already in flight, so not ranked: BD-1327 (biome identity card, worktree bd-identity), BD-1330 (grown dino never reverts, merged), BD-1331 (skin readability, worktree bd-skins), BD-1321 slice 3 and the rest of docs/252 rows 1-10 as they land.
+
+### Rows that need an owner decision
+
+BD-1021 (publish), BD-612 (delete or archive the Robux products), BD-1136 (questionnaire answer), BD-1326 (name clash) and BD-182 (project name), BD-004 (Blocked: which experience the recorded ids belong to), BD-317 and BD-535 (go / no-go and the LEAD decisions audit), BD-502 (streaming flip), BD-1294 (kit 2 versus Toybox, waits on the Desk rating), BD-1206 (close the cohesion umbrella when the look is accepted), BD-1172 (icon pick), BD-1094 and BD-1151 (art batch picks), BD-997 (listen, then upload two sounds), BD-1004 and BD-364 (old phone, 4-player script). Flag changes that move the default / Build 020 line stay release decisions (docs/254 s4).
+
+Not verified: no Studio, no phone; Review / test "waits" tags come from each row's own last 500 characters, not from a re-check of the game.
