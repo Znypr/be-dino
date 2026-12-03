@@ -29,7 +29,7 @@ python tools/kanban.py show BD-NNN             # your row (the file is docs/kanb
 
 - Work in your own **worktree** (never the owner's checkout). Do not `cd` out of it.
 - **Worktrees (docs/170): one folder only**, `<repo>/.claude/worktrees` (or the session scratchpad); never a sibling folder in Documents. **When your PR is merged, remove your own worktree:** `git -C C:/Users/znypr/Documents/be-dino worktree remove <your-worktree-path>` (no `--force`; if git refuses, something is unsaved). The lead runs `python tools/worktree_hygiene.py clean --go` weekly.
-- `git fetch origin`, base on `origin/main`. **Never rebase, never force-push.** To catch up: `git merge origin/main`.
+- `git fetch origin`, base on `origin/main`. **Never rebase, never force-push.** To catch up: `git merge origin/main`. If it stops on the usual playtest-flag conflicts (Config.luau, release_playtest.py FLAG_KEYS, release_profiles.py, test_release.py / test_rehearsal.py lists and count line, Bootstrap requires, CI verify lines, ci_shard_times.json), run `python tools/merge_flag_lists.py` (`--dry-run` first if unsure): it resolves those blocks, leaves anything it cannot classify marked (exit 1) and checks that `tools/release_profiles.py` still imports (BD-1360). Then run the checks and commit the merge.
 - Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. PR body footer: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Paste the handbook checklist ([114](114-handbook.md) section 13, same text as `.github/pull_request_template.md`) into the PR body and tick it honestly.
 - Auto-merge: `gh pr merge N --repo Znypr/be-dino --squash --auto` (CI must be green).
