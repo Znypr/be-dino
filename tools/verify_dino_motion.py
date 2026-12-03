@@ -99,10 +99,30 @@ def script():
     return 'local M=(function()\n' + (ROOT / 'src/shared/DinoMotion.luau').read_text(encoding='utf-8') + '\nend)()\n' + BODY
 
 
+def check_single_bob_owner():
+    """BD-1363: a low-poly dino gets its stride bob from LowPolyAnimator only. DinoMotion's own footfall bob (2.5 steps a second, not locked to
+    the legs) beat against it and shook the head, eyes and nose (Studio: extra 2.2-2.6 Hz bounce, amp 0.074-0.088 studs vs 0.012 without).
+    Pin: the footfall bob is skipped for a LowPoly visual, and the animator keeps writing the bob."""
+    motion = (ROOT / 'src/client/DinoMotion.client.luau').read_text(encoding='utf-8')
+    animator = (ROOT / 'src/client/LowPolyAnimator.client.luau').read_text(encoding='utf-8')
+    errors = []
+    if 'visual:GetAttribute("LowPoly") == true' not in motion:
+        errors.append('DinoMotion.client no longer checks the LocalMeshVisual LowPoly attribute')
+    if 'not animatorBobs and speed > 3' not in motion:
+        errors.append('DinoMotion footfall bob is not gated on animatorBobs: two bobs stack on a low-poly dino (BD-1363)')
+    if 'Gait.bob(' not in animator or 'Pose.bob(' not in animator:
+        errors.append('LowPolyAnimator no longer writes the stride bob, so DinoMotion would be the only owner')
+    if errors:
+        print('\n'.join(errors))
+        raise SystemExit(1)
+    print('single bob owner passed')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--runner', required=True)
     args = parser.parse_args()
+    check_single_bob_owner()
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'dino_motion.luau'
         path.write_text(script(), encoding='utf-8')
