@@ -1,7 +1,9 @@
 """Offline mobile load estimate (BD-321, docs/107). No phone needed; NOT a measurement.
 
 Runs the real placement grammar (IslandLayout + BiomeMap + BiomePlacement, same harness as verify_world_art.py) for the
-default and playtest profiles, then does the arithmetic in Python: props/colliders/triangles per biome and kind, the
+default and playtest profiles (the OLD island, kept because verify_colossal_lod / verify_world_props / phone_forecast compare against it) and, with
+estimate(runner, v3=True), for the 'v3' profile = the scene the playtest build ships (BD-1325): WorldV3 round island, ToonWorld bushes, VegetationV2
+(thinned ground cover), WorldFill ground detail + set pieces + moved food, and the client-only IslandLife pools. Then does the arithmetic in Python: props/colliders/triangles per biome and kind, the
 distance-culling effect (Config.WorldCulling, docs/89) at spawn and at the worst spot of the arena, peak dinos x parts per
 dino (legacy vs low-poly), EditableImage MiB (docs/105), particle budgets and combat replication bytes (CombatConfig).
 Every constant is tagged in a comment: measured (docs/evidence or a verifier), derived (placement output / source
@@ -100,7 +102,46 @@ end
 """
 
 
-def luau_script(cfg_text, density_from_config, colossal=False):
+# BD-1325: what Arena.build() adds on the V3 island after Biome.generate: Veg2.thin with Fill.CoverKeep (ground cover share), then WorldFill (set pieces
+# first, then the ground detail around them, the same order as Arena.worldFill) and the moved food (count only: same foods as the map). One line per piece:
+# "F <ground|set> <key> <x> <z> <colliders>" and "FOOD <n>". Each piece is ONE MeshPart (Arena.fillModel), a set piece adds one hidden collider box (none for the
+# log bridge). Pieces without a loadable mesh are skipped like Arena does (Fill.ready).
+V3_FILL = r"""
+local Fill=@FILL@
+local WLayer=@WL@
+VegetationV2.CoverKeep=Fill.CoverKeep
+a=VegetationV2.thin(a)
+local blockers={}
+for _,p in a do
+ if p.layer~="groundcover" then local e=Kit[p.id].extent table.insert(blockers,{x=p.x,z=p.z,r=math.max(e[1],e[3])*.5*p.scale}) end
+end
+for _,site in WorldV3.Landmarks do
+ local x,z=WorldV3.polar(site.angle,site.r)
+ table.insert(blockers,{x=x,z=z,r=if site.id=="volcano" then 60 else 30})
+end
+local fills={}
+for _,p in Fill.setPieceSites(WorldV3,blockers) do
+ if Fill.ready(p.key) then
+  table.insert(fills,string.format("F set %s %.2f %.2f %d",p.key,p.x,p.z,if p.key=="set_log_bridge" then 0 else 1))
+  local s=Fill.Assets[p.key].size
+  table.insert(blockers,{x=p.x,z=p.z,r=math.max(s[1],s[3])*.5})
+ end
+end
+for _,p in Fill.groundDetail(WorldV3,blockers) do
+ if Fill.ready(p.key) then table.insert(fills,string.format("F ground %s %.2f %.2f 0",p.key,p.x,p.z)) end
+end
+for _,l in fills do print(l) end
+do local n=0 WLayer.forEachNonZero(WLayer.decode(@MAP@),function() n+=1 end) print("FOOD "..n) end
+"""
+
+
+def v3_fill_source():
+    hosts = re.search(r'Map = \[==\[\n?(.*?)\]==\]', (ROOT / 'src/shared/FoodLayerDataV3HostsVeg2.luau').read_text(encoding='utf-8'), re.S).group(1)
+    return (V3_FILL.replace('@FILL@', vwa.wrapped('src/shared/WorldFill.luau')).replace('@WL@', vwa.wrapped('src/shared/WorldLayer.luau'))
+            .replace('@MAP@', '[==[' + hosts + ']==]'))
+
+
+def luau_script(cfg_text, density_from_config, colossal=False, v3=False):
     head = vwa.script(False, cfg_text, False)
     pre = head[:head.index('local PLAYTEST=')]
     pre += 'local Generated=' + vwa.wrapped('src/shared/WorldGeneratedMeshes.luau') + '\n'
@@ -113,9 +154,13 @@ def luau_script(cfg_text, density_from_config, colossal=False):
     elif PROPS_IDS == 'empty':
         pre += 'for _,e in Generated.Props do e.assetId="" end\n'
     pre += 'Kit=Biome.withProps(Kit,Generated.Props)\nMeshes=Biome.propMeshes(Meshes,Generated.Props)\n'
+    if v3:
+        import world_colliders as wc  # lazy: world_colliders imports this module
+        pre += ('local CaveHubLayout=' + vwa.wrapped('src/shared/CaveHubLayout.luau') + chr(10) + 'local caveHub=CaveHubLayout.hub(Config)' + chr(10) +
+                'if caveHub.enabled then Biome.useHub(caveHub.biome) end' + chr(10) + wc.V3_SWAP + wc.TOON_SWAP + wc.VEG2_RULE)
     pre += ('local a=Biome.generate({seed=Config.WorldArtSeed,density=DENSITY,extent=Config.ArenaHalfWidth,height=Layout.height,'
             'kit=Kit,meshes=Meshes,map=BiomeMap,layout=Layout,props=Generated.Props})\n')
-    return pre + DUMP + (REPL_DUMP if PROPS_IDS == 'all' or EMIT_VIS else '') + (COLOSSAL_DUMP if colossal else '')
+    return pre + (v3_fill_source() if v3 else '') + DUMP + (REPL_DUMP if PROPS_IDS == 'all' or EMIT_VIS else '') + (COLOSSAL_DUMP if colossal else '')
 
 
 def v3_tris():
@@ -128,20 +173,30 @@ def v3_tris():
 
 
 def run_profile(runner, name):
+    return _run(runner, name)[:4]
+
+
+def _run(runner, name):
+    """(props, kit, cfg, colossal, extra). name 'v3' (BD-1325) = the playtest profile on the V3 island with WorldFill; extra = {'food': n} there."""
     text = (ROOT / 'src/shared/Config.luau').read_text()
-    cfg = release_profiles.apply_profile(text, 'playtest')[0] if name == 'playtest' else text
+    cfg = release_profiles.apply_profile(text, 'playtest')[0] if name in ('playtest', 'v3') else text
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / 'est.luau'
-        p.write_text(luau_script(cfg, name == 'playtest', True))
+        p.write_text(luau_script(cfg, name in ('playtest', 'v3'), True, name == 'v3'))
         out = subprocess.run([runner, str(p)], capture_output=True, text=True)
         if out.returncode:
             raise SystemExit(out.stdout[-1500:] + out.stderr)
-    props, kit, colossal, repl, vis = [], {}, {}, {}, {}
+    props, kit, colossal, repl, vis, extra = [], {}, {}, {}, {}, {}
     for l in out.stdout.splitlines():
         f = l.split()
         if not f:
             continue
-        if f[0] == 'C':
+        if f[0] == 'F':  # a WorldFill piece: one MeshPart, estimated like any generated mesh (GEN_TRIS), a set piece adds its collider box
+            kit.setdefault('fill:' + f[2], dict(tris=GEN_TRIS, colliders=int(f[5]), gen=True))
+            props.append(dict(layer='fill', id='fill:' + f[2], x=float(f[3]), z=float(f[4]), biome='fill-' + f[1]))
+        elif f[0] == 'FOOD':
+            extra['food'] = int(f[1])
+        elif f[0] == 'C':
             colossal.setdefault((f[1], f[2]), {})[(int(f[3]), int(f[4]))] = dict(
                 today=int(f[5]), lod0=int(f[6]), lod1=int(f[7]), off=int(f[8]), tris=int(f[9]), total=int(f[10]))
         elif f[0] == 'P':
@@ -158,7 +213,7 @@ def run_profile(runner, name):
         tris = v3_tris()
         for k, v in repl.items():
             kit[k]['v3'] = tris[v]
-    return props, kit, cfg, colossal
+    return props, kit, cfg, colossal, extra
 
 
 def eff(p, kit):
@@ -187,7 +242,7 @@ def culling(props, kit, radius, budget, hyst, centre):
     return within, len(kept), fixed + gen * GEN_TRIS, gen, fixed
 
 
-def estimate(runner):
+def estimate(runner, v3=False):
     ctext = (ROOT / 'src/shared/Config.luau').read_text()
     cull = {}
     for c in ('Phone', 'Tablet', 'Desktop'):
@@ -197,8 +252,9 @@ def estimate(runner):
     food_parts = int(num(ctext, 'FoodSectorCount')) ** 2 * int(num(ctext, 'FoodClusterItems'))
     area = (2 * HALF) ** 2
     res = dict(guidance={k: v[0] for k, v in GUIDANCE.items()}, cull=cull, hysteresis=hyst, food_parts=food_parts, profiles={})
-    for name in ('default', 'playtest'):
-        props, kit, cfg, colossal = run_profile(runner, name)
+    for name in ('default', 'playtest') + (('v3',) if v3 else ()):
+        props, kit, cfg, colossal, extra = _run(runner, name)
+        fp = extra.get('food', food_parts)  # v3: the real food map (WorldLayer cells), else the old sector formula
         P = dict(kit_on='WorldArtMode = "BiomeKit"' in cfg, placements=len(props), by_kind={}, by_biome={})
         for p in props:
             for key, d in (('by_kind', p['layer']), ('by_biome', p['biome'])):
@@ -208,6 +264,11 @@ def estimate(runner):
                 row['tris'] += tris_of(p, kit)
                 row['gen'] += eff(p, kit)[0]
         P['mesh_parts'] = len(props)
+        P['food_parts'] = fp
+        if name == 'v3':
+            fills = [p for p in props if p['layer'] == 'fill']
+            P['fill'] = dict(pieces=len(fills), ground=sum(1 for p in fills if p['biome'] == 'fill-ground'), set_pieces=sum(1 for p in fills if p['biome'] == 'fill-set'),
+                             colliders=sum(kit[p['id']]['colliders'] for p in fills))
         P['collider_parts'] = sum(r['colliders'] for r in P['by_kind'].values())
         P['tris_total'] = sum(r['tris'] for r in P['by_kind'].values())
         P['gen_props'] = sum(r['gen'] for r in P['by_kind'].values())
@@ -222,7 +283,7 @@ def estimate(runner):
                     r = culling(props, kit, c['radius'], c['budget'], hyst, (gx, gz))
                     if r[1] > worst[1]:
                         worst, wc = r, (gx, gz)
-            food_in = min(food_parts, round(food_parts * math.pi * (c['radius'] * food_factor) ** 2 / area))
+            food_in = min(fp, round(fp * math.pi * (c['radius'] * food_factor) ** 2 / area))
             P['cull'][cls] = dict(spawn=spawn, worst=worst, worst_at=wc, food_visible=food_in)
             # BD-475: colossal ancient trees with fake ids, same spots as the culling above (see COLOSSAL_DUMP)
             dflt, ceil_, bound = colossal[(cls, 'default')], colossal[(cls, 'ceiling')], colossal[(cls, 'bound')]
@@ -260,14 +321,21 @@ def estimate(runner):
     res['particles'] = dict(cave_desktop=25, cave_phone=10, aura_per_dino=12, trail_per_dino=20, cosmetics_peak=dinos * 32,
                             weather_concurrent_cap=6000, weather_phone_density=.5)
     # whole phone scene at the worst arena spot (Phone class): culled props + all colliders + visible food + dinos + the rest
+    # BD-1325: IslandLife (client only, pooled, culled at 150 studs) at the PHONE caps: baby dinos x LOWPOLY_PARTS (ESTIMATE: one MeshPart per body part,
+    # like the player dinos), butterflies (the two spawn-plaza flocks are BigFlock x bigger and one more), dragonflies and gulls (one MeshPart model each).
+    il = (ROOT / 'src/shared/IslandLife.luau').read_text()
+    cap = {k: int(v) for k, v in re.findall(r'(\w+) = (\d+)', re.search(r'Phone = \{([^}]*)\}', il).group(1))}
+    big = num(il, 'IslandLife.BigFlock')
+    life = cap['babies'] * LOWPOLY_PARTS + cap['flocks'] * (math.ceil(cap['perFlock'] * big) + 1) + cap['dragonflies'] + cap['gulls']
+    res['island_life_phone_parts'] = life
     RESIDUAL = 600  # derived: verify_world_art RESIDUAL_PARTS (hub, boundary, arch, spring, rigs)
     for n, P in res['profiles'].items():
         w = P['cull']['Phone']
         cls_ = 'Phone'
         kit_parts = w['worst'][1] + P['collider_parts'] if P['kit_on'] else None
-        P['join_parts'] = (P['kit_parts_total'] if P['kit_on'] else P['legacy_props_parts']) + (food_parts if P['kit_on'] else P['legacy_food_parts']) + RESIDUAL
+        P['join_parts'] = (P['kit_parts_total'] if P['kit_on'] else P['legacy_props_parts']) + (P['food_parts'] if P['kit_on'] else P['legacy_food_parts']) + RESIDUAL
         P['phone_scene'] = dict(
-            world_parts_lowpoly=(w['worst'][1] + P['collider_parts'] + w['food_visible'] + RESIDUAL + res['dinos']['low_parts_peak']) if P['kit_on'] else None,
+            world_parts_lowpoly=(w['worst'][1] + P['collider_parts'] + w['food_visible'] + RESIDUAL + res['dinos']['low_parts_peak'] + (life if n == 'v3' else 0)) if P['kit_on'] else None,
             world_tris_low=(w['worst'][4] + w['worst'][3] * GEN_LOW) if P['kit_on'] else None,
             world_tris_mid=w['worst'][2] if P['kit_on'] else None,
             # BD-475: the same scene with every colossal ancient tree mesh pasted (fake ids): the colossal share is swapped for the LOD0/LOD1 result
@@ -284,8 +352,7 @@ def estimate(runner):
 
 def table(res):
     L = ['| Profile / biome | props | colliders | tris (est) |', '|---|---:|---:|---:|']
-    for prof in ('default', 'playtest'):
-        P = res['profiles'][prof]
+    for prof, P in res['profiles'].items():
         for b, r in sorted(P['by_biome'].items()):
             L.append(f"| {prof} / {b} | {r['props']} | {r['colliders']} | {r['tris']:,} |")
     return '\n'.join(L)
@@ -297,7 +364,7 @@ def main():
     ap.add_argument('--json')
     a = ap.parse_args()
     vwa.static_checks()
-    res = estimate(a.runner)
+    res = estimate(a.runner, v3=True)
     print(table(res))
     for n, P in res['profiles'].items():
         print(f"\n[{n}] kit_on={P['kit_on']} mesh_parts={P['mesh_parts']} colliders={P['collider_parts']} tris~{P['tris_total']:,} generated-mesh props={P['gen_props']}")
@@ -314,6 +381,8 @@ def main():
             print(f"   legacy world props ~{P['legacy_props_parts']:,} parts, legacy food ~{P['legacy_food_parts']:,}")
     for n, P in res['profiles'].items():
         print(f"[{n}] parts loaded at join ~{P['join_parts']:,}; phone worst-spot scene {P['phone_scene']}")
+    if 'island_life_phone_parts' in res:
+        print('island life (client only, phone caps) parts:', res['island_life_phone_parts'], '| v3 fill:', res['profiles']['v3'].get('fill'))
     for k in ('dinos', 'particles', 'combat'):
         print(k, json.dumps(res[k]))
     if a.json:

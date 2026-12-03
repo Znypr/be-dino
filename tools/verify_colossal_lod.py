@@ -346,7 +346,7 @@ def budget_checks(runner):
     n = P['colossal']['Phone']['ancient_trees']
     join_fake = P['join_parts'] + n * 3
     phone_fake = ps['world_parts_lowpoly'] + n * 2 + (P['colossal']['Phone']['ceiling']['max_parts'] - P['colossal']['Phone']['standin_n'])
-    cap_join, cap_phone = vwb.CAPS['playtest parts loaded at join'][0], vwb.CAPS['phone scene parts, worst spot'][0]
+    cap_join, cap_phone = vwb.LEGACY_OLD_ISLAND_CAPS['parts loaded at join'], vwb.LEGACY_OLD_ISLAND_CAPS['phone scene parts, worst spot']
     print(f"  parts with fake ids: loaded at join {P['join_parts']:,} -> {join_fake:,} (cap {cap_join:,}); phone worst-spot scene {ps['world_parts_lowpoly']:,} -> {phone_fake:,} even at the ceiling radius (cap {cap_phone:,})")
     assert join_fake <= cap_join and phone_fake <= cap_phone, 'parts with fake ids must stay inside the recorded caps'
     print('C ok: fake ids are not heavier than the stand-ins at the worst spot, nor in total')
