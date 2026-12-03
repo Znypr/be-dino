@@ -1199,7 +1199,7 @@ def part_c():
 # the flag and the shipped files stay untouched).
 # The tree copy is a scratch directory; the shipped sources are only read.
 WIRING_TOOLS = ['verify_scale_ladder.py', 'verify_camera_framing.py', 'verify_hit_sizes.py', 'verify_mouth_reach.py', 'verify_lowpoly_dinos.py']
-SUPPORT_TOOLS = ['rehearsal_env.py']  # imported by the wiring tools above (BD-626); copied, never run
+SUPPORT_TOOLS = ['rehearsal_env.py', 'lowpoly_part_names.json']  # imported by the wiring tools above (BD-626); copied, never run
 FAKE_BASE = 9990000000000  # 13 digits, all fake: never a published asset
 SECRET_ROWS = re.compile(r'^(\s{12})(\w+) = \{scale = ([\d.]+), tier = (\d), basis = "(\w+)"', re.M)
 

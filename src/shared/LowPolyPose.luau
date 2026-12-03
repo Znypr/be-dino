@@ -9,13 +9,50 @@ Pose.MaxFold = 1.5 -- a folded wing rests well past MaxAngle (hangs against the 
 Pose.FoldAngle = 1.25 -- roll of a folded wing, radians (BD-232 / docs/101 section 11: wings folded while walking)
 -- BD-232: classify a generated part name (e.g. `"front left leg"_geom`, "left wing", "neck and head", "right flipper").
 -- Pure so the offline verifier can run every species' part-name set. Order matters: a combined "neck and head" is a head.
-function Pose.roleOf(name: string): string?
+function Pose.primaryRole(name: string): string?
     local n = string.lower(name)
     for _, pair in {{"head", "head"}, {"tail", "tail"}, {"wing", "wing"}, {"flipper", "flipper"}, {"fin", "flipper"}, {"neck", "neck"},
         {"arm", "arm"}, {"leg", "leg"}, {"foot", "leg"}, {"body", "body"}, {"torso", "body"}} do
         if string.find(n, pair[1], 1, true) then return pair[2] end
     end
     return nil
+end
+-- BD-1369: head-attached extras (eaglesaurus beak, foxosaurus hair and ears, cockatoosaurus crest) have no body-part word in their name.
+-- Whole words only ("ear" must not match "bear"), checked after primaryRole. The animator makes each one follow its nearest head part (pickAnchor).
+Pose.HeadWords = {beak = true, bill = true, crest = true, comb = true, hair = true, mane = true, ear = true, ears = true, horn = true, horns = true,
+    snout = true, muzzle = true, jaw = true, nose = true, eye = true, eyes = true, beanie = true, hat = true}
+function Pose.attachedRole(name: string): string?
+    for word in string.gmatch(string.lower(name), "%a+") do
+        if Pose.HeadWords[word] then return "head" end
+    end
+    return nil
+end
+function Pose.roleOf(name: string): string?
+    return Pose.primaryRole(name) or Pose.attachedRole(name)
+end
+-- BD-1369: which body part an extra piece follows. box = {cx, cy, cz, sx, sy, sz} (centre, size, same space for all). cands = {{role, box}}.
+-- want = the role the name asks for (head) or nil. Candidates of that role win when any exists; among them the most overlapping box (volume), else
+-- the nearest (box gap). Returns the candidate index or nil.
+function Pose.pickAnchor(box: {number}, cands: {any}, want: string?): number?
+    local function metric(o: {number}): (number, number)
+        local ov, gap2 = 1, 0
+        for i = 1, 3 do
+            local half = (box[i + 3] + o[i + 3]) / 2
+            local d = math.abs(box[i] - o[i])
+            ov *= math.max(0, half - d)
+            gap2 += math.max(0, d - half) ^ 2
+        end
+        return ov, gap2
+    end
+    local pool = {}
+    if want then for i, c in cands do if c.role == want then table.insert(pool, i) end end end
+    if #pool == 0 then for i = 1, #cands do table.insert(pool, i) end end
+    local best, bestOv, bestGap = nil, -1, math.huge
+    for _, i in pool do
+        local ov, gap2 = metric(cands[i].box)
+        if ov > bestOv or (ov == bestOv and gap2 < bestGap) then best, bestOv, bestGap = i, ov, gap2 end
+    end
+    return best
 end
 Pose.MaxOffset = 0.08
 local function finite(x: number): number return if x == x and math.abs(x) < 1e6 then x else 0 end
