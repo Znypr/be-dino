@@ -628,7 +628,7 @@ def harness(root: Path = ROOT) -> str:
 def projection(players: int, eggs_per_run: int, reveal_seconds: float = 1.0, renew_seconds: float = 30.0,
                pickups_per_minute: float = 64 * 60 / 90, page_size: int = 10) -> dict:
     """Requests/minute if every player reveals eggs at once; one UpdateAsync per hatch page of
-    Config.HatchPageSize eggs (BD-044 paged claims), eggs revealed Config.HatchRevealSeconds apart."""
+    Config.HatchPageSize eggs (BD-044 paged claims), eggs revealed reveal_seconds apart (a load-model assumption, not a Config key)."""
     budget = 60 + 10 * players
     claims = players * min(60 / reveal_seconds, eggs_per_run) / page_size
     renew = players * 60 / renew_seconds

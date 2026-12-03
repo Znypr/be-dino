@@ -420,7 +420,7 @@ def build_eggs(ctx: Ctx) -> Page:
         f"- Eggs from food: {num(500 * cfg['FoodCatchRate'], 3)} eggs per 500 food points{ctx.prov_mark('food')}. One catch is one egg; one egg is one dino.",
         f"- Waiting eggs: {cfg['ChestQueueCapacity']} in the queue, {cfg['ChestOverflowCapacity']} more in overflow, up to {num(cfg['RunEggBankCapacity'])} banked; a run stops counting at {cfg['RunEggMaxPerRun']} eggs.",
         "- Each good egg gives " + " or ".join(f"{r['count']} dinosaur" + ("" if r["count"] == 1 else "s") for r in cfg["ChestQuantityWeights"]) + ".",
-        f"- Each egg shows for {num(cfg['HatchRevealSeconds'])} second(s) when it hatches.",
+        "- Eggs hatch one at a time; the player taps to continue.",
         f"- Nests: {cfg['NestStorageCapacity']} spots, {num(cfg['NestIncubationSeconds'] / 3600, 3)} hours each, {cfg['NestMinSize']} to {cfg['NestMaxSize']} eggs{ctx.prov_mark('nests')}. "
         f"A run needs {cfg['NestMinRunSeconds']} seconds and {cfg['NestMinCatches']} catch to drop one; one more nest per {cfg['NestEggsPerExtraNest']} extra eggs. "
         f"A nest with no free spot turns into {cfg['NestOverflowCrystals']} crystals.",
