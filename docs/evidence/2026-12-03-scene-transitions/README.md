@@ -19,7 +19,7 @@ Agent test Studio (BeDino-cutscene-test.rbxlx, playtest profile, GameId/PlaceId 
   70 / 55 -> 12 / 5, back to Custom, no overlay left (after-swoop-clean.jpg).
 - gate-iris-93pct.jpg and letterbox-bars.jpg: a second copy of the kit frozen at a fixed state (live moments are shorter than an MCP call).
 
-## BD-1365 going home (cream fade)
+## BD-1377 going home (cream fade)
 Run ended through the real RequestEndRun remote. Frame log: Settled at 0.07 s; fade closes 1.80 -> 2.00 s (fully covered); new character
 at home 2.05 s; fade open by 2.29 s. No cover left; Run Complete shows normally at home (home-after-fade-run-complete.jpg).
 

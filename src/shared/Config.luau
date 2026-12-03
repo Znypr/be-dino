@@ -411,7 +411,7 @@ return table.freeze({
     LoadingSceneEnabled = false,
     -- BD-1364 (docs/257 slice 1): true = scene transitions. Standing in the Island Gate closes a plum iris over the end of the dwell; when
     -- the run starts the iris opens on the island, and on the FIRST run of a session the camera swoops down to the dino under letterbox
-    -- bars (any tap skips). BD-1365: a run that ends closes a cream fade just before the respawn and opens it at home.
+    -- bars (any tap skips). BD-1377: a run that ends closes a cream fade just before the respawn and opens it at home.
     -- Reduce Motion: a short plain fade, no iris, bars or camera move. Shared/TransitionRules, client/SceneKit,
     -- client/SceneTransitions.client. Client presentation only, plain UI shapes. false = exactly as before. Pinned off in the default
     -- profile, ON in the playtest profile (docs/157). Free, no Robux.

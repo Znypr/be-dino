@@ -16,7 +16,7 @@ local Kit = require(script.Parent:WaitForChild("SceneKit"))
 
 local player = Players.LocalPlayer
 local runs = 0
-local goingHome = false -- BD-1365: a run was settled; the next character that spawns at home opens the fade
+local goingHome = false -- BD-1377: a run was settled; the next character that spawns at home opens the fade
 
 local function arriveHome(character: Model)
     if not goingHome then return end
