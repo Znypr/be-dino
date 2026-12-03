@@ -333,6 +333,7 @@ jobs:
             python tools/verify_eggs.py --runner /tmp/luau/luau
             python tools/verify_rewards.py --runner /tmp/luau/luau
             python tools/verify_rollback.py --runner /tmp/luau/luau
+            python tools/verify_growth_never_reverts.py --runner /tmp/luau/luau
             python tools/verify_profile_golden.py --runner /tmp/luau/luau
             python tools/verify_server_module_size.py
             python tools/verify_server_module_size.py --selftest
