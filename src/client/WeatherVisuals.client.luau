@@ -32,6 +32,9 @@ local Title=require(script.Parent.WeatherTitle)
 -- say "STORM INCOMING!" and "JUNGLE TIME!". Flag off: biomeOn is false and every line below runs exactly as before.
 local Biome=require(Shared.BiomeRotation)
 local biomeOn=Biome.enabled(require(Shared.Config))
+-- BD-1342 (docs/253 base slice): with Config.BiomeIdentityEnabled the arrival card's line is the biome's own title line (Shared/BiomeRules:
+-- "The lake is frozen.", later the rule hint) instead of "New biome!". Off: identity is nil and the card is exactly as before.
+local identity=if require(Shared.BiomeRules).enabled(require(Shared.Config)) then require(Shared.BiomeRules) else nil
 
 local folder=Instance.new("Folder") folder.Name="LocalWeatherFX" folder.Parent=workspace
 -- BD-1319: with the biome looks on, a soft fog-coloured band at the fog distance hides the crisp sky line (classic fog never touches the sky)
@@ -156,7 +159,7 @@ RunService.Heartbeat:Connect(function(dt)
             if was~="" and bs.phase=="warning" then
                 showTitle(Biome.StormFor[bs.arriving],"Storm incoming",hall,"Next: "..Biome.Names[bs.arriving])
             elseif was~="" and bs.phase=="calm" and string.sub(was,1,5)=="storm" then
-                showTitle(Biome.StormFor[bs.id],Biome.Names[bs.id].." time",hall,"New biome!")
+                showTitle(Biome.StormFor[bs.id],Biome.Names[bs.id].." time",hall,if identity then identity.hint(bs.id,require(Shared.Config)) else "New biome!",identity~=nil)
             end
         end
     end

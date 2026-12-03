@@ -10,7 +10,8 @@ line of a script (each flag variant) is listed, in CI order, after the fast chec
     python tools/checks_for.py --run [FILES...]      # run them, print pass/fail with timings (exit 1 on any failure)
 
 A Luau check is relevant when its own script changed, or its script source mentions a changed file (path, file name, or for
-.luau/.py files the module name as a whole word). A changed .github/ file or tools/ci_shard.py makes every check relevant.
+.luau/.py files the module name as a whole word). A changed .github/ file or tools/ci_shard.py makes every check relevant, except a
+workflow edit that only adds or removes Luau-list lines (a new verifier): then only the added lines are selected.
 Luau paths: env LUAU_RUNNER, LUAU_COMPILE, LUAU_AST; unset ones print as <luau>, <luau-compile>, <luau-ast>. With --run, unset
 ones fall back to ~/.cache/be-dino/luau-0.741 when it exists; commands that still lack a path are skipped (and counted).
 """
@@ -45,6 +46,7 @@ FAST = [
 LUAU_SOURCES = "python tools/verify_sources.py --compiler {compile}"
 PR_BUILD = ["python tools/build.py", "python tools/verify_release.py --profile default"]
 KANBAN_MERGE = "python tools/verify_kanban_merge.py --base origin/main --head HEAD"
+WORKFLOW = ".github/workflows/build-generated-place.yml"
 
 
 def git_lines(*args: str) -> list[str]:
@@ -130,18 +132,43 @@ def why(changed: list[str], line: str, cache: dict[str, str]) -> str | None:
     return None
 
 
-def select(changed: list[str], lines: list[str] | None = None) -> list[tuple[str, str]]:
-    """(CI command, reason) for every relevant Luau-list line, in CI order. All lines when the workflow or sharder changed."""
+def workflow_edits() -> list[str] | None:
+    """The CI workflow diff (vs origin/main, committed or not) as '+text' / '-text' lines, text stripped; None when git gives nothing."""
+    edits: list[str] = []
+    for rng in ("origin/main...HEAD", "HEAD"):
+        out = subprocess.run(["git", "diff", "-U0", rng, "--", WORKFLOW], cwd=ROOT, capture_output=True, text=True)
+        for l in out.stdout.splitlines() if out.returncode == 0 else []:
+            if l.startswith(("+++", "---")) or l[:1] not in "+-":
+                continue
+            edits.append(l[0] + l[1:].strip())
+    return edits or None
+
+
+def select(changed: list[str], lines: list[str] | None = None, edits: list[str] | None = None) -> list[tuple[str, str]]:
+    """(CI command, reason) for every relevant Luau-list line, in CI order. All lines when the sharder or the workflow changed,
+    except when the workflow edit only adds or removes Luau-list lines (a new verifier): then just the added lines run."""
     lines = ci_shard.check_lines() if lines is None else lines
-    if any(p.startswith(".github/") or p == "tools/ci_shard.py" for p in changed):
+    out: list[tuple[str, str]] = []
+    if "tools/ci_shard.py" in changed or any(p.startswith(".github/") and p != WORKFLOW for p in changed):
         return [(l, "workflow or sharder changed: CI runs everything") for l in lines]
+    if WORKFLOW in changed:
+        edits = workflow_edits() if edits is None else edits
+        # only Luau-list lines added ('+' text is a list line now) or removed ('-' text is a check command): run just the added ones
+        known = set(lines)
+        added = {e[1:] for e in edits or [] if e[:1] == "+" and e[1:]}
+        removed = [e[1:] for e in edits or [] if e[:1] == "-" and e[1:]]
+        if not edits or not added <= known or any(not r.startswith("python tools/") for r in removed):
+            return [(l, "workflow changed: CI runs everything") for l in lines]
+        out += [(l, "line added to the CI Luau list") for l in lines if l in added]
     cache: dict[str, str] = {}
-    out = []
     for line in lines:
+        if any(line == l for l, _ in out):
+            continue
         reason = why(changed, line, cache)
         if reason:
             out.append((line, reason))
-    return out
+    order = {l: i for i, l in enumerate(lines)}
+    return sorted(out, key=lambda item: order.get(item[0], 0))
 
 
 def plan(changed: list[str], lines: list[str] | None = None) -> list[tuple[str, str]]:
