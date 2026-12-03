@@ -16,6 +16,15 @@ local Kit = require(script.Parent:WaitForChild("SceneKit"))
 
 local player = Players.LocalPlayer
 local runs = 0
+local goingHome = false -- BD-1377: a run was settled; the next character that spawns at home opens the fade
+
+local function arriveHome(character: Model)
+    if not goingHome then return end
+    goingHome = false
+    character:WaitForChild("HumanoidRootPart", 5)
+    task.wait() -- one frame so the follow camera is on the new dino before the fade opens
+    Kit.arrive("arriveHome", false)
+end
 
 local watched: {[Model]: boolean} = setmetatable({}, {__mode = "k"}) :: any
 local function watch(character: Model)
@@ -27,9 +36,16 @@ local function watch(character: Model)
         if R.isRunStart(last, now) then
             runs += 1
             Kit.arrive("arriveIsland", R.swoopWanted(Settings.calm(), runs))
+        elseif R.isRunSettled(last, now) then
+            goingHome = true
+            local recipe = R.recipe("arriveHome", Settings.calm())
+            task.delay(R.homeCloseDelay((Config :: any).RespawnDelaySeconds, recipe), function()
+                if goingHome and player.Character == character then Kit.close("arriveHome", R.Home.timeout) end
+            end)
         end
         last = now
     end)
+    if character ~= nil and goingHome then task.spawn(arriveHome, character) end
 end
 
 Kit.start()

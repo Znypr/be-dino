@@ -155,6 +155,31 @@ function Kit.arrive(moment: string, swoop: boolean)
     end)
 end
 
+-- BD-1377: close the screen for a moment and hold it covered until Kit.arrive opens it. After `timeout` seconds without an
+-- arrival the screen opens by itself (it is never left covered). Never yields.
+function Kit.close(moment: string, timeout: number)
+    if not enabled() then return end
+    playing += 1
+    local mine = playing
+    local recipe = R.recipe(moment, Settings.calm())
+    gateShown, gateTarget = 0, 0
+    task.spawn(function()
+        local t, dt = 0, 0
+        while playing == mine and t < recipe.close do
+            t = R.swoopStep(t, dt)
+            draw(recipe, R.closeCover(recipe, t))
+            dt = RunService.RenderStepped:Wait()
+        end
+        if playing == mine then draw(recipe, 1) end
+    end)
+    task.delay(timeout, function()
+        if playing == mine then
+            draw(recipe, 0)
+            playing = 0
+        end
+    end)
+end
+
 -- Start the per-frame gate drawing once (called by SceneTransitions.client).
 local started = false
 function Kit.start()
