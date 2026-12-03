@@ -67,6 +67,8 @@ check(B.w >= 100 and B.h >= 28, "the box is the label size (100 x 28)")
 local blue, grey, green = Color3.fromRGB(46, 206, 255), Color3.fromRGB(128, 142, 158), Color3.fromRGB(93, 237, 31)
 check(Rules.leapColour(blue, blue, grey) == grey, "LEAP blue becomes grey")
 check(Rules.leapColour(green, blue, grey) == green, "other colours stay")
+check(Rules.abilityFill(true, "leap") == "grey" and Rules.abilityFill(true, "chomp") == "green", "BD-1354: flag on, LEAP grey and CHOMP green kit faces")
+check(Rules.abilityFill(false, "leap") == "brown" and Rules.abilityFill(false, "chomp") == "brown", "BD-1354: flag off, the old brown faces")
 if #fails > 0 then print("FAIL " .. table.concat(fails, "; ")) else print("OK") end
 '''
 
@@ -90,8 +92,14 @@ def run_rules(runner, rules_text):
     return out.splitlines()[-1] if out else 'FAIL no output'
 
 
-def guards(client, config, profiles):
+def guards(client, config, profiles, phone=None):
     problems = []
+    phone = read('src/client/PhoneHud.client.luau') if phone is None else phone
+    # BD-1354: the phone HUD's LEAP / CHOMP squares pick their face through the rule, from the flag; the kit palettes grey / green exist
+    if '(Config :: any).HudCohesionEnabled == true' not in phone or 'Cohesion.abilityFill(cohesion, "leap")' not in phone or 'Cohesion.abilityFill(cohesion, "chomp")' not in phone:
+        problems.append('PhoneHud picks the LEAP / CHOMP face with Rules.abilityFill from the flag')
+    if '    grey = vivid(' not in phone or '    green = vivid(' not in phone or 'MOCK.brown, "leap"' in phone or 'MOCK.brown, "bite"' in phone:
+        problems.append('PhoneHud: no hard-wired brown LEAP / CHOMP face')
     if len(re.findall(r'^    HudCohesionEnabled = false,$', config, re.M)) != 1:
         problems.append('the flag ships false in Config (once)')
     if '_flag_off("HudCohesionEnabled",' not in profiles:
@@ -130,6 +138,10 @@ MUTANTS = {
     'the farther label wins': ('rules', 'return spots[a].depth < spots[b].depth', 'return spots[a].depth > spots[b].depth'),
     'an off label hides another': ('rules', 'for i, spot in spots do if spot.on then table.insert(order, i) end end', 'for i, spot in spots do table.insert(order, i) end'),
     'LEAP stays blue': ('rules', 'return if current == blue then grey else current', 'return current'),
+    'the ability buttons ignore the flag (always grey / green)': ('rules', 'if not cohesion then return "brown" end', ''),
+    'CHOMP is grey too': ('rules', 'return if which == "chomp" then "green" else "grey"', 'return "grey"'),
+    'PhoneHud hard-wires brown again': ('phone', '(MOCK :: any)[Cohesion.abilityFill(cohesion, "leap")]', 'MOCK.brown'),
+    'PhoneHud never reads the flag': ('phone', 'local cohesion = (Config :: any).HudCohesionEnabled == true', 'local cohesion = true'),
     'the flag is ignored': ('client', 'if (Config :: any).HudCohesionEnabled ~= true then return end', ''),
     'the script calls the server': ('client', 'local player = Players.LocalPlayer', 'local player = Players.LocalPlayer\nReplicatedStorage.X:FireServer()'),
 }
@@ -150,11 +162,14 @@ def main():
     if not args.no_mutants:
         survived = []
         for name, (where, old, new) in MUTANTS.items():
-            text = rules if where == 'rules' else client
+            phone_text = read('src/client/PhoneHud.client.luau')
+            text = rules if where == 'rules' else phone_text if where == 'phone' else client
             assert old in text, 'mutant target missing: ' + name
             mutated = text.replace(old, new, 1)
             if where == 'rules':
                 killed = run_rules(args.runner, mutated) != 'OK'
+            elif where == 'phone':
+                killed = bool(guards(client, config, profiles, mutated))
             else:
                 killed = bool(guards(mutated, config, profiles))
             if not killed:
