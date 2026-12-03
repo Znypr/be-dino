@@ -440,7 +440,7 @@ BiomePlacement.BushV2 = nil :: {minHeight: number, maxHeight: number, maxWidth: 
 -- within edge studs of a tree crown keeps edgeBoost x its chance, a lone shrub cell lone x. Tints come in 3 variants (tintVariant).
 -- nil = the grammar exactly as before.
 export type ClusterRule = {heroShare: number, sizes: {[string]: {{number}}}, satScale: {number}, spacing: {number}, sameFamily: number,
-    edge: number, edgeBoost: number, lone: number, heroMin: number, satMin: number, colossalCap: number}
+    edge: number, edgeBoost: number, lone: number, heroMin: number, satMin: number, colossalCap: number, fill: any?}
 BiomePlacement.Cluster = nil :: ClusterRule?
 function BiomePlacement.smallScale(data: any, u: number): number
     local v2 = BiomePlacement.BushV2
@@ -607,7 +607,7 @@ function BiomePlacement.tintVariant(biome: string, h1: number, h2: number, h3: n
     return math.clamp(r * v[2], floor, 1), math.clamp(g * v[3], floor, 1), math.clamp(b * v[4], floor, 1)
 end
 
-export type Placement ={id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string}
+export type Placement ={id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string, fill: boolean?}
 
 -- options: {seed, density, extent, height=(x,z)->y, kit=WorldKitData, meshes=WorldKitMeshAssets (ids that are real MeshParts),
 -- map=BiomeMap, layout=IslandLayout (pools)}
@@ -773,6 +773,37 @@ function BiomePlacement.generate(options): {Placement}
                 count += 1
             end
         end
+    end
+    -- BD-1321: satellites round the hero (odd group sizes), smaller, crowns touching, mostly the hero's own family. (li, ix, iz) are the hash
+    -- stream of the hero's cell; room = how many more trees may be placed; plazaMargin > 0 (the map fill) keeps the group that far clear of the plaza ring.
+    local function satellites(hero: Placement, id: string, data: any, scale: number, x: number, z: number, biome: string, def: any, li: number, ix: number, iz: number, room: number, maxSlope: number, plazaMargin: number, sizes: {[string]: {{number}}}?): number
+        local CR = BiomePlacement.Cluster :: ClusterRule
+        local made = 0
+        local n = pick(((sizes or CR.sizes)[biome]) or CR.sizes[biome] or CR.sizes.meadow, BiomePlacement.hash(seed, li, ix, iz, 200))
+        local heroFamily = string.match(id, "^world_tree_(%a+)_") or "canopy"
+        local heroHeight = data.extent[2] * scale
+        local base = BiomePlacement.hash(seed, li, ix, iz, 201) * math.pi * 2
+        for c = 1, n - 1 do
+            if made >= room then break end
+            local family = if BiomePlacement.hash(seed, li, ix, iz, 210 + c) < CR.sameFamily then heroFamily else pick(def.trees, BiomePlacement.hash(seed, li, ix, iz, 220 + c))
+            local sid = BiomePlacement.substitute("world_tree_" .. family .. "_" .. (if BiomePlacement.hash(seed, li, ix, iz, 230 + c) < .6 then "s" else "m"), kit, meshes)
+            local sdata = kit[sid]
+            if not sdata or parts + BiomePlacement.partCost(sid, kit, meshes) > budget then continue end
+            local ss = math.max(CR.satMin, heroHeight * (CR.satScale[1] + (CR.satScale[2] - CR.satScale[1]) * BiomePlacement.hash(seed, li, ix, iz, 240 + c)) / sdata.extent[2])
+            local sr = math.max(sdata.extent[1], sdata.extent[3]) * .5 * ss
+            local sb = sr * .42
+            local a = base + (c - 1) * math.pi * 2 / (n - 1) + (BiomePlacement.hash(seed, li, ix, iz, 250 + c) - .5) * .8
+            local d = (hero.radius + sb) * (CR.spacing[1] + (CR.spacing[2] - CR.spacing[1]) * BiomePlacement.hash(seed, li, ix, iz, 260 + c))
+            local sx, sz = x + math.cos(a) * d, z + math.sin(a) * d
+            if BiomePlacement.pathClearance(sx, sz) >= sb * .7 and BiomePlacement.keepOutClearance(sx, sz, true) >= sr * .5 + plazaMargin
+                and math.max(math.abs(sx), math.abs(sz)) + sr <= extent and not inWater(sx, sz, sr * .5)
+                and not BiomePlacement.inClearing(clearings, sx, sz, 0) and BiomePlacement.slope(height, sx, sz) <= maxSlope
+                and not BiomePlacement.reserved(sx, sz, sr * .6) and clear(sx, sz, sb, true) then
+                add(sid, sx, sz, BiomePlacement.hash(seed, li, ix, iz, 270 + c) * math.pi * 2, ss, "tree", .03, biome)
+                made += 1
+            end
+        end
+        return made
     end
     for li, layer in BiomePlacement.Layers do
         count = 0
@@ -997,33 +1028,8 @@ function BiomePlacement.generate(options): {Placement}
                         end
                     end
                 end
-                local CR = BiomePlacement.Cluster
-                if lay == "tree" and CR then
-                    -- BD-1321: satellites round the hero (odd group sizes), smaller, crowns touching, mostly the hero's own family
-                    local n = pick(CR.sizes[biome] or CR.sizes.meadow, BiomePlacement.hash(seed, li, ix, iz, 200))
-                    local heroFamily = string.match(id, "^world_tree_(%a+)_") or "canopy"
-                    local heroHeight = data.extent[2] * scale
-                    local base = BiomePlacement.hash(seed, li, ix, iz, 201) * math.pi * 2
-                    for c = 1, n - 1 do
-                        if count >= cap then break end
-                        local family = if BiomePlacement.hash(seed, li, ix, iz, 210 + c) < CR.sameFamily then heroFamily else pick(def.trees, BiomePlacement.hash(seed, li, ix, iz, 220 + c))
-                        local sid = BiomePlacement.substitute("world_tree_" .. family .. "_" .. (if BiomePlacement.hash(seed, li, ix, iz, 230 + c) < .6 then "s" else "m"), kit, meshes)
-                        local sdata = kit[sid]
-                        if not sdata or parts + BiomePlacement.partCost(sid, kit, meshes) > budget then continue end
-                        local ss = math.max(CR.satMin, heroHeight * (CR.satScale[1] + (CR.satScale[2] - CR.satScale[1]) * BiomePlacement.hash(seed, li, ix, iz, 240 + c)) / sdata.extent[2])
-                        local sr = math.max(sdata.extent[1], sdata.extent[3]) * .5 * ss
-                        local sb = sr * .42
-                        local a = base + (c - 1) * math.pi * 2 / (n - 1) + (BiomePlacement.hash(seed, li, ix, iz, 250 + c) - .5) * .8
-                        local d = (hero.radius + sb) * (CR.spacing[1] + (CR.spacing[2] - CR.spacing[1]) * BiomePlacement.hash(seed, li, ix, iz, 260 + c))
-                        local sx, sz = x + math.cos(a) * d, z + math.sin(a) * d
-                        if BiomePlacement.pathClearance(sx, sz) >= sb * .7 and BiomePlacement.keepOutClearance(sx, sz, true) >= sr * .5
-                            and math.max(math.abs(sx), math.abs(sz)) + sr <= extent and not inWater(sx, sz, sr * .5)
-                            and not BiomePlacement.inClearing(clearings, sx, sz, 0) and BiomePlacement.slope(height, sx, sz) <= layer.maxSlope
-                            and clear(sx, sz, sb, true) then
-                            add(sid, sx, sz, BiomePlacement.hash(seed, li, ix, iz, 270 + c) * math.pi * 2, ss, "tree", .03, biome)
-                            count += 1
-                        end
-                    end
+                if lay == "tree" and BiomePlacement.Cluster then
+                    count += satellites(hero, id, data, scale, x, z, biome, def, li, ix, iz, cap - count, layer.maxSlope, 0)
                 end
                 if lay == "groundcover" and BiomePlacement.hash(seed, li, ix, iz, 11) < .6 and count < cap then
                     groundcoverClump(replaced, ix, iz, li, layer, cap, if replaced then oldId else id, n, scale, x, z, biome)
@@ -1031,7 +1037,306 @@ function BiomePlacement.generate(options): {Placement}
             end
         end
     end
+    local FR: any = if BiomePlacement.Cluster then BiomePlacement.Cluster.fill else nil
+    if FR then BiomePlacement.fillPass(FR, placed, {seed = seed, extent = extent, height = height, kit = kit, meshes = meshes, map = map, clearings = clearings,
+        crownGap = crownGap, clear = clear, inWater = inWater, add = add, satellites = satellites, parts = function(): number return parts end, budget = budget}) end
     return placed
+end
+
+-- BD-1365 map fill (owner 2026-12-03: "the map feels not dense, not connected and hollow"; docs/251 s3 open share 40-55 % for the meadow, jungle
+-- 15-25 %): an ADDITIVE pass after every layer, run only when ClusterRule.fill is set (the vegetation v2 island), so the old placements keep their
+-- exact positions. Four steps, each with the same spacing, path, keep-out, water, clearing and slope rules as the layers:
+--   1. groves: the biggest voids between tree crowns (farthest first) get a hero + satellite group, sometimes a second group a stride away;
+--   2. tree lines: between two neighbouring groves a few small trees with gaps (a hedgerow that leads the eye from grove to grove);
+--   3. path shoulders: shrub / flower / small tree bands along both sides of every path, broken by a noise gap field, never on the path;
+--   4. grove floor: grass, flower and fern clumps and a few shrubs around the new trees (and ground cover under the old groves), so no tree
+--      stands on bare grass. Every fill piece is marked fill = true: VegetationV2.thin keeps it (the ground cover thinning stays for the rest).
+-- The plaza ring (25 studs beyond the plaza edge), the paths, landmarks, the lagoon and clearings stay free like for every other prop.
+-- Circles {x, z, radius} the map fill keeps free of solid props: the fixed hill-top ambers of the food map stay where they are (tools/food_hosts.py).
+BiomePlacement.FillReserved = {} :: {{number}}
+function BiomePlacement.reserved(x: number, z: number, r: number): boolean
+    for _, c in BiomePlacement.FillReserved do
+        if (x - c[1]) ^ 2 + (z - c[2]) ^ 2 < (c[3] + r) ^ 2 then return true end
+    end
+    return false
+end
+function BiomePlacement.fillPass(FR: any, placed: {Placement}, ctx: any)
+    BiomePlacement.FillReserved = FR.reserved or {}
+    local seed, extent, height, kit, meshes, map, clearings = ctx.seed, ctx.extent, ctx.height, ctx.kit, ctx.meshes, ctx.map, ctx.clearings
+    local crownGap, clear, inWater, add, satellites = ctx.crownGap, ctx.clear, ctx.inWater, ctx.add, ctx.satellites
+    local CR = BiomePlacement.Cluster :: ClusterRule
+    local hash = BiomePlacement.hash
+    local FL = 90 -- hash stream of this pass (the layers use 1..6)
+    local function room(id: string): boolean
+        return kit[id] ~= nil and ctx.parts() + BiomePlacement.partCost(id, kit, meshes) <= ctx.budget
+    end
+    local function site(x: number, z: number, a: number, b: number): (string, any, number)
+        local h = height(x, z)
+        local weights = map.weights(x, z, h, seed)
+        local biome = map.pick(weights, hash(seed, FL, a, b, 9))
+        return biome, BiomePlacement.Biomes[biome], h
+    end
+    local function dry(x: number, z: number): boolean
+        return height(x, z) >= FR.minHeight and math.max(math.abs(x), math.abs(z)) < extent - 8
+    end
+    local function treeSpot(x: number, z: number, sr: number, sb: number, off: number): boolean
+        return BiomePlacement.pathClearance(x, z) >= sb * .7 + off and BiomePlacement.keepOutClearance(x, z, true) >= sr * .5 + FR.plazaMargin
+            and math.max(math.abs(x), math.abs(z)) + sr <= extent and not inWater(x, z, sr * .5)
+            and not BiomePlacement.inClearing(clearings, x, z, 0) and BiomePlacement.slope(height, x, z) <= 32
+            and not BiomePlacement.reserved(x, z, sr * .6) and clear(x, z, sb, true)
+    end
+    local fresh: {Placement} = {}
+    local function mark(from: number)
+        for i = from + 1, #placed do
+            if placed[i].layer == "tree" then
+                table.insert(fresh, placed[i])
+                placed[i].fill = true -- the layer verifiers (vegetation bands) judge the old grammar; the fill has its own guard (tools/verify_map_fill.py)
+            end
+        end
+    end
+    -- 1. a hero + satellites at (x, z); (gx, gz) are integers that seed its hashes. Returns the trees placed.
+    local function group(x: number, z: number, gx: number, gz: number): number
+        local biome, def, h = site(x, z, gx, gz)
+        if h > 52 and biome ~= "conifer" then return 0 end
+        if hash(seed, FL, gx, gz, 1) > math.clamp(def.tree / FR.accept, 0, 1) then return 0 end
+        local family = pick(def.trees, hash(seed, FL, gx, gz, 2))
+        local roll = hash(seed, FL, gx, gz, 3)
+        local id = BiomePlacement.substitute("world_tree_" .. family .. "_" .. (if roll < FR.heroSizes[1] then "s" elseif roll < FR.heroSizes[2] then "m" else "l"), kit, meshes)
+        local data = kit[id]
+        if not data or not room(id) then return 0 end
+        local scale = FR.heroMin
+        local g = BiomePlacement.TreeGrowth
+        if g then
+            scale = math.max(FR.heroMin, (g.min + (g.max - g.min) * hash(seed, FL, gx, gz, 6) ^ g.skew) * (g.young + (g.old - g.young) * field(seed, 9, x, z, g.ageScale)))
+        end
+        scale = math.min(scale, FR.heroMax)
+        local r = math.max(data.extent[1], data.extent[3]) * .5 * scale
+        local blockingR = r * .42
+        if not treeSpot(x, z, r, blockingR, FR.trunkOff) then return 0 end
+        local before = #placed
+        add(id, x, z, hash(seed, FL, gx, gz, 7) * math.pi * 2, scale, "tree", .03, biome)
+        satellites(placed[#placed], id, data, scale, x, z, biome, def, FL, gx, gz, 99, 32, FR.plazaMargin, FR.sizes)
+        mark(before)
+        return #placed - before
+    end
+    -- the candidate points: one jittered point per cell, farthest from every crown first
+    local cells = math.floor(2 * extent / FR.cell)
+    local cand = {}
+    for ix = 0, cells - 1 do
+        for iz = 0, cells - 1 do
+            local x = -extent + (ix + hash(seed, FL, ix, iz, 1)) * FR.cell
+            local z = -extent + (iz + hash(seed, FL, ix, iz, 2)) * FR.cell
+            if dry(x, z) and BiomePlacement.keepOutClearance(x, z, true) >= FR.plazaMargin then
+                table.insert(cand, {x = x, z = z, ix = ix, iz = iz, gap = crownGap(x, z)})
+            end
+        end
+    end
+    table.sort(cand, function(p, q)
+        if p.gap ~= q.gap then return p.gap > q.gap end
+        return p.ix * 4096 + p.iz < q.ix * 4096 + q.iz
+    end)
+    local seeds = 0
+    for _, c in cand do
+        if seeds >= FR.maxGroves then break end
+        if crownGap(c.x, c.z) >= FR.minGap then
+            local n = group(c.x, c.z, c.ix, c.iz)
+            if n > 0 then
+                seeds += 1
+                -- a grove is two or three groups: a second one a stride away on the open side
+                for j = 1, 2 do
+                    if hash(seed, FL, c.ix, c.iz, 20 + j) < FR.second then
+                        local a = hash(seed, FL, c.ix, c.iz, 24 + j) * math.pi * 2
+                        local d = FR.stride[1] + (FR.stride[2] - FR.stride[1]) * hash(seed, FL, c.ix, c.iz, 28 + j)
+                        local sx, sz = c.x + math.cos(a) * d, c.z + math.sin(a) * d
+                        if dry(sx, sz) and crownGap(sx, sz) >= FR.minGap * .5 then group(sx, sz, c.ix + 1000 * j, c.iz) end
+                    end
+                end
+            end
+        end
+    end
+    -- 2. tree lines between neighbouring groves: groups = trees within FR.link studs of each other, then the nearest pair of trees of two groups
+    local trees: {Placement} = {}
+    for _, p in placed do if p.layer == "tree" then table.insert(trees, p) end end
+    local comp = {}
+    for i = 1, #trees do comp[i] = i end
+    local function find(a: number): number
+        while comp[a] ~= a do comp[a] = comp[comp[a]] a = comp[a] end
+        return a
+    end
+    for i = 1, #trees do
+        for j = i + 1, #trees do
+            local dx, dz = trees[i].x - trees[j].x, trees[i].z - trees[j].z
+            if dx * dx + dz * dz <= FR.link * FR.link then comp[find(i)] = find(j) end
+        end
+    end
+    local best: {[number]: {d: number, i: number, j: number}} = {}
+    for i = 1, #trees do
+        for j = i + 1, #trees do
+            local ci, cj = find(i), find(j)
+            if ci ~= cj then
+                local dx, dz = trees[i].x - trees[j].x, trees[i].z - trees[j].z
+                local d = math.sqrt(dx * dx + dz * dz)
+                if d <= FR.line.max then
+                    local key = math.min(ci, cj) * 8192 + math.max(ci, cj)
+                    if not best[key] or d < best[key].d then best[key] = {d = d, i = i, j = j} end
+                end
+            end
+        end
+    end
+    local keys = {}
+    for key in best do table.insert(keys, key) end
+    table.sort(keys)
+    for _, key in keys do
+        local e = best[key]
+        if e.d >= FR.line.min and hash(seed, FL, key, 1, 40) < FR.line.chance then
+            local a, b = trees[e.i], trees[e.j]
+            local steps = math.floor(e.d / FR.line.step)
+            local nx, nz = -(b.z - a.z) / e.d, (b.x - a.x) / e.d
+            for s = 1, steps - 1 do
+                if hash(seed, FL, key, s, 41) >= FR.line.gap then
+                    local t = (s + (hash(seed, FL, key, s, 42) - .5) * .5) / steps
+                    local wob = (hash(seed, FL, key, s, 43) - .5) * 2 * FR.line.wobble
+                    local x, z = a.x + (b.x - a.x) * t + nx * wob, a.z + (b.z - a.z) * t + nz * wob
+                    if dry(x, z) then
+                        local biome, def, h = site(x, z, key, s)
+                        if not (h > 52 and biome ~= "conifer") and hash(seed, FL, key, s, 44) <= math.clamp(def.tree / FR.accept, 0, 1) then
+                            local family = pick(def.trees, hash(seed, FL, key, s, 45))
+                            local id = BiomePlacement.substitute("world_tree_" .. family .. "_" .. (if hash(seed, FL, key, s, 46) < .6 then "s" else "m"), kit, meshes)
+                            local data = kit[id]
+                            if data and room(id) then
+                                local scale = FR.line.scale[1] + (FR.line.scale[2] - FR.line.scale[1]) * hash(seed, FL, key, s, 47)
+                                local r = math.max(data.extent[1], data.extent[3]) * .5 * scale
+                                if treeSpot(x, z, r, r * .42, FR.trunkOff) then
+                                    local before = #placed
+                                    add(id, x, z, hash(seed, FL, key, s, 48) * math.pi * 2, scale, "tree", .03, biome)
+                                    mark(before)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- soft pieces (shrubs, ground cover): one helper, the same rules as the shrub and ground cover layers
+    local function soft(x: number, z: number, a: number, b: number, wantCover: boolean): boolean
+        if not dry(x, z) then return false end
+        local biome, def, h = site(x, z, a, b)
+        local n, u = hash(seed, FL, a, b, 50), hash(seed, FL, a, b, 51)
+        local lay = if wantCover then "groundcover" else "shrub"
+        local id: string
+        if wantCover then
+            id = pick(def.cover, n)
+            if def.bloom > 0 and field(seed, 4, x, z, 40) > 1 - def.bloom * .55 and n > .15 then id = "world_flowers_a" end
+            if h > 3 and hash(seed, FL, a, b, 52) < FR.fernShare and (biome == "fern" or biome == "conifer" or biome == "marsh") then id = "world_fern_b" end
+        else
+            id = pick(def.shrubs, n)
+            if BiomePlacement.ToonSwaps then id = BiomePlacement.ToonSwaps[id] or id end
+            local v2 = BiomePlacement.BushV2
+            if v2 and (id == "world_bush_a" or id == "world_bush_b") then
+                local keepRoll = hash(seed, FL, a, b, 53)
+                if keepRoll >= v2.keep + v2.flowers then return false end
+                if keepRoll >= v2.keep then
+                    id = if hash(seed, FL, a, b, 54) < .6 then "world_flowers_a" else "world_grass_b"
+                    lay = "groundcover"
+                end
+            end
+        end
+        id = BiomePlacement.substitute(id, kit, meshes)
+        local data = kit[id]
+        if not data or not room(id) then return false end
+        local scale: number
+        if lay == "shrub" then
+            scale = BiomePlacement.smallScale(data, u)
+        else
+            local range = BiomePlacement.Scales.groundcover
+            scale = range[1] + (range[2] - range[1]) * u
+        end
+        local r = math.max(data.extent[1], data.extent[3]) * .5 * scale
+        if BiomePlacement.pathClearance(x, z) < (if lay == "shrub" then math.max(1.5, r * BiomePlacement.SmallBand.pathShare) else 1.5) then return false end
+        if BiomePlacement.keepOutClearance(x, z, false) < 0 or BiomePlacement.keepOutClearance(x, z, true) < FR.plazaMargin then return false end
+        if inWater(x, z, 1.5) or BiomePlacement.slope(height, x, z) > (if lay == "shrub" then 34 else 30) then return false end
+        if not clear(x, z, if lay == "shrub" then r * BiomePlacement.SmallBand.spacingShare else 1.4, false) then return false end
+        add(id, x, z, hash(seed, FL, a, b, 55) * math.pi * 2, scale, lay, if lay == "shrub" then .02 + .03 * u else .03, biome)
+        placed[#placed].fill = true
+        return true
+    end
+    -- 3. path shoulders
+    local SH = FR.shoulder
+    for pi, path in BiomePlacement.Paths do
+        for si = 1, #path.points - 1 do
+            local p0, p1 = path.points[si], path.points[si + 1]
+            local dx, dz = p1[1] - p0[1], p1[2] - p0[2]
+            local len = math.sqrt(dx * dx + dz * dz)
+            if len > 1 then
+                local nx, nz = -dz / len, dx / len
+                for k = 0, math.floor(len / SH.step) do
+                    local t = math.min(len, (k + hash(seed, FL, pi, si * 512 + k, 60) * .8) * SH.step)
+                    local cx, cz = p0[1] + dx / len * t, p0[2] + dz / len * t
+                    for side = -1, 1, 2 do
+                        local s = if side < 0 then 1 else 2
+                        local o = SH.inner + (SH.outer - SH.inner) * hash(seed, FL, pi, si * 512 + k, 61 + s)
+                        local x, z = cx + nx * side * (path.width + o), cz + nz * side * (path.width + o)
+                        if field(seed, 13, x, z, SH.gapScale) >= SH.gate and hash(seed, FL, pi, si * 512 + k, 63 + s) < SH.keep and dry(x, z) then
+                            local roll = hash(seed, FL, pi, si * 512 + k, 65 + s)
+                            local ka, kb = pi * 100 + s, si * 512 + k
+                            if roll < SH.shrub then
+                                soft(x, z, ka, kb, false)
+                            elseif roll < SH.shrub + SH.cover then
+                                if soft(x, z, ka, kb, true) and hash(seed, FL, ka, kb, 67) < .5 then
+                                    local a = hash(seed, FL, ka, kb, 68) * math.pi * 2
+                                    soft(x + math.cos(a) * 3, z + math.sin(a) * 3, ka, kb + 100000, true)
+                                end
+                            elseif roll < SH.shrub + SH.cover + SH.tree then
+                                local far = path.width + SH.treeOff[1] + (SH.treeOff[2] - SH.treeOff[1]) * hash(seed, FL, ka, kb, 69)
+                                local tx, tz = cx + nx * side * far, cz + nz * side * far
+                                if dry(tx, tz) then
+                                    local biome, def, h = site(tx, tz, ka, kb)
+                                    if not (h > 52 and biome ~= "conifer") and hash(seed, FL, ka, kb, 70) <= math.clamp(def.tree / FR.accept, 0, 1) then
+                                        local family = pick(def.trees, hash(seed, FL, ka, kb, 71))
+                                        local id = BiomePlacement.substitute("world_tree_" .. family .. "_s", kit, meshes)
+                                        local data = kit[id]
+                                        if data and room(id) then
+                                            local scale = FR.line.scale[1] + (FR.line.scale[2] - FR.line.scale[1]) * hash(seed, FL, ka, kb, 72)
+                                            local r = math.max(data.extent[1], data.extent[3]) * .5 * scale
+                                            if treeSpot(tx, tz, r, r * .42, FR.trunkOff) then
+                                                local before = #placed
+                                                add(id, tx, tz, hash(seed, FL, ka, kb, 73) * math.pi * 2, scale, "tree", .03, biome)
+                                                mark(before)
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- 4. grove floor: clumps and a few shrubs round every tree the fill added, ground cover under the older groves too (FR.floor share of them)
+    local all: {Placement} = {}
+    for _, p in placed do if p.layer == "tree" then table.insert(all, p) end end
+    local isFresh: {[Placement]: boolean} = {}
+    for _, p in fresh do isFresh[p] = true end
+    for i, tree in all do
+        local reach = tree.radius / .42 -- the crown radius
+        local ka, kb = i, math.floor(tree.x * 4) + 7
+        local fr = isFresh[tree]
+        for c = 1, FR.floor.count do
+            if hash(seed, FL, ka, kb, 80 + c) < (if fr then FR.floor.fresh else FR.floor.old) then
+                local a = hash(seed, FL, ka, kb, 84 + c) * math.pi * 2
+                local d = reach * (FR.floor.reach[1] + (FR.floor.reach[2] - FR.floor.reach[1]) * hash(seed, FL, ka, kb, 88 + c))
+                soft(tree.x + math.cos(a) * d, tree.z + math.sin(a) * d, ka, kb * 4 + c, true)
+            end
+        end
+        if fr and hash(seed, FL, ka, kb, 92) < FR.floor.shrub then
+            local a = hash(seed, FL, ka, kb, 93) * math.pi * 2
+            local d = reach * (.7 + .5 * hash(seed, FL, ka, kb, 94))
+            soft(tree.x + math.cos(a) * d, tree.z + math.sin(a) * d, ka, kb * 4 + 9, false)
+        end
+    end
+    BiomePlacement.FillReserved = {}
 end
 
 -- An id with no uploaded mesh swaps to another size of the same family that has one (a missing upload must not

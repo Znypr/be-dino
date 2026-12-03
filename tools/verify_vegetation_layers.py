@@ -18,7 +18,7 @@ import estimate_world_budget as est
 
 DUMP = r'''
 print("V\t"..tostring(Biome.Version))
-for _,p in a do print(string.format("P\t%s\t%s\t%.3f\t%.3f\t%.5f\t%s", p.layer, p.id, p.x, p.z, p.scale, p.biome)) end
+for _,p in a do print(string.format("P\t%s\t%s\t%.3f\t%.3f\t%.5f\t%s\t%d", p.layer, p.id, p.x, p.z, p.scale, p.biome, if p.fill then 1 else 0)) end
 for id,d in Kit do print(string.format("E\t%s\t%s\t%.4f\t%.4f\t%.4f", id, d.kind, d.extent[1], d.extent[2], d.extent[3])) end
 local clears = if Biome.clearings then Biome.clearings({seed=Config.WorldArtSeed,density=DENSITY,extent=Config.ArenaHalfWidth,height=Layout.height,kit=Kit,meshes=Meshes,map=BiomeMap,layout=Layout}) else {}
 for _,c in clears do
@@ -74,7 +74,7 @@ def dump(runner):
         if f[0] == 'V':
             res['version'] = int(f[1])
         elif f[0] == 'P':
-            res['props'].append(dict(layer=f[1], id=f[2], x=float(f[3]), z=float(f[4]), scale=float(f[5]), biome=f[6]))
+            res["props"].append(dict(layer=f[1], id=f[2], x=float(f[3]), z=float(f[4]), scale=float(f[5]), biome=f[6], fill=len(f) > 7 and f[7] == "1"))
         elif f[0] == 'E':
             res['ext'][f[1]] = (f[2],) + tuple(float(v) for v in f[3:])
         elif f[0] == 'C':
@@ -98,7 +98,8 @@ def pct(values, q):
 
 def analyse(res):
     ext = res['ext']
-    veg = [(p, height(p, ext)) for p in res['props'] if p['layer'] in VEG and ext[p['id']][0] in ('tree', 'shrub')]
+    # BD-1365: the bands judge the layer grammar; the map fill (BiomePlacement.fillPass, p.fill) adds trees and shrubs on purpose and has its own guard (verify_map_fill.py)
+    veg = [(p, height(p, ext)) for p in res['props'] if p['layer'] in VEG and ext[p['id']][0] in ('tree', 'shrub') and not p.get('fill')]
     out = dict(veg=veg)
     out['shrub'] = [h for p, h in veg if p['layer'] == 'shrub']
     out['tree'] = [h for p, h in veg if p['layer'] == 'tree']

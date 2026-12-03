@@ -47,7 +47,7 @@ GAP_LIMIT = 25.0        # studs: no walkable spot farther than this from food af
                         # itself reaches 24.4 at a forest hillside, so the old 23 could never be met)
 GAP_STEP = 4.0          # studs: the lattice the gap guard checks
 GAP_P95 = 13.9          # studs: v2 island only (BD-1321), the gap guard also keeps the 95th percentile under the verify limit (14)
-GAP_ROUNDS = 400
+GAP_ROUNDS = 3000   # BD-1365: the map fill puts 3x the trees on the island, so more fruit moves under them and more has to come back (was 400)
 BUSH_OUT = 0.9          # berries: studs outside the bush footprint (Studio 2026-11-16: inside the rim the dome hid most of them)
 TREE_RINGS = (0.38, 0.62)   # fruit: rings at these shares of the crown radius (under the crown)
 TREE_FOOT = 2.2         # eggs at a tree: studs outside the trunk collider

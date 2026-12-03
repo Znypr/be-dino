@@ -1,5 +1,5 @@
 {
-  "about": "BD-1238 (docs/241 W6 + W7): written targets for the V3 food map with the food at matching hosts (src/shared/FoodLayerDataV3Hosts.luau, tools/food_hosts.py), checked by tools/verify_food_hosts.py. Host shares are measured from the world geometry of the toon island: a berry inside a round bush footprint grown by bush_edge studs, a fruit under a tree crown, an amber or egg within rock_reach studs of a rock footprint or within landmark_band studs outside a landmark keep-out disc, an egg also within tree_foot_reach studs of a trunk. PROVISIONAL numbers, measured on the committed map and kept a little loose. BD-1309 (2026-11-23): berry 0.75 -> 0.72; the vegetation v2 island measured 0.751 before the hills and 0.74 after (rolling relief + tree growth leave fewer bushes in the berry band), the toon island 0.83.",
+  "about": "BD-1238 (docs/241 W6 + W7): written targets for the V3 food map with the food at matching hosts (src/shared/FoodLayerDataV3Hosts.luau, tools/food_hosts.py), checked by tools/verify_food_hosts.py. Host shares are measured from the world geometry of the toon island: a berry inside a round bush footprint grown by bush_edge studs, a fruit under a tree crown, an amber or egg within rock_reach studs of a rock footprint or within landmark_band studs outside a landmark keep-out disc, an egg also within tree_foot_reach studs of a trunk. PROVISIONAL numbers, measured on the committed map and kept a little loose. BD-1309 (2026-11-23): berry 0.75 -> 0.72; the vegetation v2 island measured 0.751 before the hills and 0.74 after (rolling relief + tree growth leave fewer bushes in the berry band), the toon island 0.83. BD-1365 (2026-12-03, map fill: 3x the trees, 500 groves and shoulder pieces on the veg2 island): the gap guard sends 492 foods back to open ground so no walkable spot is left without food, so berry 0.72 -> 0.70 (measured 0.71) and amber 0.68 -> 0.58 (measured 0.60: the rock slots are crowded by the new groves).",
   "spacing_min": 2.8,
   "gap_max": 25.0,
   "gap_p95_max": 14.0,
@@ -8,6 +8,6 @@
     "rock_reach": 3.0,
     "landmark_band": 5.0,
     "tree_foot_reach": 3.5,
-    "share_min": {"berry": 0.72, "fruit": 0.65, "egg": 0.62, "amber": 0.68}
+    "share_min": {"berry": 0.70, "fruit": 0.65, "egg": 0.62, "amber": 0.58}
   }
 }

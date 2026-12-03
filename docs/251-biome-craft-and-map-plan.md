@@ -194,3 +194,6 @@ Repos and docs:
 - Roblox: Terrain class https://create.roblox.com/docs/reference/engine/classes/Terrain.md, custom terrain materials https://create.roblox.com/docs/parts/custom-terrain-materials.md, Atmosphere https://create.roblox.com/docs/environment/atmosphere.md, streaming https://create.roblox.com/docs/workspace/streaming, SLIM https://create.roblox.com/docs/workspace/streaming/slim.md, performance design https://create.roblox.com/docs/performance-optimization/design.md
 
 ChatGPT (art-director critique, kit tables, presets, core kit ranking, concept picture): chat "Biome art direction critique", 2026-11-23; text summary in `docs/evidence/2026-11-23-biome-craft/README.md`.
+
+### Addendum 2026-12-03 (BD-1365 map fill)
+Owner: "the map feels not dense, not connected and hollow." `BiomePlacement.fillPass` (`ClusterRule.fill`) adds groves in the voids, tree lines between groves, path-shoulder bands and grove-floor ground cover on the playtest island; numbers, budget and limits in `docs/evidence/2026-12-03-map-fill/README.md`. Meadow open share 75 -> 55 % (buildable-land measure of `tools/placement_map.py --biome all`), desert 73, volcano 75, tundra 60; jungle equals the meadow (same placements; a denser jungle needs a jungle-only slot flag).
