@@ -4,7 +4,7 @@ Runs the real placement grammar (same harness as estimate_world_budget.py: playt
 HEIGHT DISTRIBUTION of the vegetation (height = kit extent x placed scale, an upper bound for the fitted generated meshes):
   * the Small band: every shrub is 4-12 studs, the Small band (all vegetation 4-12 studs, shrubs plus the small trees and palms) has
     at least 2 plants per canopy-class tree (12 studs and up) and most of it is taller than a spawn Compy (6.6 studs);
-  * no vegetation is placed in the 42-80 stud gap; the colossal layer (renamed from giant) is 80-140 studs, 4-10 percent of the
+  * no vegetation is taller than 140 studs (BD-1337: the old empty 42-80 stud gap is gone); the colossal layer is 80-140 studs, 4-10 percent of the
     canopy-class, and stays 150+ studs from the spawn;
   * clearings cover 20-30 percent of the eligible forest area, never touch a route, keep-out or pool, and hold no tree, colossal
     tree or fallen log; no Small-band plant stands within the spawn clear radius.
@@ -39,7 +39,7 @@ print(string.format("A\t%d\t%d", eligible, covered))
 SPAWN = (0.0, 30.0)
 COMPY = 6.6          # MEASURED spawn Compy height (docs/139 s3.1)
 SMALL = (4.0, 12.0)  # Small band (docs/139 s5)
-GAP = (42.0, 80.0)   # nothing vegetated is placed here
+HEIGHT_CAP = 140.0   # BD-1337: total height cap for any vegetation (replaces the old empty 42-80 stud gap)
 COLOSSAL = (80.0, 140.0)
 CANOPY = 12.0        # canopy-class = vegetation of 12 studs and up
 VEG = {'tree', 'colossal', 'shrub'}  # groundcover is G0 (texture), rocks and logs are not vegetation heights
@@ -93,7 +93,6 @@ def analyse(res):
     out['colossal'] = [h for p, h in veg if p['layer'] == 'colossal']
     out['small'] = [h for p, h in veg if SMALL[0] <= h < SMALL[1]]
     out['canopy'] = [h for p, h in veg if h >= CANOPY]
-    out['gap'] = [(p, h) for p, h in veg if GAP[0] < h < GAP[1]]
     out['below'] = [(p, h) for p, h in veg if h < SMALL[0]]
     return out
 
@@ -150,7 +149,9 @@ def main():
     check(taller >= .45, 'only %.0f%% of the Small band is taller than a spawn Compy (need 45%%)' % (100 * taller))
     check(5.5 <= pct(a['shrub'], .5) <= 9.5, 'Small band shrub median %.1f outside 5.5-9.5' % pct(a['shrub'], .5))
     # gap and colossal
-    check(not a['gap'], 'vegetation in the 42-80 stud gap: %d (e.g. %s %.1f)' % (len(a['gap']), a['gap'][0][0]['id'] if a['gap'] else '', a['gap'][0][1] if a['gap'] else 0))
+    # BD-1337: the 42-80 stud gap is gone (tree ages from sapling to giant are planned, BD-1309); only a total height cap is guarded.
+    tallest = max([h for _, h in a['veg']] or [0])
+    check(tallest <= HEIGHT_CAP + 1e-6, 'tallest vegetation %.1f studs (cap %g)' % (tallest, HEIGHT_CAP))
     col = a['colossal']
     check(len(col) >= 20, 'colossal trees: %d (floor 20)' % len(col))
     check(all(COLOSSAL[0] <= h <= COLOSSAL[1] + 1e-6 for h in col), 'every colossal tree is 80-140 studs: min %.1f max %.1f' % (min(col or [0]), max(col or [0])))
@@ -158,7 +159,6 @@ def main():
     near = [p for p in props if p['layer'] == 'colossal' and math.hypot(p['x'] - SPAWN[0], p['z'] - SPAWN[1]) < 150]
     check(not near, 'colossal trees within 150 studs of the spawn: %d' % len(near))
     check(all(ext[p['id']][0] == 'tree' for p in props if p['layer'] == 'colossal'), 'colossal trees only (no rock spires)')
-    check(max(a['tree'] or [0]) < GAP[0], 'tree layer tops at %.2f studs (limit 42)' % max(a['tree'] or [0]))
     # spawn: no Small-band plant close to the spawn point
     close = [p for p in props if p['layer'] == 'shrub' and math.hypot(p['x'] - SPAWN[0], p['z'] - SPAWN[1]) < 30]
     check(not close, 'Small band plants within 30 studs of the spawn: %d' % len(close))
