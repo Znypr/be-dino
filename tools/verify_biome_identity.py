@@ -68,6 +68,16 @@ assert(J.rise >= .8 and J.rise <= 1.2 and J.scale == 1, "jungle: the lagoon abou
 assert(D.rise < 0 and D.scale <= .7, "desert: a small oasis (lower, smaller disc)")
 assert(T.material == "Ice", "tundra: the lagoon frozen")
 assert(V.material == "Glass" and V.color[1] > M.color[1], "volcano: a warm hot spring (warmer tint)")
+-- terrain water (sea + the visible lagoon surface): meadow keeps IslandTerrain's built water, every biome has its own, soft colours
+assert(M.sea[1] == 64 and M.sea[2] == 182 and M.sea[3] == 214 and M.seaClear == .35, "meadow sea = IslandTerrain's built water (64,182,214 / .35)")
+for _, id in B.Order do
+    local w = R.Water[id]
+    assert(#w.sea == 3 and w.seaClear >= .2 and w.seaClear <= .6, id .. ": sea colour and clearness")
+    for _, ch in w.sea do assert(ch >= 0 and ch <= 245, id .. ": sea colour soft (<= 245)") end
+    if id ~= "meadow" then assert(w.sea[1] ~= M.sea[1] or w.sea[2] ~= M.sea[2] or w.sea[3] ~= M.sea[3], id .. ": its own sea colour") end
+end
+local half = R.waterBlend("meadow", "volcano", .5)
+assert(math.abs(half.sea[1] - (M.sea[1] + V.sea[1]) / 2) < 1e-6 and math.abs(half.seaClear - (M.seaClear + V.seaClear) / 2) < 1e-6, "the sea glides inside the storm")
 -- play rules: named, not live until their own flag
 for _, id in B.Order do
     local r = R.Rules[id]
@@ -168,7 +178,8 @@ def static_checks():
         errors.append('Arena does not tag the V3 lagoon disc')
     service = read('src/server/BiomeService.luau')
     for needle in ('local identity = Rules.enabled(Config)', 'if identity and key ~= lastWater and setWater(now) then lastWater = key end',
-                   'local w = Rules.waterAt(now)', 'd:GetAttribute("Lagoon") == true'):
+                   'local w = Rules.waterAt(now)', 'd:GetAttribute("Lagoon") == true',
+                   'terrain.WaterColor = Color3.fromRGB(w.sea[1], w.sea[2], w.sea[3])', 'terrain.WaterTransparency = w.seaClear'):
         if needle not in service:
             errors.append('BiomeService is missing ' + needle)
     water = service.split('local function setWater(', 1)[1].split('\nend\n', 1)[0] if 'local function setWater(' in service else ''
