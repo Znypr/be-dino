@@ -15,6 +15,7 @@ from pathlib import Path
 import argparse
 import json
 import math
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,65 @@ import world_colliders  # noqa: E402
 
 GROUP = 14.0   # studs: a tree with another tree trunk this close stands in a group
 CELL = 8.0     # studs: open-share grid
+PLAZA_MARGIN = 25.0   # studs beyond the plaza edge that stay clear (keep-out ring = plaza + 12)
 TREE_LAYERS = ('tree', 'colossal')
+
+
+def _mul32(a, b):
+    lo, hi = a % 65536, a // 65536
+    return (lo * b + ((hi * b) % 65536) * 65536) % 4294967296
+
+
+def lhash(*vals):
+    """BiomePlacement.hash (Luau) in Python: FNV-style 32-bit mix of integers, result in [0, 1)."""
+    h = 2166136261
+    for v in vals:
+        h = _mul32((h ^ (math.floor(v) % 4294967296)), 16777619)
+    h = _mul32(h ^ (h >> 15), 2246822519)
+    h = h ^ (h >> 13)
+    return h / 4294967296
+
+
+def slot_group(i):
+    """VegetationV2 slotGroup (which kit group a slot id belongs to)."""
+    if i.startswith('world_tree_'):
+        return 'tree'
+    if i in ('world_bush_a', 'world_bush_b'):
+        return 'bush'
+    if i == 'world_mushrooms_a':
+        return 'small'
+    if i in ('world_fern_a', 'world_fern_b', 'world_horsetail_a'):
+        return 'leafy'
+    if i == 'world_flowers_a':
+        return 'flowers'
+    if i in ('world_grass_a', 'world_grass_b'):
+        return 'grass'
+    return None
+
+
+def kit_density(biome):
+    """VegetationV2.KitDensity, read from the Luau source so the two never drift."""
+    text = (ROOT / 'src' / 'shared' / 'VegetationV2.luau').read_text(encoding='utf-8')
+    m = re.search(r'%s = table\.freeze\(\{([^}]*)\}\)' % biome, text)
+    return {k: float(v) for k, v in re.findall(r'(\w+) = ([0-9.]+)', m.group(1))} if m else None
+
+
+def hide_for_biome(props, biome):
+    """The placements a biome still shows (VegetationV2.kitHidden: collider-free groups and standing trees thin out; the rest always show)."""
+    d = kit_density(biome) if biome != 'meadow' else None
+    if not d:
+        return list(props)
+    out = []
+    for p in props:
+        g = slot_group(p['id'])
+        keep = d.get(g) if g else None
+        if keep is None or p['layer'] in ('log', 'colossal'):
+            out.append(p)
+            continue
+        roll = lhash(math.floor(p['x'] * 8), math.floor(p['z'] * 8), 77)
+        if (roll * 7.31 + .137) % 1 < keep:
+            out.append(p)
+    return out
 
 
 def metrics(props, ext):
@@ -53,7 +112,30 @@ def metrics(props, ext):
             for iz in range(int(cz) - k, int(cz) + k + 1):
                 if ((ix + .5) * CELL - p['x']) ** 2 + ((iz + .5) * CELL - p['z']) ** 2 <= r * r:
                     occupied.add((ix, iz))
-    open_share = 1 - len(occupied & land) / max(1, len(land))
+    open_old = 1 - len(occupied & land) / max(1, len(land))   # BD-1321 definition: paths, plaza and keep-outs count as open ground
+    # buildable land (docs/251 s3 "off the paths"): drop the cells on a path, inside a keep-out circle, or within PLAZA_MARGIN studs of the plaza
+    geo = world_colliders.GEOMETRY
+    plaza = geo['keepouts'][0] if geo['keepouts'] else None
+
+    def unbuildable(ix, iz):
+        x, z = (ix + .5) * CELL, (iz + .5) * CELL
+        for w, x1, z1, x2, z2 in geo['paths']:
+            dx, dz = x2 - x1, z2 - z1
+            t = max(0.0, min(1.0, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)))
+            if math.hypot(x - x1 - dx * t, z - z1 - dz * t) < w:
+                return True
+        for i, (kx, kz, kr, every) in enumerate(geo['keepouts']):
+            if (every or i == 0) and math.hypot(x - kx, z - kz) < kr + (PLAZA_MARGIN - 12 if i == 0 else 0):
+                return True
+        return False
+    buildable = {c for c in land if not unbuildable(*c)} if geo['paths'] else set(land)
+    open_share = 1 - len(occupied & buildable) / max(1, len(buildable))
+    # bare = buildable cells with no placement of any layer (ground cover included) within reach: the "hollow" look
+    covered = set(occupied)
+    for p in props:
+        if p['layer'] == 'groundcover':
+            covered.add((int(p['x'] // CELL), int(p['z'] // CELL)))
+    bare_share = 1 - len(covered & buildable) / max(1, len(buildable))
     area = len(land) * CELL * CELL
     nn = []
     grid = {}
@@ -97,7 +179,7 @@ def metrics(props, ext):
     return {
         'counts': counts, 'placements': len(props), 'trees': len(trees),
         'clark_evans_R': round(R, 3), 'mean_nn': round(sum(nn) / max(1, len(nn)), 2),
-        'grouped_share': round(grouped, 3), 'group_sizes': hist, 'open_share': round(open_share, 3),
+        'grouped_share': round(grouped, 3), 'group_sizes': hist, 'open_share': round(open_share, 3), 'open_share_old_definition': round(open_old, 3), 'buildable_cells': len(buildable), 'land_cells': len(land), 'bare_share': round(bare_share, 3),
         'bounds': [min(xs), max(xs), min(zs), max(zs)],
     }
 
@@ -112,6 +194,14 @@ def draw(props, ext, path, title):
 
     def P(x, z):
         return ((x + b) * px, (z + b) * px + 40)
+    geo = world_colliders.GEOMETRY
+    for w, x1, z1, x2, z2 in geo['paths']:   # paths (sand) and keep-out circles (pale) under the plants
+        d.line([P(x1, z1), P(x2, z2)], fill=(222, 204, 150), width=max(2, int(2 * w * px)))
+    for i, (kx, kz, kr, every) in enumerate(geo['keepouts']):
+        if every or i == 0:
+            cx, cy = P(kx, kz)
+            rr = (kr + (PLAZA_MARGIN - 12 if i == 0 else 0)) * px
+            d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(240, 240, 240), width=2)
     order = {'groundcover': 0, 'shrub': 1, 'log': 2, 'rock': 3, 'landmark': 4, 'tree': 5, 'colossal': 6}
     for p in sorted(props, key=lambda q: order.get(q['layer'], 0)):
         e = ext.get(p['id'])
@@ -141,8 +231,20 @@ def main():
     ap.add_argument('--runner', required=True)
     ap.add_argument('--png')
     ap.add_argument('--json')
+    ap.add_argument('--biome', default='meadow', choices=['meadow', 'jungle', 'desert', 'tundra', 'volcano', 'all'],
+                    help='show the island as this biome kit does (hidden slots dropped); all = one line per biome')
     a = ap.parse_args()
     props, cols, ext, _ = world_colliders.dump(a.runner, 'playtest', 'v3', toon=True, veg2=True)
+    if a.biome == 'all':
+        allm = {}
+        for b in ('meadow', 'jungle', 'desert', 'tundra', 'volcano'):
+            mm = metrics(hide_for_biome(props, b), ext)
+            allm[b] = {k: mm[k] for k in ('trees', 'clark_evans_R', 'grouped_share', 'open_share', 'open_share_old_definition', 'bare_share', 'placements')}
+            print('%-8s trees %3d  R %.2f  grouped %.0f%%  open %.0f%%  bare %.0f%%  parts %d' % (b, mm['trees'], mm['clark_evans_R'], 100 * mm['grouped_share'], 100 * mm['open_share'], 100 * mm['bare_share'], mm['placements']))
+        if a.json:
+            Path(a.json).write_text(json.dumps(allm, indent=1) + '\n', encoding='utf-8')
+        return
+    props = hide_for_biome(props, a.biome)
     m = metrics(props, ext)
     print(json.dumps(m, indent=1))
     if a.json:
