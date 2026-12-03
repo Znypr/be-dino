@@ -274,6 +274,11 @@ return table.freeze({
     -- (OasisService); stacks on the normal speed path (ProgressionService), no save or economy change, no food. The mirage shimmer is NOT
     -- part of this (BD-1347 art). false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeOasisDrinkEnabled = false,
+    -- BD-1355 (docs/255 proposal 1, owner 2026-12-03 sky colours): true = with BiomeRotationEnabled each biome has its own skybox (Shared/BiomeSkies,
+    -- Blender renders: meadow blue, jungle teal, desert pale gold, tundra icy pale blue, volcano dusky purple-red), one Sky in Lighting whose six
+    -- faces change at the storm's midpoint. Client look only; no gameplay, save or economy change. false = no Sky is created (exactly as before).
+    -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeSkyEnabled = false,
     -- BD-1244 (owner 2026-11-16 "game still looks empty"): true = with WorldV3Enabled the island has calm ambient life, client-only
     -- (Shared/IslandLife, client/IslandLife.client.luau): butterfly flocks beside the paths, dragonflies at the water, gulls circling high and
     -- 2-3 small wild baby dinos grazing near the paths in every zone (herbivore V3 low-poly dinos with the BD-1217 clips). Pooled, shown only
@@ -297,6 +302,12 @@ return table.freeze({
     -- Client presentation only: no save, economy or reward change. false = exactly as before. Pinned off in the default profile, ON in the
     -- playtest profile (docs/157). Free, no Robux.
     JuicePassEnabled = false,
+    -- BD-1283 slice 1 (docs/245 #2 "growth as the star"): true = the phone HUD's SIZE plate is bigger and bolder (docs/245 green fill), shows the
+    -- size word now on the left and the NEXT one on the right (the PlayCuesRules milestone ladder, Shared/GrowthStarRules), the bar fills from
+    -- one step to the next, and reaching a step shows ONE call-out under the hint line ("GROWN!" + the milestone word) with a 0.5 s scale pulse
+    -- and the existing level_up cue; GrowthPop's word banner stays quiet then (needs PhoneHudZonesEnabled). Reduce Motion: no pulse. Client presentation only: no save, growth, economy or reward change. false = exactly as before. Pinned off in the default
+    -- profile, ON in the playtest profile (docs/157). Free, no Robux.
+    GrowthStarEnabled = false,
     -- BD-1299 (owner 2026-11-23 "Rebuild both now", docs/evidence/2026-11-23-index-proposal): true = the kit Dino Index (with
     -- MenusSaeFrameEnabled) is split into four ZONES (Meadow, Forest, Beach, Volcano; Shared/IndexZones, PROVISIONAL split) picked with zone
     -- buttons outside the window, and each zone pays FREE crystals once at half and at all of its species (PROVISIONAL 100 / 250), claimed with

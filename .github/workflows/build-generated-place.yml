@@ -204,6 +204,7 @@ jobs:
             python tools/verify_biome_rotation.py --runner /tmp/luau/luau
             python tools/verify_biome_identity.py --runner /tmp/luau/luau
             python tools/verify_oasis_drink.py --runner /tmp/luau/luau
+            python tools/verify_biome_sky.py --runner /tmp/luau/luau
             python tools/verify_skin_readability.py --runner /tmp/luau/luau
             python tools/verify_biome_glance.py --runner /tmp/luau/luau
             python tools/verify_world_budget.py --runner /tmp/luau/luau
@@ -286,6 +287,7 @@ jobs:
             python tools/verify_menus_top_look.py --runner /tmp/luau/luau
             python tools/verify_sae_frame.py --runner /tmp/luau/luau
             python tools/verify_juice_pass.py --runner /tmp/luau/luau
+            python tools/verify_growth_star.py --runner /tmp/luau/luau
             python tools/verify_toybox_shop.py --runner /tmp/luau/luau
             python tools/verify_toybox_layout.py --runner /tmp/luau/luau
             python tools/verify_hud_cohesion.py --runner /tmp/luau/luau

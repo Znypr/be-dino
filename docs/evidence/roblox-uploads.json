@@ -1870,5 +1870,305 @@
     "sha256": "0060cdb567763c34bf68de5fb2323bcd848da0d6794f990c143a773848fd380e",
     "moderation": "Approved",
     "uploaded": "2026-11-23T01:39:04Z"
+  },
+  {
+    "assetId": "105734972364798",
+    "assetType": "Decal",
+    "displayName": "sky_meadow_Bk",
+    "file": "sky_meadow_Bk.png",
+    "bytes": 174450,
+    "sha256": "5aba6e5f84e4353433669d35da7dd69dc6082c64de5a9f372c1d4fbefe94e8e8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:40:13Z"
+  },
+  {
+    "assetId": "91321384122480",
+    "assetType": "Decal",
+    "displayName": "sky_meadow_Dn",
+    "file": "sky_meadow_Dn.png",
+    "bytes": 117142,
+    "sha256": "60176f481427b9703a703c31122fabcd501d82d832e16238e170986afef66871",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:40:44Z"
+  },
+  {
+    "assetId": "126493040277968",
+    "assetType": "Decal",
+    "displayName": "sky_meadow_Ft",
+    "file": "sky_meadow_Ft.png",
+    "bytes": 174390,
+    "sha256": "2dfa9b7fec254708e6ef30a18124b243c3e6b366c50ed1d3b97f5c94a9e29420",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:40:53Z"
+  },
+  {
+    "assetId": "106849931999179",
+    "assetType": "Decal",
+    "displayName": "sky_meadow_Lf",
+    "file": "sky_meadow_Lf.png",
+    "bytes": 174394,
+    "sha256": "4430af4170188a69a6ef42b0141b744b5ab112892bf2f5d32c82f85c96c20de9",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:01Z"
+  },
+  {
+    "assetId": "77314654252742",
+    "assetType": "Decal",
+    "displayName": "sky_meadow_Rt",
+    "file": "sky_meadow_Rt.png",
+    "bytes": 174445,
+    "sha256": "c17482fc0d19a3dc6a07088915fcedfdc407283a76875c858df7183a89656b38",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:09Z"
+  },
+  {
+    "assetId": "83468558390521",
+    "assetType": "Decal",
+    "displayName": "sky_meadow_Up",
+    "file": "sky_meadow_Up.png",
+    "bytes": 181397,
+    "sha256": "dbd769842120f26f30a906537cd29addac3ee94666f97beb0b96bf7ffab6482a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:15Z"
+  },
+  {
+    "assetId": "122482999275416",
+    "assetType": "Decal",
+    "displayName": "sky_jungle_Bk",
+    "file": "sky_jungle_Bk.png",
+    "bytes": 177800,
+    "sha256": "fcdbe9fde7ffe5d712431daf9446130b43590538b6bbfab7ad695e005369f5d8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:25Z"
+  },
+  {
+    "assetId": "133605778420296",
+    "assetType": "Decal",
+    "displayName": "sky_jungle_Dn",
+    "file": "sky_jungle_Dn.png",
+    "bytes": 116786,
+    "sha256": "6332256f74705f1dace572a3d39b274ab6cc73a7b974adc60a281c75e48ea2d0",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:31Z"
+  },
+  {
+    "assetId": "93987610448756",
+    "assetType": "Decal",
+    "displayName": "sky_jungle_Ft",
+    "file": "sky_jungle_Ft.png",
+    "bytes": 177810,
+    "sha256": "64149c0c76230cac98eaf98598ecb16613bd0b982768ecfbc9e6982499e80436",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:39Z"
+  },
+  {
+    "assetId": "91356213002237",
+    "assetType": "Decal",
+    "displayName": "sky_jungle_Lf",
+    "file": "sky_jungle_Lf.png",
+    "bytes": 177843,
+    "sha256": "13124e0916e48759a0abfb9827d13a16e5d5e2cec88dcdd1edbf0a6990758db2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:47Z"
+  },
+  {
+    "assetId": "89350074845282",
+    "assetType": "Decal",
+    "displayName": "sky_jungle_Rt",
+    "file": "sky_jungle_Rt.png",
+    "bytes": 177817,
+    "sha256": "4c5a1ffde50127beaed0cfb32c87515d6fefbcce4db5e02d05e0071a4245483f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:41:55Z"
+  },
+  {
+    "assetId": "79701368118985",
+    "assetType": "Decal",
+    "displayName": "sky_jungle_Up",
+    "file": "sky_jungle_Up.png",
+    "bytes": 181288,
+    "sha256": "9aaaab4781011d203b72bb4d1c9b055f72406a19eb828ed12f2fe9285124068d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:02Z"
+  },
+  {
+    "assetId": "107536252269370",
+    "assetType": "Decal",
+    "displayName": "sky_desert_Bk",
+    "file": "sky_desert_Bk.png",
+    "bytes": 172634,
+    "sha256": "7d6a2e7c31e4d8a88e74993b07086f0fa979d4f4b67f9f5c67d9fcaef04f9681",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:10Z"
+  },
+  {
+    "assetId": "102752978541522",
+    "assetType": "Decal",
+    "displayName": "sky_desert_Dn",
+    "file": "sky_desert_Dn.png",
+    "bytes": 116264,
+    "sha256": "b24b59047224c657f04a97f22eb2ccafb028e075c307ce8038ad70bd3dbe36be",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:16Z"
+  },
+  {
+    "assetId": "88413425598034",
+    "assetType": "Decal",
+    "displayName": "sky_desert_Ft",
+    "file": "sky_desert_Ft.png",
+    "bytes": 172637,
+    "sha256": "9be202ca2bc5df8e8d4f0a55d071252c0df035269f0c2b5564ccd541f9cfc05d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:24Z"
+  },
+  {
+    "assetId": "96669308020684",
+    "assetType": "Decal",
+    "displayName": "sky_desert_Lf",
+    "file": "sky_desert_Lf.png",
+    "bytes": 172634,
+    "sha256": "1a3d660b4d9e493fd4df3becfc55f53dd0001a5edf5a42c04ab1dcc0b6c03a4f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:30Z"
+  },
+  {
+    "assetId": "84902768654925",
+    "assetType": "Decal",
+    "displayName": "sky_desert_Rt",
+    "file": "sky_desert_Rt.png",
+    "bytes": 172597,
+    "sha256": "04ad3dcdbe27db89ef89f7767c89ac7cce34643b80ad1c6eea764af633d7c9ff",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:39Z"
+  },
+  {
+    "assetId": "107491775717728",
+    "assetType": "Decal",
+    "displayName": "sky_desert_Up",
+    "file": "sky_desert_Up.png",
+    "bytes": 179529,
+    "sha256": "2dfe07243dd2e8345eb978a4a723f92d0084b3a1e5a4a9cc6ea3af069c003260",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:45Z"
+  },
+  {
+    "assetId": "89676314493301",
+    "assetType": "Decal",
+    "displayName": "sky_tundra_Bk",
+    "file": "sky_tundra_Bk.png",
+    "bytes": 174776,
+    "sha256": "eb3b7fc2e57ede66de992946ccfa8d4a695e49dec1c15889abb607ebc4ea5d08",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:53Z"
+  },
+  {
+    "assetId": "127876269383452",
+    "assetType": "Decal",
+    "displayName": "sky_tundra_Dn",
+    "file": "sky_tundra_Dn.png",
+    "bytes": 128159,
+    "sha256": "eddaaa17f01345e3c3264254e9ad5586d82ed8ac19212311b92be42481760be5",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:42:59Z"
+  },
+  {
+    "assetId": "137582403497797",
+    "assetType": "Decal",
+    "displayName": "sky_tundra_Ft",
+    "file": "sky_tundra_Ft.png",
+    "bytes": 174776,
+    "sha256": "84925e043fb180b34afb01ec3661569a709701d535ed745456a48e099ade40b0",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:43:05Z"
+  },
+  {
+    "assetId": "114700803632683",
+    "assetType": "Decal",
+    "displayName": "sky_tundra_Lf",
+    "file": "sky_tundra_Lf.png",
+    "bytes": 174776,
+    "sha256": "f61e857020f705b04af67660f035a4f53cbfdc49fa84bf60248495f2729037f8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:43:15Z"
+  },
+  {
+    "assetId": "119521519228803",
+    "assetType": "Decal",
+    "displayName": "sky_tundra_Rt",
+    "file": "sky_tundra_Rt.png",
+    "bytes": 174843,
+    "sha256": "f049dafc3af09d926a031b54fa75a54c1d426d076566ce04b19c284000080ae6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:43:23Z"
+  },
+  {
+    "assetId": "104438387683837",
+    "assetType": "Decal",
+    "displayName": "sky_tundra_Up",
+    "file": "sky_tundra_Up.png",
+    "bytes": 180996,
+    "sha256": "c844e59e71a50087da74013788455513324a7e859eeba8df04521909d82ac60c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:43:28Z"
+  },
+  {
+    "assetId": "78557151778471",
+    "assetType": "Decal",
+    "displayName": "sky_volcano_Bk",
+    "file": "sky_volcano_Bk.png",
+    "bytes": 173139,
+    "sha256": "58ebd585f42a1dc9b17a7b79d96da42332352aed357627ed92f71f1f21d630d7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:43:36Z"
+  },
+  {
+    "assetId": "104848669636337",
+    "assetType": "Decal",
+    "displayName": "sky_volcano_Dn",
+    "file": "sky_volcano_Dn.png",
+    "bytes": 115884,
+    "sha256": "3c8f21bb7ac8c31cfdc28fe3a07c3ed48dc519918e18bfce5d88320ba6cfbcad",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:43:42Z"
+  },
+  {
+    "assetId": "77165084865611",
+    "assetType": "Decal",
+    "displayName": "sky_volcano_Ft",
+    "file": "sky_volcano_Ft.png",
+    "bytes": 173166,
+    "sha256": "4f42033630f6ef648e66755a0953aa4e1d8e7a1feedd4491a728664a7340b2ef",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:43:53Z"
+  },
+  {
+    "assetId": "122206842245404",
+    "assetType": "Decal",
+    "displayName": "sky_volcano_Lf",
+    "file": "sky_volcano_Lf.png",
+    "bytes": 173167,
+    "sha256": "a149ea1dad5ca7c08fbd5a5e303acc9aa4880449c283d55d5894bcb44135e409",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:44:01Z"
+  },
+  {
+    "assetId": "138540447730297",
+    "assetType": "Decal",
+    "displayName": "sky_volcano_Rt",
+    "file": "sky_volcano_Rt.png",
+    "bytes": 173166,
+    "sha256": "6f37a4c91dbed030482d1cfff8c154599f0aa2eadcb9e5b49d031f508be18cd9",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:44:09Z"
+  },
+  {
+    "assetId": "123485396891220",
+    "assetType": "Decal",
+    "displayName": "sky_volcano_Up",
+    "file": "sky_volcano_Up.png",
+    "bytes": 181012,
+    "sha256": "ddc28d04962a3b17c1207d079d0d8c24ffb216f56c8607344732df9820d7012d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T02:44:15Z"
   }
 ]
