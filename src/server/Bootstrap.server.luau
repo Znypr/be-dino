@@ -97,6 +97,7 @@ require(script.Parent.FallRecovery).start(MovementGuard.reset) -- BD-210 fall-ou
 VisualTestService.start(Dinosaur)
 require(script.Parent.ProgressionService).start(ProfileRepository)
 require(script.Parent.BiomeService).start() -- BD-1314 (docs/250 S1): the biome clock and terrain colours; no-op while Config.BiomeRotationEnabled is false
+require(script.Parent.OasisService).start() -- BD-1346 part 1: the desert oasis drink (+15 % run speed for 30 s); no-op while Config.BiomeOasisDrinkEnabled is false
 require(script.Parent.RareHatchService).start() -- BD-428
 require(script.Parent.FusionService).start(ProfileRepository)
 require(script.Parent.ObjectiveService).start(ProfileRepository) -- BD-073: returns at once (no remote, no profile access) while Config.ObjectivesEnabled is false
