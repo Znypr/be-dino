@@ -84,4 +84,11 @@ function Rules.leapColour(current: Color3, blue: Color3, grey: Color3): Color3
     return if current == blue then grey else current
 end
 
+-- BD-1354: the bottom-centre LEAP / CHOMP squares of the phone HUD take the kit button palette of the other HUD buttons while the cohesion flag
+-- is on (LEAP grey like HOME, CHOMP the one green button, R3); flag off = the old dark brown face. Returns the palette name PhoneHud keys on.
+function Rules.abilityFill(cohesion: boolean, which: string): string
+    if not cohesion then return "brown" end
+    return if which == "chomp" then "green" else "grey"
+end
+
 return Rules
