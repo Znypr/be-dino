@@ -10,7 +10,8 @@ has no transition at all: the screen just cuts when the run starts. Top Roblox g
 events, Adopt Me house doors) cover a place change with a quick wipe and use short camera moves for big moments.
 
 ## 2. Rules for every transition and cutscene
-1. **Short.** A transition is at most about 1.2 s; a mini cutscene at most 2 s. Kids want to play.
+1. **Short.** A transition is at most about 1.2 s; a mini cutscene at most 2 s. Kids want to play. One exception: the first-join
+   intro (BD-1367, owner asked 2026-12-03) is about 6 s, plays once per player and any tap skips it.
 2. **Skippable.** Any tap or key ends a cutscene at once (the camera snaps back, bars go).
 3. **Reduce Motion wins.** Calm motion (SettingsModel.calm) = a short plain fade only: no iris, no bars, no camera move.
 4. **Never blocks input or the server.** Overlays are not Active; the server never waits for a transition.
@@ -27,7 +28,7 @@ events, Adopt Me house doors) cover a place change with a quick wipe and use sho
 | Run start -> island | iris opens on the island | first run of the session: 1.6 s camera swoop from high over the island down behind the dino, letterbox bars | BD-1364 | built |
 | Run end -> cave hub | cream fade (matches hub travel): closes just before the 2 s respawn, opens on the new dino at home, 6 s safety timeout | - | BD-1377 (was BD-1365; that id went to the map fill, #719) | built |
 | Egg-shaped iris | the iris hole becomes an egg silhouette (Blender mask image, 9-slice free) | - | BD-1370 | backlog, art |
-| First join | - | 3 shot island fly-over behind the logo end of the loading screen (cave mouth, giant tree, lagoon arch), skip with a tap | BD-1367 | backlog |
+| First join (starter: the save has no settled run) | iris blink between shots | 3 shot fly-over, 1.5 s each (volcano, giant tree, lagoon arch; the cave mouth was tried and dropped: the cave sits across the sea), then the arrival swoop; any tap skips; about 6 s | BD-1367 | built |
 | Growth stage up | - | 1.2 s half orbit around the dino under bars while GrowthPop plays | BD-1368 | backlog |
 | Biome change | none: the storm already is the transition (BD-1314) | - | - | no change |
 | Hatch | none: HatchStage owns it | - | - | no change |

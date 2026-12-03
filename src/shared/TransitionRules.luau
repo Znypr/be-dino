@@ -40,7 +40,8 @@ R.Swoop = table.freeze({
     to = table.freeze({back = 16, up = 9}), -- default end; the client passes the player's own follow camera offset instead
     toMin = table.freeze({back = 6, up = 2}), toMax = table.freeze({back = 40, up = 30}), -- a measured end is clamped to this
     lookUp = 2, -- look at a point this far above the dino's root
-    maxStep = 0.05, -- seconds: one frame never moves the swoop on more than this (the island load hitch must not skip the glide)
+    maxStep = 0.1, -- seconds: one frame never moves the swoop on more than this (the island load hitch must not skip the glide;
+    -- 0.05 stretched the intro to 9 s at the 13 fps of the agent Studio, so slow phones keep real time down to 10 fps)
 })
 
 -- The swoop end: the measured follow camera offset {back, up} if it is sane (clamped), else the default.
@@ -150,6 +151,73 @@ function R.letterbox(t: any, seconds: any): number
 end
 
 -- Should this run start play the arrival swoop? First run of the session, not calm.
+-- BD-1367 first-join intro: a brand-new player (the server's StarterRun = 1: the save has no settled run yet) sees three slow
+-- shots of the world before the arrival swoop: the volcano (the whole island and the sea), the giant tree, the lagoon arch. The cave
+-- mouth was tried first and dropped (Studio 2026-12-03: the cave sits across the sea, the shot was a dark rock from the water). Each shot drifts a
+-- little around its landmark; a short dip to the cover colour cuts between shots and into the swoop. Any tap skips all of it.
+-- The one exception to "a cutscene is at most 2 s" (docs/257 s2): it plays once per player, ever, and is skippable.
+R.Intro = table.freeze({
+    order = table.freeze({"volcano", "giant_tree", "lagoon_arch"}),
+    volcano = table.freeze({size = 120, aim = 0.6}), -- no mesh: WorldV3.Landmarks site, aim at this share of the terrain top height
+    shotSeconds = 1.5,
+    dip = 0.14, -- seconds either side of a cut where the cover dips in and out
+    distK = 1.5, distBase = 45, -- camera distance = size * distK + distBase
+    heightK = 0.45, heightBase = 16, -- camera height above the anchor = size * heightK + heightBase
+    drift = 16, -- degrees the camera slides around the anchor during one shot
+    defaultSize = 50,
+    sizeMax = 220, -- a huge bounding box never throws the camera out to sea
+})
+
+-- Should this arrival play the intro? First run of the session, a starter (never settled a run), not calm, and the world is not streamed.
+function R.introWanted(calm: any, runsThisSession: any, starter: any, streaming: any): boolean
+    return calm ~= true and runsThisSession == 1 and starter == true and streaming ~= true
+end
+
+function R.introLength(shots: any): number
+    local n = if finite(shots) then math.max(0, math.floor(shots :: number)) else 0
+    return n * R.Intro.shotSeconds
+end
+
+-- Which shot plays at time t, and how far into it (0..1). Past the end: nil.
+function R.introShot(t: any, shots: any): (number?, number)
+    local n = if finite(shots) then math.floor(shots :: number) else 0
+    if not finite(t) or n <= 0 or (t :: number) < 0 or (t :: number) >= R.introLength(n) then return nil, 0 end
+    local s = R.Intro.shotSeconds
+    local index = math.floor((t :: number) / s) + 1
+    return index, ((t :: number) - (index - 1) * s) / s
+end
+
+-- Cover dip at time t: up and down around every cut (between shots and from the last shot into the swoop), clear elsewhere.
+function R.introDip(t: any, shots: any): number
+    local n = if finite(shots) then math.floor(shots :: number) else 0
+    if not finite(t) or n <= 0 then return 0 end
+    local best = 0
+    for k = 1, n do
+        local cut = k * R.Intro.shotSeconds
+        local v = 1 - math.abs((t :: number) - cut) / R.Intro.dip
+        if v > best then best = v end
+    end
+    return clamp01(best)
+end
+
+-- Camera for one shot. anchor = {x, y, z, size?}, center = {x, z} (the island middle: the camera stands on that side of the
+-- landmark, so the landmark is seen with the island behind the viewer), u = 0..1 through the shot. Bad input returns nil.
+function R.shotCamera(anchor: any, center: any, u: any): (any, any)
+    if typeof(anchor) ~= "table" or not finite(anchor.x) or not finite(anchor.y) or not finite(anchor.z) then return nil, nil end
+    local I = R.Intro
+    local size = if finite(anchor.size) and (anchor.size :: number) > 0 then math.min(anchor.size :: number, I.sizeMax) else I.defaultSize
+    local cx, cz = 0, 0
+    if typeof(center) == "table" and finite(center.x) and finite(center.z) then cx, cz = center.x, center.z end
+    local dx, dz = cx - anchor.x, cz - anchor.z
+    local len = math.sqrt(dx * dx + dz * dz)
+    if len < 1e-3 then dx, dz, len = 0, 1, 1 end
+    local base = math.atan2(dz / len, dx / len)
+    local a = base + math.rad(I.drift) * (clamp01(u) - 0.5)
+    local dist = size * I.distK + I.distBase
+    local eye = {x = anchor.x + math.cos(a) * dist, y = anchor.y + size * I.heightK + I.heightBase, z = anchor.z + math.sin(a) * dist}
+    return eye, {x = anchor.x, y = anchor.y, z = anchor.z}
+end
+
 function R.swoopWanted(calm: any, runsThisSession: any): boolean
     return calm ~= true and runsThisSession == 1
 end
