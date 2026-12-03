@@ -29,6 +29,10 @@ local function setWater(now: number): boolean
     disc.Material = (Enum.Material :: any)[w.material]
     disc.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
     disc.Transparency = w.transparency
+    -- terrain water (the sea and the lagoon surface over the disc) glides with the biome too; meadow = IslandTerrain's built water
+    local terrain = workspace.Terrain
+    terrain.WaterColor = Color3.fromRGB(w.sea[1], w.sea[2], w.sea[3])
+    terrain.WaterTransparency = w.seaClear
     workspace:SetAttribute("BiomeWater", w.material)
     return true
 end
