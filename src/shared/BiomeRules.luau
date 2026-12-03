@@ -96,4 +96,64 @@ function BiomeRules.disc(pool: {level: number, rx: number, rz: number}, w: Water
     return pool.level + w.rise, pool.rx * 2 * w.scale, pool.rz * 2 * w.scale
 end
 
+-- BD-1317 landmark variants, slice 1 (docs/253 Landmark lines, docs/255 finding 1): the lagoon arch and the giant tree are recoloured per biome.
+-- Existing Blender meshes only: no new parts, no new art. Read by client/BiomeLandmarks. A biome with no row for a landmark leaves it exactly as built
+-- (the meadow has no rows at all = today's look). A row is:
+--   flat = true : the texture is switched off and the mesh takes one flat colour and a material (the only way to lose the green top of the arch;
+--                 a tint multiplier can only darken a texture). false = the texture stays and colour multiplies it (a tint).
+--   color = {r,g,b} 0..245 (soft-colour rule), material = an Enum.Material name from BiomeRules.LandmarkMaterials, or "" = the mesh's own.
+-- Keys are the landmark mesh names in Workspace.BeDinoArena.Landmarks (WorldGeneratedMeshes.Landmarks).
+export type LandmarkLook = {flat: boolean, color: {number}, material: string}
+BiomeRules.LandmarkKeys = {arch = "landmark_v3_lagoon_arch", tree = "landmark_v3_giant_tree"}
+BiomeRules.LandmarkMaterials = {[""] = true, Ice = true, Sandstone = true, Basalt = true, Slate = true}
+BiomeRules.Landmarks = {
+    meadow = {},
+    -- frozen arch: pale icy blue stone (the one flat colour carries the snow-white top too); the tree is a paler, bluer canopy (a tint can only darken)
+    tundra = {
+        landmark_v3_lagoon_arch = {flat = true, color = {200, 226, 244}, material = "Ice"},
+        landmark_v3_giant_tree = {flat = false, color = {208, 226, 244}, material = ""},
+    },
+    -- red sandstone arch, sandy and green-free (docs/253 desert card)
+    desert = {
+        landmark_v3_lagoon_arch = {flat = true, color = {198, 122, 88}, material = "Sandstone"},
+    },
+    -- mossy: the texture stays and a cooler green multiplies it (darker green top, slightly cooler stone)
+    jungle = {
+        landmark_v3_lagoon_arch = {flat = false, color = {160, 205, 170}, material = ""},
+    },
+    -- dark basalt arch; the tree is an ashier, greyer canopy
+    volcano = {
+        landmark_v3_lagoon_arch = {flat = true, color = {58, 52, 54}, material = "Basalt"},
+        landmark_v3_giant_tree = {flat = false, color = {172, 162, 156}, material = ""},
+    },
+}
+
+function BiomeRules.landmarksEnabled(config: any): boolean
+    return BiomeRotation.enabled(config) and config ~= nil and config.BiomeLandmarksEnabled == true
+end
+
+-- A landmark's look between two biomes at blend s (0 = from, 1 = to). original = true means "leave the mesh exactly as built" (both ends
+-- without a row, or the end that has no row once the blend has arrived there). Colours glide; flat and material switch at the middle of the
+-- blend, inside the storm, like the water material. A side without a row is a white tint (no change) while the other side's colour glides in.
+export type LandmarkBlend = {original: boolean, flat: boolean, color: {number}, material: string}
+local WHITE = {255, 255, 255}
+function BiomeRules.landmarkBlend(from: string, to: string, s: number, key: string): LandmarkBlend
+    local a = (BiomeRules.Landmarks[from] or {})[key]
+    local b = (BiomeRules.Landmarks[to] or {})[key]
+    s = if s == s then math.clamp(s, 0, 1) else 1
+    if (a == nil and b == nil) or (a == nil and s <= 0) or (b == nil and s >= 1) then
+        return {original = true, flat = false, color = WHITE, material = ""}
+    end
+    local ac, bc = if a then a.color else WHITE, if b then b.color else WHITE
+    local pick = if s < .5 then a else b
+    return {original = false, flat = if pick then pick.flat else false,
+        color = {lerp(ac[1], bc[1], s), lerp(ac[2], bc[2], s), lerp(ac[3], bc[3], s)}, material = if pick then pick.material else ""}
+end
+
+-- The landmark's look at biome-clock time t.
+function BiomeRules.landmarkAt(t: number, key: string): LandmarkBlend
+    local from, to, s = BiomeRotation.mix(t)
+    return BiomeRules.landmarkBlend(from, to, s, key)
+end
+
 return BiomeRules

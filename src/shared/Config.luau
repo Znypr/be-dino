@@ -269,6 +269,11 @@ return table.freeze({
     -- floor yet) and turns into a warm hot spring in the volcano, gliding inside the storm; the arrival card says the biome's line. No food,
     -- save or economy change. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     BiomeIdentityEnabled = false,
+    -- BD-1317 landmark variants slice 1 (docs/253, docs/255 finding 1): true = with BiomeRotationEnabled the lagoon arch and the giant tree are recoloured
+    -- per biome on the client (Shared/BiomeRules.Landmarks, client/BiomeLandmarks): frozen arch in the tundra, red sandstone in the desert, mossy in the
+    -- jungle, dark basalt in the volcano; the meadow is untouched. Colours glide inside the storm. Existing meshes only, no new parts, look only.
+    -- false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    BiomeLandmarksEnabled = false,
     -- BD-1244 (owner 2026-11-16 "game still looks empty"): true = with WorldV3Enabled the island has calm ambient life, client-only
     -- (Shared/IslandLife, client/IslandLife.client.luau): butterfly flocks beside the paths, dragonflies at the water, gulls circling high and
     -- 2-3 small wild baby dinos grazing near the paths in every zone (herbivore V3 low-poly dinos with the BD-1217 clips). Pooled, shown only
