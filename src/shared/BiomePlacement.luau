@@ -302,8 +302,8 @@ BiomePlacement.Scales = {
 -- upper bounds (generated meshes are fitted inside the extent box). spawnClear: no Small-band plant within this many studs of the
 -- spawn point, so the meadow route and the first seconds stay readable; routes keep the same clearance as before plus half the plant.
 BiomePlacement.SmallBand = {minHeight = 4.2, maxHeight = 12, skew = 1.5, maxWidth = 18, spawnClear = 34, pathShare = .55, spacingShare = .6}
--- BD-473 colossal trees (docs/139 s5, stand-in meshes until BD-474): the old giant meshes sized to 80-140 studs, crown no wider than
--- maxCrown. Nothing vegetated is placed between 42 and 80 studs (trees stop at 26.2 x 1.6 = 41.9).
+-- BD-473 colossal trees (docs/139 s5, stand-in meshes until the BD-474 ids are uploaded; the art exists, the ids are still empty): the old
+-- giant meshes sized to 80-140 studs, crown no wider than maxCrown. No vegetation is taller than 140 studs (BD-1337: the old 42-80 gap is gone).
 BiomePlacement.Colossal = {minHeight = 80, maxHeight = 140, skew = 1.5, maxCrown = 100, clearingMargin = 12}
 -- BD-473 clearings: round-ish glades where no tree, colossal tree or fallen log grows (docs/139 s6 rule 3). One candidate per 96-stud
 -- cell, centred in a forest sub-biome, away from every route, keep-out (spawn meadow included), pool and grove core.

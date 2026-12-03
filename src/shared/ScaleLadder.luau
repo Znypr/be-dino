@@ -128,7 +128,7 @@ ScaleLadder.Trees = {
     normal = {scale = {0.9, 1.6}, kitHeight = {5.235, 26.222}, minHeight = 4.7, maxHeight = 42},
     -- V3 Blender trees (broadleaf, conifer, palm) are fitted into the SAME kit extent box (Arena.generatedProp), so they share the normal range
     v3 = {minHeight = 4.7, maxHeight = 42},
-    -- colossal ancient trees: sized from a target height by BiomePlacement.colossalScale (nothing is placed between 42 and 80)
+    -- colossal ancient trees: sized from a target height by BiomePlacement.colossalScale (no vegetation is taller than 140 studs)
     colossal = {minHeight = 80, maxHeight = 140, maxCrown = 100, ancientMesh = {broadleaf = 117.59, pine = 117.29, palm = 105.03}}, -- ancientMesh: WorldGeneratedMeshes.Colossal LOD0 size height at the intended size
 }
 ScaleLadder.Rocks = {
