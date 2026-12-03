@@ -7,8 +7,6 @@ Own Studio captures of the generated playtest place (virtual monitor, never Plac
 - Jungle (fog 60..390, haze .7, neon grass) -> fog 80..470, haze .5, density .28, grass 66,152,76: `jungle-before.jpg` / `jungle-after.jpg` (giant tree and cone now read).
 - Tundra (white on white, fog 80..450, haze .5) -> fog 80..520 colour 196,222,240, haze .4, contrast .06: `tundra-before.jpg` / `tundra-after.jpg`.
 - Desert left as it is (`desert-unchanged.jpg` reads well); meadow already the lightest look.
-=======
->>>>>>> origin/main
 - Barrier: `tools/verify_env_polish.py` now fails any biome with haze > .7 or density > .32.
 
 Seen in the same pass, not fixed here (QA findings): LEAP / CHOMP buttons are dark placeholder boxes; thin diagonal poles stand in the sky over the island; the "Eat me!" sign floats mid-view.
