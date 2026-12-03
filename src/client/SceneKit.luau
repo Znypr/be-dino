@@ -179,7 +179,7 @@ function Kit.arrive(moment: string, swoop: boolean, intro: any?)
     end)
 end
 
--- BD-1365: close the screen for a moment and hold it covered until Kit.arrive opens it. After `timeout` seconds without an
+-- BD-1377: close the screen for a moment and hold it covered until Kit.arrive opens it. After `timeout` seconds without an
 -- arrival the screen opens by itself (it is never left covered). Never yields.
 function Kit.close(moment: string, timeout: number)
     if not enabled() then return end

@@ -33,7 +33,11 @@ import estimate_world_budget as est  # noqa: E402
 import release_profiles  # noqa: E402
 
 DUMP = r'''
-for _, p in a do print(string.format("P\t%s\t%s\t%.4f\t%.4f\t%.4f\t%.6f\t%.6f\t%.6f", p.layer, p.id, p.x, p.y, p.z, p.yaw, p.roll or 0, p.scale)) end
+for _, p in a do print(string.format("P\t%s\t%s\t%.4f\t%.4f\t%.4f\t%.6f\t%.6f\t%.6f\t%d", p.layer, p.id, p.x, p.y, p.z, p.yaw, p.roll or 0, p.scale, if p.fill then 1 else 0)) end
+for _, path in Biome.Paths do
+ for i = 1, #path.points - 1 do print(string.format("S\t%.2f\t%.3f\t%.3f\t%.3f\t%.3f", path.width, path.points[i][1], path.points[i][2], path.points[i + 1][1], path.points[i + 1][2])) end
+end
+for _, k in Biome.KeepOuts do print(string.format("K\t%.2f\t%.2f\t%.2f\t%d", k.x, k.z, k.radius, if k.all then 1 else 0)) end
 for id, d in Kit do
  for _, c in d.colliders do print(string.format("C\t%s\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.6f", id, c[1], c[2], c[3], c[4], c[5], c[6], c[7])) end
  print(string.format("E\t%s\t%s\t%.4f\t%.4f\t%.4f", id, d.kind, d.extent[1], d.extent[2], d.extent[3]))
@@ -185,12 +189,20 @@ class Obstacles:
         return best, who
 
 
+GEOMETRY = {'paths': [], 'keepouts': []}   # filled by every parse(): the path segments (half width, x1, z1, x2, z2) and keep-out circles (x, z, radius, all) of the last dump
+
+
 def parse(stdout):
     props, cols, ext, hub = [], {}, {}, False
+    GEOMETRY['paths'], GEOMETRY['keepouts'] = [], []
     for line in stdout.splitlines():
         f = line.split('\t')
         if f[0] == 'P':
-            props.append(dict(layer=f[1], id=f[2], x=float(f[3]), y=float(f[4]), z=float(f[5]), yaw=float(f[6]), roll=float(f[7]), scale=float(f[8])))
+            props.append(dict(layer=f[1], id=f[2], x=float(f[3]), y=float(f[4]), z=float(f[5]), yaw=float(f[6]), roll=float(f[7]), scale=float(f[8]), fill=len(f) > 9 and f[9] == '1'))
+        elif f[0] == 'S':
+            GEOMETRY['paths'].append(tuple(float(v) for v in f[1:]))
+        elif f[0] == 'K':
+            GEOMETRY['keepouts'].append((float(f[1]), float(f[2]), float(f[3]), f[4] == '1'))
         elif f[0] == 'C':
             cols.setdefault(f[1], []).append(tuple(float(v) for v in f[2:]))
         elif f[0] == 'E':

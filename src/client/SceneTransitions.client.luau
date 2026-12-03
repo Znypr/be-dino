@@ -57,7 +57,7 @@ local function arriveIsland()
     end
     Kit.arrive("arriveIsland", R.swoopWanted(Settings.calm(), runs), intro)
 end
-local goingHome = false -- BD-1365: a run was settled; the next character that spawns at home opens the fade
+local goingHome = false -- BD-1377: a run was settled; the next character that spawns at home opens the fade
 
 local function arriveHome(character: Model)
     if not goingHome then return end

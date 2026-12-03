@@ -120,7 +120,7 @@ for i, p in detail do
     local r = math.max(Fill.Assets[p.key].size[1], Fill.Assets[p.key].size[3]) * .3
     check(Fill.clear(Fill.grid(blockers), p.x, p.z, r * .5), "detail clear of the island props")
 end
-check((kinds.fill_edge_stones or 0) >= 20 and (kinds.fill_pebbles or 0) >= 20 and (kinds.fill_log or 0) == #V3.Spokes and (kinds.fill_flower_patch or 0) >= 30,
+check((kinds.fill_edge_stones or 0) >= 20 and (kinds.fill_pebbles or 0) >= 20 and (kinds.fill_log or 0) == #V3.Spokes and (kinds.fill_flower_patch or 0) >= 10, -- BD-1373: the map fill plants most of the open grass, so fewer flower patches fit (was 30)
     string.format("edge stones, pebbles, one log per spoke, flower patches (%d, %d, %d of %d, %d)", kinds.fill_edge_stones or 0,
         kinds.fill_pebbles or 0, kinds.fill_log or 0, #V3.Spokes, kinds.fill_flower_patch or 0))
 local near = 0

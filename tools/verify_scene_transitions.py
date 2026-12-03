@@ -124,7 +124,7 @@ assert(R.Swoop.maxStep <= 0.1, "maxStep stays small")
 assert(R.swoopWanted(false, 1) and not R.swoopWanted(false, 2) and not R.swoopWanted(true, 1), "first run only, never calm")
 assert(R.isRunStart("Sanctuary", "Active") and not R.isRunStart("Active", "Ending") and not R.isRunStart(nil, "Active")
     and not R.isRunStart("Settled", "Active"), "only Sanctuary -> Active")
--- BD-1365 going home
+-- BD-1377 going home
 local fade = R.recipe("arriveHome", false)
 assert(fade.kind == "fade" and fade.color == "cream", "home is the cream fade (like hub travel)")
 local cd = R.homeCloseDelay(2, fade)

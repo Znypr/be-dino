@@ -62,7 +62,7 @@ end
 R.Moments = table.freeze({
     departIsland = table.freeze({recipe = "iris", built = true}), -- Island Gate dwell -> run start (closes on the gate)
     arriveIsland = table.freeze({recipe = "iris", built = true, swoopFirstRun = true}), -- run start -> opens on the island
-    arriveHome = table.freeze({recipe = "fade", built = true}), -- run end -> cave hub (BD-1365): closes before the respawn, opens at home
+    arriveHome = table.freeze({recipe = "fade", built = true}), -- run end -> cave hub (BD-1377): closes before the respawn, opens at home
     biomeChange = table.freeze({recipe = "none", built = false}), -- the storm already is the transition (BD-1314)
 })
 
@@ -241,7 +241,7 @@ function R.swoopCamera(t: any, root: any, facing: any, to: any?): (any, any)
     return eye, target
 end
 
--- BD-1365 going home: the server settles the run ("Settled"), waits Config.RespawnDelaySeconds and respawns the dino in the hub.
+-- BD-1377 going home: the server settles the run ("Settled"), waits Config.RespawnDelaySeconds and respawns the dino in the hub.
 -- The fade closes so it is fully covered a little before that respawn (lead), then opens on the new character at home.
 -- timeout: never leave the screen covered if no new character comes.
 R.Home = table.freeze({lead = 0.1, timeout = 6})
