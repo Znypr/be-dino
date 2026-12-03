@@ -39,6 +39,7 @@ local identity=if require(Shared.BiomeRules).enabled(require(Shared.Config)) the
 local folder=Instance.new("Folder") folder.Name="LocalWeatherFX" folder.Parent=workspace
 -- BD-1319: with the biome looks on, a soft fog-coloured band at the fog distance hides the crisp sky line (classic fog never touches the sky)
 local skirt=if biomeOn then require(script.Parent.HorizonSkirt).new(folder) else nil
+if biomeOn then require(script.Parent.BiomeSky).start() end -- BD-1355: Config.BiomeSkyEnabled = the biome's own skybox, swapped mid-storm (before the Sky lookup below)
 
 -- ---------------------------------------------------------------- post effects, atmosphere, sky
 local grade=Instance.new("ColorCorrectionEffect") grade.Name="WeatherGrade" grade.Parent=Lighting

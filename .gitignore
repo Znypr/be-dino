@@ -63,3 +63,6 @@ apps/be-dino-desk/release/
 # BD-1304 tools/hy_dino.py working folders (generated models, renders, GIFs)
 build/hy-*/
 build/hy3d-*/
+
+# BD-1355 tools/blender_biome_sky.py skybox faces (uploaded; ids in src/shared/BiomeSkies.luau)
+build/sky/

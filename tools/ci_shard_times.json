@@ -218,5 +218,6 @@
  "python tools/verify_world_overlap.py --runner /tmp/luau/luau": 0.7,
  "python tools/verify_world_props.py --runner /tmp/luau/luau": 23.2,
  "python tools/verify_biome_rotation.py --runner /tmp/luau/luau": 0.3,
- "python tools/verify_biome_identity.py --runner /tmp/luau/luau": 0.5
+ "python tools/verify_biome_identity.py --runner /tmp/luau/luau": 0.5,
+ "python tools/verify_biome_sky.py --runner /tmp/luau/luau": 1.5
 }
