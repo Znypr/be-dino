@@ -116,7 +116,7 @@ VegetationV2.ClusterRule = table.freeze({
         link = 22, line = table.freeze({min = 26, max = 60, step = 11, chance = .55, gap = .25, wobble = 3, scale = {.8, 1.15}}), -- 2. tree lines
         shoulder = table.freeze({step = 12, inner = 2, outer = 7, gapScale = 34, gate = .38, keep = .8, shrub = .35, cover = .35, tree = .2, treeOff = {8, 13}}), -- 3.
         sizes = table.freeze({meadow = {{3, .1}, {5, .4}, {7, .5}}, fern = {{5, .3}, {7, .7}}, conifer = {{5, .3}, {7, .7}}, marsh = {{3, .4}, {5, .6}}}), -- fuller groves than the layers make
-        reserved = {{-42, -270, 7}, {93.6, -214.2, 7}, {130.2, 110.2, 7}, {-250, 197.6, 7}}, -- the four hill-top ambers of the food map stay put: no fill tree within 7 studs (BD-1373)
+        reserved = {{-250, 197.6, 7}, {13.7, -201.8, 7}, {130.2, 110.2, 7}, {-134.4, 270, 7}}, -- the four hill-top ambers of the food map stay put: no fill tree within 7 studs (BD-1373; BD-1371: the V3 map moved two of them)
         fernShare = .3,
         floor = table.freeze({count = 2, fresh = .45, old = .12, reach = {.3, .95}, shrub = .8}), -- 4. grove floor
     }),

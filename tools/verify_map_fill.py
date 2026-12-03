@@ -53,7 +53,7 @@ def main():
         note('trees must stay clustered: Clark-Evans R %.2f > 0.92' % m['clark_evans_R'])
     if m['grouped_share'] < .75:
         note('at least 75%% of the trees in a group, got %.0f%%' % (100 * m['grouped_share']))
-    fill = [p for p in props if p['fill']]
+    fill = [p for p in props if p['fill'] and not p.get('centre')]  # BD-1371: the centre zone beds have their own guard (verify_organic_paths.py)
     ftrees = [p for p in fill if p['layer'] == 'tree']
     print('fill pieces %d (trees %d, shrubs %d, ground cover %d)' % (len(fill), len(ftrees), sum(p['layer'] == 'shrub' for p in fill), sum(p['layer'] == 'groundcover' for p in fill)))
     if len(ftrees) < MIN_FILL_TREES:
@@ -71,8 +71,8 @@ def main():
             d = math.hypot(p['x'] - kx, p['z'] - kz)
             if every and d < kr:
                 note('fill %s inside a keep-out at (%.0f, %.0f)' % (p['id'], p['x'], p['z']))
-            if i == 0 and d < kr + 13 - 1e-6:
-                note('fill %s within 25 studs of the plaza edge at (%.0f, %.0f)' % (p['id'], p['x'], p['z']))
+            if i == 0 and d < kr + 13 - 1e-6:  # BD-1371: keepouts[0] is the centre zone now (was the plaza + 12)
+                note('fill %s within 13 studs of the centre zone edge at (%.0f, %.0f)' % (p['id'], p['x'], p['z']))
         if len(errors) > 12:
             break
     tree_lines = 0

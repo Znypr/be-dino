@@ -195,8 +195,17 @@ def draw(props, ext, path, title):
     def P(x, z):
         return ((x + b) * px, (z + b) * px + 40)
     geo = world_colliders.GEOMETRY
-    for w, x1, z1, x2, z2 in geo['paths']:   # paths (sand) and keep-out circles (pale) under the plants
-        d.line([P(x1, z1), P(x2, z2)], fill=(222, 204, 150), width=max(2, int(2 * w * px)))
+    # BD-1371: the prop-free corridor (pale green), the painted path itself (sand, WorldV3.PathHalfWidth) and the paved plaza on top
+    v3 = (world_colliders.ROOT / 'src' / 'shared' / 'WorldV3.luau').read_text(encoding='utf-8')
+    hw = float(re.search(r'WorldV3\.PathHalfWidth = ([\d.]+)', v3).group(1))
+    plaza = float(re.search(r'WorldV3\.PlazaRadius = ([\d.]+)', v3).group(1))
+    for w, x1, z1, x2, z2 in geo['paths']:
+        d.line([P(x1, z1), P(x2, z2)], fill=(150, 206, 116), width=max(2, int(2 * w * px)))
+    for w, x1, z1, x2, z2 in geo['paths']:
+        d.line([P(x1, z1), P(x2, z2)], fill=(222, 204, 150), width=max(2, int(2 * min(w, hw) * px)))
+    if geo['keepouts']:
+        cx, cy = P(geo['keepouts'][0][0], geo['keepouts'][0][1])
+        d.ellipse([cx - plaza * px, cy - plaza * px, cx + plaza * px, cy + plaza * px], fill=(222, 204, 150))
     for i, (kx, kz, kr, every) in enumerate(geo['keepouts']):
         if every or i == 0:
             cx, cy = P(kx, kz)
@@ -219,8 +228,8 @@ def draw(props, ext, path, title):
             d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(140, 136, 128))
         elif p['layer'] == 'landmark':
             d.rectangle([x - 6, y - 6, x + 6, y + 6], fill=(230, 200, 80))
-        else:
-            d.point((x, y), fill=(170, 220, 110))
+        else:  # ground cover: a small clump dot (BD-1371: visible, so the planted beds read on the map)
+            d.ellipse([x - 1.6, y - 1.6, x + 1.6, y + 1.6], fill=(236, 214, 120) if 'flower' in p['id'] else (172, 222, 112))
     d.rectangle([0, 0, W, 40], fill=(30, 30, 30))
     d.text((10, 12), title, fill=(255, 255, 255))
     img.save(path)

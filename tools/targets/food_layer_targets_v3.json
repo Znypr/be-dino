@@ -21,8 +21,9 @@
   "amber_clusters_with_egg_and_fruit_min_share": 0.9,
   "world": {
     "about": "Rules of docs/241 W7/W8 on the V3 island. Distances in studs. The path band (8 to 40 from a path or ring-road centre line) is wider than the plan's 'about 8 to 30' because only about 240 patches fit in the 8 to 30 band at the 14 stud patch spacing.",
-    "path_distance_min": 8.0,
-    "plaza_distance_min": 73.5,
+    "path_distance_min": 5.5,
+    "path_distance_min_about": "BD-1371: the trails are 3.5-5 studs half width with a 2-stud soft edge (was 7), so food may stand from 5.5 studs off a centre line (was 8)",
+    "plaza_distance_min": 31.5,
     "band": [8.0, 40.0],
     "band_share_min": 0.38,
     "band_or_meadow_share_min": 0.5,

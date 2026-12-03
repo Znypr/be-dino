@@ -477,28 +477,35 @@ local function v3Landmarks(parent: Instance, V3: any)
     local placed = 0
     for key, entry in Generated.Landmarks do
         local template = if generated then generated:FindFirstChild(key) else nil
-        local site = nil
-        for _, s in V3.Landmarks do if s.id == entry.site then site = s end end
-        if not template or not template:IsA("BasePart") or not site then continue end
-        local x, z = V3.polar(site.angle, site.r)
+        local x, z
+        if entry.site == "centre" and V3.Centrepiece then
+            x, z = V3.centrepiecePoint() -- BD-1371: the centre zone centrepiece
+        else
+            for _, s in V3.Landmarks do if s.id == entry.site then x, z = V3.polar(s.angle, s.r) end end
+        end
+        if not template or not template:IsA("BasePart") or not x or not z then continue end
         local mesh = template:Clone() :: BasePart
-        local factor = entry.height / mesh.Size.Y
+        -- BD-1371: rotX stands a mesh upright that came in on its side (its upright height is then its Z size)
+        local rot = math.rad(entry.rotX or 0)
+        local factor = entry.height / (math.abs(math.cos(rot)) * mesh.Size.Y + math.abs(math.sin(rot)) * mesh.Size.Z)
         mesh.Size *= factor
+        local up = entry.height
+        local depth = math.abs(math.sin(rot)) * mesh.Size.Y + math.abs(math.cos(rot)) * mesh.Size.Z
         -- rest on the lowest of five ground samples under the footprint, sunk a little so no edge floats
-        local r = math.min(mesh.Size.X, mesh.Size.Z) * .35
+        local r = math.min(mesh.Size.X, depth) * .35
         local y = math.huge
         for _, o in {{0, 0}, {r, 0}, {-r, 0}, {0, r}, {0, -r}} do y = math.min(y, groundAt(x + o[1], z + o[2])) end
         y -= .6
         local base = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(V3.CenterX, y, V3.CenterZ))
         if entry.flip then base *= CFrame.Angles(0, math.pi, 0) end -- a mesh whose front is +Z
-        mesh.CFrame = base * CFrame.new(0, mesh.Size.Y / 2, 0)
+        mesh.CFrame = base * CFrame.new(0, up / 2, 0) * CFrame.Angles(rot, 0, 0)
         mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = true, false, false, false
         mesh.Name = key
         mesh.Parent = folder
         for _, c in entry.colliders do
-            local box = part(folder, key .. "Collider", Vector3.new(c[4] * mesh.Size.X, c[5] * mesh.Size.Y, c[6] * mesh.Size.Z), Vector3.zero,
+            local box = part(folder, key .. "Collider", Vector3.new(c[4] * mesh.Size.X, c[5] * up, c[6] * depth), Vector3.zero,
                 Color3.fromRGB(113, 133, 139), Enum.Material.Slate, true)
-            box.CFrame = base * CFrame.new(c[1] * mesh.Size.X, c[2] * mesh.Size.Y, c[3] * mesh.Size.Z)
+            box.CFrame = base * CFrame.new(c[1] * mesh.Size.X, c[2] * up, c[3] * depth)
             box.Transparency = 1
         end
         placed += 1

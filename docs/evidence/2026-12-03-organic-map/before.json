@@ -1,0 +1,47 @@
+{
+ "meadow": {
+  "trees": 762,
+  "clark_evans_R": 0.855,
+  "grouped_share": 0.877,
+  "open_share": 0.556,
+  "open_share_old_definition": 0.646,
+  "bare_share": 0.424,
+  "placements": 3400
+ },
+ "jungle": {
+  "trees": 762,
+  "clark_evans_R": 0.855,
+  "grouped_share": 0.877,
+  "open_share": 0.556,
+  "open_share_old_definition": 0.646,
+  "bare_share": 0.424,
+  "placements": 3400
+ },
+ "desert": {
+  "trees": 260,
+  "clark_evans_R": 0.824,
+  "grouped_share": 0.573,
+  "open_share": 0.727,
+  "open_share_old_definition": 0.78,
+  "bare_share": 0.639,
+  "placements": 1328
+ },
+ "tundra": {
+  "trees": 646,
+  "clark_evans_R": 0.856,
+  "grouped_share": 0.841,
+  "open_share": 0.6,
+  "open_share_old_definition": 0.681,
+  "bare_share": 0.511,
+  "placements": 2106
+ },
+ "volcano": {
+  "trees": 223,
+  "clark_evans_R": 0.836,
+  "grouped_share": 0.534,
+  "open_share": 0.748,
+  "open_share_old_definition": 0.795,
+  "bare_share": 0.678,
+  "placements": 1068
+ }
+}

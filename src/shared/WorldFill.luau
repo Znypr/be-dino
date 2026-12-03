@@ -86,14 +86,15 @@ function WorldFill.surface(V3: any, x: number, z: number, h: number, picked: str
     return nil
 end
 
--- Unit vectors of a spoke (along = out from the plaza, across = to its left).
-local function spokeAxes(angle: number): (number, number, number, number)
-    local a = math.rad(angle)
-    local ux, uz = math.cos(a), math.sin(a)
-    return ux, uz, -uz, ux
+-- BD-1371: a point beside a curving trail (WorldV3.trailPoint: `across` studs to the left of its centre line, square to it) and the yaw that
+-- lies a piece along the trail there.
+local function at(V3: any, spoke: any, along: number, across: number): (number, number, number)
+    local x, z, tx, tz = V3.trailPoint(spoke, along, across)
+    return x, z, -math.atan2(tz, tx)
 end
-local function at(V3: any, ux: number, uz: number, vx: number, vz: number, along: number, across: number): (number, number)
-    return V3.CenterX + ux * along + vx * across, V3.CenterZ + uz * along + vz * across
+local function spokeAt(V3: any, angle: number): any
+    for _, spoke in V3.Spokes do if spoke.angle == angle then return spoke end end
+    return nil
 end
 
 export type Placement = {key: string, x: number, z: number, yaw: number, scale: number, kind: string}
@@ -141,18 +142,15 @@ function WorldFill.groundDetail(V3: any, blockers: {Blocker}): {Placement}
         return true
     end
     for si, spoke in V3.Spokes do
-        local ux, uz, vx, vz = spokeAxes(spoke.angle)
-        local yaw = -math.rad(spoke.angle)
-        -- edge stone rows: every 21 studs, alternating sides, just outside the path edge, lying along it
+        -- edge stone rows: every 21 studs, alternating sides, just outside the path edge, lying along it (BD-1371: along the curving trail)
         local i = 0
         local along = V3.PlazaRadius + 12
         while along < spoke.to - 18 do
             local side = if i % 2 == 0 then 1 else -1
-            local across = side * (V3.PathHalfWidth + 2.2 + hash(si, i, 1) * 1.2)
-            local x, z = at(V3, ux, uz, vx, vz, along, across)
+            local x, z, yaw = at(V3, spoke, along, side * (V3.trailHalfWidth(spoke, along) + 2.2 + hash(si, i, 1) * 1.2))
             if V3.height(x, z) < 30 then add("fill_edge_stones", x, z, yaw + (hash(si, i, 2) - .5) * .3, .85 + hash(si, i, 3) * .35, "stones", 4.2) end
             -- a pebble cluster on the other side, a little further on
-            local px, pz = at(V3, ux, uz, vx, vz, along + 9, -side * (V3.PathHalfWidth + 1.5 + hash(si, i, 4) * 3))
+            local px, pz = at(V3, spoke, along + 9, -side * (V3.trailHalfWidth(spoke, along + 9) + 1.5 + hash(si, i, 4) * 3))
             add("fill_pebbles", px, pz, hash(si, i, 5) * math.pi * 2, .8 + hash(si, i, 6) * .5, "pebbles", 2)
             i += 1
             along += 21
@@ -163,11 +161,12 @@ function WorldFill.groundDetail(V3: any, blockers: {Blocker}): {Placement}
         for k = 0, 35 do
             local side = (if si % 2 == 0 then 1 else -1) * (if k >= 6 and k < 18 or k >= 30 then -1 else 1)
             local along = if k < 12 then spoke.to * .55 + (k % 6) * 7 elseif k < 18 then spoke.to * .4 + (k % 6) * 5 else spoke.to * (.3 + (k % 3) * .2) + (k % 6) * 6
-            local lx, lz = at(V3, ux, uz, vx, vz, along, side * (V3.PathHalfWidth + 9 + (k % 2) * 3 + (if k >= 18 then 6 else 0)))
+            local lx, lz, yaw = at(V3, spoke, along, side * (V3.trailHalfWidth(spoke, along) + 9 + (k % 2) * 3 + (if k >= 18 then 6 else 0)))
             if add("fill_log", lx, lz, yaw + .5 + hash(si, 9, 7) * .6, 1, "log", 4) then break end
         end
     end
     -- flower patches in the open grass: one try per 30-stud cell inside the ring road and a little past it (the spawn views), grass zones only
+    -- (BD-1371: not in the centre zone, its own beds plant it)
     for cx = -9, 9 do
         for cz = -9, 9 do
             local u = hash(cx, cz, 11)
@@ -175,7 +174,7 @@ function WorldFill.groundDetail(V3: any, blockers: {Blocker}): {Placement}
             local x = V3.CenterX + (cx + .2 + hash(cx, cz, 12) * .6) * 30
             local z = V3.CenterZ + (cz + .2 + hash(cx, cz, 13) * .6) * 30
             local r = math.sqrt((x - V3.CenterX) ^ 2 + (z - V3.CenterZ) ^ 2)
-            if r < V3.PlazaRadius + 8 or r > 265 or V3.path(x, z) > 0 then continue end
+            if r < V3.CentreRadius + 4 or r > 265 or V3.path(x, z) > 0 then continue end
             local zone = V3.zoneAt(x, z).id
             if zone ~= "meadow" and zone ~= "forest" and zone ~= "pine" then continue end
             if V3.height(x, z) > 30 then continue end
@@ -210,13 +209,15 @@ function WorldFill.setPieceSites(V3: any, blockers: {Blocker}): {Placement}
             table.insert(out, {key = s.key, x = x, z = z, yaw = -math.atan2(dz, dx), scale = 1, kind = "set"})
             continue
         end
-        local ux, uz, vx, vz = spokeAxes(s.spoke)
-        local across = s.side * (V3.PathHalfWidth + 3 + r)
-        for k = 0, 12 do
+        local spoke = spokeAt(V3, s.spoke)
+        if not spoke then continue end
+        for k = 0, 24 do -- BD-1371: the thinner trails grow denser shoulders, so look up to 72 studs either way for a clear spot
             local step = if k == 0 then 0 elseif k % 2 == 1 then (k + 1) // 2 * 6 else -(k // 2) * 6
-            local x, z = at(V3, ux, uz, vx, vz, s.along + step, across)
+            local along = s.along + step
+            local x, z, tx, tz = V3.trailPoint(spoke, along, s.side * (V3.trailHalfWidth(spoke, along) + 3 + r))
             if clear(g, x, z, r) and not V3.inPool(x, z, 2) then
-                -- face the path (the front of a generated mesh is -Z)
+                -- face the path (the front of a generated mesh is -Z); (vx, vz) = the trail's left normal there
+                local vx, vz = -tz, tx
                 local yaw = math.atan2(s.side * vx, s.side * vz) + math.rad(s.turn or 0)
                 table.insert(out, {key = s.key, x = x, z = z, yaw = yaw, scale = 1, kind = "set"})
                 break
@@ -231,14 +232,14 @@ function WorldFill.trailTargets(V3: any): {{x: number, z: number, kind: number}}
     local t = WorldFill.Trail
     local out = {}
     for _, spoke in V3.Spokes do
-        local ux, uz, vx, vz = spokeAxes(spoke.angle)
         for c = 0, t.clusters - 1 do
             local along = t.first + c * t.step
             if along > spoke.to - 8 then break end
             local side = if c % 2 == 0 then 1 else -1
-            local across = side * (V3.PathHalfWidth - t.inset)
             for k = 0, 2 do
-                local x, z = at(V3, ux, uz, vx, vz, along + k * t.gap, across + (if k == 1 then -side * 1.2 else 0))
+                local a = along + k * t.gap
+                local across = side * math.max(.8, V3.trailHalfWidth(spoke, a) - t.inset) -- BD-1371: on the thinner trail, just inside its edge
+                local x, z = at(V3, spoke, a, across + (if k == 1 then -side * 1.2 else 0))
                 local kind = if k == 1 and c % t.fruitEvery == t.fruitEvery - 1 then 2 else 1
                 table.insert(out, {x = x, z = z, kind = kind})
             end

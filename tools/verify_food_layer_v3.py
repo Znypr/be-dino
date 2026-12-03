@@ -261,9 +261,11 @@ def check(runner, picture=None, report=False):
         near = [k for x, z, k in pts if math.hypot(x - cx, z - cz) <= st['radius']]
         if len(near) != st['foods_each'] or near.count('fruit') != st['fruit_each'] or near.count('berry') != st['foods_each'] - st['fruit_each']:
             note('V3 starter patch at (%g, %g): %r, expected %d foods (%d fruit, rest berries)' % (cx, cz, {k: near.count(k) for k in set(near)}, st['foods_each'], st['fruit_each']))
-        edge = math.hypot(cx - info['centre'][0], cz - info['centre'][1]) - info['plaza']
+        # BD-1371: the starter patches stand just outside the planted centre zone round the small plaza (was the plaza edge)
+        rim = info.get('centre_radius', info['plaza'])
+        edge = math.hypot(cx - info['centre'][0], cz - info['centre'][1]) - rim
         if not 0 < edge <= st['plaza_edge_max']:
-            note('V3 starter patch at (%g, %g) is %.1f studs from the plaza edge, expected just outside (0 to %g)' % (cx, cz, edge, st['plaza_edge_max']))
+            note('V3 starter patch at (%g, %g) is %.1f studs from the centre zone edge, expected just outside (0 to %g)' % (cx, cz, edge, st['plaza_edge_max']))
     lone = targets['lone_ambers']
     ambers = [(x, z) for x, z, k in pts if k == 'amber']
     alone = [a for a in ambers if sum(1 for x, z, _ in pts if math.hypot(x - a[0], z - a[1]) <= lone['clear_radius']) == 1]

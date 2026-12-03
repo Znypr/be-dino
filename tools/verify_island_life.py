@@ -72,7 +72,7 @@ for _, device in {"Desktop", "Tablet", "Phone"} do
 end
 -- the spawn herd: on the plaza, off the main path, in front of the spawn camera (looking down spoke 70)
 for _, s in Life.spawnSpots(W) do
-    check(W.inPlaza(s.x, s.z) and W.path(s.x, s.z) < .05, "spawn herd on open plaza ground")
+    check((W.inPlaza(s.x, s.z) or (W.inCentre and W.inCentre(s.x, s.z))) and W.path(s.x, s.z) < .05, "spawn herd on open ground of the plaza or the centre zone (BD-1371)")
     local dx, dz = s.x - W.CenterX, s.z - W.CenterZ
     check(dx * math.cos(math.rad(70)) + dz * math.sin(math.rad(70)) > 20, "spawn herd ahead of the spawn camera")
     check(Assets[s.species] ~= nil, "spawn herd species is a V3 dino")

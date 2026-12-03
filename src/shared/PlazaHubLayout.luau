@@ -6,7 +6,7 @@
 -- Stall frame: the stall stands at `angle` (degrees, WorldV3 polar) on the ring of radius Radius and faces the plaza centre;
 -- local x = to the stall's right as you face it, local z = away from the centre (behind the counter).
 local PlazaHubLayout = {}
-PlazaHubLayout.Radius = 46 -- studs from the plaza centre (plaza radius 72, spawn at the centre)
+PlazaHubLayout.Radius = 46 -- studs from the plaza centre (centre zone radius 72 around a radius-30 paved plaza, BD-1371; spawn at the centre)
 PlazaHubLayout.PromptDistance = 12
 PlazaHubLayout.PromptKey = "G" -- E is LEAP on the island HUD
 PlazaHubLayout.PromptGamepad = "ButtonY"

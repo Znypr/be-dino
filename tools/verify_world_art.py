@@ -87,9 +87,9 @@ for _,p in a do
  if blocking then
   local trunk=if p.layer=="tree" or p.layer=="colossal" then half*.28 elseif p.layer=="log" then half*.6 else half*.5
   assert(Biome.pathClearance(p.x,p.z)>=trunk,"blocking prop in path: "..p.id)
-  assert(Biome.keepOutClearance(p.x,p.z,true)>=0,"blocking prop in keep-out: "..p.id)
+  assert(p.centre or Biome.keepOutClearance(p.x,p.z,true)>=0,"blocking prop in keep-out: "..p.id) -- BD-1371: the centre beds plant the centre zone keep-out on purpose
  else
-  assert(Biome.pathClearance(p.x,p.z)>=1 and Biome.keepOutClearance(p.x,p.z,false)>=0,"foliage in path/keep-out")
+  assert(Biome.pathClearance(p.x,p.z)>=1 and (p.centre or Biome.keepOutClearance(p.x,p.z,false)>=0),"foliage in path/keep-out")
  end
  local ground=Layout.height(p.x,p.z)
  if p.layer~="log" then
