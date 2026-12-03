@@ -107,6 +107,18 @@ assert(en == nil and tn == nil, "bad root gives no camera")
 local ez = R.swoopCamera(0.5, root, {x = 0, z = 0})
 assert(ez ~= nil, "zero facing falls back to a default")
 assert(R.Swoop.seconds <= 2, "the swoop stays short")
+-- the swoop ends exactly at the measured follow camera offset (Studio 2026-12-03: a fixed end snapped 5 studs)
+local eF = R.swoopCamera(R.Swoop.seconds, root, {x = 0, z = -1}, {back = 11, up = 7})
+assert(near(eF.z - root.z, 11, 1e-6) and near(eF.y - root.y, 7, 1e-6), "ends at the measured follow offset")
+local eS = R.swoopCamera(0, root, {x = 0, z = -1}, {back = 11, up = 7})
+assert(near(eS.z - root.z, R.Swoop.from.back, 1e-6), "still starts high and far with a measured end")
+local cl = R.swoopEnd({back = 500, up = -9})
+assert(cl.back == R.Swoop.toMax.back and cl.up == R.Swoop.toMin.up, "a crazy measured offset is clamped")
+assert(R.swoopEnd(nil) == R.Swoop.to and R.swoopEnd({back = 0/0, up = 3}) == R.Swoop.to, "no measurement: the default end")
+-- a hitch never skips the glide
+assert(near(R.swoopStep(0, 0.9), R.Swoop.maxStep) and near(R.swoopStep(0.2, 1/60), 0.2 + 1/60), "one frame moves at most maxStep")
+assert(R.swoopStep(0.3, 0/0) == 0.3 and R.swoopStep(0.3, -1) == 0.3, "bad dt does not move")
+assert(R.Swoop.maxStep <= 0.1, "maxStep stays small")
 
 -- when
 assert(R.swoopWanted(false, 1) and not R.swoopWanted(false, 2) and not R.swoopWanted(true, 1), "first run only, never calm")
@@ -126,6 +138,9 @@ MUTANTS = [
     ('bars never slide out', 'if left < L.outSeconds then', 'if false then'),
     ('swoop every run', 'return calm ~= true and runsThisSession == 1', 'return calm ~= true'),
     ('swoop in front', 'local eye = {x = root.x - fx * back, y = root.y + up, z = root.z - fz * back}', 'local eye = {x = root.x + fx * back, y = root.y + up, z = root.z + fz * back}'),
+    ('measured end ignored', '    local finish = R.swoopEnd(to)\n', '    local finish = S.to\n'),
+    ('measured end not clamped', 'return {back = math.clamp(measured.back, S.toMin.back, S.toMax.back), up = math.clamp(measured.up, S.toMin.up, S.toMax.up)}', 'return {back = measured.back, up = measured.up}'),
+    ('hitch skips the glide', 'return base + math.min(dt :: number, R.Swoop.maxStep)', 'return base + (dt :: number)'),
     ('any state starts a run', 'return before == "Sanctuary" and after == "Active"', 'return after == "Active"'),
 ]
 
@@ -172,14 +187,16 @@ def static_checks():
     client = read('src/client/SceneTransitions.client.luau')
     if 'if (Config :: any).SceneTransitionsEnabled ~= true then return end' not in client:
         errors.append('SceneTransitions.client must return at once while the flag is off')
-    for needle in ('R.isRunStart(last, now)', 'R.swoopWanted(Settings.calm(), runs)', 'Kit.arrive("arriveIsland"'):
+    for needle in ('if watched[character] then return end', 'R.isRunStart(last, now)', 'R.swoopWanted(Settings.calm(), runs)', 'Kit.arrive("arriveIsland"'):
         if needle not in client:
             errors.append('SceneTransitions.client is missing ' + needle)
     kit = read('src/client/SceneKit.luau')
     for needle in ('local function enabled(): boolean return (Config :: any).SceneTransitionsEnabled == true end',
                    'if not enabled() then return end', 'local doSwoop = swoop and not calm', 'if skip then t = total end',
                    'camera.CameraType = if prevType and prevType ~= Enum.CameraType.Scriptable then prevType else Enum.CameraType.Custom',
-                   'gui.ResetOnSpawn', 'cover.Active = false'):
+                   'gui.ResetOnSpawn', 'cover.Active = false', 'local finish = R.swoopEnd(follow)', 't = R.swoopStep(t, dt)',
+                   'dt = RunService.RenderStepped:Wait()', 'measureFollow()',
+                   'if doSwoop and playing == mine and camera and camera.CameraType == Enum.CameraType.Scriptable then'):
         if needle not in kit:
             errors.append('SceneKit is missing ' + needle)
     if kit.count('if not enabled() then return end') < 2 or kit.count('if not enabled() or started then return end') != 1:
