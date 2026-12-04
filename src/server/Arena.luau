@@ -411,6 +411,7 @@ local function biomeKit(parent: Instance)
             if made then made:ScaleTo(p.scale) end
             -- BD-1315: what the client biome-kit swap (BiomeKits.client) needs to re-skin this slot: scale, layer and the same roll as above
             if made and veg2On then made:SetAttribute("KitScale", p.scale) made:SetAttribute("KitLayer", p.layer) made:SetAttribute("KitRoll", Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 77)) end
+            if made and veg2On and p.biome then made:SetAttribute("KitZone", p.biome) end -- BD-1383: zone-locked pieces follow the biome (VegetationV2.meadowVisual)
             if made and veg2On and p.jungle then made:SetAttribute("KitJungle", true) end -- BD-1381: shown only in the jungle (BiomeKits.client)
             -- BD-167: per-prop colour variation (a tint of the white MeshPart; landmarks keep their art colours).
             if made and made.PrimaryPart and p.layer ~= "landmark" and not (isNewProp and (data.family == "flowers" or data.family == "ground_mushrooms")) then
@@ -442,7 +443,14 @@ local function biomeKit(parent: Instance)
             -- A dead tree on its side: one box along the whole trunk replaces the (upright) kit collider.
             local data = KitData[p.id]
             local model = generatedProp(p.id, p.biome, 0) or Resources.clone(p.id)
-            if model then model:ScaleTo(p.scale) model:PivotTo(pivot) model.Parent = folder else missing += 1 end
+            if model then
+                -- BD-1383: the client biome swap shows the biome's tree lying down in place of this burnt log (kept only in the volcano)
+                if veg2On then
+                    model:SetAttribute("KitScale", p.scale) model:SetAttribute("KitLayer", "log")
+                    model:SetAttribute("KitRoll", Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 77))
+                end
+                model:ScaleTo(p.scale) model:PivotTo(pivot) model.Parent = folder
+            else missing += 1 end
             local c = data.colliders[1]
             local collider = part(folder, p.id .. "Collider", Vector3.new(c[4], data.extent[2] * .9, c[6]) * p.scale, Vector3.zero,
                 Color3.fromRGB(113, 133, 139), Enum.Material.Slate, true)
