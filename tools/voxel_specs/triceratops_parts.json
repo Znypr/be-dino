@@ -1,0 +1,41 @@
+{
+  "name": "VoxelTriceratopsParts",
+  "source": "Claude-designed block layout; proportions and colours from the ChatGPT turnaround sheet 2026-12-04",
+  "block": 0.25,
+  "length": 30,
+  "palette": {
+    "h": "#33a58a", "j": "#26806a", "f": "#f3dfb2", "g": "#fff1cf",
+    "i": "#f48a2a", "e": "#c9631c", "w": "#ffffff", "k": "#1d1d24"
+  },
+  "parts": [
+    {"shape": "box", "min": [7, 3, 0], "max": [10, 6, 6], "col": "h"},
+    {"shape": "box", "min": [18, 3, 0], "max": [21, 6, 6], "col": "h"},
+    {"shape": "box", "min": [10, 3, 0], "max": [10, 6, 0], "col": "g"},
+    {"shape": "box", "min": [21, 3, 0], "max": [21, 6, 0], "col": "g"},
+
+    {"shape": "ell", "c": [14.5, 0, 9.0], "r": [9.5, 7.0, 5.2], "col": "h"},
+    {"shape": "line", "pts": [[6, 0, 9], [2, 0, 7.5], [-1, 0, 6.5]], "rad": [3.0, 0.9], "col": "h"},
+
+    {"shape": "plate", "x": [20, 21], "c": [0, 12], "r": [10.5, 8], "zmin": 8, "rim": 1.6, "rimc": "f", "col": "i", "lean": -0.45},
+
+    {"shape": "box", "min": [21, 0, 6], "max": [27, 4, 13], "col": "h"},
+    {"shape": "box", "min": [27, 0, 6], "max": [28, 2, 11], "col": "h"},
+    {"shape": "box", "min": [29, 0, 6], "max": [29, 1, 9], "col": "g"},
+    {"shape": "box", "min": [28, 0, 6], "max": [28, 2, 7], "col": "g"},
+    {"shape": "box", "min": [22, 0, 5], "max": [27, 3, 5], "col": "f"},
+
+    {"shape": "line", "pts": [[27.5, 0, 11], [28.5, 0, 13.5]], "rad": [1.0, 0.5], "col": "g"},
+    {"shape": "line", "pts": [[24, 2.5, 13], [25.5, 2.5, 16], [28, 2.5, 18]], "rad": [1.4, 0.6], "col": "g"},
+
+    {"shape": "box", "min": [25, 4, 9], "max": [27, 4, 11], "col": "w"},
+    {"shape": "box", "min": [27, 3, 9], "max": [27, 3, 11], "col": "w"},
+    {"shape": "box", "min": [26, 4, 9], "max": [27, 4, 10], "col": "k"},
+    {"shape": "box", "min": [27, 3, 9], "max": [27, 3, 10], "col": "k"}
+  ],
+  "rules": [
+    {"if": "z <= 5 and y <= 2 and 4 <= x <= 25", "col": "f", "on": "h"},
+    {"if": "x <= 19 and z >= 11 and (x * 5 + y * 3) % 7 == 0", "col": "i", "on": "h"},
+    {"if": "(y * 3 + z * 5) % 9 == 0", "col": "e", "on": "i"},
+    {"if": "4 <= x <= 19 and z >= 13 and y <= 1", "col": "j", "on": "h"}
+  ]
+}
