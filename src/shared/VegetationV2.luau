@@ -318,8 +318,31 @@ VegetationV2.LandmarkKit = table.freeze({
     volcano = "veg2_volcano_red_tree",
 })
 
-function VegetationV2.kitVisual(biomeId: string, kitId: string, roll: number, layer: string?): string?
-    if layer == "log" then return nil end
+-- BD-1383 (lead finding 2026-12-04: charred stumps with lava cracks stood in the sunny meadow): the zone-locked pieces of the fixed World V3 zones
+-- follow the current biome. The meadow is "today's map" (no kit), so its slots kept the generated look of their ZONE: the burnt tree (dead
+-- trees of the volcano, pine hill and fern zones), the lava and crystal boulders (volcanic zone) and the dead tree lying as a log. Under the
+-- rotation these show only while the volcano is the biome. MEADOW_TREES = what a dead-tree slot shows in the meadow (existing meshes only).
+local MEADOW_TREES = table.freeze({"veg2_tree_oak", .3, "veg2_tree_fruit", .25, "veg2_tree_flower", .2, "veg2_pine_fir", .15, "veg2_pine_cypress"})
+function VegetationV2.meadowVisual(kitId: string, roll: number, zone: string?): string?
+    if string.sub(kitId, 1, 15) == "world_tree_dead" then return weighted(MEADOW_TREES, roll) end
+    if string.sub(kitId, 1, 18) == "world_boulder_bare" and (zone == "volcanic" or (zone == "badlands" and string.sub(kitId, -2) ~= "_s")) then
+        return if string.sub(kitId, -2) == "_s" then "veg2_rock_mossy" else choose(roll, "veg2_rock_spiral", "veg2_rock_mossy", .3)
+    end
+    return nil
+end
+-- The tree a biome shows where a slot is a tree (a dead tree lying as a log shows it as a fallen tree), nil = no kit (unknown biome).
+local function biomeTree(biomeId: string, roll: number): string?
+    if biomeId == "meadow" then return weighted(MEADOW_TREES, roll) end
+    local kit = KITS[biomeId]
+    if kit then return weighted(kit.tree, roll) end
+    if biomeId == "jungle" then return pick3(roll, "veg2_jungle_canopy", .6, "veg2_tree_twisty", .25, "veg2_palm_flower") end
+    return nil
+end
+
+-- zone (optional) = the World V3 zone of the slot (placement biome id: meadow, fern, conifer, marsh, badlands, volcanic), Arena stamps it KitZone.
+function VegetationV2.kitVisual(biomeId: string, kitId: string, roll: number, layer: string?, zone: string?): string?
+    if layer == "log" then return if biomeId == "volcano" then nil else biomeTree(biomeId, roll) end -- a burnt log stays only in the volcano
+    if biomeId == "meadow" then return VegetationV2.meadowVisual(kitId, roll, zone) end
     local kit = KITS[biomeId]
     if kit then
         local group = slotGroup(kitId)

@@ -4,7 +4,8 @@
 -- biome kit mesh (Shared/VegetationV2 kitVisual), or shows nothing where the kit is sparser (kitHidden, collider-free slots only), or goes back
 -- to its own mesh (meadow / no kit piece). Look only: placements, colliders, food and every server object stay exactly as they are; the
 -- original mesh is hidden with LocalTransparencyModifier and the kit mesh is a local child of the same model, so WorldCulling (which
--- re-parents whole models) keeps working. Fallen logs and props without the server's Kit attributes (Arena) are never touched.
+-- re-parents whole models) keeps working. Props without the server's Kit attributes (Arena) are never touched. BD-1383: fallen logs
+-- (a burnt tree on its side) show the biome's tree lying down outside the volcano.
 -- Off unless VegetationV2 (WorldV3 + ToonWorld + VegetationV2Enabled) and BiomeRotation (BiomeRotationEnabled) are both on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,7 +20,8 @@ local MESH = "BiomeKitMesh"
 
 -- BD-1381: `only` = the slot belongs to the jungle-only extra layer (server attribute KitJungle): shown in the jungle, hidden in every other biome,
 -- the meadow included, so it is applied even before the first biome change (Veg.kitHidden jungleOnly). Its trunk colliders follow in BiomeService.
-type Slot = {model: Model, id: string, roll: number, layer: string, scale: number, applied: string, pos: Vector3, only: boolean}
+-- BD-1383: `zone` = the World V3 zone of the slot (server attribute KitZone). Zone-locked pieces (burnt trees, lava boulders, logs) also swap in the meadow.
+type Slot = {model: Model, id: string, roll: number, layer: string, scale: number, applied: string, pos: Vector3, only: boolean, zone: string?}
 local slots: {Slot} = {}
 local seen: {[Instance]: boolean} = {}
 local current = "meadow"
@@ -50,7 +52,7 @@ local function apply(slot: Slot, biome: string)
         setOriginal(model, false)
         return
     end
-    local key = Veg.kitVisual(biome, slot.id, slot.roll, slot.layer)
+    local key = Veg.kitVisual(biome, slot.id, slot.roll, slot.layer, slot.zone)
     local folder = ReplicatedStorage:FindFirstChild("GeneratedWorld")
     local template = if key and Veg.ready(key) and folder then folder:FindFirstChild(key) else nil
     if not key or not template or not template:IsA("MeshPart") then
@@ -70,12 +72,16 @@ end
 local function track(item: Instance)
     if seen[item] or not item:IsA("Model") then return end
     local scale, layer, roll = item:GetAttribute("KitScale"), item:GetAttribute("KitLayer"), item:GetAttribute("KitRoll")
-    if type(scale) ~= "number" or type(layer) ~= "string" or type(roll) ~= "number" or layer == "log" or not Kit[item.Name] then return end
+    if type(scale) ~= "number" or type(layer) ~= "string" or type(roll) ~= "number" or not Kit[item.Name] then return end
     seen[item] = true
     local only = item:GetAttribute("KitJungle") == true
-    local slot: Slot = {model = item, id = item.Name, roll = roll, layer = layer, scale = scale, applied = if only then "" else "meadow", pos = item:GetPivot().Position, only = only}
+    local zone = item:GetAttribute("KitZone")
+    local zoneName = if type(zone) == "string" then zone else nil
+    -- BD-1383: a slot whose own meadow look is zone-locked (burnt tree, lava boulder, log) is re-skinned in the meadow too
+    local meadowSwap = Veg.kitVisual("meadow", item.Name, roll, layer, zoneName) ~= nil
+    local slot: Slot = {model = item, id = item.Name, roll = roll, layer = layer, scale = scale, applied = if only or meadowSwap then "" else "meadow", pos = item:GetPivot().Position, only = only, zone = zoneName}
     table.insert(slots, slot)
-    if current ~= "meadow" or only then apply(slot, current) end
+    if current ~= "meadow" or only or meadowSwap then apply(slot, current) end
 end
 
 -- BD-1321 slice 3, part 1: fruit that lay under a tree this biome hides gets the biome fruit colour (Veg.FruitLook), local only. The server's

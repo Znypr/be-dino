@@ -87,18 +87,23 @@ end
 local junglePlain = {}
 for i, p in placed do
     local roll = (i * 0.618) % 1
-    check(Veg.kitVisual("meadow", p.id, roll, p.layer) == nil, "meadow kit = today's map: " .. p.id)
+    -- BD-1383: the meadow is today's map EXCEPT the zone-locked pieces (burnt tree, lava boulder, log), which show a meadow piece instead
+    local mk = Veg.kitVisual("meadow", p.id, roll, p.layer, p.biome)
+    if mk then check(Veg.Assets[mk] ~= nil and string.sub(mk, 1, 11) ~= "veg2_volcan", "meadow swap is a real, non-volcano key: " .. mk) end
+    if mk == nil then check(p.layer ~= "log" and not string.find(p.id, "dead") and not (string.find(p.id, "bare") and p.biome == "volcanic"), "meadow keeps no zone-locked piece: " .. p.id .. " in " .. tostring(p.biome)) end
     check(Veg.kitVisual("swamp", p.id, roll, p.layer) == nil, "a kit not built yet keeps today's map: " .. p.id)
     for _, biome in {"desert", "tundra", "volcano"} do
         local k = Veg.kitVisual(biome, p.id, roll, p.layer)
-        if p.layer == "log" then check(k == nil, "a log keeps its look in the " .. biome)
+        if p.layer == "log" then
+            if biome == "volcano" then check(k == nil, "a log keeps its burnt look only in the volcano")
+            else check(k ~= nil and Veg.Assets[k] ~= nil, "a log shows the " .. biome .. " tree lying down") if k then used[k] = true end end
         elseif p.layer ~= "landmark" and not (biome == "volcano" and p.id == "world_rocks_spires") then
             check(k ~= nil and Veg.Assets[k] ~= nil, biome .. " kit covers slot " .. p.id .. " with a real key")
             if k then used[k] = true end
         end
     end
     local key = Veg.kitVisual("jungle", p.id, roll, p.layer)
-    if p.layer == "log" then check(key == nil, "a log keeps its look in the jungle") end
+    if p.layer == "log" then check(key ~= nil and Veg.Assets[key] ~= nil, "a log shows the jungle tree lying down") end
     if key then check(Veg.Assets[key] ~= nil, "jungle key exists: " .. key) used[key] = true
     elseif p.layer ~= "log" and p.layer ~= "landmark" and string.sub(p.id, 1, 12) ~= "world_rocks_" then junglePlain[p.id] = true end
 end
@@ -111,6 +116,32 @@ for _, roll in {0, .3, .62, .9, .99} do
     end
 end
 for id in junglePlain do check(false, "jungle slot keeps a non-jungle look: " .. id) end
+-- BD-1383 guard (lead finding 2026-12-04: burnt stumps with lava cracks in the sunny meadow): what a slot SHOWS in each biome = the kit visual, else its own
+-- zone look (visualFor, then the generated mesh). A burnt tree, lava or crystal boulder shows only in the volcano, and a desert / tundra / volcano / jungle
+-- kit piece only in its own biome, for every placed slot, in every biome, over several rolls. Hidden slots show nothing and cannot break the rule.
+local VOLCANO_ONLY = {tree_burnt = true, rock_lava = true, rock_crystal = true}
+local FAMILY = {desert = true, tundra = true, volcano = true, jungle = true}
+local shownBurnt = 0
+for i, p in placed do
+    if p.layer ~= "landmark" then
+        for _, roll in {(i * 0.618) % 1, .05, .5, .95} do
+            for _, biome in {"meadow", "jungle", "desert", "tundra", "volcano"} do
+                if not Veg.kitHidden(biome, p.id, roll, p.layer) then
+                    local zone = p.biome or "meadow"
+                    local key = Veg.kitVisual(biome, p.id, roll, p.layer, p.biome) or Veg.visualFor(p.id, zone, roll) or Gen.visualFor(p.id, zone, roll)
+                    if key then
+                        if VOLCANO_ONLY[key] then
+                            if biome == "volcano" then shownBurnt += 1 else check(false, "a burnt / lava piece (" .. key .. " on " .. p.id .. ", zone " .. zone .. ") shows in the " .. biome) end
+                        end
+                        local fam = string.match(key, "^veg2_(%a+)_")
+                        if fam and FAMILY[fam] then check(fam == biome, "a " .. fam .. " piece (" .. key .. ") shows in the " .. biome) end
+                    end
+                end
+            end
+        end
+    end
+end
+check(shownBurnt > 0, "the volcano still shows its burnt logs")
 -- natural density: collider-free slots and (BD-1321 slice 2) standing trees may be hidden; a hidden tree's trunk collider is switched off by
 -- BiomeService with the same kitHidden answer. Giants, logs and rocks never hide; the jungle hides nothing; desert and volcano are open.
 for biome, density in Veg.KitDensity do
@@ -245,8 +276,8 @@ def source_checks():
     # the original with LocalTransparencyModifier (never deletes or moves a server object), skips logs, batches its frames, and Arena stamps
     # the slot attributes it reads only with vegetation v2 on.
     kits = read('src/client/BiomeKits.client.luau')
-    for needle in ('if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end', 'Veg.kitVisual(biome, slot.id, slot.roll, slot.layer)',
-                   'Veg.kitHidden(biome, slot.id, slot.roll, slot.layer, slot.only)', 'LocalTransparencyModifier', 'layer == "log"', 'task.wait()',
+    for needle in ('if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end', 'Veg.kitVisual(biome, slot.id, slot.roll, slot.layer, slot.zone)',
+                   'Veg.kitHidden(biome, slot.id, slot.roll, slot.layer, slot.only)', 'LocalTransparencyModifier', 'Veg.kitVisual("meadow", item.Name, roll, layer, zoneName)', 'task.wait()',
                    'GetAttributeChangedSignal("CurrentBiome")', 'mesh.CanCollide, mesh.CanTouch, mesh.CanQuery'):
         if needle not in kits:
             errors.append('BiomeKits.client must contain: ' + needle)
@@ -271,6 +302,10 @@ def source_checks():
         errors.append('BiomeKits.client may only remove its own kit mesh')
     if 'if made and veg2On then made:SetAttribute("KitScale", p.scale) made:SetAttribute("KitLayer", p.layer) made:SetAttribute("KitRoll"' not in arena:
         errors.append('Arena must stamp KitScale / KitLayer / KitRoll on placed props (vegetation v2 only)')
+    # BD-1383: zone-locked pieces follow the biome - Arena stamps the zone (KitZone) on every slot and the log model like a slot (KitLayer "log"), only with veg2
+    for needle in ('if made and veg2On and p.biome then made:SetAttribute("KitZone", p.biome) end', 'model:SetAttribute("KitLayer", "log")', 'if veg2On then\n                    model:SetAttribute("KitScale", p.scale)'):
+        if needle not in arena:
+            errors.append('Arena must stamp the zone and the log slot attributes (BD-1383): ' + needle)
     if 'Veg2' in read('src/client/Bootstrap.client.luau') or 'Vegetation' in read('src/client/Bootstrap.client.luau'):
         errors.append('Bootstrap.client must not change')
     plaza = read('src/server/PlazaHub.luau')
@@ -337,10 +372,10 @@ def main():
     if now > before + FILL_ALLOWANCE:
         problems.append('the v2 island must not have more placements in game than the PR #619 rule plus the map fill (%d > %d + %d)' % (now, before, FILL_ALLOWANCE))
         print('FAIL:', problems[-1])
-    rows = ',\n'.join('{layer="%s",id="%s",x=%.3f,z=%.3f,scale=%.4f}' % (p['layer'], p['id'], p['x'], p['z'], p['scale']) for p in props)
+    rows = ',\n'.join('{layer="%s",id="%s",x=%.3f,z=%.3f,scale=%.4f,biome="%s"}' % (p['layer'], p['id'], p['x'], p['z'], p['scale'], p['zone']) for p in props)
     expected = len(re.findall(r'(veg2_\w+) = \{assetId = "(\d+)"', read('src/shared/VegetationV2.luau')))
     source = ('local expected = %d\n' % expected + 'local Kit=' + module(read('src/shared/WorldKitData.luau')) + '\nlocal Veg=' + module(read('src/shared/VegetationV2.luau')) +
-              '\nlocal placed = {\n' + rows + '\n}\n' + LUAU)
+              '\nlocal Gen=' + module(read('src/shared/WorldGeneratedMeshes.luau')) + '\nlocal placed = {\n' + rows + '\n}\n' + LUAU)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'veg2.luau'
         path.write_text(source, encoding='utf-8')

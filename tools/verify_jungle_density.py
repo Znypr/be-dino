@@ -178,7 +178,7 @@ def main():
         ('Biome.JungleRule = if Veg2.enabled(Config) and require(ReplicatedStorage.Shared.BiomeRotation).enabled(Config) then Veg2.JungleRule else nil' in arena, 'Arena sets the jungle rule only with vegetation v2 AND the biome rotation on'),
         ('SetAttribute("KitJungle", true)' in arena and arena.count('KitJungle') >= 2, 'Arena tags the model and the trunk colliders KitJungle'),
         ('GetAttribute("KitJungle") == true' in service and 'Veg.kitHidden(biome, slot, roll, nil, d:GetAttribute("KitJungle")' in service, 'BiomeService switches the jungle-only colliders off outside the jungle'),
-        ('slot.only' in kits and 'KitJungle' in kits and 'if current ~= "meadow" or only then' in kits, 'BiomeKits.client hides the jungle-only slots in every biome but the jungle, the meadow too'),
+        ('slot.only' in kits and 'KitJungle' in kits and 'if current ~= "meadow" or only or meadowSwap then' in kits, 'BiomeKits.client hides the jungle-only slots in every biome but the jungle, the meadow too'),
         ('not slot.only' in kits, 'the jungle-only trees never host fruit (BiomeKits)'),
         ('prop.only and offJungle' in culling and 'prop.item.Parent = nil' in culling, 'WorldCulling parents hidden jungle-only pieces out'),
         ('KitJungle' in shake, 'the fruit shake skips the jungle-only trees'),
