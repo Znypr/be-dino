@@ -423,6 +423,14 @@ return table.freeze({
     -- Our own textures only; no pack asset is used. Client presentation only. false = exactly as before. Pinned off in the default profile,
     -- ON in the playtest profile (docs/157). Free, no Robux.
     FxPackLookEnabled = false,
+    -- BD-1380 (owner 2026-12-04: "upgrade our weather system and mutation events with our new animations and assets" from the FX lab):
+    -- true = every weather adds pack layers from the FX lab (Shared/WeatherPackFx: far animated sheet lightning, shooting stars, rolling fog,
+    -- snow flakes, drifting leaves, rising embers, twinkles) and pack hits on the weather one-shots (lightning strike flipbook + shock ring
+    -- where a bolt lands, dust and smoke rings on quake cracks and lava impacts), and a weather egg that mutates mid-run plays a themed
+    -- "mutation strike" on the own dino (client/MutationStrike). Uses Creator Store Fire Particle VFX Pack textures (docs/77, PROVISIONAL
+    -- until Blender re-renders). Client presentation only. false = exactly as before. Pinned off in the default profile, ON in the playtest
+    -- profile (docs/157). Free, no Robux.
+    WeatherPackFxEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

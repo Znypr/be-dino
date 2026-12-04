@@ -85,6 +85,7 @@ local function bolt(root:Vector3):boolean
         slot.trunk.CurveSize0,slot.trunk.CurveSize1=random:NextNumber(-curve,curve),random:NextNumber(-curve,curve)
     end
     slot.active,slot.age,slot.flickered=true,0,false setBolt(slot,true)
+    if ctx.packHit then ctx.packHit("thunder",bottom) end -- BD-1380: strike flipbook, shock ring and sparks where the bolt lands
     WS.fire("strike")
     fx.flash=math.max(fx.flash,.8) fx.shake=math.max(fx.shake,if dist<120 then .7 else .45)
     return true
@@ -157,6 +158,7 @@ local function burst(position:Vector3,strong:boolean)
             slot.sparks.e:Emit(math.floor((if strong then 70 else 40)*SPARK_SCALE+.5)) slot.puffs.e:Emit(if strong then 16 else 9) slot.smoke.e:Emit(7)
             slot.light.Brightness=8
             ring(position,Color3.fromRGB(255,150,60),if strong then 52 else 32,.7)
+            if ctx.packHit then ctx.packHit("volcano",position) end -- BD-1380: smoke ring, flame bits, cartoon dust
             fx.pulse=math.max(fx.pulse,.35)
             return
         end

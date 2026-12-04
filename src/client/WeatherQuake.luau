@@ -133,6 +133,7 @@ local function openCrack(root:Vector3,static:boolean)
             crack.holder.CFrame=frames[math.ceil(QK.segments/2)] crack.holder.Size=Vector3.new(width*1.5,.4,total)
             if not static then
                 crack.dust.e:Emit(if phone then 4 else 8)
+                if ctx.packHit then ctx.packHit("quake",crack.holder.Position) end -- BD-1380: cartoon dust cloud and smoke ring
                 for _=1,WL.Budget.rocksPerCrack do throwRock(frames[random:NextInteger(1,#frames)].Position,floor) end
             end
             return

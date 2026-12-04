@@ -92,6 +92,10 @@ local kit=Kit(ctx) ctx.kit=kit
 local c3,volume,groundAt=kit.c3,kit.volume,kit.groundAt
 local rigsMade=Rigs(ctx) ctx.curtainEmit=rigsMade.curtainEmit
 local rig,rigParts,columns,COLUMN_OFFSETS=rigsMade.rig,rigsMade.rigParts,rigsMade.columns,rigsMade.COLUMN_OFFSETS
+-- BD-1380 (Config.WeatherPackFxEnabled): FX-lab pack layers join the rig tables above; ctx.packHit lets the one-shots add pack hits. Off: nil.
+if require(Shared.WeatherPackFx).enabled(require(Shared.Config)) then
+    ctx.packHit=require(script.Parent.WeatherPack)(ctx,rig,rigParts).hit
+end
 
 -- ---------------------------------------------------------------- lights that keep the near area bright and carry the event colour
 local lampPart=volume(Vector3.one)
