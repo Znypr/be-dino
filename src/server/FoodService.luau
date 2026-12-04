@@ -200,6 +200,7 @@ function FoodService.start(dinosaur,repository)
         local glow = Instance.new("Highlight") -- tinted glow from a stock instance, not drawn art
         glow.FillTransparency = 0.7
         glow.FillColor, glow.OutlineColor = color, color
+        glow.DepthMode = Enum.HighlightDepthMode.Occluded -- BD-1382: never through trees and hills; client FoodGlow shows it only near (or as the hungry hint)
         glow.Parent = pickup
     end
     -- BD-1175: ONE place builds a pickup (the part and, for a kit egg or amber, its model). It is not placed or parented here. `rng` is the seeded
