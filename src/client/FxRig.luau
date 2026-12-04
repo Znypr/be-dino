@@ -16,6 +16,8 @@ local Lod = require(Shared.EffectsLod)
 local Guards = require(Shared.PhoneGuards)
 local FxConfig = require(Shared.Config) -- BD-1372; test harnesses may stub it as nil
 local PACK_LOOK = type(FxConfig) == "table" and (FxConfig :: any).FxPackLookEnabled == true -- opts.packLook overrides (side-by-side showcase)
+local FX3D_ON = type(FxConfig) == "table" and (FxConfig :: any).Fx3DEnabled == true -- BD-1378: 3D anime shells; opts.fx3d overrides
+local Fx3D = nil -- required on first use, so offline harnesses that never turn 3D on need no stub
 local Players = game:GetService("Players")
 
 local Rig = {}
@@ -373,6 +375,10 @@ function Rig.attach(root: BasePart, kind: string, item, opts)
     self._anchorPart = anchor
     self.fade = 0
     if not opts.reduce then self:burst() end -- equip pop (aura / mutation); trails pop when they start moving
+    if (if opts.fx3d ~= nil then opts.fx3d == true else FX3D_ON) then
+        Fx3D = Fx3D or require(script.Parent:WaitForChild("Fx3D"))
+        self.fx3d = Fx3D.attach(root, kind, item, {device = device, reduce = opts.reduce, detail = opts.detail})
+    end
     return self
 end
 
@@ -517,6 +523,7 @@ function Rig:update(scale: number, time: number, moving: boolean)
         self:burst()
     end
     self.wasMoving = moving
+    if self.fx3d then self.fx3d:update(scale, moving) end
     self.scale, self.lastScale = scale, scale
 end
 
@@ -528,6 +535,7 @@ function Rig:destroy()
     self:_endDome()
     if self._anchorPart then self._anchorPart:Destroy() end
     if self.shell then self.shell:Destroy() self.shell = nil end
+    if self.fx3d then self.fx3d:destroy() self.fx3d = nil end
 end
 
 return Rig

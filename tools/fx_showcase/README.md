@@ -14,3 +14,13 @@ never Place1.
    `RenderPriority.Last` to look at the stage (origin 0, 600, 0; rows 44 studs apart along Z).
 
 Lab tool only: nothing here ships, and the pack's assets are never used in the game.
+
+## Clean FX lab place (owner 2026-12-04: "dont use the actual game in the place")
+
+`build/BeDino-FxLab.rbxlx` (ignored): a copy of the showcase place with the game stripped out: no server scripts, no HUD, no
+loading screen, no world kit, plain daylight Lighting with a default Sky. Kept: `ReplicatedStorage.Shared` (inert modules the FX
+code requires), `StarterPlayerScripts.Client.FxRig` + `Fx3D`, and two LocalScripts:
+`FxShowcase` (this folder's `FxShowcase.client.luau`) and `LabFlyCam` (`LabFlyCam.client.luau`: right mouse look, WASD, E/Q, Shift).
+The dino is `ReplicatedStorage.LabDinos.Compy`: the published low-poly Compy (`LowPolyDinoAssets` compy assetId, `InsertService:LoadAsset`
+in Edit, scripts deleted, `ScaleTo(2.2)`). The showcase uses it when `LabDinos` exists, else the character's `LocalMeshVisual`.
+`Workspace.PackLab` holds free Creator Store VFX packs for comparison (every script deleted on insert; lab only, never shipped).

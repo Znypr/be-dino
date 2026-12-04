@@ -1188,6 +1188,97 @@
    ]
   },
   {
+   "name": "fx3d_swirl_mesh",
+   "kind": "mesh",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "fx3d_swirl_mesh",
+   "group": "Meshes.fx3d_swirl_mesh",
+   "table": "Meshes",
+   "reader": [
+    "src/shared/FxRecipes3D.luau",
+    "fx3d_swirl_mesh"
+   ]
+  },
+  {
+   "name": "fx3d_flame_mesh",
+   "kind": "mesh",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "fx3d_flame_mesh",
+   "group": "Meshes.fx3d_flame_mesh",
+   "table": "Meshes",
+   "reader": [
+    "src/shared/FxRecipes3D.luau",
+    "fx3d_flame_mesh"
+   ]
+  },
+  {
+   "name": "fx3d_spikes_mesh",
+   "kind": "mesh",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "fx3d_spikes_mesh",
+   "group": "Meshes.fx3d_spikes_mesh",
+   "table": "Meshes",
+   "reader": [
+    "src/shared/FxRecipes3D.luau",
+    "fx3d_spikes_mesh"
+   ]
+  },
+  {
+   "name": "fx3d_slash_mesh",
+   "kind": "mesh",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "fx3d_slash_mesh",
+   "group": "Meshes.fx3d_slash_mesh",
+   "table": "Meshes",
+   "reader": [
+    "src/shared/FxRecipes3D.luau",
+    "fx3d_slash_mesh"
+   ]
+  },
+  {
+   "name": "fx3d_tornado_mesh",
+   "kind": "mesh",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "fx3d_tornado_mesh",
+   "group": "Meshes.fx3d_tornado_mesh",
+   "table": "Meshes",
+   "reader": [
+    "src/shared/FxRecipes3D.luau",
+    "fx3d_tornado_mesh"
+   ]
+  },
+  {
+   "name": "fx3d_ring_mesh",
+   "kind": "mesh",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "fx3d_ring_mesh",
+   "group": "Meshes.fx3d_ring_mesh",
+   "table": "Meshes",
+   "reader": [
+    "src/shared/FxRecipes3D.luau",
+    "fx3d_ring_mesh"
+   ]
+  },
+  {
+   "name": "fx3d_burst_mesh",
+   "kind": "mesh",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "fx3d_burst_mesh",
+   "group": "Meshes.fx3d_burst_mesh",
+   "table": "Meshes",
+   "reader": [
+    "src/shared/FxRecipes3D.luau",
+    "fx3d_burst_mesh"
+   ]
+  },
+  {
    "name": "sfx_rare_hatch_fanfare",
    "kind": "audio",
    "target": "sfx",

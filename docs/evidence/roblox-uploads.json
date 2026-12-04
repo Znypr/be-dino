@@ -2220,5 +2220,75 @@
     "sha256": "b4b0402d240a987f5104febffafba9d1953efba255f7265105af8f3928b6d03f",
     "moderation": "Approved",
     "uploaded": "2026-12-03T21:38:10Z"
+  },
+  {
+    "assetId": "70683089189226",
+    "assetType": "Model",
+    "displayName": "swirl",
+    "file": "swirl.fbx",
+    "bytes": 91564,
+    "sha256": "b8f2221a20e95c39e07112c1bbf26dc004280c1a3d3855c84e8142026e4d2ea8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T23:35:57Z"
+  },
+  {
+    "assetId": "70528976553449",
+    "assetType": "Model",
+    "displayName": "flame-crown",
+    "file": "flame-crown.fbx",
+    "bytes": 123772,
+    "sha256": "9a9d2a312e0a9e1f0eba7a17c78c4b04e1c58eb819cad5938042e6b8af7615ac",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T23:36:10Z"
+  },
+  {
+    "assetId": "89694665091526",
+    "assetType": "Model",
+    "displayName": "spike-crown",
+    "file": "spike-crown.fbx",
+    "bytes": 41244,
+    "sha256": "b969aabac94f663c5406aea67820517dcd85abe84708cf2e165f4d45bff9971a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T23:36:22Z"
+  },
+  {
+    "assetId": "137395195239615",
+    "assetType": "Model",
+    "displayName": "slash",
+    "file": "slash.fbx",
+    "bytes": 59084,
+    "sha256": "1521fe8e1200fd348466c810ade49586bf7a6dff3a55d54d1f8c4709fbd661d5",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T23:36:39Z"
+  },
+  {
+    "assetId": "107203009162001",
+    "assetType": "Model",
+    "displayName": "tornado",
+    "file": "tornado.fbx",
+    "bytes": 131116,
+    "sha256": "2348189cbfc37d3e98371e14b445bafdb048853d73200e4d5face48ae3fefc9d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T23:36:53Z"
+  },
+  {
+    "assetId": "135905274357336",
+    "assetType": "Model",
+    "displayName": "shock-ring",
+    "file": "shock-ring.fbx",
+    "bytes": 52588,
+    "sha256": "a229a8530b804f4e2794fe2e78b44b493a7bcd6f6471925d98b12614d9001f96",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T23:37:05Z"
+  },
+  {
+    "assetId": "72662725939106",
+    "assetType": "Model",
+    "displayName": "burst",
+    "file": "burst.fbx",
+    "bytes": 23324,
+    "sha256": "85cc9f31f55f65d99319d7390af35d0c83fcb3c3284bc9b5f9a7766264a266ce",
+    "moderation": "Approved",
+    "uploaded": "2026-12-03T23:37:15Z"
   }
 ]

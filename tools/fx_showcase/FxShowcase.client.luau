@@ -10,8 +10,11 @@ local Look = require(Shared.MutationLook)
 local player = Players.LocalPlayer
 local Rig = require(player:WaitForChild("PlayerScripts"):WaitForChild("Client", 60):WaitForChild("FxRig", 60))
 local character = player.Character or player.CharacterAdded:Wait()
-local template = character:WaitForChild("LocalMeshVisual", 60)
-if not template then warn("FxShowcase: no LocalMeshVisual on the character") return end
+-- Clean FX lab place (owner 2026-12-04: no game in the test place): the dino comes from ReplicatedStorage.LabDinos (a published
+-- low-poly dino model loaded in Edit, see README). Old game-copy places fall back to the character's LocalMeshVisual.
+local labDinos = game:GetService("ReplicatedStorage"):FindFirstChild("LabDinos")
+local template = if labDinos then labDinos:FindFirstChildWhichIsA("Model") else character:WaitForChild("LocalMeshVisual", 60)
+if not template then warn("FxShowcase: no dino template (ReplicatedStorage.LabDinos or LocalMeshVisual)") return end
 task.wait(1)
 
 local ORIGIN = Vector3.new(0, 600, 0)
@@ -93,7 +96,7 @@ rowTitle(rowsZ[4], "FOOTPRINTS + COMBOS", "prints are a lab prototype")
 
 local walkers = {}
 -- the clone keeps the character's old WorldPivot (far from the body): give it a pivot at the feet, facing like the dino
-local hrp0 = character:WaitForChild("HumanoidRootPart")
+local hrp0 = if labDinos then nil else character:WaitForChild("HumanoidRootPart")
 local bbCf0, box = template:GetBoundingBox()
 local feet = bbCf0.Position - Vector3.new(0, box.Y / 2, 0)
 local head, tail
@@ -102,10 +105,11 @@ for _, p in ipairs(template:GetDescendants()) do
         if p.Name:lower():find("head") then head = p.Position elseif p.Name:lower():find("tail") then tail = p.Position end
     end
 end
-local fwd = if head and tail then Vector3.new(head.X - tail.X, 0, head.Z - tail.Z) else hrp0.CFrame.LookVector
-if fwd.Magnitude < 0.01 then fwd = hrp0.CFrame.LookVector end
+local fallbackFwd = if hrp0 then hrp0.CFrame.LookVector else bbCf0.LookVector
+local fwd = if head and tail then Vector3.new(head.X - tail.X, 0, head.Z - tail.Z) else fallbackFwd
+if fwd.Magnitude < 0.01 then fwd = fallbackFwd end
 local PIVOT = CFrame.lookAt(feet, feet + fwd.Unit) -- the pivot's front = the dino's head
-local ROOT_LIFT = hrp0.Position.Y - feet.Y -- FxRig expects the root at hip height, like a real character
+local ROOT_LIFT = if hrp0 then hrp0.Position.Y - feet.Y else box.Y * 0.45 -- FxRig expects the root at hip height, like a real character
 local function dino(x, z, name, sub, subColor)
     local root = part(Vector3.new(2, 2, 2), CFrame.new(), Color3.new(), "Root")
     root.Transparency, root.CanCollide, root.CanQuery, root.CanTouch = 1, false, false, false
@@ -235,6 +239,30 @@ for k, row in ipairs(pairsList) do
     attachP(a, row[2], row[3], false)
     local b = dino((2 * k) * COL, Z5, row[1] .. ": pack recipe", row[4], Color3.fromRGB(255, 130, 40))
     attachP(b, row[2], row[3], true)
+end
+
+-- Row 6 (BD-1378): 3D anime shells (Blender meshes that spin, flicker, swell and fade) next to the same effect without them.
+local Z6 = Z5 + ROW
+if floor then
+    local minZ = floor.Position.Z - floor.Size.Z / 2
+    floor.Size = Vector3.new(floor.Size.X, floor.Size.Y, (ORIGIN.Z + Z6 + LANE / 2 + 14) - minZ)
+    floor.Position = Vector3.new(floor.Position.X, floor.Position.Y, minZ + floor.Size.Z / 2)
+end
+rowTitle(Z6, "3D ANIME", "pairs: our effect now / the same effect with 3D Blender shells (flag Fx3DEnabled)")
+local tidalAura, electric
+for _, a in ipairs(Config.Auras) do if a.id == "tidal" then tidalAura = a end end
+for _, t in ipairs(Config.Trails) do if t.id == "electric" then electric = t end end
+local list3d = {
+    {"Royal Nova", "aura", royal, "Aura - Legendary"},
+    {"Tidal Halo", "aura", tidalAura, "Aura - Rare"},
+    {"Ember", "mutation", Look.get("ember"), "Event mutation"},
+    {"Electric Arc", "trail", electric, "Trail - Rare"},
+}
+for k, row in ipairs(list3d) do
+    local a = dino((2 * k - 2) * COL, Z6, row[1] .. ": now", row[4], Color3.fromRGB(120, 120, 120))
+    if row[3] then table.insert(a.rigs, Rig.attach(a.root, row[2], row[3], {detail = "full", device = "desktop", reduce = false, fx3d = false})) end
+    local b = dino((2 * k - 1) * COL, Z6, row[1] .. ": 3D", row[4], Color3.fromRGB(255, 200, 60))
+    if row[3] then table.insert(b.rigs, Rig.attach(b.root, row[2], row[3], {detail = "full", device = "desktop", reduce = false, fx3d = true})) end
 end
 
 local hrp = character:FindFirstChild("HumanoidRootPart")

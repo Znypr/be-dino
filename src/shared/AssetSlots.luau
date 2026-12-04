@@ -144,6 +144,13 @@ Slots.Meshes = {
     shock_dome_mesh = "rbxassetid://124139392929978",
     shaft_cone_mesh = "rbxassetid://117190227423826",
     aura_shell_mesh = "rbxassetid://130383220756514",
+    fx3d_swirl_mesh = "rbxassetid://106310462559117",
+    fx3d_flame_mesh = "rbxassetid://134347263393084",
+    fx3d_spikes_mesh = "rbxassetid://128422431176867",
+    fx3d_slash_mesh = "rbxassetid://100471137185005",
+    fx3d_tornado_mesh = "rbxassetid://134969544317866",
+    fx3d_ring_mesh = "rbxassetid://86256196178107",
+    fx3d_burst_mesh = "rbxassetid://122802746663914",
     -- bind:end Meshes
 }
 local function valid(id: any): boolean return type(id) == "string" and string.match(id, "^rbxassetid://%d+$") ~= nil end

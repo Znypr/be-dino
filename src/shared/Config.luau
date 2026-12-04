@@ -423,6 +423,11 @@ return table.freeze({
     -- Our own textures only; no pack asset is used. Client presentation only. false = exactly as before. Pinned off in the default profile,
     -- ON in the playtest profile (docs/157). Free, no Robux.
     FxPackLookEnabled = false,
+    -- BD-1378 (docs/259; owner 2026-12-03 "most effects look too 2d. not actual like 3d anime"): true = auras, trails and event
+    -- mutations also wear real 3D Blender shells (swirl ribbons, flame crown, ki spikes, slash crescents, fire tornado, shock ring)
+    -- that spin, flicker, swell and fade (Shared/FxRecipes3D, Client/Fx3D). Never with Reduce Motion or in the lite look; budget per
+    -- device. Client presentation only. false = exactly as before. Pinned off in the default profile, ON in the playtest profile.
+    Fx3DEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

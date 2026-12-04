@@ -195,7 +195,10 @@ def place(args) -> int:
     moved = 0
     maximised = 0
     want_max = getattr(args, "maximize", False) and not virt.get("offscreen")
+    skip = getattr(args, "skip_hwnds", None) or set()
     for w in top_windows(args.edge_title):
+        if w["hwnd"] in skip:  # 2026-12-04: launch touches only the window it opened, never one the owner is reviewing
+            continue
         splash = is_splash(w["title"])  # owner 2026-11-16: the splash is moved too (it showed on the owner's screen); never maximised
         cx, cy = (w["rect"][0] + w["rect"][2]) // 2, (w["rect"][1] + w["rect"][3]) // 2
         on_virtual = contains(virt["rect"], cx, cy)
@@ -280,6 +283,10 @@ def launch(args) -> int:
     si = subprocess.STARTUPINFO()
     si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     si.wShowWindow = SW_SHOWNOACTIVATE  # first window shows without taking focus from the owner
+    # 2026-12-04 (owner rule: a Studio window the owner reviews stays where they put it): remember every window that exists now; the
+    # placing and maximising below only ever touch windows that appear after this launch. The old code also restored and maximised an
+    # owner's minimised review window.
+    args.skip_hwnds = {w["hwnd"] for w in top_windows("*")}
     subprocess.Popen(cmd, startupinfo=si)
     if args.what == "edge":
         args.edge_title = "*"  # a window we start ourselves is ours
