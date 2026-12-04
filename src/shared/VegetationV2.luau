@@ -122,6 +122,20 @@ VegetationV2.ClusterRule = table.freeze({
     }),
 })
 
+-- BD-1381 jungle-only layer (BiomePlacement.jungleLayer; docs/251 s3: jungle open 15-25 %, "tall canopy groups, roots, vines, big ferns; deep but
+-- never a solid wall"). Extra placements made once like the rest and shown ONLY while the biome is the jungle (kitHidden jungleOnly). Existing kit
+-- ids only (the jungle kit swap gives them the canopy / twisty / palm trees, elephant ears, monstera, ferns and hibiscus). PROVISIONAL, tuned with
+-- tools/placement_map.py --biome all. Set by Arena only while BiomeRotation is on too (nothing else would ever hide the pieces).
+VegetationV2.JungleRule = table.freeze({
+    cell = 7, minHeight = 1.2, plazaMargin = 13, trunkOff = 3.5, trunkGap = .55, -- candidate lattice; dry land; 25 studs clear round the plaza like the fill; trunks 7 studs more off a trail
+    glade = table.freeze({scale = 38, gate = .27}), -- a noise field below the gate stays open (glades), so the layer is never a solid wall
+    trees = table.freeze({{"world_tree_canopy_m", .45}, {"world_tree_canopy_l", .3}, {"world_tree_cycad_m", .25}}), treeScale = {1.9, 2.6},
+    treePasses = table.freeze({5, 3, 2, 1}), maxTrees = 400, -- minimum new open cells a tree must cover, per pass (big crowns first)
+    shrubs = table.freeze({{"world_fern_b", .3}, {"world_fern_a", .2}, {"world_bush_a", .2}, {"world_bush_b", .15}, {"world_horsetail_a", .15}}),
+    shrubPasses = table.freeze({3, 2, 1}), maxShrubs = 320,
+    cover = table.freeze({{"world_flowers_a", .8}, {"world_grass_b", .2}}), coverShare = .55, maxCover = 150, -- hibiscus clumps at the tree feet
+})
+
 function VegetationV2.enabled(config: any): boolean
     return type(config) == "table" and config.WorldV3Enabled == true and config.ToonWorldEnabled == true and config.VegetationV2Enabled == true
 end
@@ -245,7 +259,11 @@ VegetationV2.KitDensity = table.freeze({
 
 -- True when this slot shows nothing in that biome (only the collider-free groups above). roll = the same per-slot roll kitVisual gets;
 -- a second value is derived from it so the hidden slots do not follow the visual picks.
-function VegetationV2.kitHidden(biomeId: string, kitId: string, roll: number, layer: string?): boolean
+-- BD-1381 jungle-only layer (docs/251 s3 jungle open 15-25 %): jungleOnly = the slot belongs to the extra jungle layer (BiomePlacement.jungleLayer,
+-- Arena tags it KitJungle). It is the reverse of the density rule: shown in the jungle, hidden in the meadow, desert, tundra and volcano (trees too;
+-- their trunk colliders switch off with the same answer in BiomeService). Every other slot answers exactly as before.
+function VegetationV2.kitHidden(biomeId: string, kitId: string, roll: number, layer: string?, jungleOnly: boolean?): boolean
+    if jungleOnly == true then return biomeId ~= "jungle" end
     local density = VegetationV2.KitDensity[biomeId]
     local group = slotGroup(kitId)
     local keep = density and group and density[group]
@@ -351,7 +369,7 @@ end
 function VegetationV2.thin(placed: {any}): {any}
     local out = {}
     for _, p in placed do
-        if p.layer ~= "groundcover" or p.fill == true or VegetationV2.keepCover(p.x, p.z) then table.insert(out, p) end -- BD-1373: the map fill's own clumps stay
+        if p.layer ~= "groundcover" or p.fill == true or p.jungle == true or VegetationV2.keepCover(p.x, p.z) then table.insert(out, p) end -- BD-1373: the map fill's own clumps stay
     end
     return out
 end

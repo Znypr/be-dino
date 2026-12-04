@@ -25,7 +25,9 @@ local limits = settings[class]
 local override = workspace:GetAttribute("PartBudgetOverride") -- admin/test hook, optional
 local radius, budget = limits.radius, (if typeof(override) == "number" then override else limits.budget)
 
-type Prop = {item: Instance, folder: Instance, pos: Vector3, parts: number, shown: boolean}
+-- BD-1381: `only` = a piece of the jungle-only extra layer (server attribute KitJungle). Outside the jungle it is parented out like a far prop and costs
+-- nothing: no scene parts and none of the part budget (a hidden piece must not push a visible prop out of the budget).
+type Prop = {item: Instance, folder: Instance, pos: Vector3, parts: number, shown: boolean, only: boolean}
 local props: {Prop} = {}
 -- BD-475 (docs/142): colossal ancient trees (BD-474 meshes, ids pasted) carry two meshes, LOD0 near and LOD1 far; exactly one is parented at a
 -- time. They are decided by ColossalRules (own radius, swap distance, LOD0 cap, triangle budget) and never enter `props`. With empty mesh ids no
@@ -90,7 +92,7 @@ addProp = function(folder: Instance, item: Instance, tries: number?)
     end
     known[item] = true
     dirty = true
-    table.insert(props, {item = item, folder = folder, pos = first.Position, parts = countParts(item), shown = true})
+    table.insert(props, {item = item, folder = folder, pos = first.Position, parts = countParts(item), shown = true, only = item:GetAttribute("KitJungle") == true})
 end
 local function setFood(pickup: BasePart, visible: boolean)
     local value = if visible then 0 else 1
@@ -137,6 +139,7 @@ task.spawn(function()
             end
         end
     end)
+    workspace:GetAttributeChangedSignal("CurrentBiome"):Connect(function() dirty = true end) -- BD-1381: the jungle-only pieces come and go with the biome
     local last: Vector3? = nil
     local lastBudget = budget
     while true do
@@ -149,9 +152,15 @@ task.spawn(function()
             local origin = root.Position
             local inner, outer = radius, radius * settings.Hysteresis
             local candidates: {Prop} = {}
+            local offJungle = workspace:GetAttribute("CurrentBiome") ~= "jungle"
             for _, prop in props do
                 local d = (prop.pos - origin).Magnitude
-                if d < (if prop.shown then outer else inner) then
+                if prop.only and offJungle then
+                    if prop.shown then
+                        prop.shown = false
+                        prop.item.Parent = nil
+                    end
+                elseif d < (if prop.shown then outer else inner) then
                     local loose: any = prop
                     loose.d = d
                     table.insert(candidates, prop)

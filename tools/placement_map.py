@@ -69,6 +69,7 @@ def kit_density(biome):
 
 def hide_for_biome(props, biome):
     """The placements a biome still shows (VegetationV2.kitHidden: collider-free groups and standing trees thin out; the rest always show)."""
+    props = [p for p in props if biome == 'jungle' or not p.get('jungle')]   # BD-1381: the jungle-only layer shows only in the jungle
     d = kit_density(biome) if biome != 'meadow' else None
     if not d:
         return list(props)
@@ -243,7 +244,7 @@ def main():
     ap.add_argument('--biome', default='meadow', choices=['meadow', 'jungle', 'desert', 'tundra', 'volcano', 'all'],
                     help='show the island as this biome kit does (hidden slots dropped); all = one line per biome')
     a = ap.parse_args()
-    props, cols, ext, _ = world_colliders.dump(a.runner, 'playtest', 'v3', toon=True, veg2=True)
+    props, cols, ext, _ = world_colliders.dump(a.runner, 'playtest', 'v3', toon=True, veg2=True, jungle=True)
     if a.biome == 'all':
         allm = {}
         for b in ('meadow', 'jungle', 'desert', 'tundra', 'volcano'):

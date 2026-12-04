@@ -1,0 +1,34 @@
+{
+ "counts": {
+  "landmark": 2,
+  "tree": 1184,
+  "shrub": 846,
+  "colossal": 11,
+  "log": 13,
+  "rock": 60,
+  "groundcover": 2089
+ },
+ "placements": 4205,
+ "trees": 1195,
+ "clark_evans_R": 0.961,
+ "mean_nn": 8.56,
+ "grouped_share": 0.947,
+ "group_sizes": {
+  "8+": 31,
+  "1": 63,
+  "5-7": 11,
+  "2": 20,
+  "3-4": 15
+ },
+ "open_share": 0.29,
+ "open_share_old_definition": 0.417,
+ "buildable_cells": 4763,
+ "land_cells": 5937,
+ "bare_share": 0.248,
+ "bounds": [
+  -326.1113,
+  355.6685,
+  -339.5802,
+  347.3174
+ ]
+}

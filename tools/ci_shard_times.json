@@ -97,6 +97,7 @@
  "python tools/verify_inspect.py --runner /tmp/luau/luau": 0.1,
  "python tools/verify_island_life.py --runner /tmp/luau/luau": 0.0,
  "python tools/verify_juice_pass.py --runner /tmp/luau/luau": 0.1,
+ "python tools/verify_jungle_density.py --runner /tmp/luau/luau": 20.0,
  "python tools/verify_key_toggle.py --runner /tmp/luau/luau": 4.5,
  "python tools/verify_layer_stats.py --runner /tmp/luau/luau": 52.3,
  "python tools/verify_load.py --runner /tmp/luau/luau": 7.2,

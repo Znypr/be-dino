@@ -246,12 +246,12 @@ def source_checks():
     # the slot attributes it reads only with vegetation v2 on.
     kits = read('src/client/BiomeKits.client.luau')
     for needle in ('if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end', 'Veg.kitVisual(biome, slot.id, slot.roll, slot.layer)',
-                   'Veg.kitHidden(biome, slot.id, slot.roll, slot.layer)', 'LocalTransparencyModifier', 'layer == "log"', 'task.wait()',
+                   'Veg.kitHidden(biome, slot.id, slot.roll, slot.layer, slot.only)', 'LocalTransparencyModifier', 'layer == "log"', 'task.wait()',
                    'GetAttributeChangedSignal("CurrentBiome")', 'mesh.CanCollide, mesh.CanTouch, mesh.CanQuery'):
         if needle not in kits:
             errors.append('BiomeKits.client must contain: ' + needle)
     # BD-1321 slice 2: hidden trees never leave invisible walls - Arena tags only standing-tree colliders, BiomeService switches them by kitHidden
-    if 'if veg2On and roll and layer == "tree" then collider:SetAttribute("KitSlot", id)' not in arena or 'ancientColliders(made), p.layer)' not in arena:
+    if 'if veg2On and roll and layer == "tree" then collider:SetAttribute("KitSlot", id)' not in arena or 'ancientColliders(made), p.layer, p.jungle)' not in arena:
         errors.append('Arena must tag the standing-tree colliders (KitSlot / KitRoll) with vegetation v2 on')
     # BD-1321 slice 3: fruit under a hidden tree is re-skinned on the client only (colour; the server's food, positions and points are untouched),
     # and the giant-tree landmark swaps to the biome's kit tree through LandmarkKit, hiding the generated mesh locally and never touching its collider.
@@ -264,7 +264,7 @@ def source_checks():
         if forbidden in kits:
             errors.append('BiomeKits.client must not change the food itself (look only): ' + forbidden)
     service = read('src/server/BiomeService.luau')
-    for needle in ('Veg.kitHidden(biome, slot, roll, nil)', 'd.CanCollide, d.CanQuery = not hidden, not hidden', 'local veg2 = Veg.enabled(Config)'):
+    for needle in ('Veg.kitHidden(biome, slot, roll, nil, d:GetAttribute("KitJungle") == true)', 'd.CanCollide, d.CanQuery = not hidden, not hidden', 'local veg2 = Veg.enabled(Config)'):
         if needle not in service:
             errors.append('BiomeService must switch the tagged colliders: ' + needle)
     if ':Destroy()' in kits.replace('old:Destroy()', '') or '.Parent = nil' in kits:

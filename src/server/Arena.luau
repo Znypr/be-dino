@@ -223,7 +223,7 @@ local function propProp(key: string): Model?
     return propCache[key]:Clone()
 end
 -- One kit prop = the uploaded MeshPart model (1 part) plus simplified invisible box colliders scaled with it.
-local function kitProp(folder: Instance, id: string, pivot: CFrame, scale: number, biome: string?, roll: number?, made: Model?, kitAll: any?, fitted: {{number}}?, layer: string?): boolean
+local function kitProp(folder: Instance, id: string, pivot: CFrame, scale: number, biome: string?, roll: number?, made: Model?, kitAll: any?, fitted: {{number}}?, layer: string?, jungle: boolean?): boolean
     local model = made or generatedProp(id, biome or "meadow", roll or .5) or Resources.clone(id)
     if model then
         if not made then model:ScaleTo(scale) end
@@ -246,6 +246,7 @@ local function kitProp(folder: Instance, id: string, pivot: CFrame, scale: numbe
         collider.Transparency = 1
         -- BD-1321 slice 2: BiomeService switches this box off while the biome kit hides the slot (VegetationV2.kitHidden, same roll as the model)
         if veg2On and roll and layer == "tree" then collider:SetAttribute("KitSlot", id) collider:SetAttribute("KitRoll", roll) end
+        if jungle then collider:SetAttribute("KitJungle", true) end -- BD-1381: BiomeService switches it off outside the jungle
     end
     return model ~= nil
 end
@@ -410,6 +411,7 @@ local function biomeKit(parent: Instance)
             if made then made:ScaleTo(p.scale) end
             -- BD-1315: what the client biome-kit swap (BiomeKits.client) needs to re-skin this slot: scale, layer and the same roll as above
             if made and veg2On then made:SetAttribute("KitScale", p.scale) made:SetAttribute("KitLayer", p.layer) made:SetAttribute("KitRoll", Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 77)) end
+            if made and veg2On and p.jungle then made:SetAttribute("KitJungle", true) end -- BD-1381: shown only in the jungle (BiomeKits.client)
             -- BD-167: per-prop colour variation (a tint of the white MeshPart; landmarks keep their art colours).
             if made and made.PrimaryPart and p.layer ~= "landmark" and not (isNewProp and (data.family == "flowers" or data.family == "ground_mushrooms")) then
                 local h1, h2 = Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 91), Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 92)
@@ -446,7 +448,7 @@ local function biomeKit(parent: Instance)
                 Color3.fromRGB(113, 133, 139), Enum.Material.Slate, true)
             collider.CFrame = pivot * CFrame.new(0, data.extent[2] * .45 * p.scale, 0)
             collider.Transparency = 1
-        elseif not kitProp(folder, p.id, pivot, p.scale, p.biome, Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 77), made, kitAll, ancientColliders(made), p.layer) then
+        elseif not kitProp(folder, p.id, pivot, p.scale, p.biome, Biome.hash(math.floor(p.x * 8), math.floor(p.z * 8), 77), made, kitAll, ancientColliders(made), p.layer, p.jungle) then
             missing += 1
         end
         if i % 40 == 0 then task.wait() end
@@ -562,7 +564,15 @@ function Arena.build()
     if caveHub.enabled then Biome.useHub(caveHub.biome) end
     if (Layout :: any).V3 then Biome.useV3(BiomeMap.V3) end -- BD-1209: routes, keep-outs and landmark sites of the round island
     if WorldToon.enabled(Config) then Biome.useToonPlants(WorldToon.Swaps, WorldToon.swapList) end -- BD-1224: round glossy bushes, no spiky fronds
-    if Veg2.enabled(Config) then Biome.BushV2 = Veg2.BushRule Biome.TreeGrowth = Veg2.TreeGrowth Biome.Cluster = Veg2.ClusterRule end -- BD-1321: trees in hero + satellite groups -- BD-1309: trees grow from saplings to old giants -- BD-1239 follow-up: smaller berry bushes, open grass and flowers between clumps
+    if Veg2.enabled(Config) then Biome.BushV2 = Veg2.BushRule Biome.TreeGrowth = Veg2.TreeGrowth Biome.Cluster = Veg2.ClusterRule end -- BD-1321
+    -- BD-1381: the jungle-only extra layer needs the biome swap that hides it elsewhere (BiomeKits.client), so it exists only while the rotation is on too
+    Biome.JungleRule = if Veg2.enabled(Config) and require(ReplicatedStorage.Shared.BiomeRotation).enabled(Config) then Veg2.JungleRule else nil
+    Biome.FoodNear = nil
+    if Biome.JungleRule and Config.FoodLayerEnabled then -- foods stay clear of the extra layer's trunks and ferns (BiomePlacement.foodMap)
+        local foodLayer = require(ReplicatedStorage.Shared.FoodLayer).load()
+        if foodLayer then Biome.FoodNear = Biome.foodMap(foodLayer, require(ReplicatedStorage.Shared.WorldLayer)) end
+    end
+    -- (BD-1321 continued): trees in hero + satellite groups -- BD-1309: trees grow from saplings to old giants -- BD-1239 follow-up: smaller berry bushes, open grass and flowers between clumps
     local extent = Config.ArenaHalfWidth
     -- Simple hidden boundary; irregular rock silhouettes dress it instead of a block wall.
     for _, x in {-extent - 2, extent + 2} do

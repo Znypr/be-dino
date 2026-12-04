@@ -143,7 +143,7 @@ def v3_fill_source():
             .replace('@MAP@', '[==[' + hosts + ']==]'))
 
 
-def luau_script(cfg_text, density_from_config, colossal=False, v3=False):
+def luau_script(cfg_text, density_from_config, colossal=False, v3=False, jungle=False):
     head = vwa.script(False, cfg_text, False)
     pre = head[:head.index('local PLAYTEST=')]
     pre += 'local Generated=' + vwa.wrapped('src/shared/WorldGeneratedMeshes.luau') + '\n'
@@ -159,7 +159,7 @@ def luau_script(cfg_text, density_from_config, colossal=False, v3=False):
     if v3:
         import world_colliders as wc  # lazy: world_colliders imports this module
         pre += ('local CaveHubLayout=' + vwa.wrapped('src/shared/CaveHubLayout.luau') + chr(10) + 'local caveHub=CaveHubLayout.hub(Config)' + chr(10) +
-                'if caveHub.enabled then Biome.useHub(caveHub.biome) end' + chr(10) + wc.V3_SWAP + wc.TOON_SWAP + wc.VEG2_RULE)
+                'if caveHub.enabled then Biome.useHub(caveHub.biome) end' + chr(10) + wc.V3_SWAP + wc.TOON_SWAP + wc.VEG2_RULE + (wc.JUNGLE_RULE if jungle else ''))  # BD-1381: the budget counts the jungle-only layer (the worst biome); the layer verifiers do not
     pre += ('local a=Biome.generate({seed=Config.WorldArtSeed,density=DENSITY,extent=Config.ArenaHalfWidth,height=Layout.height,'
             'kit=Kit,meshes=Meshes,map=BiomeMap,layout=Layout,props=Generated.Props})\n')
     return pre + (v3_fill_source() if v3 else '') + DUMP + (REPL_DUMP if PROPS_IDS == 'all' or EMIT_VIS else '') + (COLOSSAL_DUMP if colossal else '')
@@ -184,7 +184,7 @@ def _run(runner, name):
     cfg = release_profiles.apply_profile(text, 'playtest')[0] if name in ('playtest', 'v3') else text
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / 'est.luau'
-        p.write_text(luau_script(cfg, name in ('playtest', 'v3'), True, name == 'v3'))
+        p.write_text(luau_script(cfg, name in ('playtest', 'v3'), True, name == 'v3', name == 'v3'))
         out = subprocess.run([runner, str(p)], capture_output=True, text=True)
         if out.returncode:
             raise SystemExit(out.stdout[-1500:] + out.stderr)

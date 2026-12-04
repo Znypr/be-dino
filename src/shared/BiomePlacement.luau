@@ -453,6 +453,8 @@ BiomePlacement.BushV2 = nil :: {minHeight: number, maxHeight: number, maxWidth: 
 export type ClusterRule = {heroShare: number, sizes: {[string]: {{number}}}, satScale: {number}, spacing: {number}, sameFamily: number,
     edge: number, edgeBoost: number, lone: number, heroMin: number, satMin: number, colossalCap: number, fill: any?}
 BiomePlacement.Cluster = nil :: ClusterRule?
+-- BD-1381: the jungle-only extra layer (VegetationV2.JungleRule, set by Arena while the biome rotation is on); nil = no extra pieces.
+BiomePlacement.JungleRule = nil :: any
 function BiomePlacement.smallScale(data: any, u: number): number
     local v2 = BiomePlacement.BushV2
     if v2 and data.family == "bush" then return BiomePlacement.scaleFor(data, v2.minHeight + (v2.maxHeight - v2.minHeight) * u, v2.maxWidth) end
@@ -618,7 +620,7 @@ function BiomePlacement.tintVariant(biome: string, h1: number, h2: number, h3: n
     return math.clamp(r * v[2], floor, 1), math.clamp(g * v[3], floor, 1), math.clamp(b * v[4], floor, 1)
 end
 
-export type Placement ={id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string, fill: boolean?, centre: boolean?}
+export type Placement ={id: string, x: number, y: number, z: number, yaw: number, roll: number, scale: number, radius: number, layer: string, biome: string, fill: boolean?, centre: boolean?, jungle: boolean?}
 
 -- options: {seed, density, extent, height=(x,z)->y, kit=WorldKitData, meshes=WorldKitMeshAssets (ids that are real MeshParts),
 -- map=BiomeMap, layout=IslandLayout (pools)}
@@ -1053,6 +1055,9 @@ function BiomePlacement.generate(options): {Placement}
         crownGap = crownGap, clear = clear, inWater = inWater, add = add, satellites = satellites, parts = function(): number return parts end, budget = budget}) end
     if #BiomePlacement.CentreBeds > 0 then BiomePlacement.centreBeds(placed, {seed = seed, kit = kit, meshes = meshes, clear = clear, add = add,
         parts = function(): number return parts end, budget = budget}) end
+    -- BD-1381: the jungle-only layer comes last, so every placement above keeps its exact position
+    if BiomePlacement.JungleRule then BiomePlacement.jungleLayer(BiomePlacement.JungleRule, placed, {seed = seed, extent = extent, height = height, kit = kit, meshes = meshes, clearings = clearings,
+        clear = clear, inWater = inWater, add = add, reserved = if FR then FR.reserved else nil}) end
     return placed
 end
 
@@ -1445,6 +1450,189 @@ function BiomePlacement.fillPass(FR: any, placed: {Placement}, ctx: any)
             local a = hash(seed, FL, ka, kb, 93) * math.pi * 2
             local d = reach * (.7 + .5 * hash(seed, FL, ka, kb, 94))
             soft(tree.x + math.cos(a) * d, tree.z + math.sin(a) * d, ka, kb * 4 + 9, false)
+        end
+    end
+    BiomePlacement.FillReserved = {}
+end
+
+-- BD-1381 jungle-only layer (docs/251 s3: jungle open 15-25 %, "tall canopy groups, big ferns; deep but never a solid wall"). The biome rotation can
+-- only HIDE shared placements, so the jungle stayed as open as the meadow. This pass runs LAST (every older placement keeps its exact position) and
+-- adds big canopy crowns and big ferns / bushes where the ground is still open, marked jungle = true: Arena tags them KitJungle and the client biome
+-- swap shows them only in the jungle (VegetationV2.kitHidden jungleOnly; BiomeService switches their trunk colliders off elsewhere).
+-- Coverage is judged with the same 8 x 8 stud cells as tools/placement_map.py (crowns .8 of their radius, shrubs and rocks full): a piece is placed
+-- only when it covers at least `gain` still-open cells, so the parts go where the holes are (big crowns first, then ferns and bushes in what is
+-- left). Trails, the centre zone ring, landmarks, the lagoon, clearings and the food hill-top ambers stay clear like for every other prop; a noise
+-- field keeps glades open and trunks stand well off the trails, so the sight lines along them stay (never a solid wall). Own piece caps (not
+-- the shared part budget; tools/verify_world_budget.py has the numbers).
+-- BD-1381: foods stay readable and reachable under the jungle-only layer. Arena (and the offline dump) hand in the food map the server really uses;
+-- BiomePlacement.foodMap turns a decoded WorldLayer into a (x, z, r) -> "a food lies within r studs" test (16-stud buckets).
+BiomePlacement.FoodNear = nil :: ((number, number, number) -> boolean)?
+function BiomePlacement.foodMap(layer: any, WorldLayer: any): (number, number, number) -> boolean
+    local buckets: {[number]: {{number}}} = {}
+    WorldLayer.forEachNonZero(layer, function(ix: number, iz: number, value: number)
+        local x, z = WorldLayer.centreOf(layer, ix, iz)
+        local k = math.floor(x / 16) * 4096 + math.floor(z / 16)
+        buckets[k] = buckets[k] or {}
+        table.insert(buckets[k], {x, z})
+    end)
+    return function(x: number, z: number, r: number): boolean
+        local gx, gz, reach = math.floor(x / 16), math.floor(z / 16), math.ceil(r / 16)
+        for ix = gx - reach, gx + reach do
+            for iz = gz - reach, gz + reach do
+                for _, f in buckets[ix * 4096 + iz] or {} do
+                    if (f[1] - x) ^ 2 + (f[2] - z) ^ 2 < r * r then return true end
+                end
+            end
+        end
+        return false
+    end
+end
+function BiomePlacement.jungleLayer(JR: any, placed: {Placement}, ctx: any)
+    BiomePlacement.FillReserved = ctx.reserved or {}
+    local seed, extent, height, kit, meshes, clearings = ctx.seed, ctx.extent, ctx.height, ctx.kit, ctx.meshes, ctx.clearings
+    local clear, inWater, add = ctx.clear, ctx.inWater, ctx.add
+    local foodNear = BiomePlacement.FoodNear or function(_x: number, _z: number, _r: number): boolean return false end
+    local hash = BiomePlacement.hash
+    local JL = 130 -- hash stream of this pass
+    local CELL = 8
+    local occ: {[number]: boolean} = {}
+    local function cellsIn(x: number, z: number, r: number, fn: (number, number, number) -> ())
+        local k = math.ceil(r / CELL)
+        local cx, cz = math.floor(x / CELL), math.floor(z / CELL)
+        for ix = cx - k, cx + k do
+            for iz = cz - k, cz + k do
+                local dx, dz = (ix + .5) * CELL - x, (iz + .5) * CELL - z
+                if dx * dx + dz * dz <= r * r then fn(ix * 8192 + iz, (ix + .5) * CELL, (iz + .5) * CELL) end
+            end
+        end
+    end
+    local function footprint(p: Placement): number
+        local e = kit[p.id].extent
+        return math.max(e[1], e[3]) * .5 * p.scale * (if p.layer == "tree" or p.layer == "colossal" then .8 else 1)
+    end
+    for _, p in placed do
+        if p.layer == "tree" or p.layer == "colossal" or p.layer == "shrub" or p.layer == "rock" or p.layer == "log" then
+            cellsIn(p.x, p.z, footprint(p), function(k) occ[k] = true end)
+        end
+    end
+    local plazaMargin = JR.plazaMargin
+    -- solid pieces (trunks, rocks, landmarks, logs) in 40-stud buckets: a crown may reach over ferns and ground cover, only trunks keep apart
+    local solidGrid: {[number]: {{number}}} = {}
+    local function solidAdd(x: number, z: number, r: number)
+        local k = math.floor(x / 40) * 4096 + math.floor(z / 40)
+        solidGrid[k] = solidGrid[k] or {}
+        table.insert(solidGrid[k], {x, z, r})
+    end
+    for _, p in placed do
+        if p.layer == "tree" or p.layer == "colossal" or p.layer == "rock" or p.layer == "log" or p.layer == "landmark" then solidAdd(p.x, p.z, p.radius) end
+    end
+    local function solidFree(x: number, z: number, r: number): boolean
+        local gx, gz = math.floor(x / 40), math.floor(z / 40)
+        for ix = gx - 1, gx + 1 do
+            for iz = gz - 1, gz + 1 do
+                for _, s in solidGrid[ix * 4096 + iz] or {} do
+                    local need = (r + s[3]) * JR.trunkGap
+                    if (s[1] - x) ^ 2 + (s[2] - z) ^ 2 < need * need then return false end
+                end
+            end
+        end
+        return true
+    end
+    -- open cells a footprint at (x, z, r) would newly cover: buildable ground only (off the trails, outside the keep-outs and the plaza ring)
+    local function gain(x: number, z: number, r: number): number
+        local n = 0
+        cellsIn(x, z, r, function(k, cx, cz)
+            if not occ[k] and BiomePlacement.pathClearance(cx, cz) >= 0 and BiomePlacement.keepOutClearance(cx, cz, true) >= plazaMargin then n += 1 end
+        end)
+        return n
+    end
+    local function take(x: number, z: number, r: number) cellsIn(x, z, r, function(k) occ[k] = true end) end
+    local function dry(x: number, z: number): boolean
+        return height(x, z) >= JR.minHeight and math.max(math.abs(x), math.abs(z)) < extent - 8
+    end
+    local cells = math.floor(2 * extent / JR.cell)
+    local cand = {}
+    for ix = 0, cells - 1 do
+        for iz = 0, cells - 1 do
+            local x = -extent + (ix + hash(seed, JL, ix, iz, 1)) * JR.cell
+            local z = -extent + (iz + hash(seed, JL, ix, iz, 2)) * JR.cell
+            if dry(x, z) and field(seed, 17, x, z, JR.glade.scale) >= JR.glade.gate and BiomePlacement.keepOutClearance(x, z, true) >= plazaMargin then
+                table.insert(cand, {x = x, z = z, ix = ix, iz = iz, u = hash(seed, JL, ix, iz, 3)})
+            end
+        end
+    end
+    table.sort(cand, function(p, q) return p.u < q.u end)
+    local mark = function() placed[#placed].jungle = true end
+    -- 1. canopy crowns: big trees where at least JR.treePasses[pass] open cells lie under the crown
+    local trees = 0
+    for pass, minGain in JR.treePasses do
+        for _, c in cand do
+            if trees >= JR.maxTrees then break end
+            local x, z, ix, iz = c.x, c.z, c.ix + pass * 4096, c.iz
+            local id = BiomePlacement.substitute(pick(JR.trees, hash(seed, JL, ix, iz, 4)), kit, meshes)
+            local data = kit[id]
+            if data then
+                local scale = JR.treeScale[1] + (JR.treeScale[2] - JR.treeScale[1]) * hash(seed, JL, ix, iz, 5)
+                local r = math.max(data.extent[1], data.extent[3]) * .5 * scale
+                local sb = r * .42
+                if BiomePlacement.pathClearance(x, z) >= sb * .7 + JR.trunkOff and BiomePlacement.keepOutClearance(x, z, true) >= r * .5 + plazaMargin
+                    and math.max(math.abs(x), math.abs(z)) + r <= extent and not inWater(x, z, r * .5)
+                    and not BiomePlacement.inClearing(clearings, x, z, 0) and BiomePlacement.slope(height, x, z) <= 32
+                    and not BiomePlacement.reserved(x, z, r * .6) and solidFree(x, z, sb) and gain(x, z, r * .8) >= minGain
+                    and not foodNear(x, z, BiomePlacement.colliderReach(data, scale) + 1.6) then
+                    add(id, x, z, hash(seed, JL, ix, iz, 6) * math.pi * 2, scale, "tree", .03, "fern")
+                    mark()
+                    take(x, z, r * .8)
+                    solidAdd(x, z, sb)
+                    trees += 1
+                end
+            end
+        end
+    end
+    -- 2. big ferns, bushes and horsetails in the holes the crowns left (soft pieces: never on a trail edge, spaced like the Small band)
+    local shrubs = 0
+    for pass, minGain in JR.shrubPasses do
+        for _, c in cand do
+            if shrubs >= JR.maxShrubs then break end
+            local x, z, ix, iz = c.x, c.z, c.ix + pass * 4096, c.iz
+            local id = BiomePlacement.substitute(pick(JR.shrubs, hash(seed, JL, ix, iz, 14)), kit, meshes)
+            local data = kit[id]
+            if data then
+                local scale = BiomePlacement.smallScale(data, .35 + .65 * hash(seed, JL, ix, iz, 15))
+                local r = math.max(data.extent[1], data.extent[3]) * .5 * scale
+                if BiomePlacement.pathClearance(x, z) >= math.max(2.5, r * BiomePlacement.SmallBand.pathShare) and BiomePlacement.keepOutClearance(x, z, false) >= 0
+                    and not inWater(x, z, 1.5) and BiomePlacement.slope(height, x, z) <= 34 and not BiomePlacement.inClearing(clearings, x, z, 0)
+                    and not BiomePlacement.reserved(x, z, r * .6) and clear(x, z, r * BiomePlacement.SmallBand.spacingShare, false) and gain(x, z, r) >= minGain and not foodNear(x, z, r * .7) then
+                    add(id, x, z, hash(seed, JL, ix, iz, 16) * math.pi * 2, scale, "shrub", .02 + .03 * hash(seed, JL, ix, iz, 17), "fern")
+                    mark()
+                    take(x, z, r)
+                    shrubs += 1
+                end
+            end
+        end
+    end
+    -- 3. hibiscus and grass clumps at the feet of the new crowns (flat ground cover, no collider)
+    local made = 0
+    local feet: {Placement} = {}
+    for _, p in placed do if p.jungle and p.layer == "tree" then table.insert(feet, p) end end
+    for i, tree in feet do
+        if made >= JR.maxCover then break end
+        if hash(seed, JL, i, 1, 20) < JR.coverShare then
+            local id = BiomePlacement.substitute(pick(JR.cover, hash(seed, JL, i, 1, 21)), kit, meshes)
+            if kit[id] then
+                local a = hash(seed, JL, i, 1, 22) * math.pi * 2
+                local d = tree.radius / .42 * (.35 + .5 * hash(seed, JL, i, 1, 23))
+                local x, z = tree.x + math.cos(a) * d, tree.z + math.sin(a) * d
+                local range = BiomePlacement.Scales.groundcover
+                local scale = range[1] + (range[2] - range[1]) * hash(seed, JL, i, 1, 24)
+                if dry(x, z) and BiomePlacement.pathClearance(x, z) >= 1.5 and BiomePlacement.keepOutClearance(x, z, false) >= 0
+                    and BiomePlacement.keepOutClearance(x, z, true) >= plazaMargin and not inWater(x, z, 1.5) and BiomePlacement.slope(height, x, z) <= 30
+                    and clear(x, z, 1.4, false) and not foodNear(x, z, 1.6) then
+                    add(id, x, z, hash(seed, JL, i, 1, 25) * math.pi * 2, scale, "groundcover", .03, "fern")
+                    mark()
+                    made += 1
+                end
+            end
         end
     end
     BiomePlacement.FillReserved = {}
