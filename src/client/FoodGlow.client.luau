@@ -18,6 +18,14 @@ local Assets = require(Shared:WaitForChild("EffectAssets"))
 -- The sparkle, bob and spin stay. Flag off: everything below behaves exactly as before.
 local OUTLINE = require(Shared:WaitForChild("Config")).FoodV3Enabled == true
 local OUTLINE_SLOTS, OUTLINE_T, OUTLINE_FILL_T = 20, .05, .94
+-- BD-1382 (owner 2026-12-04: "i dont like the food glowing across the entire map, maybe a hint of close by food only when the player didint eat
+-- anything in a bit like 30 seconds. and slight glow for near by food."): outlines and sparkles only on NEAR food, faint; after HINT_AFTER seconds
+-- without eating (the character's GrowthScore did not rise), the HINT_COUNT nearest foods within HINT_RADIUS get the strong outline until the next
+-- bite. Server glows (special food Highlights) are switched on locally only inside the same ranges, so nothing glows across the map.
+local NEAR, NEAR_T, NEAR_FILL_T = 28, .6, .985
+local HINT_AFTER, HINT_RADIUS, HINT_COUNT = 30, 60, 3
+local lastAte = os.clock()
+local function hinting(): boolean return os.clock() - lastAte >= HINT_AFTER end
 
 local SLOTS, RADIUS, REASSIGN, LOOK_SCALE = 56, 130, .5, 1.3 -- BD-387: more and farther halos so food reads from afar
 -- BD-1246 (Config.ThingsToDoEnabled): the food clusters along the spoke paths reach 84-170 studs from the plaza centre, so the bob, spin and sparkle
@@ -167,8 +175,8 @@ local function reassign()
     for part, food in foods do
         if part.Parent and not hidden(food) then
             local d = (part.Position - origin).Magnitude
+            food.d = d -- BD-1382: every food keeps a fresh distance (the server-glow gate reads it)
             if d < RADIUS then
-                food.d = d
                 n += 1
                 order[n] = food
             end
@@ -191,21 +199,50 @@ local function reassign()
             bind(slots[free], food)
         end
     end
-    -- BD-1208: the nearest foods get the glowing outline (rarity colour; Common uses a warm gold so it still glows on grass)
+    -- BD-1208: the nearest foods get the glowing outline (rarity colour; Common uses a warm gold so it still glows on grass).
+    -- BD-1382: only NEAR food, faint; the hungry hint makes the HINT_COUNT nearest inside HINT_RADIUS strong.
+    local hungry = hinting()
     for i, h in outlines do
         local food = order[i]
-        if food then
+        local strong = food ~= nil and hungry and i <= HINT_COUNT and food.d < HINT_RADIUS
+        if food and (strong or food.d < NEAR) then
             local tier = TIERS[food.tier] or TIERS.Common
             h.Adornee = targetOf(food)
             h.OutlineColor = if food.tier == "Common" then Color3.fromRGB(255, 226, 120) else tier.ring
             h.FillColor = h.OutlineColor
+            h.OutlineTransparency = if strong then OUTLINE_T else NEAR_T
+            h.FillTransparency = if strong then OUTLINE_FILL_T else NEAR_FILL_T
             h.Enabled = true
         else
             h.Enabled, h.Adornee = false, nil
         end
     end
+    -- BD-1382: a server glow (special food) shows only near, or as a hint while hungry; never across the map.
+    for _, food in order do
+        local glow = food.part:FindFirstChildOfClass("Highlight")
+        if glow then glow.Enabled = food.d < NEAR or (hungry and food.d < HINT_RADIUS) end
+    end
+    for part, food in foods do
+        if food.d >= RADIUS or not part.Parent then
+            local glow = part:FindFirstChildOfClass("Highlight")
+            if glow then glow.Enabled = false end
+        end
+    end
     player:SetAttribute("FoodGlowSlots", math.min(n, SLOTS) .. "/" .. SLOTS)
 end
+
+-- BD-1382: a bite = the character's GrowthScore rises; a new character starts the 30 s count fresh.
+local function watchEating(character: Model)
+    lastAte = os.clock()
+    local last = character:GetAttribute("GrowthScore")
+    character:GetAttributeChangedSignal("GrowthScore"):Connect(function()
+        local now = character:GetAttribute("GrowthScore")
+        if type(now) == "number" and (type(last) ~= "number" or now > last) then lastAte = os.clock() end
+        last = now
+    end)
+end
+if player.Character then watchEating(player.Character) end
+player.CharacterAdded:Connect(watchEating)
 
 task.spawn(function()
     local folder = workspace:WaitForChild("Food", 60)
@@ -238,7 +275,8 @@ task.spawn(function()
                 food.written = pivotOf(target)
                 -- Sparkle: a short soft twinkle once every ~4 s per food, staggered by slot phase.
                 local s = (t % 4) / .6
-                if s < 1 then
+                local lit = food.d < NEAR or (hinting() and food.d < HINT_RADIUS) -- BD-1382: no sparkles across the map
+                if s < 1 and lit then
                     slot.star.ImageTransparency = .15 + .85 * math.abs(s * 2 - 1)
                     slot.star.Position = UDim2.fromScale(.5 + .14 * math.sin(slot.phase), .38)
                     slot.star.Size = UDim2.fromScale(.18 + .16 * math.sin(s * math.pi), .18 + .16 * math.sin(s * math.pi))
