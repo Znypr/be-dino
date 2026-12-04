@@ -47,7 +47,7 @@ local function setColliders(biome: string): number
     for _, d in kit:GetDescendants() do
         local slot, roll = d:GetAttribute("KitSlot"), d:GetAttribute("KitRoll")
         if d:IsA("BasePart") and type(slot) == "string" and type(roll) == "number" then
-            local hidden = Veg.kitHidden(biome, slot, roll, nil)
+            local hidden = Veg.kitHidden(biome, slot, roll, nil, d:GetAttribute("KitJungle") == true) -- BD-1381: jungle-only trunks collide only in the jungle
             d.CanCollide, d.CanQuery = not hidden, not hidden
             if hidden then off += 1 end
         end

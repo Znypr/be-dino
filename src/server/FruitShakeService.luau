@@ -32,7 +32,7 @@ local function buildGrid(): any?
     local grid = PointGrid.new(16)
     for _, m in kit:GetChildren() do
         local roll = m:GetAttribute("KitRoll")
-        if m:IsA("Model") and m:GetAttribute("KitLayer") == "tree" and type(roll) == "number" and Shake.isShakeTree(m.Name) then
+        if m:IsA("Model") and m:GetAttribute("KitLayer") == "tree" and type(roll) == "number" and Shake.isShakeTree(m.Name) and m:GetAttribute("KitJungle") ~= true then -- BD-1381: the jungle-only layer is scenery, never a shake tree
             local p = m:GetPivot().Position
             local entry: Entry = {id = m.Name, roll = roll, x = p.X, y = p.Y, z = p.Z, state = Shake.newTree()}
             PointGrid.insert(grid, entry, p.X, p.Z)

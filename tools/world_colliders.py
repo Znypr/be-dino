@@ -33,7 +33,7 @@ import estimate_world_budget as est  # noqa: E402
 import release_profiles  # noqa: E402
 
 DUMP = r'''
-for _, p in a do print(string.format("P\t%s\t%s\t%.4f\t%.4f\t%.4f\t%.6f\t%.6f\t%.6f\t%d\t%d", p.layer, p.id, p.x, p.y, p.z, p.yaw, p.roll or 0, p.scale, if p.fill then 1 else 0, if p.centre then 1 else 0)) end
+for _, p in a do print(string.format("P\t%s\t%s\t%.4f\t%.4f\t%.4f\t%.6f\t%.6f\t%.6f\t%d\t%d\t%d", p.layer, p.id, p.x, p.y, p.z, p.yaw, p.roll or 0, p.scale, if p.fill then 1 else 0, if p.centre then 1 else 0, if p.jungle then 1 else 0)) end
 for _, path in Biome.Paths do
  for i = 1, #path.points - 1 do print(string.format("S\t%.2f\t%.3f\t%.3f\t%.3f\t%.3f", path.width, path.points[i][1], path.points[i][2], path.points[i + 1][1], path.points[i + 1][2])) end
 end
@@ -199,7 +199,8 @@ def parse(stdout):
         f = line.split('\t')
         if f[0] == 'P':
             props.append(dict(layer=f[1], id=f[2], x=float(f[3]), y=float(f[4]), z=float(f[5]), yaw=float(f[6]), roll=float(f[7]), scale=float(f[8]), fill=len(f) > 9 and f[9] == '1',
-                              centre=len(f) > 10 and f[10] == '1'))  # BD-1371: a centre zone bed piece (BiomePlacement.centreBeds)
+                              centre=len(f) > 10 and f[10] == '1',  # BD-1371: a centre zone bed piece (BiomePlacement.centreBeds)
+                              jungle=len(f) > 11 and f[11] == '1'))  # BD-1381: a piece of the jungle-only layer (BiomePlacement.jungleLayer), hidden in every other biome
         elif f[0] == 'S':
             GEOMETRY['paths'].append(tuple(float(v) for v in f[1:]))
         elif f[0] == 'K':
@@ -231,7 +232,15 @@ TOON_SWAP = ('local WorldToon=' + est.vwa.wrapped('src/shared/WorldToon.luau') +
 VEG2_RULE = ('local VegetationV2=' + est.vwa.wrapped('src/shared/VegetationV2.luau') + chr(10) + 'Biome.BushV2 = VegetationV2.BushRule' + chr(10) + 'Biome.TreeGrowth = VegetationV2.TreeGrowth' + chr(10) + 'Biome.Cluster = VegetationV2.ClusterRule' + chr(10))
 
 
-def dump(runner, profile='playtest', world=None, toon=False, veg2=False):
+# BD-1381: the jungle-only extra layer (Arena sets Biome.JungleRule while vegetation v2 AND the biome rotation are on: the playtest profile). Off by default in dump():
+# the layer verifiers judge the shared grammar (what the meadow, desert, tundra and volcano show); the jungle verifier, the placement map and the budget switch it on.
+JUNGLE_RULE = ('Biome.JungleRule = VegetationV2.JungleRule' + chr(10) +
+               # the food map the playtest island really uses (FoodLayerDataV3HostsVeg2): the layer keeps clear of the foods, like Arena does with FoodLayer.load()
+               'local WorldLayerM=' + est.vwa.wrapped('src/shared/WorldLayer.luau') + chr(10) + 'local FoodHostsM=' + est.vwa.wrapped('src/shared/FoodLayerDataV3HostsVeg2.luau') + chr(10) +
+               'Biome.FoodNear=Biome.foodMap((WorldLayerM.decode(FoodHostsM.Map)),WorldLayerM)' + chr(10))
+
+
+def dump(runner, profile='playtest', world=None, toon=False, veg2=False, jungle=False):
     """The placements, kit colliders and kit extents of the profile as the server would build them (one Luau run, a few seconds).
     world='v3': the redesigned round island (BD-1208). toon=True (BD-1238, only with world='v3'): also the BD-1224 round-bush swap of Arena.build."""
     text = (ROOT / 'src' / 'shared' / 'Config.luau').read_text(encoding='utf-8')
@@ -246,7 +255,7 @@ def dump(runner, profile='playtest', world=None, toon=False, veg2=False):
     hub = 'local CaveHubLayout=' + est.vwa.wrapped('src/shared/CaveHubLayout.luau') + '\nlocal caveHub=CaveHubLayout.hub(Config)\nif caveHub.enabled then Biome.useHub(caveHub.biome) end\n'
     marker = 'local a=Biome.generate('
     assert marker in src, 'estimate_world_budget.luau_script changed: update world_colliders.dump'
-    src = src.replace(marker, hub + (V3_SWAP if world == 'v3' else '') + (TOON_SWAP if toon and world == 'v3' else '') + (VEG2_RULE if veg2 and toon and world == 'v3' else '') + marker, 1)
+    src = src.replace(marker, hub + (V3_SWAP if world == 'v3' else '') + (TOON_SWAP if toon and world == 'v3' else '') + (VEG2_RULE if veg2 and toon and world == 'v3' else '') + (JUNGLE_RULE if jungle and veg2 and toon and world == 'v3' else '') + marker, 1)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'colliders.luau'
         path.write_text(src, encoding='utf-8')

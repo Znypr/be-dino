@@ -17,7 +17,9 @@ if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end
 local BATCH = 120 -- slots re-skinned per frame (about 1,500 slots: the swap finishes in well under a second, inside the storm)
 local MESH = "BiomeKitMesh"
 
-type Slot = {model: Model, id: string, roll: number, layer: string, scale: number, applied: string, pos: Vector3}
+-- BD-1381: `only` = the slot belongs to the jungle-only extra layer (server attribute KitJungle): shown in the jungle, hidden in every other biome,
+-- the meadow included, so it is applied even before the first biome change (Veg.kitHidden jungleOnly). Its trunk colliders follow in BiomeService.
+type Slot = {model: Model, id: string, roll: number, layer: string, scale: number, applied: string, pos: Vector3, only: boolean}
 local slots: {Slot} = {}
 local seen: {[Instance]: boolean} = {}
 local current = "meadow"
@@ -44,7 +46,7 @@ local function apply(slot: Slot, biome: string)
     local model = slot.model
     local old = model:FindFirstChild(MESH)
     if old then old:Destroy() end
-    if Veg.kitHidden(biome, slot.id, slot.roll, slot.layer) then
+    if Veg.kitHidden(biome, slot.id, slot.roll, slot.layer, slot.only) then
         setOriginal(model, false)
         return
     end
@@ -70,9 +72,10 @@ local function track(item: Instance)
     local scale, layer, roll = item:GetAttribute("KitScale"), item:GetAttribute("KitLayer"), item:GetAttribute("KitRoll")
     if type(scale) ~= "number" or type(layer) ~= "string" or type(roll) ~= "number" or layer == "log" or not Kit[item.Name] then return end
     seen[item] = true
-    local slot: Slot = {model = item, id = item.Name, roll = roll, layer = layer, scale = scale, applied = "meadow", pos = item:GetPivot().Position}
+    local only = item:GetAttribute("KitJungle") == true
+    local slot: Slot = {model = item, id = item.Name, roll = roll, layer = layer, scale = scale, applied = if only then "" else "meadow", pos = item:GetPivot().Position, only = only}
     table.insert(slots, slot)
-    if current ~= "meadow" then apply(slot, current) end
+    if current ~= "meadow" or only then apply(slot, current) end
 end
 
 -- BD-1321 slice 3, part 1: fruit that lay under a tree this biome hides gets the biome fruit colour (Veg.FruitLook), local only. The server's
@@ -98,7 +101,7 @@ local function paintFruits(biome: string)
     local token = paintToken
     table.clear(fruitHosts)
     for _, slot in slots do
-        if (slot.layer == "tree" or slot.layer == "colossal") and Veg.isFruitHost(slot.id) then
+        if (slot.layer == "tree" or slot.layer == "colossal") and Veg.isFruitHost(slot.id) and not slot.only then -- BD-1381: the jungle-only trees never host fruit
             table.insert(fruitHosts, {x = slot.pos.X, z = slot.pos.Z, reach = Veg.fruitReach(Kit[slot.id].extent, slot.scale),
                 shown = not Veg.kitHidden(biome, slot.id, slot.roll, slot.layer)})
         end
