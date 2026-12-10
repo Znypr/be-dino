@@ -188,7 +188,8 @@ PROFILES: dict[str, list[Rule]] = {
         _flag_off("HudCalmEnabled", "BD-1385 calm top middle (one event banner slot, 2 s title card, banner on screen, small size pops) and the right button column centred (owner playtest 2026-12-10, docs/157): only the playtest profile enables it; client presentation only; Studio evidence docs/evidence/2026-12-10-hud-calm, no phone check yet"),
         _flag_off("CoreFocusEnabled", "BD-1389 hides the LEAP, CHOMP and Admin buttons so the bare loop is tested on its own (owner playtest 2026-12-10); only the playtest profile enables it; client presentation only"),
         _flag_off("CrystalPensEnabled", "BD-1430 crystal pens slice 1 (docs/266): home plot with 4 pens, the best dinos earn crystals over time, one collect pad; run, streak, friend, map and nest overflow crystals off; additive fields pens + penClaimAt: OFF in every profile until the owner OKs the Studio pictures"),
-        _flag_off("WildCatchEnabled","BD-1395 catch loop slice 1 (docs/261): wild dinos with size tags, catch smaller ones by bumping, carry 5, HOME keeps them as collection copies: only the playtest profile enables it; additive save only (base copy + identity origin catch); no Studio or phone check yet"),
+        _flag_off("WildCatchEnabled", "BD-1395 catch loop slice 1 (docs/261): wild dinos with size tags, catch smaller ones by bumping, carry 5, HOME keeps them as collection copies: only the playtest profile enables it; additive save only (base copy + identity origin catch); no Studio or phone check yet"),
+        _flag_off("WildRareSpawnsEnabled", "BD-1421 catch loop slice 2 (docs/261): wild rarity rolls, announced Legendary/Mythic/Secret spawns (one chat line, beam, edge arrow, 3 min, first catch wins) and the starter herd: only the playtest profile enables it; needs WildCatchEnabled; additive save only; no Studio or phone check yet"),
         _flag_off("SmallSpawnEnabled", "BD-1419 small spawn (owner 2026-12-10 'spawn size should be like 4 studs or so'): a fresh dino is 0.6 of today's spawn size (Compy about 4 studs) and grows to the same max (x4, BIG x4.8); body, hit radius, mouth reach, camera and the catch-loop size number follow one function; only the playtest profile enables it; no save change; offline evidence only, no Studio or phone check yet"),
         _flag_off("FxPackLookEnabled", "BD-1372 aura, trail and mutation particles use the Fire Particle VFX Pack property recipe (docs/144 s7, docs/256 V2): unlit with a Brightness lift instead of additive glow, flat spinning flame swirls, pop-in size and hold-then-fade curves, our own textures only; only the playtest profile enables it; client presentation only; Studio showcase evidence, no phone check yet"),
         _flag_off("HatchFastCommonsEnabled","BD-1164 hatch pacing: Common and Uncommon eggs of a batch reveal in about 1 s each and move on by themselves, Rare and up keep the full show (owner decision 2026-11-10, docs/226, docs/157): only the playtest profile enables it; client presentation only; offline evidence only, no Studio, phone or eyes on it"),
@@ -203,6 +204,7 @@ PROFILES: dict[str, list[Rule]] = {
         _flag_off("RunTelemetryEnabled", "BD-426 session telemetry; only the playtest profile enables it"),
         _flag_off("PlaytestFeedbackEnabled", "docs/128 playtest feedback button; only the playtest profile enables it"),
         _flag_off("CombatEnabled", "BD-243 HP combat; unproven on a phone (BD-252), default build keeps instant predation"),
+        Rule("PlayerPredationEnabled", "require", True, reason="BD-1427: the default build keeps today's instant bigger-eats-smaller rule; only the playtest pauses it (owner 2026-12-10)"),
         _flag_off("ClassMovementEnabled", "BD-423 class movement; only the playtest profile enables it"),
         _flag_off("SpecialFoodsEnabled", "BD-207 rare special foods; PROVISIONAL points, behind an owner playtest"),
         _flag_off("CaveHub", "BD-280 cave Sanctuary; behind the BD-293 device test"),
@@ -238,7 +240,12 @@ PROFILES: dict[str, list[Rule]] = {
         # Build 020) keeps requiring every one of them false. The paid line, the test/QA/demo switches and the flags whose final art is
         # still missing stay required-false below, each with its reason. One line per flag so a revert is a one-line change.
         Rule("ObjectivesEnabled", "set", True, reason="BD-072..077 mini objectives panel and hooks (docs/157); BD-625 batch rides the lease renew; PROVISIONAL rewards"),
-        Rule("CombatEnabled", "set", True, reason="BD-243..252 HP combat with bite, health bars and NPC predators (docs/157); offline suites pass; phone/2-player test is exactly what the test build is for"),
+        # BD-1427 (OWNER 2026-12-10: "for now lets simplify the game, no fighting or hp, lets make the main game polished first, then decide
+        # later"; overrides the 2026-10-16 "fighting stays ON", docs/115): nobody gets hurt or eaten in the playtest. Combat (bites, health
+        # bars, the "!" bubble), the wild predators and the instant bigger-eats-smaller rule are all off; the wild catch dinos stay.
+        _flag_off("CombatEnabled", "BD-1427 (owner 2026-12-10: 'for now lets simplify the game, no fighting or hp, lets make the main game polished first, then decide later'): no bites, no health bars, no '!' bubble; was ON since docs/157 (BD-243..252)"),
+        Rule("NpcPredatorsEnabled", "set", False, reason="BD-1427 (owner 2026-12-10: 'no fighting or hp'): no wild predators chase or bite; inert anyway while CombatEnabled is off, pinned so a combat flip alone cannot bring them back"),
+        Rule("PlayerPredationEnabled", "set", False, reason="BD-1427 (owner 2026-12-10: 'no fighting or hp'): with combat off the instant bigger-eats-smaller tick would come back; this keeps it off, bigger players simply ignore you and Home is never blocked"),
         Rule("SpecialFoodsEnabled", "set", True, reason="BD-207 rare special foods (docs/157); PROVISIONAL points; works with FoodArtMode Kit"),
         Rule("PerDinoCosmeticsEnabled", "set", True, reason="BD-059 per-dino auras/trails with the fusion loss notice (docs/121, docs/157); fresh playtest store has no legacy purchases to migrate"),
         Rule("GeneBoostEnabled", "set", True, reason="BD-1038 pattern + colour boost: +1% growth a point (cap 15%), +0.5% walk a point (cap 7%), computed on the server (docs/186 s6, docs/157 standing rule: test builds carry the newest built features); PROVISIONAL; combat stays as it is"),
@@ -303,6 +310,7 @@ PROFILES: dict[str, list[Rule]] = {
         Rule("CoreFocusEnabled", "set", True, reason="BD-1389 (owner playtest 2026-12-10: 'remove visually only the leaping and chomping, the bare game should be in itself fun'; 'remove the admin button for now'): the LEAP, CHOMP and Admin buttons are not shown; leap, bite and admin keep working underneath; client presentation only, no server, save or economy change; free, no Robux"),
         Rule("CrystalPensEnabled", "set", False, reason="BD-1430 crystal pens (docs/266): OFF in the playtest until the owner OKs the look; LEAD 2026-12-10: the pen must first match the owner's Steal-an-Egg reference (one big fenced pen per player, income by itself, BD-1438) and the owner picks the place (homes room or meadow ring)"),
         Rule("WildCatchEnabled", "set", True, reason="BD-1395 catch loop slice 1 (docs/261, owner 2026-12-10 new core loop 'hunt dinos, catch the smaller ones'; docs/157 standing rule: test builds carry the newest built features): a calm wild herd (12 per server, 6 near a player) with size tags green/white/red, a finder arrow, smaller dinos flee 3 s then tire, bump to catch (server decides), bag of 5, HOME keeps them as plain collection copies with identity origin catch, a defeat loses them; additive save only; free, no Robux"),
+        Rule("WildRareSpawnsEnabled", "set", True, reason="BD-1421 catch loop slice 2 (docs/261, owner 2026-12-10 'rarities like Steal an Egg, rare spawns announced to the whole server, first to catch it gets it'; docs/157 standing rule: test builds carry the newest built features): wild rarity Common..Secret (PROVISIONAL weights) on the tag, Legendary/Mythic/Secret spawns announced in one chat line with a beam and an edge arrow, 90 studs from every player, 3-minute life, first catch wins (server claimedBy), 5-minute beam pause for the catcher, 2-3 Small wild dinos near a brand-new save's starter run; additive save only; free, no Robux"),
         Rule("SmallSpawnEnabled", "set", True, reason="BD-1419 small spawn (OWNER 2026-12-10: 'spawn size should be like 4 studs or so, so the dinos start smaller'; docs/157 standing rule: test builds carry the newest built features): a fresh dino is drawn at 0.6 of today's spawn size (Compy 3.96 studs, T-Rex 6.4) and grows to the same max (x4, BIG x4.8), hub stays x1; body, collider, hit radius, mouth reach, camera and the catch-loop size number follow HubScaleRules.drawnGrowthScale; no save, economy or paid change; free, no Robux"),
         Rule("HatchFastCommonsEnabled", "set", True,reason="BD-1164 hatch pacing: Common and Uncommon eggs of a batch reveal in about 1 s each and move on by themselves, Rare and up keep the full slow show, the first 3 eggs of a brand-new save too (owner decision 2026-11-10, docs/226, docs/157 standing rule: test builds carry the newest built features); client presentation only, no server, odds or economy change; free, no Robux; timings PROVISIONAL; offline evidence only"),
         Rule("DailyEggEnabled", "set", True, reason="BD-1173 gentle daily free egg with a daily streak and one free streak freeze (docs/221 row 14, docs/research/2026-11-10; docs/157 standing rule: test builds carry the newest built features): one common egg per UTC day by the server clock, toast card at join and after a run, claimed through the server-validated DailyEggAction remote, additive profile field dailyEgg; free, streak repair never sold, no Robux, no paid line; offline evidence only"),
@@ -313,7 +321,7 @@ PROFILES: dict[str, list[Rule]] = {
         Rule("SecretSpeciesEnabled", "set", True, reason="BD-604/BD-228/BD-606 secret silly creatures in the test build (owner directive 2026-10-18, docs/173): only species whose model slot holds a real published id can drop (all seven since the 2026-10-18 second binding round, docs/173); free run and nest eggs only, never a shop or paid egg (docs/43)"),
         _flag_off("FoodPickupAtMouth", "docs/115 MR6 + BD-527: eating at the mouth changes the egg pace (+18..37 percent); the owner said keep the pacing until a real LastRunFood log exists (docs/157)"),
         _flag_off("AutoOpenRequiresPass", "locks the auto-open setting behind a game pass: a Robux line, off in every build (docs/157)"),
-        _flag_off("PredationAtMouth", "BD-515: shares the BD-527 pace decision and is inert while CombatEnabled is on (docs/152 finding 5)"),
+        _flag_off("PredationAtMouth", "BD-515: shares the BD-527 pace decision and is inert while PlayerPredationEnabled is off (BD-1427) or CombatEnabled is on (docs/152 finding 5)"),
         # Future fusion/menu release keys (BD-064/BD-065) go here, e.g.
         # Rule("<FusionFlagName>", "set", True, missing="warn", reason="BD-064 fusion server"),
     ],
@@ -402,6 +410,7 @@ REHEARSAL_ON = [
     ("FxPackLookEnabled", "BD-1372 FX particles use the Fire Particle VFX Pack property recipe (unlit, Brightness, swirls, pop-in curves)"),
     ("CoreFocusEnabled", "BD-1389 core focus: LEAP, CHOMP and Admin buttons hidden"),
     ("WildCatchEnabled", "BD-1395 catch loop slice 1: wild dinos with size tags, bump to catch smaller ones, HOME keeps them"),
+    ("WildRareSpawnsEnabled", "BD-1421 catch loop slice 2: wild rarity, announced rare spawns in chat with a beam, starter herd"),
     ("SmallSpawnEnabled", "BD-1419 small spawn: fresh dino 0.6 of today's spawn size, same max (x4 / BIG x4.8), hub x1"),
     ("DinoRigClipsEnabled", "BD-1217authored dino locomotion clips, follow-through, default Animate off"),
     ("HatchFastCommonsEnabled", "BD-1164 hatch pacing: fast Common and Uncommon eggs in a batch, full show for Rare and up"),
@@ -416,9 +425,18 @@ REHEARSAL_ON = [
 ]
 _REHEARSAL_ON_KEYS = {key for key, _ in REHEARSAL_ON}
 
-# The second scratch variant (BD-626) turns on everything the first one does EXCEPT these, which it keeps OFF (the playtest profile sets CombatEnabled on since docs/157).
+# BD-1427 (owner 2026-12-10, "no fighting or hp ... then decide later"): the playtest PAUSES these default-true switches. The rehearsals
+# keep the committed value (true) so the paused code paths (wild predators, the instant bigger-eats-smaller tick, the Home threat check)
+# are still exercised offline and stay ready for the owner's later decision.
+PLAYTEST_PAUSED = {
+    "NpcPredatorsEnabled": "BD-245 wild predators (inert unless CombatEnabled is on)",
+    "PlayerPredationEnabled": "instant bigger-eats-smaller tick and the Home threat check (inert while CombatEnabled is on)",
+}
+
+# The second scratch variant (BD-626) turns on everything the first one does EXCEPT these, which it keeps OFF (the playtest also keeps CombatEnabled off since BD-1427).
 # CombatEnabled replaces the instant bigger-eats-smaller rule, and PredationService returns at once while combat is on, so the
-# all-on build can never prove PredationAtMouth: the no-combat variant exists to run that rule (docs/152 s9).
+# all-on build can never prove PredationAtMouth: the no-combat variant exists to run that rule (docs/152 s9). It keeps
+# PlayerPredationEnabled true (PLAYTEST_PAUSED above), so the mouth rule still runs there.
 NO_COMBAT_OFF = {"CombatEnabled": "BD-243 HP combat replaces instant predation; with it on PredationAtMouth is inert, so this variant keeps it off to exercise the mouth rule"}
 
 
@@ -428,6 +446,8 @@ def _rehearsal_rules(keep_off: dict[str, str] | None = None) -> list[Rule]:
     for rule in PROFILES["playtest"]:
         if rule.key in _REHEARSAL_ON_KEYS and rule.mode in ("require", "set"):
             continue  # the playtest pins these off (or, since docs/157, already sets some on); the rehearsal states them once, below (unless the variant keeps the flag off)
+        if rule.key in PLAYTEST_PAUSED and rule.mode in ("require", "set"):
+            continue  # BD-1427: the rehearsal keeps the committed true so the paused paths stay tested
         if rule.key in ("PlaytestUniverseId", "PlaytestPlaceId") and rule.mode == "check":
             rules.append(Rule(rule.key, "check", predicate=_id_or_zero, reason="rehearsal: BD-004 ids are not needed offline"))
             continue

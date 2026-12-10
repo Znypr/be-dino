@@ -47,6 +47,7 @@ local PUBLIC: {[string]: string} = {
     LastMutationSetupStatus = "status", LastNestClaimStatus = "status", LastRunStartStatus = "status",
     LastSettlementProbe = "status", MovementSecurityStatus = "status", LeapRejectCount = "status", FallRecoveries = "status", ArtPreviewStatus = "status", MovementRejectCount = "status",
     LastPenCollect = "status", -- BD-1430: crystals paid by the last pen collect (a small test hook, only with Config.CrystalPensEnabled)
+    WildBeamPauseUntil = "status", -- BD-1421: server time until which the last rare catcher sees no rare beam (a tiny number)
 }
 
 Core.Private = {} :: {[string]: boolean}

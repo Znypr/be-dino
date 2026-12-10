@@ -50,6 +50,10 @@ return table.freeze({
     FoodReachCapCompy = 1.1, -- BD-521 (docs/115 MR4, LEAD): the food pickup zone (front edge ahead of the root and radius) is at most this many times the Compy's zone at the same growth scale; keeps every species within about +10% of the Compy's food per minute (tools/simulate_food_reach.py). nil or < 1 = no cap
     -- BD-515 (docs/115 MR3): the same head-point rule for the instant "bigger eats smaller" predation. OFF: shipped behaviour (root to root), verified offline only.
     PredationAtMouth = false,
+    -- BD-1427 (OWNER 2026-12-10: "for now lets simplify the game, no fighting or hp"): false = nobody is eaten. The instant "bigger eats
+    -- smaller" tick (PredationService) does not start and Home is never blocked by a bigger dino nearby. true = today's behaviour, byte for
+    -- byte (the default build keeps it, pinned by the default profile); only the playtest profile sets it false.
+    PlayerPredationEnabled = true,
     FoodTickSeconds = 0.08, -- PROVISIONAL: was 0.15; shorter pickup latency
     FoodSectorCount = 20, -- world v2: 400 clusters of 8 over a 2.56x larger island (was 256)
     FoodClusterItems = 9, -- BD-207/BD-167 density v3 (owner 2026-10-16 "more food"): 9 per cluster = 3,600 pickups (was 8 = 3,200, 6 before BD-387); fits the 9,150 join cap, phone culling keeps the visible part budget (docs/107)
@@ -455,9 +459,18 @@ return table.freeze({
     -- pen and the collect pad sends them all to the counter with a soft chime. The same flag turns OFF run crystals, the run streak and
     -- friend crystal bonuses, the +3 crystals on the map and the full-nest overflow crystals (docs/266 s3); Run Complete shows eggs and
     -- catches only. Additive profile fields pens + penClaimAt. Shared/PenRules, server/ProfilePens, server/PenService,
-    -- client/PenCollectFx. false = nothing is created and every settlement is exactly as before. Pinned off in the default profile, OFF in
+    -- client/PointAtCue ("Your home!"). false = nothing is created and every settlement is exactly as before. Pinned off in the default profile, OFF in
     -- the playtest profile until the owner OKs the Studio pictures. Free, no Robux.
     CrystalPensEnabled = false,
+    -- BD-1421 (docs/261 slice 2, owner 2026-12-10 "rarities like Steal an Egg, rare spawns announced in chat"; needs WildCatchEnabled):
+    -- true = every wild spawn rolls a rarity (Common 70 / Uncommon 20 / Rare 7 / Epic 2.3 / Legendary 0.6 / Mythic 0.08 / Secret 0.02 %,
+    -- PROVISIONAL) shown as a second tag line in the rarity colour; a Legendary, Mythic or Secret spawn is announced to the server in ONE
+    -- chat line through the rare-news path ("Legendary T-Rex has spawned!"), gets a beam and an edge arrow for everyone, appears at
+    -- least 90 studs from every player with a number between half and 0.9 x the median player, runs away after 3 minutes, and the first
+    -- catch wins (server claimedBy, once); the catcher sees no beam for 5 minutes. A brand-new save's starter run (StarterRunEnabled)
+    -- meets 2-3 Small wild dinos within 25 studs and the arrow points home after the first catch. Shared/WildRareRules.
+    -- false = exactly slice 1. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildRareSpawnsEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,

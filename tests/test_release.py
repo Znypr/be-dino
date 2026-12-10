@@ -79,7 +79,7 @@ class ReleaseProfileTests(unittest.TestCase):
         self.assertIs(values["IdentityPersistentEnabled"], True)
         self.assertIs(values["IdentityFusionPreviewEnabled"], True)
         changed = [a for a, b in zip(with_ids(CONFIG).splitlines(), rewritten.splitlines()) if a != b]
-        self.assertEqual(len(changed), 83)  # +NativePromptsEnabled (BD-1400), +SmallSpawnEnabled (BD-1419), +WildCatchEnabled (BD-1395), +HudCalmEnabled (BD-1385), +CoreFocusEnabled (BD-1389), +FxPackLookEnabled (BD-1372), +BiomeFeaturedEnabled (BD-1316), +SceneTransitionsEnabled (BD-1364), +BiomeFrozenLakeEnabled (BD-1343), +BiomeFruitShakeEnabled (BD-1345), +BiomeSteamVentsEnabled (BD-1344), +BiomeOasisDrinkEnabled (BD-1346), +BiomeLandmarksEnabled (BD-1317), +BiomeSkyEnabled (BD-1355), +GrowthStarEnabled (BD-1283), +DailyEggEnabled (BD-1173), +BiomeIdentityEnabled (BD-1342), +BiomeRotationEnabled (BD-1314), -PlazaHubEnabled, -PlazaShopsV2Enabled (BD-1312, shops only in the cave), +IndexZonesEnabled (BD-1299), +JuicePassEnabled (BD-1286), +HatchStoryboardEnabled (BD-1288), +MenusSaeFrameEnabled (BD-1287), +PhoneHudZonesEnabled (BD-1258), +BlobShadowEnabled (BD-1261), +MenusTopLookEnabled (BD-1253), +IslandLifeEnabled (BD-1244), +WarmLightEnabled (BD-1247), +PlazaShopsV2Enabled (BD-1248), +GroundDetailEnabled (BD-1245), +ThingsToDoEnabled (BD-1246), +VegetationV2Enabled (BD-1239), +MenusCohesionEnabled (BD-1237), +DinoRigClipsEnabled (BD-1217), +FoodHostsEnabled (BD-1238), +LoadingSceneEnabled (BD-1232), +IndexMilestonesEnabled (BD-1230), +RareHatchNewsEnabled, +FriendBonusEnabled, +BadgesEnabled, +CodesEnabled, +ZoneAmbienceEnabled (BD-1227/1228/1229/1233/1225), +PlazaHubEnabled (BD-1221), +ToonWorldEnabled (BD-1223/1224), +RealSeaEnabled (BD-1220), +PlayCuesEnabled (BD-1226/1231/1234), +AudioPolishEnabled (BD-1218/1219), +HudCohesionEnabled (BD-1213), +ScreensCohesionEnabled (BD-1214), +HatchStageEnabled (BD-1211), +WorldV3Enabled (BD-1209), +FoodV3Enabled (BD-1208), +PlayAgainEnabled (BD-1199), +ToyboxUIEnabled (BD-1177), +MotionPresetsEnabled (BD-1182), +DupProgressEnabled (BD-1170), +HatchFastCommonsEnabled (BD-1164), +StarterRunEnabled (BD-1163), +WelcomeBackEnabled (BD-1168), +TimerChipsEnabled (BD-1124), +ShopCardPriceButtonEnabled (BD-1144), +HudRailWordsEnabled (BD-1116), +RareFindBannerEnabled (BD-1121), +ShopPromptBubbleEnabled (BD-1017), +FoodRespawnTiersEnabled (BD-1081), +FoodLayerEnabled (BD-1047), +PatternColourIndexEnabled (BD-1039), +GeneBoostEnabled (BD-1038), +SecretSpeciesEnabled (docs/173), +RunTelemetryEnabled (BD-426), +ClassMovementEnabled (BD-423), +CaveHub (owner 2026-10-16), +PlaytestFeedbackEnabled (docs/128), +5 docs/157: Objectives, Combat, SpecialFoods, PerDinoCosmetics, FastTravelPerk
+        self.assertEqual(len(changed), 85)  # +WildRareSpawnsEnabled (BD-1421), BD-1427 (owner 2026-12-10, no fighting or HP): -CombatEnabled (now required false, line unchanged), +NpcPredatorsEnabled false, +PlayerPredationEnabled false; +NativePromptsEnabled (BD-1400), +SmallSpawnEnabled (BD-1419), +WildCatchEnabled (BD-1395), +HudCalmEnabled (BD-1385), +CoreFocusEnabled (BD-1389), +FxPackLookEnabled (BD-1372), +BiomeFeaturedEnabled (BD-1316), +SceneTransitionsEnabled (BD-1364), +BiomeFrozenLakeEnabled (BD-1343), +BiomeFruitShakeEnabled (BD-1345), +BiomeSteamVentsEnabled (BD-1344), +BiomeOasisDrinkEnabled (BD-1346), +BiomeLandmarksEnabled (BD-1317), +BiomeSkyEnabled (BD-1355), +GrowthStarEnabled (BD-1283), +DailyEggEnabled (BD-1173), +BiomeIdentityEnabled (BD-1342), +BiomeRotationEnabled (BD-1314), -PlazaHubEnabled, -PlazaShopsV2Enabled (BD-1312, shops only in the cave), +IndexZonesEnabled (BD-1299), +JuicePassEnabled (BD-1286), +HatchStoryboardEnabled (BD-1288), +MenusSaeFrameEnabled (BD-1287), +PhoneHudZonesEnabled (BD-1258), +BlobShadowEnabled (BD-1261), +MenusTopLookEnabled (BD-1253), +IslandLifeEnabled (BD-1244), +WarmLightEnabled (BD-1247), +PlazaShopsV2Enabled (BD-1248), +GroundDetailEnabled (BD-1245), +ThingsToDoEnabled (BD-1246), +VegetationV2Enabled (BD-1239), +MenusCohesionEnabled (BD-1237), +DinoRigClipsEnabled (BD-1217), +FoodHostsEnabled (BD-1238), +LoadingSceneEnabled (BD-1232), +IndexMilestonesEnabled (BD-1230), +RareHatchNewsEnabled, +FriendBonusEnabled, +BadgesEnabled, +CodesEnabled, +ZoneAmbienceEnabled (BD-1227/1228/1229/1233/1225), +PlazaHubEnabled (BD-1221), +ToonWorldEnabled (BD-1223/1224), +RealSeaEnabled (BD-1220), +PlayCuesEnabled (BD-1226/1231/1234), +AudioPolishEnabled (BD-1218/1219), +HudCohesionEnabled (BD-1213), +ScreensCohesionEnabled (BD-1214), +HatchStageEnabled (BD-1211), +WorldV3Enabled (BD-1209), +FoodV3Enabled (BD-1208), +PlayAgainEnabled (BD-1199), +ToyboxUIEnabled (BD-1177), +MotionPresetsEnabled (BD-1182), +DupProgressEnabled (BD-1170), +HatchFastCommonsEnabled (BD-1164), +StarterRunEnabled (BD-1163), +WelcomeBackEnabled (BD-1168), +TimerChipsEnabled (BD-1124), +ShopCardPriceButtonEnabled (BD-1144), +HudRailWordsEnabled (BD-1116), +RareFindBannerEnabled (BD-1121), +ShopPromptBubbleEnabled (BD-1017), +FoodRespawnTiersEnabled (BD-1081), +FoodLayerEnabled (BD-1047), +PatternColourIndexEnabled (BD-1039), +GeneBoostEnabled (BD-1038), +SecretSpeciesEnabled (docs/173), +RunTelemetryEnabled (BD-426), +ClassMovementEnabled (BD-423), +CaveHub (owner 2026-10-16), +PlaytestFeedbackEnabled (docs/128), +5 docs/157: Objectives, Combat, SpecialFoods, PerDinoCosmetics, FastTravelPerk
         self.assertIs(values["LowPolyDinos"], True)
         self.assertEqual((values["WorldArtMode"], values["FoodArtMode"], values["WorldArtDensity"]), ("BiomeKit", "Kit", 1.25))
         self.assertEqual(profiles.verify_source(CONFIG, "default").errors, [])
@@ -173,8 +173,8 @@ class LowPolyProfileTests(unittest.TestCase):
 class PlaytestOnFlagTests(unittest.TestCase):
     """docs/157 (owner directive 2026-10-18): the playtest turns the built player-facing features on; the default build (Build 020 mirror) keeps them off."""
 
-    ON = ("ObjectivesEnabled", "CombatEnabled", "SpecialFoodsEnabled", "PerDinoCosmeticsEnabled", "FastTravelPerk",
-          "GeneBoostEnabled", "FoodLayerEnabled", "FoodRespawnTiersEnabled", "PatternColourIndexEnabled", "ShopPromptBubbleEnabled", "RareFindBannerEnabled", "HudRailWordsEnabled", "ShopCardPriceButtonEnabled", "TimerChipsEnabled", "WelcomeBackEnabled", "DailyEggEnabled", "PlayAgainEnabled", "HatchFastCommonsEnabled", "StarterRunEnabled", "DupProgressEnabled", "MotionPresetsEnabled", "ToyboxUIEnabled", "FoodV3Enabled", "WorldV3Enabled", "HatchStageEnabled", "HatchStoryboardEnabled", "MenusCohesionEnabled", "IdentityPersistentEnabled", "IdentityFusionPreviewEnabled", "CaveHub", "ClassMovementEnabled", "LowPolyDinos", "HudCohesionEnabled", "AudioPolishEnabled", "RareHatchNewsEnabled", "FriendBonusEnabled", "BadgesEnabled", "CodesEnabled", "ZoneAmbienceEnabled", "PlayCuesEnabled", "RealSeaEnabled", "ToonWorldEnabled", "FoodHostsEnabled", "VegetationV2Enabled", "BiomeRotationEnabled", "BiomeIdentityEnabled", "GroundDetailEnabled", "ThingsToDoEnabled", "IslandLifeEnabled", "MenusTopLookEnabled", "MenusSaeFrameEnabled", "JuicePassEnabled", "GrowthStarEnabled", "BiomeSkyEnabled", "BiomeLandmarksEnabled", "BiomeOasisDrinkEnabled", "IndexZonesEnabled", "WarmLightEnabled", "PhoneHudZonesEnabled", "BlobShadowEnabled", "IndexMilestonesEnabled", "LoadingSceneEnabled", "SceneTransitionsEnabled", "FxPackLookEnabled", "CoreFocusEnabled", "DinoRigClipsEnabled", "BiomeSteamVentsEnabled", "BiomeFruitShakeEnabled", "BiomeFrozenLakeEnabled", "BiomeFeaturedEnabled", "HudCalmEnabled", "WildCatchEnabled", "SmallSpawnEnabled", "NativePromptsEnabled",
+    ON = ("ObjectivesEnabled", "SpecialFoodsEnabled", "PerDinoCosmeticsEnabled", "FastTravelPerk",
+          "GeneBoostEnabled", "FoodLayerEnabled", "FoodRespawnTiersEnabled", "PatternColourIndexEnabled", "ShopPromptBubbleEnabled", "RareFindBannerEnabled", "HudRailWordsEnabled", "ShopCardPriceButtonEnabled", "TimerChipsEnabled", "WelcomeBackEnabled", "DailyEggEnabled", "PlayAgainEnabled", "HatchFastCommonsEnabled", "StarterRunEnabled", "DupProgressEnabled", "MotionPresetsEnabled", "ToyboxUIEnabled", "FoodV3Enabled", "WorldV3Enabled", "HatchStageEnabled", "HatchStoryboardEnabled", "MenusCohesionEnabled", "IdentityPersistentEnabled", "IdentityFusionPreviewEnabled", "CaveHub", "ClassMovementEnabled", "LowPolyDinos", "HudCohesionEnabled", "AudioPolishEnabled", "RareHatchNewsEnabled", "FriendBonusEnabled", "BadgesEnabled", "CodesEnabled", "ZoneAmbienceEnabled", "PlayCuesEnabled", "RealSeaEnabled", "ToonWorldEnabled", "FoodHostsEnabled", "VegetationV2Enabled", "BiomeRotationEnabled", "BiomeIdentityEnabled", "GroundDetailEnabled", "ThingsToDoEnabled", "IslandLifeEnabled", "MenusTopLookEnabled", "MenusSaeFrameEnabled", "JuicePassEnabled", "GrowthStarEnabled", "BiomeSkyEnabled", "BiomeLandmarksEnabled", "BiomeOasisDrinkEnabled", "IndexZonesEnabled", "WarmLightEnabled", "PhoneHudZonesEnabled", "BlobShadowEnabled", "IndexMilestonesEnabled", "LoadingSceneEnabled", "SceneTransitionsEnabled", "FxPackLookEnabled", "CoreFocusEnabled", "DinoRigClipsEnabled", "BiomeSteamVentsEnabled", "BiomeFruitShakeEnabled", "BiomeFrozenLakeEnabled", "BiomeFeaturedEnabled", "HudCalmEnabled", "WildCatchEnabled", "WildRareSpawnsEnabled", "SmallSpawnEnabled", "NativePromptsEnabled",
           "SecretSpeciesEnabled")
 
     def test_playtest_sets_each_feature_true_and_default_requires_it_false(self):
@@ -202,7 +202,7 @@ class PlaytestOnFlagTests(unittest.TestCase):
 class PlaytestStayOffTests(unittest.TestCase):
     """docs/157: the flags the playtest keeps off are REQUIRED false (a local edit before a playtest build fails the build), each with a reason."""
 
-    OFF = ("GiftClaimEnabled", "GiftingEnabled", "AdminGiftsEnabled", "FoodPickupAtMouth", "PredationAtMouth", "HatchV2", "HatchV2Preview",
+    OFF = ("CombatEnabled", "GiftClaimEnabled", "GiftingEnabled", "AdminGiftsEnabled", "FoodPickupAtMouth", "PredationAtMouth", "HatchV2", "HatchV2Preview",
            "DinoSkinsEnabled", "PaidRandomItemsEnabled", "CrystalPacksEnabled", "ChestTestGrantEnabled",
            "CollectionTestGrantEnabled", "MutationTestSetupEnabled", "SecurityTestHarnessEnabled", "ArtTestHarnessEnabled",
            "QaOverlayEnabled", "DemoDirectorEnabled", "DuplicateSettlementProbe", "AutoOpenRequiresPass")
@@ -334,6 +334,34 @@ class StreamingProfileTests(unittest.TestCase):
             self.assertTrue(profiles.streaming_config_errors("playtest-streaming"))
         finally:
             profiles.STREAMING["playtest-streaming"] = original
+
+
+class NoFightingPlaytestTests(unittest.TestCase):
+    """BD-1427 (owner 2026-12-10: 'no fighting or hp ... then decide later'): nobody gets hurt or eaten in the playtest; the default build is unchanged."""
+
+    def values(self, profile: str) -> dict:
+        rewritten, report = profiles.apply_profile(with_ids(CONFIG), profile)
+        self.assertEqual(report.errors, [])
+        return {k: v[-1][1] for k, v in profiles.config_entries(rewritten).items()}
+
+    def test_playtest_turns_off_every_way_to_get_hurt_or_eaten(self):
+        values = self.values("playtest")
+        for key in ("CombatEnabled", "NpcPredatorsEnabled", "PlayerPredationEnabled"):
+            self.assertIs(values[key], False, key)
+        self.assertIs(values["WildCatchEnabled"], True)  # the wild catch dinos stay
+        self.assertIs(values["CoreFocusEnabled"], True)  # LEAP / CHOMP stay hidden
+
+    def test_default_keeps_todays_predation(self):
+        committed = {k: v[-1][1] for k, v in profiles.config_entries(CONFIG).items()}
+        self.assertEqual((committed["CombatEnabled"], committed["NpcPredatorsEnabled"], committed["PlayerPredationEnabled"]), (False, True, True))
+        report = profiles.verify_source(with_value(with_ids(CONFIG), "PlayerPredationEnabled", "false"), "default")
+        self.assertTrue(any(e.startswith("PlayerPredationEnabled") for e in report.errors))
+
+    def test_rehearsals_keep_the_paused_paths_tested(self):
+        for profile in ("all-on-rehearsal", "all-on-no-combat"):
+            values = self.values(profile)
+            self.assertIs(values["NpcPredatorsEnabled"], True, profile)
+            self.assertIs(values["PlayerPredationEnabled"], True, profile)
 
 
 class LoadHarnessTests(unittest.TestCase):

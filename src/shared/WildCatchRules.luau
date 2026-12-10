@@ -356,6 +356,7 @@ R.Notes = {
     too_big = "Too big! Grow first",
     same = "Same size!",
     home_full = "Your dino home is full!",
+    too_slow = "Too slow!", -- BD-1421 (slice 2): another player claimed this dino first (sent only with WildRareSpawnsEnabled)
 }
 
 function R.countText(carried: any): string

@@ -61,6 +61,9 @@ function StarterRunService.start()
                     if ok and began == true then
                         autoStarted[player] = true -- once per join: after a starter run that found nothing the child presses EXPLORE like everyone
                         pcall(layTrail, player, character) -- BD-1175: only after a start the server itself made, so only inside the starter run
+                        if (Config :: any).WildRareSpawnsEnabled == true then -- BD-1421 (docs/261 gap 8): 2-3 Small wild dinos within 25 studs
+                            pcall(function() require(script.Parent.WildCatchService).starterHerd(player) end)
+                        end
                         return
                     end
                 end

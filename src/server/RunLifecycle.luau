@@ -317,6 +317,7 @@ end
 -- BD-052: without the old stay-still channel, Home must not be an instant escape from a
 -- predator that is already closing in. Mirrors PredationService's size rule.
 local function predatorNearby(player: Player, character: Model): boolean
+    if Config.PlayerPredationEnabled == false then return false end -- BD-1427: nobody can eat you, so Home is never blocked
     local root = character:FindFirstChild("HumanoidRootPart")
     if not root or not root:IsA("BasePart") then return false end
     local rawScore = character:GetAttribute("GrowthScore")
@@ -349,6 +350,7 @@ function RunLifecycle.requestStart(player: Player): boolean
     -- BD-210: never drop a dinosaur onto the island before the terrain exists on the server and, unless the
     -- client is unusually slow, before this client reports the terrain under the spawn as loaded.
     if not RunLifecycle.worldReady(player) then
+        player:SetAttribute("LastRunStartStatus", "") -- BD-1441: clear first so every early tap shows the note again (same value = no change event)
         player:SetAttribute("LastRunStartStatus", "WorldLoading")
         return false
     end
