@@ -44,6 +44,15 @@ Everything above is switched by one flag, `CrystalPensEnabled` (default off; pla
 - **Pen spots** = how many dinos fit. Start with 4; buy more with crystals (s6), up to 12. When it is full, "Your pen is full!" shows in red.
 - **Filling:** new players' pens fill themselves with their best dinos (highest income first). "My Dinos" gets a **Put in pen / Take out** button. A dino can be in the pen AND be the one you play: owning it is enough (LEAD: simpler for kids, no "my best dino can't work" trade-off).
 - **Where: the homes room behind the cave hub (OWNER 2026-12-10: "pens should not be on main island").** It is a cave room reached by a tunnel from the hub with a "Pens" sign, with the pens in a row (BD-1437, Steal-an-Egg style bases). Mocks: `docs/evidence/2026-12-10-crystal-pens/12-14` (option A). The meadow ring on the island (option B, pictures 10-11) is dropped. Code rule: `PenRules.offIsland` refuses any pen box that overlaps the island square (+-420 studs). PenService skips such a spot, and `tools/verify_pens.py` checks every spot. Slice 1's 4 compact plots in the hub are a stand-in until the room is built.
+- **OWNER 2026-12-10: "Yes, room A"** (dressed mock `docs/evidence/2026-12-10-crystal-pens/15-17`), with the lead's 6 notes for the real build:
+  1. Grass in the hub's soft cave tone, not neon green.
+  2. A warm wood brown fence, as in the reference.
+  3. A lighter wood sign board, the name big, "+N / min" in green.
+  4. Far labels fade; only the nearest pen's labels show at full size, so they never stack.
+  5. One PENS sign at the tunnel; no extra floating label.
+  6. A walk animation (at least a bob) before the playtest flag: gliding reads as broken.
+
+  The room sits inside the cave lighting zone with no island weather.
 
 ## 5. How much a dino earns (PROVISIONAL, all in `PenRules`, one table)
 ### 5.1 Base income per minute by rarity
@@ -77,7 +86,7 @@ Existing shop lines stay: trails (speed), auras (growth), potions, the condition
 6. **Catch cap** (docs/261 slice 7 "Let go"): unchanged; pens make duplicates useful (a second Rare earns too).
 
 ## 8. Slices (each its own PR, flag `CrystalPensEnabled`, playtest on after the owner OKs slice 1 pictures)
-- **Slice 1b, the reference look (after the owner picks A or B, s4):** one big fenced pen per player at the picked place, dinos roam inside, labels over each dino, income credited by itself with "+N" pops (no pad, no heaps), pen sign, "Your pen is full!". Blender pen kit (BD-1438). **Done when:** Studio pictures side by side with the reference frames; phone camera check; verify_pens still proves exactly-once.
+- **Slice 1b, the reference look (room A picked, s4; rows in order: BD-1438 Blender kit, BD-1437 the room in the cave lighting zone, BD-1442 income by itself, BD-1443 dino animations and label fade):** one big fenced pen per player at the picked place, dinos roam inside, labels over each dino, income credited by itself with "+N" pops (no pad, no heaps), pen sign, "Your pen is full!". Blender pen kit (BD-1438). **Done when:** Studio pictures side by side with the reference frames; phone camera check; verify_pens still proves exactly-once.
 - **Slice 1, pens earn (the core, built first as PR #756; its pad and heaps are replaced by slice 1b):** home plot with 4 pens, auto-fill best dinos, income formula s5.1-5.3, crystal heap per pen, one collect pad, fly-to-counter juice. Same flag: run, streak, map and overflow crystals off (s3). Run Complete card shows eggs and catches only. New `src/shared/PenRules.luau`, `src/server/PenService.luau`, additive profile fields `pens` (list of dino identity ids) and `penClaimAt`. **Done when:** a verifier proves income = the table, exactly-once credit across reconnects, flag off = old settlement byte-identical; Studio pictures of a plot with 4 dinos, the heap and a collect; old profiles load.
 - **Slice 2, choose:** Put in pen / Take out in My Dinos, income "+5 / min" on each sign and in My Dinos. **Done when:** Studio pictures; phone layout check.
 - **Slice 3, more pens:** buy pen spots 5-12 (s6), a "Buy pen" sign on the next empty spot. **Done when:** purchase is exactly-once and refuses without crystals; picture.
