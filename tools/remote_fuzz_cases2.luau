@@ -21,8 +21,10 @@ runScenario("published-pins", {DemoDirectorEnabled = true}, function(server)
     for _, n in {"DemoTrigger", "QaMark", "PreviewDinosaurArt", "GiftAction", "AdminGiftAction", "SkinAction", "TestGrantChests", "TestGrantSpecies", "TestSetMutationCopies"} do
         check("published-pins: " .. n .. " does not exist on a published server", server.remotes[n] == nil, "")
     end
-    check("published-pins: CombatBite and ObjectiveAction exist because the playtest turns CombatEnabled and ObjectivesEnabled on (docs/157)",
-        server.remotes["CombatBite"] ~= nil and server.remotes["ObjectiveAction"] ~= nil and server.Config.CombatEnabled == true and server.Config.ObjectivesEnabled == true, "")
+    check("published-pins: ObjectiveAction exists because the playtest turns ObjectivesEnabled on (docs/157)",
+        server.remotes["ObjectiveAction"] ~= nil and server.Config.ObjectivesEnabled == true, "")
+    check("published-pins: CombatBite does not exist because the playtest keeps CombatEnabled off (BD-1427, owner 2026-12-10: no fighting or hp)",
+        server.remotes["CombatBite"] == nil and server.Config.CombatEnabled == false, "")
     local p = connect(server, 1001)
     check("published-pins: the test-grant, mutation-setup and security-harness flags are false in the playtest Config",
         server.Config.ChestTestGrantEnabled == false and server.Config.CollectionTestGrantEnabled == false and server.Config.MutationTestSetupEnabled == false

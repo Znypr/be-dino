@@ -202,6 +202,7 @@ PROFILES: dict[str, list[Rule]] = {
         _flag_off("RunTelemetryEnabled", "BD-426 session telemetry; only the playtest profile enables it"),
         _flag_off("PlaytestFeedbackEnabled", "docs/128 playtest feedback button; only the playtest profile enables it"),
         _flag_off("CombatEnabled", "BD-243 HP combat; unproven on a phone (BD-252), default build keeps instant predation"),
+        Rule("PlayerPredationEnabled", "require", True, reason="BD-1427: the default build keeps today's instant bigger-eats-smaller rule; only the playtest pauses it (owner 2026-12-10)"),
         _flag_off("ClassMovementEnabled", "BD-423 class movement; only the playtest profile enables it"),
         _flag_off("SpecialFoodsEnabled", "BD-207 rare special foods; PROVISIONAL points, behind an owner playtest"),
         _flag_off("CaveHub", "BD-280 cave Sanctuary; behind the BD-293 device test"),
@@ -237,7 +238,12 @@ PROFILES: dict[str, list[Rule]] = {
         # Build 020) keeps requiring every one of them false. The paid line, the test/QA/demo switches and the flags whose final art is
         # still missing stay required-false below, each with its reason. One line per flag so a revert is a one-line change.
         Rule("ObjectivesEnabled", "set", True, reason="BD-072..077 mini objectives panel and hooks (docs/157); BD-625 batch rides the lease renew; PROVISIONAL rewards"),
-        Rule("CombatEnabled", "set", True, reason="BD-243..252 HP combat with bite, health bars and NPC predators (docs/157); offline suites pass; phone/2-player test is exactly what the test build is for"),
+        # BD-1427 (OWNER 2026-12-10: "for now lets simplify the game, no fighting or hp, lets make the main game polished first, then decide
+        # later"; overrides the 2026-10-16 "fighting stays ON", docs/115): nobody gets hurt or eaten in the playtest. Combat (bites, health
+        # bars, the "!" bubble), the wild predators and the instant bigger-eats-smaller rule are all off; the wild catch dinos stay.
+        _flag_off("CombatEnabled", "BD-1427 (owner 2026-12-10: 'for now lets simplify the game, no fighting or hp, lets make the main game polished first, then decide later'): no bites, no health bars, no '!' bubble; was ON since docs/157 (BD-243..252)"),
+        Rule("NpcPredatorsEnabled", "set", False, reason="BD-1427 (owner 2026-12-10: 'no fighting or hp'): no wild predators chase or bite; inert anyway while CombatEnabled is off, pinned so a combat flip alone cannot bring them back"),
+        Rule("PlayerPredationEnabled", "set", False, reason="BD-1427 (owner 2026-12-10: 'no fighting or hp'): with combat off the instant bigger-eats-smaller tick would come back; this keeps it off, bigger players simply ignore you and Home is never blocked"),
         Rule("SpecialFoodsEnabled", "set", True, reason="BD-207 rare special foods (docs/157); PROVISIONAL points; works with FoodArtMode Kit"),
         Rule("PerDinoCosmeticsEnabled", "set", True, reason="BD-059 per-dino auras/trails with the fusion loss notice (docs/121, docs/157); fresh playtest store has no legacy purchases to migrate"),
         Rule("GeneBoostEnabled", "set", True, reason="BD-1038 pattern + colour boost: +1% growth a point (cap 15%), +0.5% walk a point (cap 7%), computed on the server (docs/186 s6, docs/157 standing rule: test builds carry the newest built features); PROVISIONAL; combat stays as it is"),
@@ -311,7 +317,7 @@ PROFILES: dict[str, list[Rule]] = {
         Rule("SecretSpeciesEnabled", "set", True, reason="BD-604/BD-228/BD-606 secret silly creatures in the test build (owner directive 2026-10-18, docs/173): only species whose model slot holds a real published id can drop (all seven since the 2026-10-18 second binding round, docs/173); free run and nest eggs only, never a shop or paid egg (docs/43)"),
         _flag_off("FoodPickupAtMouth", "docs/115 MR6 + BD-527: eating at the mouth changes the egg pace (+18..37 percent); the owner said keep the pacing until a real LastRunFood log exists (docs/157)"),
         _flag_off("AutoOpenRequiresPass", "locks the auto-open setting behind a game pass: a Robux line, off in every build (docs/157)"),
-        _flag_off("PredationAtMouth", "BD-515: shares the BD-527 pace decision and is inert while CombatEnabled is on (docs/152 finding 5)"),
+        _flag_off("PredationAtMouth", "BD-515: shares the BD-527 pace decision and is inert while PlayerPredationEnabled is off (BD-1427) or CombatEnabled is on (docs/152 finding 5)"),
         # Future fusion/menu release keys (BD-064/BD-065) go here, e.g.
         # Rule("<FusionFlagName>", "set", True, missing="warn", reason="BD-064 fusion server"),
     ],
@@ -414,9 +420,18 @@ REHEARSAL_ON = [
 ]
 _REHEARSAL_ON_KEYS = {key for key, _ in REHEARSAL_ON}
 
-# The second scratch variant (BD-626) turns on everything the first one does EXCEPT these, which it keeps OFF (the playtest profile sets CombatEnabled on since docs/157).
+# BD-1427 (owner 2026-12-10, "no fighting or hp ... then decide later"): the playtest PAUSES these default-true switches. The rehearsals
+# keep the committed value (true) so the paused code paths (wild predators, the instant bigger-eats-smaller tick, the Home threat check)
+# are still exercised offline and stay ready for the owner's later decision.
+PLAYTEST_PAUSED = {
+    "NpcPredatorsEnabled": "BD-245 wild predators (inert unless CombatEnabled is on)",
+    "PlayerPredationEnabled": "instant bigger-eats-smaller tick and the Home threat check (inert while CombatEnabled is on)",
+}
+
+# The second scratch variant (BD-626) turns on everything the first one does EXCEPT these, which it keeps OFF (the playtest also keeps CombatEnabled off since BD-1427).
 # CombatEnabled replaces the instant bigger-eats-smaller rule, and PredationService returns at once while combat is on, so the
-# all-on build can never prove PredationAtMouth: the no-combat variant exists to run that rule (docs/152 s9).
+# all-on build can never prove PredationAtMouth: the no-combat variant exists to run that rule (docs/152 s9). It keeps
+# PlayerPredationEnabled true (PLAYTEST_PAUSED above), so the mouth rule still runs there.
 NO_COMBAT_OFF = {"CombatEnabled": "BD-243 HP combat replaces instant predation; with it on PredationAtMouth is inert, so this variant keeps it off to exercise the mouth rule"}
 
 
@@ -426,6 +441,8 @@ def _rehearsal_rules(keep_off: dict[str, str] | None = None) -> list[Rule]:
     for rule in PROFILES["playtest"]:
         if rule.key in _REHEARSAL_ON_KEYS and rule.mode in ("require", "set"):
             continue  # the playtest pins these off (or, since docs/157, already sets some on); the rehearsal states them once, below (unless the variant keeps the flag off)
+        if rule.key in PLAYTEST_PAUSED and rule.mode in ("require", "set"):
+            continue  # BD-1427: the rehearsal keeps the committed true so the paused paths stay tested
         if rule.key in ("PlaytestUniverseId", "PlaytestPlaceId") and rule.mode == "check":
             rules.append(Rule(rule.key, "check", predicate=_id_or_zero, reason="rehearsal: BD-004 ids are not needed offline"))
             continue

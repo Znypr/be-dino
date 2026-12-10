@@ -13,6 +13,7 @@ tools/predation_tick_cases.luau and checks, with the head circle of the species 
   predation-at-root         the same cells with the flag off: the opposite answer for the mouth and root victims (the flag is what switches the rule)
   predation-flag-without-lowpoly   flag on, LowPolyDinos off: the speciesId is not read, the root rule applies
   predation-combat-on       CombatEnabled on: the instant rule is replaced, nobody is eaten whatever the geometry
+  predation-paused          BD-1427: CombatEnabled off and PlayerPredationEnabled off (the playtest): nobody is eaten whatever the geometry
 
     python tools/verify_predation_tick.py --runner /path/to/luau
     python tools/verify_predation_tick.py --runner /path/to/luau --selftest    # each mutant of PredationService must make a named check fail
@@ -30,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_remote_fuzz as fuzz  # noqa: E402
 
 CASES = ["predation_tick_cases.luau", "remote_fuzz_tail.luau"]
-SCENARIOS = ["predation-at-mouth", "predation-at-root", "predation-flag-without-lowpoly", "predation-combat-on"]
+SCENARIOS = ["predation-at-mouth", "predation-at-root", "predation-flag-without-lowpoly", "predation-combat-on", "predation-paused"]
 
 P = "src/server/PredationService"
 MUTANTS = [
@@ -46,6 +47,8 @@ MUTANTS = [
      "predation-flag-without-lowpoly: a victim at the MOUTH is not eaten"),
     ("the combat guard is gone (instant rule runs beside HP combat)", {P: ("if Config.CombatEnabled then return end", "")},
      "predation-combat-on: a victim at the"),
+    ("the BD-1427 pause is gone (combat off, PlayerPredationEnabled false, players still eaten)", {P: ("if Config.PlayerPredationEnabled == false then return end", "")},
+     "predation-paused: a victim at the"),
     ("the movement plausibility skip is gone", {P: ("if plausible then", "if true then")},
      "predation-at-mouth: after a 560 stud jump"),
     ("the nearest attacker is no longer chosen (first in id order wins)", {P: ("if horizontal < nearest or (horizontal == nearest and winner and attacker.player.UserId < winner.player.UserId) then", "if winner == nil then")},
