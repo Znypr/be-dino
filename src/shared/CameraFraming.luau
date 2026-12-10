@@ -27,6 +27,9 @@ local function ok(n: any): boolean return typeof(n) == "number" and n == n and n
 
 -- Minimum camera distance. base = Config.CameraMinZoom (12), growthScale = VisualScale, height / length = the body box at the CURRENT
 -- drawn size. Never below base x growthScale (a small or flat body is framed as before), capped at MaxDistance.
+-- BD-1419 (small spawn, VisualScale 0.6 .. 1 early in a run): the floor of 1 stays on purpose. The camera keeps its 12-stud minimum, so a
+-- fresh dino LOOKS smaller on screen and the world bigger (the owner's "start smaller"); pulling in to 7 studs would put the lens in the
+-- ground cover (1.9 to 4.8 tall). From drawn scale 1 (about 415 food) the camera grows with the body exactly as before.
 function CameraFraming.minZoom(base: number, growthScale: number, height: number?, length: number?): number
     local s = if ok(growthScale) then math.max(1, growthScale) else 1
     local ratio = s

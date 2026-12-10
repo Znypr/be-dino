@@ -88,7 +88,8 @@ local root = {x = 0, y = 0, z = 0}
 local look = {x = 0, z = -1}
 local function near(a, b) return math.abs(a - b) < 1e-9 end
 for _, s in {1, 1.5, 2, 3, 4, 4.8, 9, -3} do
-    local want = math.min(5, 2.25 + (math.clamp(s, 1, 6) - 1) * 0.75)
+    local want = math.min(5, 2.25 + (math.clamp(s, M.MinScale, 6) - 1) * 0.75) -- BD-1419: MinScale is 1 unless Config.SmallSpawnEnabled
+    assert(M.MinScale == (if Config.SmallSpawnEnabled == true then Config.SmallSpawnScale else 1), "MouthReach floor follows the small-spawn flag")
     assert(near(M.radius(nil, s), want) and near(M.radius("nonsense", s), want) and near(M.legacyRadius(s), want), "legacy radius at " .. s)
 end
 assert(near(M.radius("compy", 1), 0.825 * M.RadiusFactor + M.RadiusPad), "compy radius at scale 1 = half head + pad")

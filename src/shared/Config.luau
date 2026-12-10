@@ -449,6 +449,13 @@ return table.freeze({
     -- false = nothing is created and settlement is exactly as before. Pinned off in the default profile, ON in the playtest profile
     -- (docs/157). Free, no Robux.
     WildCatchEnabled = false,
+    -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
+    -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
+    -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,
+    -- collider, hit radius, mouth reach, camera and the catch-loop size number all follow it; exactly 1 in the cave hub (unchanged).
+    -- false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    SmallSpawnEnabled = false,
+    SmallSpawnScale = 0.6, -- PROVISIONAL (LEAD, from the owner's "like 4 studs"): drawn size of a fresh dino as a share of today's spawn size
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

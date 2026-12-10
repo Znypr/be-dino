@@ -184,6 +184,14 @@ do
   assert(HitSize.radius("nope",1)==nil and HitSize.radius(nil,1)==nil and HitSize.radius(42,1)==nil and HitSize.rawRadius({},1)==nil)
   assert(HitSize.radius("compy",0.1)==HitSize.radius("compy",1),"a scale below 1 is read as 1 (the game never goes below)")
   assert(HitSize.radius("compy",99)==HitSize.radius("compy",6))
+  -- BD-1419 small spawn: a PLAYER drawn at 0.6 gets the real 0.6 body; an explicit scale (wild dinos, NPC predators) keeps the floor 1
+  assert(HitSize.PlayerMinScale==0.5)
+  assert(math.abs(HR.of(model({SpeciesId="compy",VisualScale=0.6},SHELL,counter))-7.69*0.6/2)<1e-9,"player at 0.6: radius follows the body")
+  assert(HR.of(model({SpeciesId="compy",VisualScale=0.1},SHELL,counter))==HitSize.radius("compy",0.5,HitSize.PlayerMinScale),"player floor 0.5")
+  assert(HR.of(model({},SHELL,counter),"compy",0.5)==HitSize.radius("compy",1),"explicit scale (wild Tiny) keeps the floor 1")
+  assert(HitSize.radius("compy",0.6,0.6)==HitSize.radius("compy",1),"only PlayerMinScale lowers the floor")
+  for _,id in IDS do for _,s in SCALES do assert(HR.of(model({SpeciesId=id,VisualScale=s},SHELL,counter))==HitSize.radius(id,s),"players at 1 and up unchanged") end end
+  assert(counter.n==0)
   -- monotonic in the growth scale
   for _,id in IDS do
     local prev=0

@@ -17,18 +17,34 @@ function HubScaleRules.growthScale(score: any): number
     return math.min(HubScaleRules.MaxGrowthScale, math.sqrt(1 + s / 50))
 end
 
--- The size on the island: growth curve times the BIG trait multiplier (unchanged behaviour).
-function HubScaleRules.islandScale(score: any, big: any, bigMultiplier: any): number
-    local factor = if big == true and finite(bigMultiplier) then bigMultiplier :: number else 1
-    return HubScaleRules.growthScale(score) * factor
+-- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"; LEAD design): the DRAWN growth
+-- scale. smallSpawn ~= true: exactly growthScale (today). smallSpawn == true: the growth scale s (1..4) is remapped linearly so a fresh
+-- dino is spawnScale (Config.SmallSpawnScale, 0.6: Compy 6.6 -> 3.96 studs) and the top stays exactly MaxGrowthScale (4), so the max,
+-- BIG max (4.8), camera, vegetation and hub envelope do not move: drawn = p + (s - 1) x (4 - p) / 3. THE one function that turns
+-- growth into a drawn size (body, collider, hit radius, mouth reach and camera follow the VisualScale it decides; the catch-loop size
+-- number reads it too). Junk spawnScale (not a number in (0, 1]) = DefaultSpawnScale.
+HubScaleRules.DefaultSpawnScale = 0.6
+function HubScaleRules.drawnGrowthScale(score: any, smallSpawn: any, spawnScale: any): number
+    local s = HubScaleRules.growthScale(score)
+    if smallSpawn ~= true then return s end
+    local p = if finite(spawnScale) and (spawnScale :: number) > 0 and (spawnScale :: number) <= 1 then spawnScale :: number else HubScaleRules.DefaultSpawnScale
+    local top = HubScaleRules.MaxGrowthScale
+    return p + (s - 1) * (top - p) / (top - 1)
 end
 
--- state = {caveHub, inHub, score, big, bigMultiplier}. In the cave hub (flag on AND the root is inside the hub) the answer is
--- always 1; everywhere else it is the island size. The run's own score/BIG are untouched, so leaving the hub restores them.
+-- The size on the island: drawn growth scale times the BIG trait multiplier (smallSpawn nil/false = unchanged behaviour).
+function HubScaleRules.islandScale(score: any, big: any, bigMultiplier: any, smallSpawn: any, spawnScale: any): number
+    local factor = if big == true and finite(bigMultiplier) then bigMultiplier :: number else 1
+    return HubScaleRules.drawnGrowthScale(score, smallSpawn, spawnScale) * factor
+end
+
+-- state = {caveHub, inHub, score, big, bigMultiplier, smallSpawn, spawnScale}. In the cave hub (flag on AND the root is inside the
+-- hub) the answer is always 1, small spawn or not; everywhere else it is the island size. The run's own score/BIG are untouched, so
+-- leaving the hub restores them.
 function HubScaleRules.scale(state: any): number
     if typeof(state) ~= "table" then return 1 end
     if state.caveHub == true and state.inHub == true then return HubScaleRules.HubScale end
-    return HubScaleRules.islandScale(state.score, state.big, state.bigMultiplier)
+    return HubScaleRules.islandScale(state.score, state.big, state.bigMultiplier, state.smallSpawn, state.spawnScale)
 end
 
 return HubScaleRules

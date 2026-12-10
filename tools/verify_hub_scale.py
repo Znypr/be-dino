@@ -33,6 +33,38 @@ assert(H.scale(nil)==1 and H.scale("x")==1 and H.scale({})==H.growthScale(0),"ju
 assert(H.scale({caveHub=1,inHub=true,score=500,big=true,bigMultiplier=1.2})>1,"caveHub must be a real true")
 assert(H.scale({caveHub=true,inHub="yes",score=500})>1,"inHub must be a real true")
 
+-- ---- BD-1419 small spawn (OWNER 2026-12-10 "like 4 studs"): drawn = p + (s - 1) x (4 - p) / 3
+assert(H.DefaultSpawnScale==0.6)
+local SCORES={0,0.5,1,10,41.5,50,65,100,150,400,749,750,1500,7500,1e6,-5,0/0,math.huge}
+for _,sc in SCORES do
+ -- flag off (nil, false, or anything but a real true) = today's numbers, bit for bit
+ assert(H.drawnGrowthScale(sc)==H.growthScale(sc) and H.drawnGrowthScale(sc,nil,0.6)==H.growthScale(sc),"no flag = growthScale")
+ for _,off in {false,1,"yes"} do
+  assert(H.drawnGrowthScale(sc,off,0.6)==H.growthScale(sc),"flag off: drawn = growthScale at "..tostring(sc))
+  for _,big in {true,false} do
+   assert(H.islandScale(sc,big,1.2,off,0.6)==H.islandScale(sc,big,1.2),"flag off: island unchanged at "..tostring(sc))
+   assert(H.scale({caveHub=false,inHub=false,score=sc,big=big,bigMultiplier=1.2,smallSpawn=off,spawnScale=0.6})==H.scale({caveHub=false,inHub=false,score=sc,big=big,bigMultiplier=1.2}),"flag off: scale unchanged")
+  end
+ end
+ -- flag on: the formula, the hub still 1
+ local s=H.growthScale(sc)
+ assert(near(H.drawnGrowthScale(sc,true,0.6),0.6+(s-1)*(4-0.6)/3),"small spawn formula at "..tostring(sc))
+ for _,big in {true,false} do
+  assert(H.scale({caveHub=true,inHub=true,score=sc,big=big,bigMultiplier=1.2,smallSpawn=true,spawnScale=0.6})==1,"hub is exactly 1 with small spawn")
+ end
+end
+assert(H.drawnGrowthScale(0,true,0.6)==0.6,"a fresh dino is 0.6")
+assert(near(H.drawnGrowthScale(1e9,true,0.6),4) and near(H.drawnGrowthScale(750,true,0.6),4),"the top stays 4")
+assert(near(H.islandScale(750,true,1.2,true,0.6),4.8),"BIG max stays 4.8")
+assert(near(H.islandScale(0,true,1.2,true,0.6),0.72),"BIG fresh = 0.6 x 1.2")
+for _,junk in {0,-1,1.5,0/0,math.huge,"x",nil} do assert(H.drawnGrowthScale(0,true,junk)==0.6,"junk spawn scale = 0.6") end
+assert(H.drawnGrowthScale(0,true,1)==1 and near(H.drawnGrowthScale(750,true,1),4),"spawn scale 1 = today's curve")
+do local prev=0 for g=0,800,0.5 do local d=H.drawnGrowthScale(g,true,0.6); assert(d>=prev-1e-12 and d<=4+1e-12,"monotonic, never above 4 at "..g); prev=d end end
+do local d=H.drawnGrowthScale(0,true,0.6) assert(d<H.growthScale(0) and near(d*6.6,3.96) and near(d*10.63,6.378),"Compy 3.96, T-Rex 6.38 studs at spawn") end
+print(string.format("small spawn: Compy spawn %.2f -> %.2f studs, max %.1f -> %.1f; T-Rex spawn %.2f -> %.2f, max %.1f -> %.1f",
+ 6.6*H.growthScale(0),6.6*H.drawnGrowthScale(0,true,0.6),6.6*H.growthScale(750),6.6*H.drawnGrowthScale(750,true,0.6),
+ 10.63*H.growthScale(0),10.63*H.drawnGrowthScale(0,true,0.6),10.63*H.growthScale(750),10.63*H.drawnGrowthScale(750,true,0.6)))
+
 -- ---- the REAL Dinosaur.luau on a mocked character
 local function makeWorld(cfg)
  local w={calls={}}
@@ -70,8 +102,9 @@ local function newPlayer(big)
  local a={EquippedSpeciesId="compy",EquippedBig=big}
  return {GetAttribute=function(_,k) return a[k] end}
 end
-local cfgOn=table.clone(Config) cfgOn.CaveHub=true
-local cfgOff=table.clone(Config) cfgOff.CaveHub=false
+local cfgOn=table.clone(Config) cfgOn.CaveHub=true cfgOn.SmallSpawnEnabled=false -- the cases below pin today's curve (the rehearsal Config may have it on)
+local cfgOff=table.clone(Config) cfgOff.CaveHub=false cfgOff.SmallSpawnEnabled=false
+local cfgSmall=table.clone(Config) cfgSmall.CaveHub=true cfgSmall.SmallSpawnEnabled=true cfgSmall.SmallSpawnScale=0.6
 local hubOn=SpawnGeometry.hubPoint(cfgOn)
 local islandPos={X=0,Y=20,Z=-100}
 local hubPos={X=hubOn.X,Y=hubOn.Y,Z=hubOn.Z}
@@ -153,7 +186,25 @@ do
  w.Dino.addGrowth(c,50)
  assert(c:GetAttribute("GrowthScore")==nil,"no growth outside an Active run")
 end
-print("hub scale: BIG, potion, growth, restore on the island, island and flag-off unchanged ok")
+-- Case 6 (BD-1419): the REAL Dinosaur.luau with SmallSpawnEnabled: fresh 0.6 (BIG 0.72) on the island, 1 in the hub, max 4 / 4.8
+for _,big in {true,false} do
+ local f=if big then 1.2 else 1
+ local w=makeWorld(cfgSmall)
+ local c=newChar(islandPos)
+ c:SetAttribute("RunState","Active") c:SetAttribute("DinoAttached",true) c:SetAttribute("GrowthMultiplier",1)
+ w.Dino.refreshForPlayer(c,newPlayer(big))
+ assert(near(c:GetAttribute("VisualScale"),0.6*f),"small spawn: fresh dino "..c:GetAttribute("VisualScale"))
+ local prev=c:GetAttribute("VisualScale")
+ for i=1,30 do w.Dino.addGrowth(c,30) local v=c:GetAttribute("VisualScale") assert(v>=prev,"grows monotonic") prev=v end
+ assert(near(prev,H.drawnGrowthScale(c:GetAttribute("GrowthScore"),true,0.6)*f),"growth follows drawnGrowthScale")
+ c.root.Position=hubPos
+ assert(w.Dino.syncScale(c)==true and c:GetAttribute("VisualScale")==1,"small spawn: the hub is still exactly 1")
+ c.root.Position=islandPos
+ assert(w.Dino.syncScale(c)==true and c:GetAttribute("VisualScale")==prev,"back on the island: restored")
+ c:SetAttribute("GrowthScore",7500) w.Dino.syncScale(c)
+ assert(near(c:GetAttribute("VisualScale"),4*f),"small spawn: the max is unchanged "..c:GetAttribute("VisualScale"))
+end
+print("hub scale: BIG, potion, growth, restore on the island, island and flag-off unchanged, small spawn 0.6 -> 4 (hub 1) ok")
 '''
 
 def script():
@@ -212,6 +263,20 @@ def static_checks():
         assert 'GetAttribute("VisualScale")' in src(name), name + ' follows VisualScale (camera min zoom, shadow, bars, model)'
     assert 'CameraFit' in src('src/client/Bootstrap.client.luau'), 'Bootstrap frames the camera through CameraFit (BD-500), which follows VisualScale'
     assert 'MovementEnvelope.collider(scale' in dino, 'the collider is re-fitted on every render (HubDinos group included)'
+    # BD-1419 small spawn: one function, off by default, every growth -> drawn/number reader goes through it
+    assert '    SmallSpawnEnabled = false,\n' in cfg and '    SmallSpawnScale = 0.6,' in cfg, 'Config.SmallSpawnEnabled ships false, SmallSpawnScale 0.6'
+    assert 'smallSpawn = (Config :: any).SmallSpawnEnabled == true, spawnScale = (Config :: any).SmallSpawnScale' in dino, 'desiredScale passes the small-spawn flag'
+    for p in sorted((ROOT / 'src').rglob('*.luau')):
+        rel = p.relative_to(ROOT).as_posix()
+        if rel != 'src/shared/HubScaleRules.luau':
+            code = re.sub(r'--[^\n]*', '', p.read_text(encoding='utf-8'))  # comments may name it
+            assert not re.search(r'HubScale(Rules)?\.growthScale\(', code), rel + ': turn growth into a size with HubScaleRules.drawnGrowthScale (BD-1419)'
+    for name in ('src/server/WildCatchService.luau', 'src/client/WildTagClient.client.luau'):
+        assert 'HubScale.drawnGrowthScale(' in src(name) and 'SmallSpawnEnabled == true' in src(name), name + ': the size number follows the drawn growth (BD-1419)'
+    assert 'HitSize.PlayerMinScale' in src('src/server/HitRadius.luau'), 'the player hit radius follows a small body (BD-1419)'
+    assert 'SmallSpawnEnabled' in src('src/shared/MouthReach.luau'), 'the mouth zone follows a small body (BD-1419)'
+    profiles = src('tools/release_profiles.py')
+    assert '_flag_off("SmallSpawnEnabled"' in profiles and 'Rule("SmallSpawnEnabled", "set", True' in profiles and '("SmallSpawnEnabled", "BD-1419' in profiles, 'SmallSpawnEnabled: off in default, on in playtest, in the rehearsal list'
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--runner', required=True); args = p.parse_args()
