@@ -37,6 +37,9 @@
     "Lighting": {
       "$className": "Lighting"
     },
+    "TextChatService": {
+      "$className": "TextChatService"
+    },
     "MaterialService": {
       "$className": "MaterialService",
       "$path": "resources/world-materials.rbxmx"

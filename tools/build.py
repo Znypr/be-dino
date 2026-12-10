@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # Roblox Technology enum: Compatibility/Legacy=0, Voxel=1, Future=2, ShadowMap=3. Compatibility is sunset, so an unset
 # value triggers Studio's "Lighting Technology Migration" dialog on every open. Write Voxel (what Studio migrates to).
 LIGHTING_TECHNOLOGY = 1
+# BD-1440: Roblox ChatVersion enum: LegacyChatService=0, TextChatService=1. A place file without a TextChatService item opens on the old
+# chat, so the TextChatService system lines (rare hatch news BD-1227, rare spawn news BD-1421) were silent. Write the new chat.
+CHAT_VERSION = 1
 
 
 def build(project_path=ROOT / "default.project.json", transform=None, workspace_properties=None):
@@ -92,6 +95,9 @@ def build(project_path=ROOT / "default.project.json", transform=None, workspace_
             written_workspace.append(name)
         if spec.get("$className") == "Lighting":
             ET.SubElement(node.find("Properties"), "token", {"name": "Technology"}).text = str(LIGHTING_TECHNOLOGY)
+        if spec.get("$className") == "TextChatService":
+            ET.SubElement(node.find("Properties"), "token", {"name": "ChatVersion"}).text = str(CHAT_VERSION)
+            ET.SubElement(node.find("Properties"), "bool", {"name": "CreateDefaultTextChannels"}).text = "true" # RBXGeneral / RBXSystem
         if "$path" in spec:
             if any(not k.startswith("$") for k in spec):
                 raise ValueError("Mixed path and child mapping is unsupported")
