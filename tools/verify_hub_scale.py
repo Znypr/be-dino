@@ -194,7 +194,7 @@ def static_checks():
     for p in sorted((ROOT / 'src/server').rglob('*.luau')):
         text = p.read_text(encoding='utf-8')
         if re.search(r'\b(Dinosaur|Visual)\.render\(', text): callers.append(p.name)
-    assert callers == ['Dinosaur.luau', 'NpcPredatorService.luau'], 'render callers: players via Dinosaur.luau, NPC predators (never in the hub): %s' % callers
+    assert callers == ['Dinosaur.luau', 'NpcPredatorService.luau', 'WildCatchService.luau'], 'render callers: players via Dinosaur.luau, NPC predators and BD-1395 wild dinos (island only, never in the hub): %s' % callers
     dino = src('src/server/Dinosaur.luau')
     assert dino.count('Config.BigScaleMultiplier') == 1 and 'scaleForScore' not in dino, 'one place decides the size (desiredScale)'
     assert dino.count('desiredScale(character)') == 3, 'refresh, growth and sync all use desiredScale'

@@ -98,7 +98,7 @@ function Identity.reconcile(collection, existing, ownerKey)
         end
         if instance.origin.kind == "hatch" then
             if not state.eggs[instance.origin.eggId] then return nil, "missing_origin" end
-        elseif instance.origin.kind ~= "legacy_unknown" and not fused[id] then return nil, "unsupported_origin" end
+        elseif instance.origin.kind ~= "legacy_unknown" and instance.origin.kind ~= "catch" and not fused[id] then return nil, "unsupported_origin" end -- BD-1395: a caught wild dino needs no egg
         table.insert(ids, id)
     end
     -- Fused outputs are kept first so a grouped decrement (e.g. legacy Gold->Diamond)
@@ -179,6 +179,19 @@ function Identity.hatch(state, egg, speciesId, count, bucketKey)
         table.insert(ids, id)
     end
     return ids
+end
+
+-- BD-1395 (docs/261 s5.4): one caught wild dino. Call inside the same transaction as its grouped credit (collection[species].base += 1),
+-- before reconciliation; the record sits in the plain base bucket. origin = {kind = "catch", runId, n}; sizeTag = its size word
+-- (additive field, absent on every other dino = derived Normal / Big, docs/261 s2.5). No egg is stored.
+function Identity.catch(state, speciesId, origin, sizeTag)
+    local id = state.ownerKey .. "/d:" .. tostring(state.nextId)
+    state.nextId += 1
+    assert(state.instances[id] == nil, "identity collision")
+    local instance = record(id, speciesId .. "/base", {speciesId = speciesId, stage = "base"}, origin)
+    instance.sizeTag = if type(sizeTag) == "string" then sizeTag else nil
+    state.instances[id] = instance
+    return id
 end
 
 -- Data contract only: caller supplies already rolled output. Does not consume or roll.

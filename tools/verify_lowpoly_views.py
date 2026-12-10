@@ -50,7 +50,7 @@ def static_checks():
     # 3. legacy shell renderer: server character + NPC fallback only.
     callers = {p.relative_to(SRC).as_posix() for p in files("*.luau")
                if p.name != "DinosaurVisual.luau" and re.search(r"\bVisual\.render\(", p.read_text(encoding="utf-8"))}
-    check(callers <= {"server/Dinosaur.luau", "server/NpcPredatorService.luau"}, f"unexpected DinosaurVisual.render callers: {sorted(callers)}")
+    check(callers <= {"server/Dinosaur.luau", "server/NpcPredatorService.luau", "server/WildCatchService.luau"}, f"unexpected DinosaurVisual.render callers: {sorted(callers)}")
     npc = read("server/NpcPredatorService.luau")
     check("LowPoly" in npc and npc.index("LowPoly") < npc.index("Visual.render("), "NPC predators must try the low-poly model before the legacy visual")
     # 4. ViewportFrame creators: dino cards use DinosaurPreview only.

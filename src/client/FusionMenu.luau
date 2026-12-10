@@ -314,7 +314,7 @@ local function filterValueName(field: string, value): string
     if field == "colorId" then return Sel.name(catalog, "colors", value) end
     if field == "mutationId" then return if value == "none" then "None" else Sel.name(catalog, "mutations", value) end
     if field == "shiny" or field == "big" then return if value then "Yes" else "No" end
-    if field == "originKind" then return ({hatch = "Hatched", fusion = "Fused", legacy_unknown = "Older"})[value] or tostring(value) end
+    if field == "originKind" then return ({hatch = "Hatched", fusion = "Fused", legacy_unknown = "Older", catch = "Caught"})[value] or tostring(value) end
     if field == "cosmetics" then return ({has = "Has effects", none = "No effects", equipped = "Wearing"})[value] or tostring(value) end
     return tostring(value)
 end

@@ -100,7 +100,7 @@ local EMPTY_RUN_MEMORY = 64
 -- BD-044 settlement: catches -> exactly that many run eggs (capped per run), plus
 -- deterministic crystals and separate bonus nests. Every random draw is committed
 -- before UpdateAsync; settledRuns + recentOperations make the run exactly-once.
-function ProfileRepository.commitRunSettlement(player: Player, runId: string, catchScore: number, eggEvents, runSeconds: number?, nestWeather: any?, maxAttempts: number?)
+function ProfileRepository.commitRunSettlement(player: Player, runId: string, catchScore: number, eggEvents, runSeconds: number?, nestWeather: any?, maxAttempts: number?, wildCatches: any?)
     local cached = profiles[player]
     local priorState = player:GetAttribute("ProfileState")
     -- BD-354: settlement is the one write that must still be tried after an earlier failed write ("SaveFailed"): it is an
@@ -158,8 +158,16 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
         PrivateState.set(player, "LastSettledRunId", runId)
         return true, emptyMemory.byId[runId], "duplicate" -- an empty run settled in memory earlier this session (BD-615)
     end
+    -- BD-1395 (docs/261 s5.4): the wild dinos kept from this run (RunLifecycle took them from WildCatchService once; HOME and disconnect
+    -- keep, a defeat sends none). Re-checked here (at most the carry bag, valid words) and credited in THIS transaction, so the run id
+    -- ledger makes them exactly-once with the eggs. Flag off or no list = nothing here runs and the stored profile is byte-identical.
+    local catches = {}
+    if (Config :: any).WildCatchEnabled == true and typeof(wildCatches) == "table" and #wildCatches > 0 then
+        local okList, list = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.WildCatchRules).settlementList(wildCatches, "ManualExit") end)
+        if okList and typeof(list) == "table" then catches = list end
+    end
     local skipWrite = priorState == "Loaded" and eggCount == 0 and outcome.crystals == 0 and nestsEarned == 0 and (outcome.accountXP or 0) == 0
-        and (eggEvents == nil or #eggEvents == 0) and not settlementAdvancesState(cached, os.time())
+        and (eggEvents == nil or #eggEvents == 0) and not settlementAdvancesState(cached, os.time()) and #catches == 0
 
     -- BD-479: `nestWeather` is the run's per-nest ledger ({"rain", "clear", ...}, index = nest ordinal, recorded when each nest was
     -- found) or, from legacy callers, one weather id for every nest. Each nest below takes its own entry through
@@ -252,6 +260,20 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
             outcome.nestFull = granted < nestsEarned
             -- Owner 2026-10-16: every nest without a free spot converts to crystals now (same exactly-once transform).
             outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals
+            -- BD-1395: each kept wild dino is one plain copy of its species (base += 1, readable by every older build) plus, while the identity
+            -- sidecar is on, one identity with origin {kind = "catch", runId, n} and its additive size word (sizeTag). Nothing stored is rewritten.
+            local credited = 0
+            for _, c in catches do
+                local entry = profileValue.collection[c.speciesId]
+                if typeof(entry) == "table" and typeof(entry.base) == "number" then
+                    entry.base += 1
+                    credited += 1
+                    if identityAvailable(profileValue.dinosaurIdentity) then
+                        DinosaurIdentity.catch(profileValue.dinosaurIdentity, c.speciesId, {kind = "catch", runId = runId, n = c.n}, c.sizeTag)
+                    end
+                end
+            end
+            outcome.wildCatches = if credited > 0 then credited else nil
 
             local progress = ProgressionRules.upgrade(profileValue)
             progress.crystals = math.min(ProgressionConfig.MaxCrystals, progress.crystals + outcome.crystals + (outcome.nestCrystals or 0))
@@ -284,7 +306,7 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
         -- BD-359: keep what the retry window could not commit; the renew tick tries again (same run id, exactly once).
         if profiles[player] then
             settlementStats.failedWindows += 1
-            pendingSettlements[player] = {runId = runId, catchScore = catchScore, eggEvents = eggEvents, runSeconds = runSeconds, nestWeather = nestWeather}
+            pendingSettlements[player] = {runId = runId, catchScore = catchScore, eggEvents = eggEvents, runSeconds = runSeconds, nestWeather = nestWeather, wildCatches = wildCatches}
         end
         return false, nil, "save_failed"
     end

@@ -56,9 +56,10 @@ local leaving = LeaveCoordinator.new({
     release = ProfileRepository.release,
     publish = Leaderboards.publish,
 })
-RunLifecycle.configureSettlement(function(player: Player, runId: string, catchScore: number, reason: string, eggEvents, runSeconds, nestWeather)
+RunLifecycle.configureSettlement(function(player: Player, runId: string, catchScore: number, reason: string, eggEvents, runSeconds, nestWeather, wildCatches)
     -- BD-156 / BD-479: each nest carries the weather active when it was FOUND in the run (the snapshot's per-nest ledger), not the settlement weather
-    local ok, settledOutcome = ProfileRepository.commitRunSettlement(player, runId, catchScore, eggEvents, runSeconds, nestWeather)
+    -- BD-1395: wildCatches = the wild dinos kept from this run (nil while Config.WildCatchEnabled is false), credited in the same transaction
+    local ok, settledOutcome = ProfileRepository.commitRunSettlement(player, runId, catchScore, eggEvents, runSeconds, nestWeather, nil, wildCatches)
     if ok then Telemetry.runSettled(player, reason, runSeconds, settledOutcome, runId) end -- BD-426: read-only, flag-gated
     if not ok then
         warn(string.format("[Be Dino] settlement failed for %s (%s)", player.Name, reason))
@@ -67,7 +68,7 @@ RunLifecycle.configureSettlement(function(player: Player, runId: string, catchSc
     end
 
     if Config.DuplicateSettlementProbe then
-        local retryOk, _, retryStatus = ProfileRepository.commitRunSettlement(player, runId, catchScore, eggEvents, runSeconds, nestWeather) -- BD-479: same arguments as a true retry, so a probe that is not a duplicate could never stamp a different weather
+        local retryOk, _, retryStatus = ProfileRepository.commitRunSettlement(player, runId, catchScore, eggEvents, runSeconds, nestWeather, nil, wildCatches) -- BD-479: same arguments as a true retry, so a probe that is not a duplicate could never stamp a different weather
         if not retryOk or retryStatus ~= "duplicate" then
             player:SetAttribute("ProfileState", "SaveFailed")
             warn("[Be Dino] duplicate settlement probe failed for " .. player.Name)
@@ -109,6 +110,7 @@ workspace.Gravity=require(game:GetService("ReplicatedStorage").Shared.Config).Gr
 require(script.Parent.LeapService).start()
 require(script.Parent.HubTravelService).start() -- BD-287: creates the HubTravel remote only while Config.CaveHub is true
 require(script.Parent.HubGateService).start() -- BD-290/291: Island Gate dwell + HubDinos collision group, only while Config.CaveHub is true
+require(script.Parent.WildCatchService).start() -- BD-1395 (docs/261 slice 1): wild dinos to catch; no-op while Config.WildCatchEnabled is false
 game:GetService("MarketplaceService").ProcessReceipt=function(receipt)
     local player=Players:GetPlayerByUserId(receipt.PlayerId)
     if player and ProfileRepository.purchase(player,receipt) then
