@@ -213,6 +213,7 @@ jobs:
             python tools/verify_frozen_lake.py --runner /tmp/luau/luau
             python tools/verify_biome_featured.py --runner /tmp/luau/luau
             python tools/verify_wild_catch.py --runner /tmp/luau/luau
+            python tools/verify_pens.py --runner /tmp/luau/luau
             python tools/verify_wild_rare.py --runner /tmp/luau/luau
             python tools/verify_biome_sky.py --runner /tmp/luau/luau
             python tools/verify_skin_readability.py --runner /tmp/luau/luau
@@ -306,6 +307,7 @@ jobs:
             python tools/verify_toybox_layout.py --runner /tmp/luau/luau
             python tools/verify_hud_cohesion.py --runner /tmp/luau/luau
             python tools/verify_phone_hud.py --runner /tmp/luau/luau
+            python tools/verify_menu_manager.py --runner /tmp/luau/luau
             python tools/verify_index_milestones.py --runner /tmp/luau/luau
             python tools/verify_index_zones.py --runner /tmp/luau/luau
             python tools/verify_daily_egg.py --runner /tmp/luau/luau

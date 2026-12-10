@@ -12,6 +12,8 @@ local Rules = require(Shared:WaitForChild("GoalsRules"))
 local Theme = require(Shared:WaitForChild("UITheme"))
 local PhoneScale = require(Shared:WaitForChild("PhoneScale"))
 local Stack = require(Shared:WaitForChild("HudPanelStack")) -- BD-1095: one of Goals / Tasks open at a time, the other hides if it is in the way
+-- BD-1394: the screen manager (nil while Config.MenuManagerEnabled is off: the panel is placed exactly as before)
+local Manager = if (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true then require(script.Parent:WaitForChild("MenuManager")) else nil
 
 local Panel = {}
 local state = {dinos = nil :: any, species = {found = 0, owned = 0, total = 0} :: any, dirty = true, width = 260}
@@ -114,6 +116,11 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject, opts: any)
             root.Size = UDim2.fromOffset(state.width, root.Size.Y.Offset)
         else
             state.width = 260
+        end
+        -- BD-1394 (Config.MenuManagerEnabled): the panel stops left of the right tiles instead of running under them (owner playtest 2026-12-10)
+        if Manager then
+            local dx = Manager.goalsShift(gui, root.Position.X.Offset, state.width * scale.Scale)
+            if dx ~= 0 then root.Position = root.Position + UDim2.fromOffset(dx, 0) end
         end
         -- BD-1095: publish the FOLDED rect (the Tasks panel works out the open one from it) and hide while the Tasks sheet is open over this spot.
         local right = root.Position.X.Offset + state.width * scale.Scale
