@@ -31,7 +31,7 @@ local CFrame={new=function(x,y,z)if type(x)=='table' then return x end return ve
 local SpawnGeometry=@SPAWN@
 local Color3={fromRGB=function(...)return {...}end,new=function(...)return {...}end}
 local UDim2={fromOffset=function(...)return {...}end,fromScale=function(...)return {...}end}
-local Enum={RaycastFilterType={Include="Include"},Material={Water="Water",Grass="Grass",SmoothPlastic="SmoothPlastic"},PartType={Ball="Ball"},Font={FredokaOne="FredokaOne"}}
+local Enum={RaycastFilterType={Include="Include"},Material={Water="Water",Grass="Grass",SmoothPlastic="SmoothPlastic"},PartType={Ball="Ball"},Font={FredokaOne="FredokaOne"},HighlightDepthMode={Occluded="Occluded",AlwaysOnTop="AlwaysOnTop"}}
 local RaycastParams={new=function()return {}end}
 local Random={new=function(seed)
  math.randomseed(seed or 123)
