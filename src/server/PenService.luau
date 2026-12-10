@@ -20,7 +20,7 @@ local PenService = {}
 PenService.RefreshSeconds = 20
 PenService.HeapSeconds = 1
 PenService.PadGap = 8 -- seconds between two collects of one player (Studio 2026-12-10: Touched repeats while standing on the pad)
-PenService.GrassColor = Color3.fromRGB(128, 184, 88) -- pen floor (lead 2026-12-10: bright soft grass, closer to the reference, not neon)
+PenService.GrassColor = Color3.fromRGB(112, 158, 82) -- pen floor (lead 2026-12-10: bright soft grass, closer to the reference, not neon)
 PenService.SignScale = 1.6 -- the pen sign board, x the kit board (lead: name about 2x at the frame-01 distance)
 PenService.DinoSize = 9 -- studs, longest side of a pen dino (real sizes by size word are BD-1443)
 

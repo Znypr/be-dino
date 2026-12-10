@@ -143,6 +143,7 @@ function Rules.column(x: number, z: number): any
     col.gateTop = Layout.FloorY + Rules.GateHeight * math.sqrt(math.max(0, 1 - (gx / (L.gate.mouthWidth / 2)) ^ 2))
     col.gate = math.min(L.gate.mouthWidth / 2 - gx, sd + Rules.GateCut, -(dz - (g.z - 10)))
     col.flat = Layout.flatDistance(x, z)
+    if Layout.homesFloorAt(x, z) then col.flat = 3 end -- BD-1437: the homes room floor is flat but reads as cave ground (stone + moss), not a laid path
     return col
 end
 

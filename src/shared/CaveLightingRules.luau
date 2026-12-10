@@ -89,7 +89,7 @@ function Rules.get(): any
             add(owner, entry.x, FY + 7, entry.z, Rules.FillColor, 22, 0.8)
         elseif owner == "homes" then
             -- BD-1437: the homes room's fills, high and wide so the pens and the signs read at the game camera
-            add(owner, entry.x, FY + 16, entry.z, Rules.FillColor, 46, 0.9)
+            add(owner, entry.x, FY + 18, entry.z, Rules.FillColor, 60, 1.35)
         elseif owner == "forge" then
             add(owner, fusion.x, FY + 3, fusion.z, Rules.ForgeColor, 24, Rules.Forge.base, {pulse = true})
         elseif owner == "gate" then

@@ -83,10 +83,10 @@ local LINKS = {
 CaveHubLayout.HomesRoom = nil :: boolean?
 CaveHubLayout.Homes = {
     rooms = {{"homes_w", -40, 190, 62, 58, 40}, {"homes_e", 40, 190, 62, 58, 40}, {"homes_c", 0, 196, 46, 56, 42}}, -- {id, x, dz, rx, rz, ceiling height}; the middle one fills the notch between the two ovals
-    tunnel = {{78, 100}, {88, 140}, {64, 194}}, -- from the south-east nook, through the rock, into the walkway between the pen rows
+    tunnel = {{82, 98}, {90, 140}, {64, 194}}, -- from the south-east nook, through the rock, into the walkway between the pen rows
     floor = {minX = -96, maxX = 96, minZ = 140, maxZ = 240}, -- flat floor (no hills) under the pens and the walkway
     lamps = {{-76, 194}, {76, 172}, {0, 170}, {0, 218}}, -- warm fills over the room (owner "homes", CaveLightingRules)
-    arch = {x = 81, dz = 112}, -- the PENS arch at the hub end of the tunnel (PenService places the kit arch here, facing the hub)
+    arch = {x = 84, dz = 107}, -- the PENS arch at the hub end of the tunnel (PenService places the kit arch here, facing the hub)
     terrainZMax = 848, -- CaveTerrainRules extends its region to here (the room's back wall + rock)
 }
 function CaveHubLayout.homesOn(): boolean
@@ -425,6 +425,18 @@ local function flatDistanceLocal(x: number, dz: number): number
         best = math.min(best, math.sqrt(ox * ox + oz * oz) - (if ox == 0 and oz == 0 then 1 else 0))
     end
     return best
+end
+-- BD-1437: true on the homes room's flat floor away from the tunnel's laid-stone path (the room floor is cave stone and moss, not a path)
+function CaveHubLayout.homesFloorAt(x: number, z: number): boolean
+    if not CaveHubLayout.homesOn() then return false end
+    CaveHubLayout.get()
+    local dz = z - CaveHubLayout.CenterZ
+    local f = CaveHubLayout.Homes.floor
+    if x < f.minX or x > f.maxX or dz < f.minZ or dz > f.maxZ then return false end
+    for _, p in built.paths do
+        if string.sub(p.id, 1, 6) == "homes_" and segDist(x, dz, p.ax, p.az, p.bx, p.bz) <= p.half + 0.5 then return false end
+    end
+    return true
 end
 function CaveHubLayout.flatDistance(x: number, z: number): number
     CaveHubLayout.get()
