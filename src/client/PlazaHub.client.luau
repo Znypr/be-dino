@@ -12,13 +12,17 @@ local Travel = require(script.Parent:WaitForChild("HubTravelClient"))
 local TravelRules = require(Shared:WaitForChild("HubTravelClientRules"))
 local player = game:GetService("Players").LocalPlayer
 local prompts: {[ProximityPrompt]: string} = {}
+local native = Config.NativePromptsEnabled == true -- BD-1400: Roblox's own prompt look, key E (gamepad X)
 
 -- LEAD 2026-11-16 (option A): home-only stalls say "Open at HOME" in a run (the HOME button), POTIONS says "Open".
 local function refresh()
     local character = player.Character
     local state = if character then character:GetAttribute("RunState") else nil
     for prompt, screen in prompts do
-        prompt.ActionText = Layout.promptText(TravelRules.dimmed(screen, Config.CaveHub, state))
+        local homeOnly = TravelRules.dimmed(screen, Config.CaveHub, state)
+        -- BD-1400: the native card keeps its stall verb ("Hatch", "Shop") and only says "Open at HOME" when the stall is closed in a run.
+        local station = prompt.Parent and prompt.Parent:GetAttribute("PlazaStation")
+        prompt.ActionText = if native and not homeOnly then SignCopy.nativeAction(station) else Layout.promptText(homeOnly)
     end
 end
 
@@ -32,6 +36,11 @@ local function attach(anchor: Instance)
     prompt.ObjectText = if anchor:GetAttribute("PlazaOneLabel") == true then "" else SignCopy.sign(station) or ""
     prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode[Layout.PromptKey], Enum.KeyCode[Layout.PromptGamepad]
     prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, Layout.PromptDistance, false
+    if native then
+        prompt.Style = Enum.ProximityPromptStyle.Default
+        prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+        prompt.ObjectText = SignCopy.nativeObject(station)
+    end
     prompt.Triggered:Connect(function()
         if Travel.press(screen, true) then return end -- blocked ("At home" in a run) or travelling: the rail's own answer
         Travel.openScreen(screen)

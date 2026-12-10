@@ -225,7 +225,7 @@ def static_checks():
     walk = (ROOT / 'src/client/HubWalkUpClient.luau').read_text()
     assert 'Heartbeat' not in walk and 'padAt' not in walk, 'no pad dwell: nothing opens without a prompt press'
     assert 'KeyboardKeyCode' in walk and 'Rules.PromptKey' in walk and 'GamepadKeyCode' in walk, 'prompt has its own key and gamepad key'
-    assert 'Rules.keyFor(true)' in walk and 'Rules.gamepadFor(bubbleOn)' in walk, 'BD-1017: the key is E / X with the bubble flag, G / L1 without'
+    assert 'Rules.keyFor(keyOn)' in walk and 'Rules.gamepadFor(keyOn)' in walk, 'BD-1017: the key is E / X with the bubble flag, G / L1 without'
     assert walk.count('openStation(') == 2, 'openStation is only called from the prompt Triggered handler (one def, one call)'
     boot_c = (ROOT / 'src/client/Bootstrap.client.luau').read_text()
     assert 'HubGateClient' not in boot_c and 'HubWalkUpClient' not in boot_c, 'client Bootstrap is untouched (no new locals)'

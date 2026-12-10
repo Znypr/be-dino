@@ -87,6 +87,15 @@ for _, bad in {"settings", "gate", "fame", "", 5, false} do
     assert(R.words(bad, "Keyboard", "E", "E") == nil, "no bubble for " .. tostring(bad))
 end
 assert(Copy.bubbleLine(nil) == nil and Copy.bubbleTitle({}) == nil)
+-- BD-1400: the words of Roblox's own prompt card (NativePromptsEnabled): every stall and the Heart has a short kid verb and a short stall name
+for _, id in ids do
+    local act, obj = Copy.nativeAction(id), Copy.nativeObject(id)
+    assert(#act >= 2 and #act <= Copy.NativeMax and #obj >= 2 and #obj <= Copy.NativeMax, id .. " native words are short")
+    assert(Copy.acceptable(act) and Copy.acceptable(obj), id .. " native words pass the child-copy rules")
+    assert(not act:find("[%[%]<>{}|_\\!]") and not obj:find("[%[%]<>{}|_\\!]"), id .. " native words have no technical punctuation")
+end
+assert(Copy.nativeAction("heart") == "Show off" and Copy.nativeAction("nests") == "Hatch" and Copy.nativeAction("fusion") == "Fuse" and Copy.nativeAction("style") == "Shop", "owner verbs")
+assert(Copy.nativeAction(nil) == "Open" and Copy.nativeAction({}) == "Open" and Copy.nativeObject(nil) == "" and Copy.nativeObject("zzz") == "", "unknown station: Open, no name")
 -- input kind
 assert(R.inputKind("Touch") == "Touch" and R.inputKind("Gamepad") == "Gamepad" and R.inputKind("Gamepad1") == "Gamepad" and R.inputKind("Gamepad4") == "Gamepad")
 assert(R.inputKind("Keyboard") == "Keyboard" and R.inputKind("MouseMovement") == "Keyboard" and R.inputKind("MouseButton1") == "Keyboard")
@@ -406,6 +415,8 @@ MUTANTS = {
     'a stall line is too long': {'HubSignCopy': [('nests = "Come and see your eggs!",\n    potions', 'nests = "Come and see all of your wonderful eggs here!",\n    potions')]},
     'a stall line has a number': {'HubSignCopy': [('potions = "Fresh potions here!"', 'potions = "Fresh potions 4 you!"')]},
     'a stall line uses a jargon word': {'HubSignCopy': [('index = "Meet all your dinos!"', 'index = "Open the menu here!"')]},
+    'a native stall verb is too long': {'HubSignCopy': [('nests = "Hatch",', 'nests = "Hatch your eggs now",')]},
+    'a native stall name has a number': {'HubSignCopy': [('potions = "Potion Stall",', 'potions = "Potion Stall 2",')]},
     'the Heart has no words': {'HubSignCopy': [('    heart = "Let everyone see you!",\n', '')]},
     # BD-1128: where the bubble goes
     'place ignores the HUD pieces (the bubble lies over the rail again)': {RULES: [('total += overlapArea(r, b)', 'total += 0')]},
@@ -454,6 +465,45 @@ CLIENT_MUTANTS = {
 }
 
 
+def check_native_sources(profiles, wc, sc):
+    """BD-1400 (owner 2026-12-10): Config.NativePromptsEnabled = Roblox's own ProximityPrompt look. Source guards for the wiring."""
+    config = read('src/shared/Config.luau')
+    assert re.search(r'^\s*NativePromptsEnabled = false,', config, re.M), 'Config.NativePromptsEnabled must ship false'
+    assert '_flag_off("NativePromptsEnabled"' in profiles, 'the default profile pins the flag off'
+    assert 'Rule("NativePromptsEnabled", "set", True' in profiles, 'the playtest profile turns it on (docs/157 standing rule)'
+    assert '("NativePromptsEnabled",' in profiles, 'the rehearsal list has it'
+    assert '"NativePromptsEnabled"' in read('tools/release_playtest.py'), 'the manifest shows the flag'
+    # cave stalls: native look, native words, no bubble, no round button, flag off keeps the custom style
+    assert 'Config.NativePromptsEnabled == true' in wc, 'the stall client reads the flag'
+    assert 'bubbleOn = Config.ShopPromptBubbleEnabled == true and not nativeOn' in wc, 'the native look wins over the bubble'
+    assert 'if nativeOn then prompt.ActionText, prompt.ObjectText = SignCopy.nativeAction(s.id), SignCopy.nativeObject(s.id) end' in wc, 'stall words come from HubSignCopy'
+    assert 'Enum.ProximityPromptStyle.Default else Enum.ProximityPromptStyle.Custom' in wc, 'native = Default style, flag off = Custom as before'
+    assert 'prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, Rules.PromptDistance, false' in wc, 'no hold, no line of sight'
+    assert wc.index('if nativeOn then\n') < wc.index('if bubbleOn then') < wc.index('"HubWalkUpFace"'), 'native returns before the bubble and the round button'
+    native_branch = wc[wc.index('if nativeOn then\n'):wc.index('if bubbleOn then')]
+    assert 'HubPromptBubble' not in native_branch and 'BindAction' not in native_branch and 'return {note' in native_branch, 'the native branch draws nothing and binds nothing'
+    assert wc.count('Rules.press(') == 1 and 'ctx.close()' in wc and 'closeFromKey()' in wc, 'open / close-by-key logic is unchanged'
+    # the Heart "Show off" prompt (server)
+    assert 'if Config.NativePromptsEnabled == true then' in sc, 'the Heart changes only with the flag'
+    start = sc.index('if Config.NativePromptsEnabled == true then')
+    end = sc.index('elseif Config.ShopPromptBubbleEnabled == true then')
+    heart = sc[start:end]
+    for needle in ('Enum.ProximityPromptStyle.Default', 'Enum.KeyCode.E, Enum.KeyCode.ButtonX', 'SignCopy.nativeAction("heart")', 'SignCopy.nativeObject("heart")'):
+        assert needle in heart, 'Heart native: ' + needle
+    assert 'BubbleStation' not in heart, 'the Heart has no bubble attribute with the native look'
+    # plaza stalls (client)
+    plaza = code_only(read('src/client/PlazaHub.client.luau'))
+    assert 'Config.NativePromptsEnabled == true' in plaza and 'if native then' in plaza, 'plaza stalls change only with the flag'
+    pn = plaza[plaza.index('    if native then'):plaza.index('prompt.Triggered')]
+    for needle in ('Enum.ProximityPromptStyle.Default', 'Enum.KeyCode.E, Enum.KeyCode.ButtonX', 'SignCopy.nativeObject(station)'):
+        assert needle in pn, 'plaza native: ' + needle
+    assert 'Layout.promptText(homeOnly)' in plaza, 'the plaza still says Open at HOME when a stall is closed in a run'
+    # nothing else in the world is a custom prompt (no click or touch menus)
+    for name in ('src/client/HubWalkUpClient.luau', 'src/client/PlazaHub.client.luau', 'src/server/CaveShowOff.luau'):
+        text = code_only(read(name))
+        assert 'ClickDetector' not in text and 'Touched' not in text, name + ' has no click or touch trigger'
+
+
 def check_sources():
     config = read('src/shared/Config.luau')
     assert re.search(r'^\s*ShopPromptBubbleEnabled = false,', config, re.M), 'Config.ShopPromptBubbleEnabled must ship false'
@@ -467,7 +517,7 @@ def check_sources():
     wc = code_only(walk)
     assert 'Config.ShopPromptBubbleEnabled == true' in wc, 'the client reads the flag'
     assert 'if bubbleOn then' in wc and 'HubPromptBubble' in wc, 'the bubble replaces the round button only with the flag on'
-    assert 'Rules.keyFor(true)' in wc and 'Rules.gamepadFor(bubbleOn)' in wc, 'the key comes from the rules'
+    assert 'Rules.keyFor(keyOn)' in wc and 'Rules.gamepadFor(keyOn)' in wc and 'keyOn = bubbleOn or nativeOn' in wc, 'the key comes from the rules'
     assert 'prompt:SetAttribute("BubbleStation", s.id)' in wc, 'every stall prompt carries its station id for the bubble'
     assert 'Enum.ProximityPromptStyle.Custom' in wc, 'the prompt has no default look'
     # the old round button is still there for the flag-off path, after the bubble branch
@@ -497,11 +547,13 @@ def check_sources():
 
     show = read('src/server/CaveShowOff.luau')
     sc = code_only(show)
-    assert 'if Config.ShopPromptBubbleEnabled == true then' in sc, 'the Heart prompt changes only with the flag'
-    gate = sc.index('if Config.ShopPromptBubbleEnabled == true then')
+    assert 'elseif Config.ShopPromptBubbleEnabled == true then' in sc, 'the Heart prompt changes only with the flag'
+    gate = sc.index('elseif Config.ShopPromptBubbleEnabled == true then')
     for needle in ('prompt.Style = Enum.ProximityPromptStyle.Custom', 'Enum.KeyCode.E, Enum.KeyCode.ButtonX', 'SetAttribute("BubbleStation", "heart")'):
-        assert sc.index(needle) > gate, 'flag-gated: ' + needle
+        assert sc.index(needle, gate) > gate, 'flag-gated: ' + needle
     assert sc.count('Triggered:Connect') == 1, 'the Heart handler is unchanged (one handler, server side)'
+
+    check_native_sources(profiles, wc, sc)
 
     boot = read('src/client/Bootstrap.client.luau')
     assert 'HubPromptBubble' not in boot and 'ShopPromptBubble' not in boot, 'Bootstrap is untouched (docs/160 s10)'

@@ -115,6 +115,10 @@ return table.freeze({
     -- (gamepad L1). One press opens the existing window; nothing opens by walking near (docs/114 s6.2). Needs CaveHub. false = the round "Open" button with
     -- [G] exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157).
     ShopPromptBubbleEnabled = false,
+    -- BD-1400 (owner 2026-12-10): true = every ProximityPrompt (cave stalls, plaza stalls, Heart "Show off") uses Roblox's own default look (Style Default:
+    -- dark card, key square, small object line, big action verb), key E (gamepad X), no hold; the custom HubPromptBubble is not shown. Open/close logic is
+    -- unchanged. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    NativePromptsEnabled = false,
     -- BD-1121 (docs/202 R6): true = the short announcement other players see for a rare hatch (BD-428) is two lines with NO panel: a huge outlined title "RARE FIND!"
     -- and one sentence with the rarity word in its colour ("A Legendary Compy was found!"), no player name, fade in and out (none with Reduce Motion). The server
     -- decides and rate-limits exactly as before (RareHatch.luau); only the look and the words change. false = the dark strip with "Sam hatched a Legendary Compy!"
