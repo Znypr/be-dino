@@ -449,6 +449,15 @@ return table.freeze({
     -- false = nothing is created and settlement is exactly as before. Pinned off in the default profile, ON in the playtest profile
     -- (docs/157). Free, no Robux.
     WildCatchEnabled = false,
+    -- BD-1430 (docs/266 slice 1, OWNER 2026-12-10 "you dont gain crystals from runs, but you can put your dinos into a pen"): true = each
+    -- player gets a home plot in the cave hub with 4 pens; the 4 best dinos fill them by themselves and earn crystals over time by the
+    -- PenRules income table (rarity x size word x traits, PROVISIONAL), up to 4 h while nobody collects; an amber crystal heap grows in each
+    -- pen and the collect pad sends them all to the counter with a soft chime. The same flag turns OFF run crystals, the run streak and
+    -- friend crystal bonuses, the +3 crystals on the map and the full-nest overflow crystals (docs/266 s3); Run Complete shows eggs and
+    -- catches only. Additive profile fields pens + penClaimAt. Shared/PenRules, server/ProfilePens, server/PenService,
+    -- client/PenCollectFx. false = nothing is created and every settlement is exactly as before. Pinned off in the default profile, OFF in
+    -- the playtest profile until the owner OKs the Studio pictures. Free, no Robux.
+    CrystalPensEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,

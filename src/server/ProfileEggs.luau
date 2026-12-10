@@ -115,19 +115,23 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
     local outcome = RewardMath.computeRunReward(catchScore, runSeconds)
     local nestsEarned = outcome.nestCount -- hidden qualification (server run time + server catches), committed below
     outcome.crystalBox = 0 -- retired random crystal box; kept for client/operation compatibility
+    -- BD-1430 (docs/266 s3, OWNER 2026-12-10): with crystal pens a run gives dinos and growth, not crystals: no run, friend, streak or nest
+    -- overflow crystals. Flag off = this line changes nothing and the settlement is byte-identical (tools/verify_pens.py).
+    local pensEconomy = (Config :: any).CrystalPensEnabled == true
+    if pensEconomy then outcome.crystals = 0 end
     -- BD-1199 (docs/239, PROVISIONAL): the run-streak bonus joins the run crystals BEFORE the transaction, so the stored outcome carries it and the settlement ledger
     -- (run id) makes it exactly-once; the server decides (session-only streak of THIS run id), the client never sends one. Flag off = nothing here runs.
     -- A bug in this optional bonus must never block the settlement (BD-1096): the call is protected, a failure means no bonus.
     -- BD-1228 (docs/242 gap 17, PROVISIONAL): the friend bonus joins the BASE run crystals the same way (before the streak, before the transaction, run id =
     -- exactly-once). The server decides from who is in this server now; protected, a failure means no bonus. Flag off = nothing here runs.
     local friendBonus = 0
-    if Config.FriendBonusEnabled == true then
+    if Config.FriendBonusEnabled == true and not pensEconomy then
         local askedOk, asked = pcall(function() return require(script.Parent.FriendBonusService).bonusFor(player, outcome.crystals) end)
         if askedOk and typeof(asked) == "number" and asked >= 0 and asked == asked then friendBonus = math.floor(asked) end
         outcome.crystals += friendBonus
     end
     local streakBonus = 0
-    if Config.PlayAgainEnabled == true then
+    if Config.PlayAgainEnabled == true and not pensEconomy then
         local askedOk, asked = pcall(function() return runStreak().bonusFor(player, runId, catchScore, runSeconds) end)
         if askedOk and typeof(asked) == "number" and asked >= 0 and asked == asked then streakBonus = math.floor(asked) end
         outcome.crystals += streakBonus
@@ -259,7 +263,7 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
             outcome.nestCount = granted
             outcome.nestFull = granted < nestsEarned
             -- Owner 2026-10-16: every nest without a free spot converts to crystals now (same exactly-once transform).
-            outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals
+            outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals -- BD-1430: no hidden income
             -- BD-1395: each kept wild dino is one plain copy of its species (base += 1, readable by every older build) plus, while the identity
             -- sidecar is on, one identity with origin {kind = "catch", runId, n} and its additive size word (sizeTag). Nothing stored is rewritten.
             local credited = 0

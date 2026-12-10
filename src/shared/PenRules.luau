@@ -1,0 +1,170 @@
+--!strict
+-- BD-1430 (docs/266 slice 1, OWNER 2026-12-10 "you dont gain crystals from runs, but you can put your dinos into a pen. they earn crystals
+-- over time"): the PURE rules of the crystal pens. No Roblox APIs and no requires: plain numbers and tables only, so tools/verify_pens.py runs
+-- this same file in the pinned Luau runner and drives every branch. Glue: server/ProfilePens (the stored transactions), server/PenService (the
+-- home plot, heaps, collect pad), client/PenCollectFx (fly-to-counter + chime). Everything is behind Config.CrystalPensEnabled.
+-- Every number here is PROVISIONAL (docs/266 s5, LEAD); slice 5 retunes them from playtest telemetry.
+--
+-- Stored (additive, docs/266 s8): profile.pens = {identity instance ids} (at most MaxPens) and profile.penClaimAt = server os.time() of the
+-- last credit. Income accrues on the server clock from penClaimAt; a collect credits floor(rate x elapsed / 60) and moves penClaimAt forward
+-- by exactly the seconds it paid for, in ONE transaction, so a replay, a reconnect or a second server pays nothing twice.
+local R = {}
+
+R.StartPens = 4 -- docs/266 s4: start with 4 pens
+R.MaxPens = 12 -- docs/266 s4: up to 12 (spots 5-12 are slice 3)
+R.MaxAccrueSeconds = 4 * 3600 -- docs/266 s5.5 (LEAD, PROVISIONAL): pens keep earning up to 4 hours while nobody collects
+
+-- Home plots in the cave hub (LEAD, PROVISIONAL slice 1): local cave coordinates (x, dz from CaveHubLayout.CenterZ), the only four 18 x 20 stud
+-- floor patches clear of stations and colliders (scan 2026-12-10). One plot per player in join order; 2 x 2 pens (PenOffsets, plot-local
+-- studs) and one collect pad (PadOffset) in front. SharedPad (by the Heart) serves players without a free plot.
+R.PlotSpots = {
+    {x = -60, dz = -8, yaw = math.rad(90)}, -- west of the Heart
+    {x = 88, dz = 4, yaw = math.rad(-90)}, -- east nook
+    {x = -74, dz = 70, yaw = math.rad(150)}, -- by the Quiet Spot
+    {x = 24, dz = 76, yaw = math.rad(200)}, -- by Top Dinos
+}
+R.PenOffsets = {{-4, -2}, {4, -2}, {-4, 6}, {4, 6}}
+R.PadOffset = {0, -8}
+R.SharedPad = {x = 0, dz = -26}
+
+-- s5.1 base income per minute by rarity rank (1 Common .. 5 Legendary, 6 Mythic, 7 Secret)
+R.RarityNames = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret"}
+R.BaseIncome = {1, 2, 5, 12, 30, 75, 150}
+R.SecretRank = 7
+
+-- s5.2 size word multiplier, in QUARTERS so the product stays exact integer math (Tiny x0.5 .. Jurassic x2)
+R.SizeQuarters = {tiny = 2, small = 3, normal = 4, big = 5, gigantic = 6, jurassic = 8}
+
+-- s5.3 traits, as num/den pairs (Shiny x2, event mutation x1.5, fused Gold x1.5 / Emerald x2 / Diamond x3)
+R.ShinyMul = {2, 1}
+R.MutationMul = {3, 2}
+R.StageMul = {base = {1, 1}, gold = {3, 2}, emerald = {2, 1}, diamond = {3, 1}}
+
+local function rank(value: any): number
+    if type(value) ~= "number" or value ~= value then return 1 end
+    return math.clamp(math.floor(value), 1, #R.BaseIncome)
+end
+
+-- The size word of a dino: its stored catch word (docs/261 s2.5), else Big with the BIG trait, else Normal.
+function R.sizeWord(dino: any): string
+    local tag = if type(dino) == "table" then dino.sizeTag else nil
+    if type(tag) == "string" and R.SizeQuarters[tag] ~= nil then return tag end
+    if type(dino) == "table" and dino.big == true then return "big" end
+    return "normal"
+end
+
+-- Crystals per minute for one dino: {rarity = rank, sizeTag?, big?, shiny?, mutationId?, stage?}.
+-- Multipliers multiply, then round down to a whole number, at least 1 (s5.3).
+function R.income(dino: any): number
+    if type(dino) ~= "table" then return 0 end
+    local num = R.BaseIncome[rank(dino.rarity)] * R.SizeQuarters[R.sizeWord(dino)]
+    local den = 4
+    if dino.shiny == true then num *= R.ShinyMul[1] den *= R.ShinyMul[2] end
+    if type(dino.mutationId) == "string" and dino.mutationId ~= "" then num *= R.MutationMul[1] den *= R.MutationMul[2] end
+    local stage = R.StageMul[if type(dino.stage) == "string" then dino.stage else "base"] or R.StageMul.base
+    num *= stage[1]
+    den *= stage[2]
+    return math.max(1, num // den)
+end
+
+-- Sum of the income of the dinos in the pens (a list of dino tables, nil entries = an empty pen).
+function R.rate(dinos: {any}): number
+    local total = 0
+    for _, dino in dinos do total += R.income(dino) end
+    return total
+end
+
+-- Seconds that count from a stored penClaimAt to now: 0 for an unusable or future clock (a clock going backwards never pays and never
+-- moves penClaimAt back), at most MaxAccrueSeconds.
+function R.elapsed(claimAt: any, now: any): number
+    if type(claimAt) ~= "number" or type(now) ~= "number" or claimAt ~= claimAt or now ~= now then return 0 end
+    if claimAt == math.huge or now == math.huge or now <= claimAt then return 0 end
+    return math.min(R.MaxAccrueSeconds, math.floor(now - claimAt))
+end
+
+-- Crystals earned by `rate` per minute over `seconds`.
+function R.earned(rate: number, seconds: number): number
+    if rate <= 0 or seconds <= 0 then return 0 end
+    return (rate * seconds) // 60
+end
+
+-- One collect: returns credit, newClaimAt. Pays floor(rate x elapsed / 60) and moves penClaimAt forward by exactly the whole seconds paid
+-- for (the part of a crystal still growing is kept, never lost). A capped wait (over 4 h) restarts the clock at now - kept seconds.
+-- An unset penClaimAt starts the clock at now and pays nothing.
+function R.collect(claimAt: any, now: number, rate: number): (number, number)
+    if type(claimAt) ~= "number" or claimAt ~= claimAt then return 0, now end
+    local seconds = R.elapsed(claimAt, now)
+    if seconds <= 0 then return 0, if now < claimAt then claimAt else now end
+    local credit = R.earned(rate, seconds)
+    if credit <= 0 then
+        -- nothing whole yet: keep the clock unless the cap was reached (then it restarts with the kept seconds)
+        return 0, if now - claimAt > R.MaxAccrueSeconds then now - seconds else claimAt
+    end
+    local paidSeconds = (credit * 60 + rate - 1) // rate -- the fewest whole seconds that earn `credit`
+    local kept = math.max(0, seconds - paidSeconds)
+    return credit, now - kept
+end
+
+-- Re-pen: the pens change from `oldRate` to `newRate` with `seconds` already counted. The crystals already in the heap stay (rounded down
+-- by less than one): returns the new penClaimAt so that earned(newRate, now - result) is the old heap, never more than one second of new
+-- income above it. newRate 0 keeps the clock as it is. nil = the heap cannot be kept at the new rate within the 4 h window (the pens lost
+-- income): the caller keeps the old pens until the next collect empties the heap.
+function R.rebase(claimAt: any, now: number, oldRate: number, newRate: number): number?
+    if type(claimAt) ~= "number" or claimAt ~= claimAt then return now end
+    if newRate <= 0 or now <= claimAt then return claimAt end
+    local heap = R.earned(oldRate, R.elapsed(claimAt, now))
+    if heap <= 0 then return now end
+    local seconds = (heap * 60 + newRate - 1) // newRate
+    if seconds > R.MaxAccrueSeconds then return nil end
+    return now - seconds
+end
+
+-- Pick the best dinos for `count` pens: highest income first, ties by id so every server picks the same. `candidates` = list of
+-- {id = string, income = number}. Returns a list of ids (at most `count`).
+function R.best(candidates: {any}, count: number): {string}
+    local list = table.clone(candidates)
+    table.sort(list, function(a, b)
+        if a.income ~= b.income then return a.income > b.income end
+        return a.id < b.id
+    end)
+    local out = {}
+    for i = 1, math.min(count, #list) do table.insert(out, list[i].id) end
+    return out
+end
+
+-- The stored pens list, cleaned: only string ids, no repeats, at most MaxPens. nil/other shapes = no pens yet.
+function R.storedIds(value: any): {string}
+    local out, seen = {}, {}
+    if type(value) ~= "table" then return out end
+    for _, id in value do
+        if type(id) == "string" and #id > 0 and #id <= 120 and not seen[id] and #out < R.MaxPens then
+            seen[id] = true
+            table.insert(out, id)
+        end
+    end
+    return out
+end
+
+function R.sameIds(a: {string}, b: {string}): boolean
+    if #a ~= #b then return false end
+    for i = 1, #a do if a[i] ~= b[i] then return false end end
+    return true
+end
+
+-- Heap size step for the picture: 0 empty, 1 a few, 2 a pile, 3 a big pile (crystals in that pen).
+function R.heapStep(crystals: number): number
+    if crystals <= 0 then return 0 end
+    if crystals < 10 then return 1 end
+    if crystals < 60 then return 2 end
+    return 3
+end
+
+-- Kid words (docs/266 s9): one number, no multipliers on screen.
+function R.rateText(perMinute: number): string
+    return string.format("+%d / min", math.max(0, math.floor(perMinute)))
+end
+function R.collectText(crystals: number): string
+    return string.format("+%d crystals!", math.max(0, math.floor(crystals)))
+end
+
+return R

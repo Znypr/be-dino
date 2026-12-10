@@ -1,0 +1,396 @@
+#!/usr/bin/env python3
+"""BD-1430 (docs/266 slice 1): the crystal pens, behind Config.CrystalPensEnabled.
+
+Runs the REAL Shared/PenRules and server/ProfilePens (the repository part, with an in-memory store whose UpdateAsync calls the transform like
+Roblox, on a virtual server clock) in the pinned Luau runtime and checks:
+  * income = the docs/266 s5.1-5.3 table: every rarity (Common .. Secret) x every size word x Shiny x event mutation x fused stage equals the
+    table computed here in Python with exact fractions (multiply, round down, at least 1);
+  * accrual: floor(rate x seconds / 60), capped at 4 hours; collecting at any moments pays the same total as one collect at the end (never more,
+    never more than one crystal less); the clock going backwards pays nothing and never moves penClaimAt back;
+  * exactly-once: a second collect at the same second pays 0; a reconnect (fresh cache) and a second server read the moved clock and pay 0;
+    a lost lease writes nothing;
+  * the pens: the first transaction opens them (penClaimAt = now, the 4 best dinos by income, pays nothing); a better dino re-pens and keeps the
+    heap already grown; an old profile without the fields loads and shows 0; with and without the identity sidecar;
+  * flag off: no store request, no profile read or write, penView nil;
+  * the settlement with the flag off is byte-identical: tools/verify_profile_golden.py (the real repository, every settlement step) must pass
+    against its fixture recorded before this change (skip with --no-golden);
+  * source guards: the flag ships false once and is pinned off in the default profile (not on in playtest); every new settlement line in
+    ProfileEggs sits behind the flag (run, friend, streak, nest overflow crystals); the map crystals start only with the flag off; the fields
+    are written only by ProfilePens; PenService is required only with the flag; Run Complete hides the crystal rows only with the flag.
+The mutants put each defect back and a check must fail. NOT Studio evidence (the pictures are docs/evidence/2026-12-10-crystal-pens).
+Usage: python tools/verify_pens.py --runner luau.exe [--no-mutants] [--no-golden]"""
+from fractions import Fraction
+from pathlib import Path
+import argparse
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = {
+    'rules': 'src/shared/PenRules.luau', 'part': 'src/server/ProfilePens.luau', 'service': 'src/server/PenService.luau',
+    'eggs': 'src/server/ProfileEggs.luau', 'repo': 'src/server/ProfileRepository.luau', 'config': 'src/shared/Config.luau',
+    'progression': 'src/server/ProgressionService.luau', 'boot': 'src/server/Bootstrap.server.luau', 'profiles': 'tools/release_profiles.py',
+    'copy': 'src/shared/FtueCopy.luau', 'runcomplete': 'src/client/RunComplete.luau', 'cohesion': 'src/client/ScreensCohesion.luau',
+}
+
+# docs/266 s5 (PROVISIONAL), written here independently of PenRules
+BASE = [1, 2, 5, 12, 30, 75, 150]
+SIZE = {'tiny': Fraction(1, 2), 'small': Fraction(3, 4), 'normal': Fraction(1), 'big': Fraction(5, 4), 'gigantic': Fraction(3, 2), 'jurassic': Fraction(2)}
+STAGE = {'base': Fraction(1), 'gold': Fraction(3, 2), 'emerald': Fraction(2), 'diamond': Fraction(3)}
+
+
+def expected_table():
+    rows = []
+    for rank, base in enumerate(BASE, 1):
+        for word, size in SIZE.items():
+            for shiny in (False, True):
+                for mut in ('', 'storm'):
+                    for stage, sm in STAGE.items():
+                        v = base * size * (2 if shiny else 1) * (Fraction(3, 2) if mut else 1) * sm
+                        rows.append('{%d,"%s",%s,"%s","%s",%d}' % (rank, word, 'true' if shiny else 'false', mut, stage, max(1, v.numerator // v.denominator)))
+    return 'local TABLE = {' + ','.join(rows) + '}'
+
+
+LUAU = r'''
+local fails = {}
+local function check(ok, what) if not ok then table.insert(fails, what) end end
+local R = require("PenRules")
+
+-- income = the table
+for _, row in TABLE do
+    local got = R.income({rarity = row[1], sizeTag = row[2], shiny = row[3], mutationId = row[4], stage = row[5]})
+    if got ~= row[6] then check(false, string.format("income %d %s %s %s %s: %d ~= %d", row[1], row[2], tostring(row[3]), row[4], row[5], got, row[6])) break end
+end
+check(R.income({rarity = 1, big = true}) == 1 and R.income({rarity = 3, big = true}) == 6 and R.income({rarity = 3}) == 5, "BIG trait = Big word, plain = Normal")
+check(R.income({rarity = 2, sizeTag = "huge"}) == 2 and R.income({rarity = 99}) == 150 and R.income({rarity = 0 / 0}) == 1 and R.income(nil) == 0, "bad input")
+check(R.rate({{rarity = 1}, {rarity = 1}, {rarity = 1}, {rarity = 1}}) == 4, "feel check: 4 Common Normal = 4 / min")
+check(R.rateText(5) == "+5 / min" and R.collectText(12) == "+12 crystals!", "kid words")
+
+-- accrual
+check(R.earned(4, 60) == 4 and R.earned(4, 59) == 3 and R.earned(150, 1) == 2 and R.earned(0, 1000) == 0, "earned")
+check(R.elapsed(100, 50) == 0 and R.elapsed(nil, 50) == 0 and R.elapsed(0, 10 ^ 9) == R.MaxAccrueSeconds and R.elapsed(0 / 0, 5) == 0, "elapsed")
+check(R.MaxAccrueSeconds == 14400, "4 hour cap")
+for _, rate in {1, 4, 7, 13, 150, 397} do
+    local claim, paid = 1000, 0
+    local t = 1000
+    local seed = rate
+    for _ = 1, 200 do
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        t += seed % 97
+        local c, n = R.collect(claim, t, rate)
+        check(n >= claim and n <= t, "the clock only moves forward, never past now")
+        paid += c
+        claim = n
+    end
+    local one = R.earned(rate, t - 1000)
+    check(paid <= one and paid >= one - 200, string.format("many collects = one collect, less than one crystal lost per collect (rate %d: %d vs %d)", rate, paid, one))
+end
+local c, n = R.collect(1000, 1000 + 5 * 3600, 60)
+check(c == 60 * 240 and n == 1000 + 5 * 3600, "over 4 hours pays 4 hours, clock to now")
+c, n = R.collect(1000, 1061, 7)
+check(c == 7 and n == 1060, "the second still growing is kept")
+c, n = R.collect(2000, 1500, 60)
+check(c == 0 and n == 2000, "clock backwards: nothing, penClaimAt kept")
+c, n = R.collect(nil, 1500, 60)
+check(c == 0 and n == 1500, "unset clock starts now")
+-- rebase keeps the heap
+for _, pair in {{4, 9}, {9, 4}, {1, 150}, {150, 1}, {30, 31}} do
+    local old, new = pair[1], pair[2]
+    local heap = R.earned(old, 777)
+    local claim = R.rebase(1000, 1777, old, new)
+
+    if claim ~= nil then local after = R.earned(new, 1777 - claim) check(after >= heap and after <= heap + math.ceil(new / 60), string.format("rebase keeps the heap (%d -> %d: %d vs %d)", old, new, heap, after)) else check(R.earned(old, 777) * 60 / new > R.MaxAccrueSeconds, "rebase refuses only a heap over 4 h") end
+end
+check(R.rebase(1000, 1777, 4, 0) == 1000, "no dinos left: clock kept")
+-- best
+local b = R.best({{id = "b", income = 5}, {id = "a", income = 5}, {id = "c", income = 30}, {id = "d", income = 1}, {id = "e", income = 2}}, 4)
+check(#b == 4 and b[1] == "c" and b[2] == "a" and b[3] == "b" and b[4] == "e", "best: income first, ties by id")
+check(#R.storedIds({"a", "a", 3, "b"}) == 2 and #R.storedIds("x") == 0, "stored ids cleaned")
+check(R.StartPens == 4 and R.MaxPens == 12 and #R.PlotSpots >= 1 and #R.PenOffsets == R.StartPens, "4 pens per plot")
+
+-- the repository part
+local cfg = require("Config")
+local function copy(t) if type(t) ~= "table" then return t end local o = {} for k, v in t do o[k] = copy(v) end return o end
+local store = {reads = 0, writes = 0, data = nil}
+function store:UpdateAsync(_, fn)
+    self.reads += 1
+    local out = fn(copy(self.data))
+    if out ~= nil then self.writes += 1 self.data = out end
+    return out
+end
+local player = {UserId = 7, SetAttribute = function() end}
+local profiles = {}
+local LEASE, IDENTITY = true, true
+local Repo = {isLoaded = function() return true end}
+local shared = {Config = cfg, ReplicatedStorage = services.ReplicatedStorage,
+    ProgressionRules = {upgrade = function(p) p.progression = p.progression or {crystals = 0} return p.progression end},
+    ProgressionConfig = {MaxCrystals = 2000000000},
+    adopt = function(pl, prof) profiles[pl] = prof end, handleLeaseLost = function() end,
+    identityAvailable = function(s) return IDENTITY and type(s) == "table" end,
+    isValidProfile = function(x) return type(x) == "table" end, keyFor = function() return "k" end, ownSession = function() return LEASE end,
+    profiles = profiles, retry = function(_, fn) return true, fn() end, store = store, syncAttributes = function() end}
+require("ProfilePens")(Repo, shared)
+local function inst(species, extra)
+    local d = {speciesId = species, stage = "base", shiny = false, big = false, mutationId = ""}
+    for k, v in extra or {} do d[k] = v end
+    return d
+end
+local function fresh()
+    store.data = {revision = 1, session = {expiresAt = 0}, progression = {crystals = 5}, other = "keep",
+        collection = {compy = {base = 3, gold = 0, diamond = 0}, raptor = {base = 1, gold = 0, diamond = 0}, triceratops = {base = 1, gold = 1, diamond = 0}},
+        dinosaurIdentity = {instances = {
+            ["k/d:1"] = inst("compy"), ["k/d:2"] = inst("compy"), ["k/d:3"] = inst("compy", {sizeTag = "tiny"}),
+            ["k/d:4"] = inst("raptor"), ["k/d:5"] = inst("triceratops"), ["k/d:6"] = inst("triceratops", {stage = "gold"}),
+        }}}
+    profiles[player] = store.data
+    store.reads, store.writes = 0, 0
+end
+-- flag off: nothing read or written
+cfg.CrystalPensEnabled = false
+fresh()
+NOW = 50000
+local ok, st, cr = Repo.collectPens(player)
+check(ok == false and st == "disabled" and cr == 0 and Repo.refreshPens(player) == false and Repo.penView(player) == nil and Repo.pensStale(player) == false, "flag off: disabled")
+check(store.reads == 0 and store.writes == 0 and store.data.pens == nil and store.data.penClaimAt == nil, "flag off: nothing read or written")
+-- flag on: an old profile (no fields) loads and shows nothing earned
+cfg.CrystalPensEnabled = true
+fresh()
+local v = Repo.penView(player)
+check(v ~= nil and v.heap == 0 and #v.ids == 0 and v.claimAt == nil and store.reads == 0, "old profile: view works from the cache, no write")
+check(Repo.pensStale(player) == true, "old profile: pens to open")
+-- first transaction opens the pens
+ok, st = Repo.refreshPens(player)
+check(ok and st == "applied" and store.data.penClaimAt == NOW, "open: penClaimAt = now")
+check(#store.data.pens == 4 and store.data.pens[1] == "k/d:6" and store.data.pens[2] == "k/d:5", "open: the 4 best dinos, best first")
+check(store.data.progression.crystals == 5 and store.data.other == "keep" and store.data.collection.compy.base == 3, "open: pays nothing, nothing else changes")
+local rate = 7 + 5 + 1 + 1 -- gold tri (5 x 1.5 = 7), tri 5, raptor 1, compy 1
+v = Repo.penView(player)
+check(v.rate == rate and v.incomes[1] == 7, "rate from the table")
+local writes = store.writes
+check(select(2, Repo.refreshPens(player)) == "unchanged" and store.writes == writes, "refresh with nothing new: no write")
+-- one hour later: collect
+NOW = 50000 + 3600
+v = Repo.penView(player)
+check(v.heap == rate * 60 and v.perPen[1] == 7 * 60, "heap after one hour")
+ok, st, cr = Repo.collectPens(player)
+check(ok and st == "applied" and cr == rate * 60 and store.data.progression.crystals == 5 + rate * 60 and store.data.penClaimAt == NOW, "collect pays the heap")
+-- exactly once
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == 0 and store.data.progression.crystals == 5 + rate * 60, "second collect at the same second pays nothing")
+profiles[player] = nil -- reconnect / second server: no cache, the stored clock rules
+profiles[player] = copy(store.data)
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == 0 and store.data.progression.crystals == 5 + rate * 60, "reconnect pays nothing twice")
+profiles[player] = {pens = {}, penClaimAt = 0} -- a stale cache from another server
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == 0 and store.data.progression.crystals == 5 + rate * 60, "a stale cache never pays: the transform reads the stored clock")
+profiles[player] = store.data
+-- a doctored cache (every dino a Secret) never changes what is paid: the stored pens and clock rule
+NOW += 120
+local doctored = copy(store.data)
+for _, d in doctored.dinosaurIdentity.instances do d.speciesId = "pigeon" end
+profiles[player] = doctored
+local crystals0 = store.data.progression.crystals
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == rate * 2 and store.data.progression.crystals == crystals0 + rate * 2, "the cache never sets the pay")
+profiles[player] = store.data
+-- lease lost: nothing written
+NOW += 600
+LEASE = false
+writes = store.writes
+ok, st = Repo.collectPens(player)
+check(ok == false and st == "lease_lost" and store.writes == writes, "lease lost: nothing written")
+LEASE = true
+-- clock backwards
+local before = store.data.penClaimAt
+NOW = before - 100
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == 0 and store.data.penClaimAt == before, "clock backwards: nothing paid, clock kept")
+-- a better dino arrives: re-pen keeps the heap
+NOW = before + 600
+local heap = Repo.penView(player).heap
+store.data.dinosaurIdentity.instances["k/d:7"] = inst("tyrannosaurus", {sizeTag = "big", shiny = true})
+profiles[player] = store.data
+check(Repo.pensStale(player) == true, "a better dino makes the pens stale")
+ok, st = Repo.refreshPens(player)
+check(ok and st == "applied" and store.data.pens[1] == "k/d:7" and #store.data.pens == 4, "the new best dino goes into a pen")
+local newRate = Repo.penView(player).rate
+check(newRate == 75 + 7 + 5 + 1, "new rate (T-Rex Big Shiny = 30 x 1.25 x 2 = 75)")
+local kept = Repo.penView(player).heap
+check(kept >= heap and kept <= heap + 2, "re-pen keeps the heap")
+check(store.data.progression.crystals == crystals0 + rate * 2, "re-pen pays nothing")
+-- 4 h cap
+NOW += 10 * 3600
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == newRate * 240, "4 hour cap")
+-- without the identity sidecar: grouped copies
+IDENTITY = false
+fresh()
+NOW = 90000
+ok, st = Repo.refreshPens(player)
+check(ok and #store.data.pens == 4 and store.data.pens[1] == "c:triceratops/gold#1", "no sidecar: grouped copies fill the pens")
+NOW += 60
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == 7 + 5 + 1 + 1, "no sidecar: one minute of income")
+IDENTITY = true
+-- a newer / broken stored value is read as no pens and replaced only by this part
+fresh()
+store.data.pens, store.data.penClaimAt = "v2", "soon"
+profiles[player] = store.data
+ok, st = Repo.refreshPens(player)
+check(ok and type(store.data.pens) == "table" and store.data.penClaimAt == NOW and store.data.progression.crystals == 5, "odd stored values: reopened, nothing paid")
+if #fails > 0 then print("FAIL " .. table.concat(fails, "; ")) else print("OK") end
+'''
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding='utf-8').replace('\r\n', '\n')
+
+
+def run(runner, texts):
+    mods = {'PenRules': texts['rules'], 'ProfilePens': texts['part'],
+            'SecretSpeciesConfig': 'return {isSecret = function(id) return id == "pigeon" end}',
+            'Config': 'return {CrystalPensEnabled = false, ProfileLeaseSeconds = 300, SpeciesRarities = {compy = 1, raptor = 1, triceratops = 3, tyrannosaurus = 5}}'}
+    shim = [
+        'local loaders, cache = {}, {}',
+        'local function require(name) if cache[name] == nil then cache[name] = loaders[name]() end return cache[name] end',
+        'local services = {ReplicatedStorage = {Shared = {Config = "Config", PenRules = "PenRules", SecretSpeciesConfig = "SecretSpeciesConfig"}}}',
+        'local game = {GetService = function(_, name) return services[name] end}',
+        'NOW = 0',
+        'local os = {time = function() return NOW end, clock = function() return 0 end}',
+        expected_table(),
+    ]
+    for name, text in mods.items():
+        shim.append('loaders["%s"] = function()\n%s\nend' % (name, text.replace('--!strict', '')))
+    source = '\n'.join(shim) + '\n' + LUAU
+    with tempfile.NamedTemporaryFile('w', suffix='.luau', delete=False, encoding='utf-8') as handle:
+        handle.write(source)
+        path = handle.name
+    result = subprocess.run([runner, path], capture_output=True, text=True, timeout=60)
+    Path(path).unlink(missing_ok=True)
+    out = (result.stdout + result.stderr).strip()
+    return out.splitlines()[-1] if out else 'FAIL no output'
+
+
+def code_only(text):
+    return '\n'.join(line.split('--', 1)[0] for line in text.splitlines())
+
+
+def guards(t):
+    problems = []
+    if len(re.findall(r'^    CrystalPensEnabled = false,$', t['config'], re.M)) != 1:
+        problems.append('Config.CrystalPensEnabled must ship false exactly once')
+    if '_flag_off("CrystalPensEnabled",' not in t['profiles']:
+        problems.append('release_profiles.py must pin CrystalPensEnabled off in the default profile')
+    if re.search(r'Rule\("CrystalPensEnabled", "set", True', t['profiles']):
+        problems.append('the playtest profile stays off until the owner OKs the pictures')
+    eggs = t['eggs']
+    for needle, why in (
+            ('    local pensEconomy = (Config :: any).CrystalPensEnabled == true\n    if pensEconomy then outcome.crystals = 0 end\n', 'run crystals off with the flag'),
+            ('if Config.FriendBonusEnabled == true and not pensEconomy then', 'friend crystals off with the flag'),
+            ('if Config.PlayAgainEnabled == true and not pensEconomy then\n        local askedOk', 'streak crystals off with the flag'),
+            ('outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals', 'nest overflow crystals off with the flag')):
+        if needle not in eggs:
+            problems.append('ProfileEggs: ' + why)
+    if code_only(eggs).count('pensEconomy') != 5:
+        problems.append('ProfileEggs: pensEconomy used only by the four crystal lines')
+    if 'if GameConfig.CrystalPensEnabled~=true then task.spawn(crystalSpawns,repository) end' not in t['progression']:
+        problems.append('map crystals start only with the flag off')
+    if 'CrystalPensEnabled == true then require(script.Parent.PenService).start(ProfileRepository) end' not in t['boot']:
+        problems.append('PenService is required only with the flag')
+    if 'if Config.CrystalPensEnabled ~= true or Config.CaveHub ~= true then return nil end' not in t['service']:
+        problems.append('PenService.start returns at once with the flag off')
+    if 'require(script.Parent.ProfilePens)(ProfileRepository, shared)' not in t['repo']:
+        problems.append('the repository part must be loaded')
+    for fn in ('function ProfileRepository.collectPens', 'function ProfileRepository.refreshPens', 'function ProfileRepository.penView',
+               'function ProfileRepository.pensStale', 'local function penTransaction'):
+        if 'if Config.CrystalPensEnabled ~= true then' not in t['part'].split(fn, 1)[-1].split('\n')[1]:
+            problems.append(fn + ' must test the flag first')
+    if t['copy'].count('if (s :: any).noCrystals ~= true then table.insert(rows') != 2:
+        problems.append('Run Complete keeps the crystal rows unless noCrystals')
+    if 'noCrystals = Config.CrystalPensEnabled == true' not in t['runcomplete'] or '.CrystalPensEnabled == true, -- BD-1430' not in t['cohesion']:
+        problems.append('Run Complete hides crystals only with the flag')
+    for path in sorted((ROOT / 'src').rglob('*.luau')):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel == FILES['part']:
+            continue
+        if re.search(r'\.(pens|penClaimAt)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
+            problems.append('pens / penClaimAt are written only by ProfilePens: ' + rel)
+    code = code_only(t['rules'] + t['part'] + t['service'])
+    for banned in ('Robux', 'MarketplaceService', 'ProductId', 'PromptPurchase', 'DeveloperProduct', 'GetServerTimeNow', 'tick()'):
+        if banned in code:
+            problems.append('free, server clock only: ' + banned)
+    for word in re.findall(r'"([^"\n]*x\d[^"\n]*)"', t['rules']):
+        problems.append('no multipliers on screen: ' + word)
+    return problems
+
+
+MUTANTS = {
+    'rarity table off': ('rules', 'R.BaseIncome = {1, 2, 5, 12, 30, 75, 150}', 'R.BaseIncome = {1, 2, 5, 12, 30, 70, 150}'),
+    'size word off': ('rules', 'small = 3,', 'small = 2,'),
+    'shiny ignored': ('rules', 'if dino.shiny == true then num *= R.ShinyMul[1] den *= R.ShinyMul[2] end', ''),
+    'mutation ignored': ('rules', 'if type(dino.mutationId) == "string" and dino.mutationId ~= "" then', 'if false then'),
+    'diamond off': ('rules', 'diamond = {3, 1}', 'diamond = {2, 1}'),
+    'rounds up': ('rules', 'return math.max(1, num // den)', 'return math.max(1, -((-num) // den))'),
+    'no minimum 1': ('rules', 'return math.max(1, num // den)', 'return num // den'),
+    'no cap': ('rules', 'return math.min(R.MaxAccrueSeconds, math.floor(now - claimAt))', 'return math.floor(now - claimAt)'),
+    'pays the future': ('rules', 'or now <= claimAt then return 0 end', 'then return 0 end'),
+    'clock to now loses the part': ('rules', 'return credit, now - kept', 'return credit, now'),
+    'clock not moved': ('rules', 'return credit, now - kept', 'return credit, claimAt'),
+    'rebase forgets the heap': ('rules', '    if heap <= 0 then return now end\n', '    do return now end\n'),
+    'flag ignored': ('part', '    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end\n    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0 end\n',
+                     '    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0 end\n'),
+    'no lease check': ('part', '            if not ownSession(profile) then leaseLost = true return nil end\n', ''),
+    'pays from the cache': ('part', '            local s = penState(profile)\n            local claimAt', '            local s = penState(profiles[player] or profile)\n            local claimAt'),
+    'credit without clock': ('part', '                if nextClaim ~= claimAt then claimAt, changed = nextClaim, true end\n', '                changed = true\n'),
+    'first open pays': ('part', '                claimAt = now\n                changed = true\n', '                claimAt = now\n                changed = true\n                shared.ProgressionRules.upgrade(profile).crystals += 100\n'),
+    'run crystals kept': ('eggs', '    if pensEconomy then outcome.crystals = 0 end\n', ''),
+    'streak kept': ('eggs', 'if Config.PlayAgainEnabled == true and not pensEconomy then', 'if Config.PlayAgainEnabled == true then'),
+    'overflow kept': ('eggs', 'outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals', 'outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals'),
+    'map crystals kept': ('progression', 'if GameConfig.CrystalPensEnabled~=true then task.spawn(crystalSpawns,repository) end', 'task.spawn(crystalSpawns,repository)'),
+    'Run Complete still shows crystals': ('runcomplete', 'noCrystals = Config.CrystalPensEnabled == true', 'noCrystals = false'),
+}
+RUN_SIDES = ('rules', 'part')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--runner', required=True)
+    parser.add_argument('--no-mutants', action='store_true')
+    parser.add_argument('--no-golden', action='store_true')
+    args = parser.parse_args()
+    texts = {k: read(v) for k, v in FILES.items()}
+    out = run(args.runner, texts)
+    problems = guards(texts)
+    if out != 'OK' or problems:
+        print('verify_pens FAILED:', out, problems)
+        return 1
+    if not args.no_mutants:
+        survived = []
+        for name, (where, old, new) in MUTANTS.items():
+            assert old in texts[where], 'mutant target missing: ' + name
+            mutated = dict(texts)
+            mutated[where] = texts[where].replace(old, new, 1)
+            killed = bool(guards(mutated)) or (where in RUN_SIDES and run(args.runner, mutated) != 'OK')
+            if not killed:
+                survived.append(name)
+        if survived:
+            print('verify_pens FAILED: mutants survived:', survived)
+            return 1
+        print('verify_pens: %d mutants killed' % len(MUTANTS))
+    if not args.no_golden:
+        golden = subprocess.run([sys.executable, str(ROOT / 'tools' / 'verify_profile_golden.py'), '--runner', args.runner],
+                                capture_output=True, text=True, timeout=600)
+        if golden.returncode != 0:
+            print('verify_pens FAILED: flag off settlement is not byte-identical (verify_profile_golden):', (golden.stdout + golden.stderr).strip()[-600:])
+            return 1
+        print('verify_pens: flag off = byte-identical stored profiles (verify_profile_golden passed)')
+    print('verify_pens OK: income = the docs/266 table, accrual + 4 h cap, exactly-once collect across reconnects and servers, auto-fill keeps the heap, '
+          'old profiles load, flag off = nothing read or written, source guards')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

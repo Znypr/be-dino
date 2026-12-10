@@ -101,7 +101,8 @@ function S.drawResults(d: any): GuiObject
     local rows = Copy.runCompleteFacts({
         eggs = d.num("LastRunCatchScore"), crystals = d.num("LastRunCrystals"), nests = d.num("LastRunNestCount"),
         nestCrystals = d.num("LastRunNestCrystals"), growth = d.num("LastRunGrowthScore"), killEggs = d.num("LastRunKillEggs"),
-    })
+        noCrystals = (require(game:GetService("ReplicatedStorage").Shared.Config) :: any).CrystalPensEnabled == true, -- BD-1430: eggs and catches only
+    } :: any)
     table.insert(rows, {"Level", tostring(math.floor(d.num("AccountLevel")))})
     if d.streak then table.insert(rows, {"Streak", string.match(d.streak, "%d+") or ""}) end
     local cheer = Rects.tip(lay.left, factRows(facts, top, inner, lay.left.h, rows) + Kit.Gutter)
