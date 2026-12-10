@@ -16,6 +16,7 @@ function RunComplete.build(d: any)
         d.mode = require(script.Parent.StarterRunClient).resultsMode(d.hasEggs)
         d.streak = (Config.PlayAgainEnabled == true and Rules.text(d.num("LastRunStreak"))) or nil -- the soft streak line, only with PlayAgainEnabled
         d.eggsWaiting = d.num("ActiveChestCount") + d.num("QueuedEggsWaiting") -- eggs to open, the same sum the HUD reads
+        d.str = d.str or require(script.Parent.PrivateState).str -- BD-1426: the kept wild dinos' names (LastRunWildNames)
         return require(script.Parent.ScreensCohesion).results(d)
     end
     local body, C, oops = d.body, d.C, d.oops
