@@ -497,6 +497,7 @@ local function layout()
     local jump = jumpRect()
     lastJump = if jump then string.format("%d,%d,%d,%d", jump.x, jump.y, jump.w, jump.h) else ""
     local lay = L.compute({W = size.X, H = size.Y, touch = touchMode(), jump = jump, tiles = #visibleTiles, chomp = chomp ~= nil, timers = 3,
+        calm = (Config :: any).HudCalmEnabled == true, -- BD-1385: banner on the screen, right tiles centred
         inset = if gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y, star = Star ~= nil})
     local u, T = lay.unit, lay.text
     outlinePx = math.max(2, math.floor(0.6 * u + 0.5)) -- 4-5 px at 720 p

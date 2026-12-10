@@ -126,7 +126,8 @@ end
 -- 8-12 % h too low"): sizes and top positions are % of the WHOLE screen (canvas + top bar), like the reference mock; a top piece may
 -- reach up into the top bar (negative canvas y), the bottom pieces keep their canvas-bottom anchor.
 -- p.star: BD-1283 growth-star plate (Config.GrowthStarEnabled): Spec.sizePlateStar instead of Spec.sizePlate.
-function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?, star: boolean?}): any
+-- p.calm: BD-1385 (Config.HudCalmEnabled): the banner stays on the screen and the right tile column is centred vertically.
+function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?, star: boolean?, calm: boolean?}): any
     local W, H, touch = p.W, p.H, p.touch
     local inset = p.inset or 0
     local Hs = H + inset -- the whole screen
@@ -157,7 +158,14 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     local chipsRight = out.chips.admin.x + out.chips.admin.w
     local bannerW = math.min(S.banner.w * u, W * S.banner.maxShare, W - 2 * (chipsRight + u))
     out.banner = {x = (W - bannerW) / 2, y = S.banner.top * u - inset, w = bannerW, h = bannerH, icon = bannerIcon}
+    -- BD-1385 (calm HUD): on a desktop screen the banner never starts above the canvas top (the readout showed y -48 / -10 under the top bar); it keeps
+    -- the bottom margin's gap from the top, as far as the SIZE plate under it can follow without entering the middle box (a small desktop canvas
+    -- moves less). A touch canvas keeps the spec's spot: moving it down would push the SIZE plate into the middle box.
     local plateH = math.max(SP.h * u, lineH(t.sizeWord) + 4)
+    if p.calm and not touch then
+        local room = (S.middle.y0 * Hs - inset) - (out.banner.y + bannerH + SP.gap * u + plateH) - 1
+        out.banner.y += math.max(0, math.min(S.marginY * u - out.banner.y, room))
+    end
     local plateW = math.min(SP.w * u, W * (SP.maxShare or 0.4))
     if p.star then plateW = math.min(plateW, W - 2 * (chipsRight + u)) end -- the wider plate keeps clear of the Tell us / Admin chips
     out.sizePlate = {x = (W - plateW) / 2, y = out.banner.y + bannerH + SP.gap * u, w = plateW, h = plateH}
@@ -199,6 +207,8 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
 
     -- bottom-right: Roblox's jump button, the potion timers left of it
     local jump = p.jump or L.jumpGuess(W, H)
+    -- BD-1385 (calm HUD): a desktop screen has no jump button, so the column is not pushed up by a guessed one (a zero-size spot in the corner)
+    if p.calm and p.jump == nil and not touch then jump = {x = W, y = H, w = 0, h = 0} end
     out.jump = jump
     local timerIcon = S.timer.icon * u
     local timerRow = math.max(timerIcon, lineH(t.timer))
@@ -254,6 +264,12 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     local tileW = math.floor(tile * S.tile.aspect + 0.5) -- the mock's tiles are a little wider than tall (15.3 x 13.7 % h)
     colX = W - mr - tileW
     local perColumn = math.max(1, math.floor((bottom - top + tileGap) / (tile + tileGap)))
+    -- BD-1385 (calm HUD, owner 2026-12-10 "the right 3 buttons should be centered"): one column = centred on the right edge, but never over the
+    -- jump button or the potion timers (bottom) and never above the canvas top
+    if p.calm and p.tiles > 0 and p.tiles <= perColumn then
+        local used = p.tiles * tile + (p.tiles - 1) * tileGap
+        top = math.max(my - inset, math.min((H - used) / 2, bottom - used))
+    end
     out.tiles = {}
     for i = 1, p.tiles do
         local column = (i - 1) // perColumn
