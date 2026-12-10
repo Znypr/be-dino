@@ -212,7 +212,7 @@ function Service.start(repository)
         if player.Parent then response:FireClient(player,token,ok,status) end
     end)
     nextWeather=clock.nextAt weatherAttributes()
-    task.spawn(crystalSpawns,repository)
+    if GameConfig.CrystalPensEnabled~=true then task.spawn(crystalSpawns,repository) end -- BD-1430 (docs/266 s3): with crystal pens the map has food only
     task.spawn(function()
         while true do
             task.wait(1)

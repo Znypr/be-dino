@@ -115,6 +115,10 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
     local outcome = RewardMath.computeRunReward(catchScore, runSeconds)
     local nestsEarned = outcome.nestCount -- hidden qualification (server run time + server catches), committed below
     outcome.crystalBox = 0 -- retired random crystal box; kept for client/operation compatibility
+    -- BD-1430 (docs/266 s3, OWNER 2026-12-10): with crystal pens a run gives dinos and growth, not crystals: no run, friend, streak or nest
+    -- overflow crystals. Flag off = this line changes nothing and the settlement is byte-identical (tools/verify_pens.py).
+    local pensEconomy = (Config :: any).CrystalPensEnabled == true
+    if pensEconomy then outcome.crystals = 0 end
     -- BD-1199 (docs/239, PROVISIONAL): the run-streak bonus joins the run crystals BEFORE the transaction, so the stored outcome carries it and the settlement ledger
     -- (run id) makes it exactly-once; the server decides (session-only streak of THIS run id), the client never sends one. Flag off = nothing here runs.
     -- A bug in this optional bonus must never block the settlement (BD-1096): the call is protected, a failure means no bonus.
@@ -132,6 +136,7 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
         if askedOk and typeof(asked) == "number" and asked >= 0 and asked == asked then streakBonus = math.floor(asked) end
         outcome.crystals += streakBonus
     end
+    if pensEconomy then outcome.crystals, friendBonus, streakBonus = 0, 0, 0 end -- BD-1430: no friend or streak crystals either
     local eggCount = outcome.eggCount
     -- BD-1163 (docs/225): the starter run (a save with zero settled runs, only while Config.StarterRunEnabled) settles at least StarterRunMinEggs eggs
     -- when it caught one or more. Crystals, XP and nests stay those of the real catches. Decided from the cached save here and checked again against
@@ -162,9 +167,15 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
     -- keep, a defeat sends none). Re-checked here (at most the carry bag, valid words) and credited in THIS transaction, so the run id
     -- ledger makes them exactly-once with the eggs. Flag off or no list = nothing here runs and the stored profile is byte-identical.
     local catches = {}
+    local catchNames = ""
     if (Config :: any).WildCatchEnabled == true and typeof(wildCatches) == "table" and #wildCatches > 0 then
-        local okList, list = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.WildCatchRules).settlementList(wildCatches, "ManualExit") end)
+        local okList, list, names = pcall(function()
+            local W = require(game:GetService("ReplicatedStorage").Shared.WildCatchRules)
+            local kept = W.settlementList(wildCatches, "ManualExit")
+            return kept, W.runNames(kept, Config.SpeciesDisplayNames)
+        end)
         if okList and typeof(list) == "table" then catches = list end
+        if okList and typeof(names) == "string" then catchNames = names end -- BD-1426: the kept dinos' names for Run Complete
     end
     local skipWrite = priorState == "Loaded" and eggCount == 0 and outcome.crystals == 0 and nestsEarned == 0 and (outcome.accountXP or 0) == 0
         and (eggEvents == nil or #eggEvents == 0) and not settlementAdvancesState(cached, os.time()) and #catches == 0
@@ -259,11 +270,16 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
             outcome.nestCount = granted
             outcome.nestFull = granted < nestsEarned
             -- Owner 2026-10-16: every nest without a free spot converts to crystals now (same exactly-once transform).
-            outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals
+            outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals -- BD-1430: no hidden income
             -- BD-1395: each kept wild dino is one plain copy of its species (base += 1, readable by every older build) plus, while the identity
             -- sidecar is on, one identity with origin {kind = "catch", runId, n} and its additive size word (sizeTag). Nothing stored is rewritten.
             local credited = 0
             for _, c in catches do
+                -- BD-1421 (docs/261 slice 2): a caught Secret spawn gets its collection entry lazily, exactly like a first secret hatch (applyHatch)
+                if profileValue.collection[c.speciesId] == nil and (Config :: any).WildRareSpawnsEnabled == true and Config.SecretSpeciesEnabled == true
+                    and secretSpecies().isSecret(c.speciesId) then
+                    profileValue.collection[c.speciesId] = secretSpecies().newEntry()
+                end
                 local entry = profileValue.collection[c.speciesId]
                 if typeof(entry) == "table" and typeof(entry.base) == "number" then
                     entry.base += 1
@@ -326,6 +342,10 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
         PrivateState.set(player, "LastRunNestCount", committedOutcome.nestCount or 0)
         PrivateState.set(player, "LastRunNestFull", committedOutcome.nestFull == true)
         PrivateState.set(player, "LastRunNestCrystals", committedOutcome.nestCrystals or 0)
+        if (Config :: any).WildCatchEnabled == true then -- BD-1426: Run Complete shows "Dinos caught" and the names (a replayed duplicate shows the count only)
+            PrivateState.set(player, "LastRunWildCatches", committedOutcome.wildCatches or 0)
+            PrivateState.set(player, "LastRunWildNames", if duplicate then "" else catchNames)
+        end
         -- BD-1163: Run Complete reads the public LastRunCatchScore as "Eggs found"; on a floored starter run it must show the eggs really given
         if committedOutcome.starter == true and (committedOutcome.eggCount or 0) > caughtEggs then player:SetAttribute("LastRunCatchScore", committedOutcome.eggCount) end
     end

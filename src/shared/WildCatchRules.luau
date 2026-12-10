@@ -6,8 +6,10 @@
 -- sees "DINOS". Every number marked PROVISIONAL is a lead pick (owner delegated 2026-10-16) that slice 7 retunes from telemetry.
 --
 -- OWNER D2 2026-12-10: SIZE NUMBER = species base number x size-word multiplier x in-run growth. You catch a wild dino when your
--- number is at least 1.1 x its number (Config.PredationScoreMultiplier, the existing margin). Tag colour from your own view:
--- green = you can catch it, red = it is at least 1.1 x bigger than you, white = about the same.
+-- OWNER 2026-12-10 (BD-1428, replaces the 1.1 margin): you catch a wild dino when YOUR SHOWN whole number is bigger than ITS
+-- shown whole number (87 catches 86; equal cannot). The catch rule has its own logic and no margin; predation keeps its 1.1
+-- (Config.PredationScoreMultiplier) untouched. Tag colour from your own view: green = its number is smaller than yours,
+-- red = bigger, white = equal.
 local R = {}
 
 R.FolderName = "BeDinoWild" -- the world folder the server builds the wild dinos in (the client reads it)
@@ -25,7 +27,6 @@ R.KingSpecies = "tyrannosaurus"
 R.KingBase = 105
 
 R.Config = table.freeze({
-    CatchMargin = 1.10, -- = Config.PredationScoreMultiplier (verified): yours >= 1.1 x theirs
     WildMax = 12, -- PROVISIONAL slice 1 (docs/261 s6): at most this many wild dinos in one server
     NearCap = 6, -- the phone cap: the spawner never adds a 7th wild dino within NearRadius of any player
     NearRadius = 120,
@@ -120,10 +121,10 @@ end
 
 function R.canCatch(mine: any, theirs: any): boolean
     if not finite(mine) or not finite(theirs) then return false end
-    return (mine :: number) >= (theirs :: number) * C.CatchMargin - 1e-9 -- 1e-9: 100 x 1.1 is 110.00000000000001 in floating point
+    return R.display(mine) > R.display(theirs) -- the SHOWN numbers (same rounding as the tag), strictly bigger, no margin
 end
 
--- "green" (you can catch it), "red" (it is at least 1.1 x bigger), "white" (about the same). Grey (under half) is slice 3.
+-- "green" (its shown number is smaller than yours), "red" (bigger), "white" (equal). No grey tier (owner 2026-12-10).
 function R.tagColour(mine: any, theirs: any): string
     if R.canCatch(mine, theirs) then return "green" end
     if R.canCatch(theirs, mine) then return "red" end
@@ -334,11 +335,28 @@ function R.caughtText(word: any, speciesName: any): string
     return "Caught a " .. (R.WordNames[word] or "Normal") .. " " .. tostring(speciesName) .. "!"
 end
 
+-- BD-1426 (lead smoke 2026-12-10: Run Complete said nothing about catches): the kept dinos as one short kid line, at most 3 names
+-- then "+N more" ("Tiny Raptor, Small Compy +2 more"). list = settlement entries {speciesId, sizeTag}.
+function R.runNames(list: any, names: any): string
+    if typeof(list) ~= "table" then return "" end
+    local parts, n = {}, 0
+    for _, c in list do
+        if typeof(c) == "table" then
+            n += 1
+            if n <= 3 then table.insert(parts, (R.WordNames[c.sizeTag] or "Normal") .. " " .. R.speciesName(c.speciesId, names)) end
+        end
+    end
+    local text = table.concat(parts, ", ")
+    if n > 3 then text ..= " +" .. tostring(n - 3) .. " more" end
+    return text
+end
+
 R.Notes = {
     full = "Bag full! Go HOME",
     too_big = "Too big! Grow first",
     same = "Same size!",
     home_full = "Your dino home is full!",
+    too_slow = "Too slow!", -- BD-1421 (slice 2): another player claimed this dino first (sent only with WildRareSpawnsEnabled)
 }
 
 function R.countText(carried: any): string

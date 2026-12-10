@@ -152,7 +152,7 @@ end
 do
   local r,span=HitSize.capsule("compy",1)
   assert(math.abs(HitSize.reach(r,span)-HitSize.radius("compy",1))<EPS,"Compy at growth 1 reaches along the body exactly as far as today's circle")
-  assert(math.abs(HitSize.radius("compy",1)-3.845)<1e-9)
+  assert(math.abs(HitSize.radius("compy",1)-3.27)<1e-9) -- BD-1387: Compy V4 length 6.54 / 2 (v1 was 7.69 / 2)
   local dr,dspan=HitSize.zone("compy",1)
   assert(dr==HitSize.radius("compy",1) and dspan==0,"default rule: Compy radius is today's")
 end

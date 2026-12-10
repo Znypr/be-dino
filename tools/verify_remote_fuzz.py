@@ -55,11 +55,12 @@ EXPECTED_PLAYTEST_REMOTES = [
     "AdminAction", "ClaimChest", "ClaimNest", "ClassDash", "ClassGlide", "ClientWorldReady", "EquipSpecies", "FunnelBeat", "FusionAction", "HubTravel",
     "PlaytestFeedback", "PrivateState", "ProgressionAction", "ProgressionResult", "RareHatch", "RequestEndRun",
     "RequestLeap", "RequestStartRun", "SetRevealSkip", "SetSettings",
-    "CombatBite", "ObjectiveAction",  # docs/157: CombatEnabled and ObjectivesEnabled are ON in the playtest profile, so these two exist there now
+    "ObjectiveAction",  # docs/157: ObjectivesEnabled is ON in the playtest profile, so it exists there
 ]
 SERVER_TO_CLIENT_ONLY = ["ProgressionResult", "RareHatch"]
 # Behind a flag that is off in every release profile (or Studio-only): they exist only when the flag is on.
-DORMANT_REMOTES = ["GiftAction", "AdminGiftAction", "SkinAction", "QaMark", "PreviewDinosaurArt", "DemoTrigger",
+# BD-1427 (owner 2026-12-10, no fighting or HP): CombatEnabled is off in the playtest again, so CombatBite is dormant there.
+DORMANT_REMOTES = ["CombatBite", "GiftAction", "AdminGiftAction", "SkinAction", "QaMark", "PreviewDinosaurArt", "DemoTrigger",
                    "TestGrantChests", "TestGrantSpecies", "TestSetMutationCopies"]
 OTHER_ENTRY_POINTS = ["ProcessReceipt", "ShowOffSpot"]
 
@@ -213,7 +214,8 @@ def strip_comments(text: str) -> str:
 ROUTINE_WRITES_WITH_ADMIT = {"fuseDinosaurs", "claimNest", "equipSpecies", "claimChest", "mutateSpecies", "progressionAction", "objectiveFlush", "objectiveClaim", "applySkin", "redeemToken", "claimIndexZone", "claimDailyEgg"}
 ADMIT_AT_CALLER = {"writeRevealSkip", "writeSettings"}  # setRevealSkip / setSettings / the coalescing flush call admit() first
 PRIORITY_WRITES = {"load", "commitRunSettlement", "purchase", "renew", "release", "applyGifts"}  # never starved by a flooding client
-FLAG_GATED_WRITES = {"grantCollectionTestSpecies", "grantChestTest", "setMutationTestCopies", "demoGrantEggs", "demoEquip", "demoAddCrystals"}
+FLAG_GATED_WRITES = {"grantCollectionTestSpecies", "grantChestTest", "setMutationTestCopies", "demoGrantEggs", "demoEquip", "demoAddCrystals",
+                     "penTransaction"}  # BD-1430: CrystalPensEnabled only; no remote, server-paced (pad 8 s per player, refresh 20 s), docs/151 s3.3
 KNOWN_UNBUDGETED: dict[str, str] = {}  # BD-618 (i): applySkin moved into the budgeted set; nothing is deliberately unbudgeted any more
 NO_LEASE_CHECK = {"load"}  # load ACQUIRES the lease
 
@@ -278,14 +280,15 @@ def static_problems() -> list[str]:
         r = rules.get(key)
         if r is None or r.mode != "require" or r.value is not False:
             problems.append(f"static: tools/release_profiles.py does not pin {key} to false in every profile")
-    # docs/157: the default profile pins the two features the playtest profile turns on; the playtest SETS them.
-    for key in ("CombatEnabled", "ObjectivesEnabled"):
+    # docs/157: the default profile pins the features the playtest profile turns on; the playtest SETS them.
+    # BD-1427 (owner 2026-12-10): CombatEnabled is pinned false in BOTH profiles now, so CombatBite exists in neither.
+    for key, playtest_value in (("CombatEnabled", False), ("ObjectivesEnabled", True)):
         rule = [r for r in release_profiles.PROFILES["default"] if r.key == key]
         if not rule or rule[0].mode != "require" or rule[0].value is not False:
             problems.append(f"static: profile default does not pin {key} to false")
         rule = [r for r in release_profiles.PROFILES["playtest"] if r.key == key]
-        if not rule or rule[0].mode != "set" or rule[0].value is not True:
-            problems.append(f"static: profile playtest does not set {key} to true (docs/157)")
+        if not rule or rule[0].value is not playtest_value or rule[0].mode != ("set" if playtest_value else "require"):
+            problems.append(f"static: profile playtest does not {'set' if playtest_value else 'pin'} {key} to {str(playtest_value).lower()} (docs/157, BD-1427)")
     config = (ROOT / "src/shared/Config.luau").read_text(encoding="utf-8")
     for key in PINNED_OFF + ["CombatEnabled", "ObjectivesEnabled"]:
         if not re.search(rf"^\s*{key}\s*=\s*false\b", config, flags=re.M):

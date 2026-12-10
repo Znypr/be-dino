@@ -26,6 +26,7 @@ local PRIVATE = {
     -- run and hatch summaries
     "LastChestBig", "LastChestShiny", "LastChestFailed", "LastChestNewJson", "LastChestGenesJson", "LastChestRewardText", "LastChestEventMutation",
     "LastClaimedChestId", "LastSettledRunId", "LastRewardText", "LastRunCrystals", "LastRunCrystalBox", "LastRunEggCount", "LastRunNestCount", "LastRunNestFull", "LastRunNestCrystals",
+    "LastRunWildCatches", "LastRunWildNames", -- BD-1426: wild dinos kept from the last run (count) and their kid names ("Tiny Raptor, Small Compy"), only with Config.WildCatchEnabled
     -- BD-451 gifting core: the "You got a gift from <name>!" popup payload (JSON), empty string when nothing is waiting
     "GiftNoticeJson",
     -- owner-only multipliers and policy flags
@@ -45,6 +46,8 @@ local PUBLIC: {[string]: string} = {
     LastCrystalStatus = "status", LastEquipStatus = "status", LastExitStatus = "status", LastLeapStatus = "status",
     LastMutationSetupStatus = "status", LastNestClaimStatus = "status", LastRunStartStatus = "status",
     LastSettlementProbe = "status", MovementSecurityStatus = "status", LeapRejectCount = "status", FallRecoveries = "status", ArtPreviewStatus = "status", MovementRejectCount = "status",
+    LastPenCollect = "status", -- BD-1430: crystals paid by the last pen collect (a small test hook, only with Config.CrystalPensEnabled)
+    WildBeamPauseUntil = "status", -- BD-1421: server time until which the last rare catcher sees no rare beam (a tiny number)
 }
 
 Core.Private = {} :: {[string]: boolean}

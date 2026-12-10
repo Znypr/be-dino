@@ -5,8 +5,8 @@
 1. Rules, the real module run bare with the real Config numbers (species, tiers, PredationScoreMultiplier) and ScaleLadder.Sizing:
    - the base table is 10 x the ScaleLadder height target rounded to 5 (65 75 80 90 95, T-Rex king 105) and every species x word
      (22 + 9 secret species x 6 words) gets the right number; the T-Rex is the biggest at every word;
-   - canCatch and the tag colour for every pair of those 186 numbers against each other, and around the 1.1 margin;
-   - the owner's examples (Normal Compy 65, Small T-Rex 74, Big Compy 78 vs Small T-Rex = white, 330 food = 84);
+   - canCatch and the tag colour for every pair of those 186 numbers against each other (BD-1428: strictly bigger shown number catches, equal does not);
+   - the owner's examples (87 catches 86, 87 vs 87 white, 80 vs 87 green from the 87 side; Normal Compy 65, Small T-Rex 74, 330 food = 84);
    - tag range, bump verdicts (caught / too big / same / bag full / home full), the flee and tire timer, the chase always ends,
      the server and near caps, far despawn, the word and tier rolls, finder arrow, cue edge, kid words;
    - the phone numbers equal tools/qa/phone_budgets.json "wildCatch".
@@ -87,7 +87,7 @@ assert(R.TierBase[1] == 65 and R.TierBase[2] == 75 and R.TierBase[3] == 80 and R
 assert(R.Multiplier.tiny == 0.5 and R.Multiplier.small == 0.7 and R.Multiplier.normal == 1 and R.Multiplier.big == 1.2, "OWNER D2 multipliers")
 assert(R.Multiplier.gigantic == 1.5 and R.Multiplier.jurassic == 2, "PROVISIONAL Gigantic / Jurassic")
 assert(#R.Words == 6, "six words")
-assert(W.CatchMargin == MARGIN, "the margin is Config.PredationScoreMultiplier")
+assert(W.CatchMargin == nil, "BD-1428: the catch rule has no margin (predation keeps Config.PredationScoreMultiplier " .. MARGIN .. ")")
 assert(W.VerticalLimit == VLIMIT and W.TickSeconds == TICK, "the catch step uses the predation step numbers")
 -- every species x word
 local all = {}
@@ -115,36 +115,40 @@ local pairsChecked = 0
 for _, a in numbers do
     for _, b in numbers do
         local can = R.canCatch(a.n, b.n)
-        assert(can == (a.n * 10 >= b.n * 11), "canCatch " .. a.n .. " vs " .. b.n) -- whole numbers: exact integer test of yours >= 1.1 x theirs
+        assert(can == (a.n > b.n), "canCatch " .. a.n .. " vs " .. b.n) -- BD-1428: whole numbers, strictly bigger
         local colour = R.tagColour(a.n, b.n)
-        if can then assert(colour == "green", "green " .. a.n .. "/" .. b.n)
-        elseif b.n * 10 >= a.n * 11 then assert(colour == "red", "red " .. a.n .. "/" .. b.n)
+        if a.n > b.n then assert(colour == "green", "green " .. a.n .. "/" .. b.n)
+        elseif a.n < b.n then assert(colour == "red", "red " .. a.n .. "/" .. b.n)
         else assert(colour == "white", "white " .. a.n .. "/" .. b.n) end
         assert(not (R.canCatch(a.n, b.n) and R.canCatch(b.n, a.n)), "never both ways")
         pairsChecked += 1
     end
 end
 assert(pairsChecked == 186 * 186, "186 numbers against each other")
--- around the margin
-assert(R.canCatch(110, 100) and not R.canCatch(109.9, 100) and not R.canCatch(100, 100), "the 1.1 margin, inclusive")
-assert(R.tagColour(100, 100) == "white" and R.tagColour(110, 100) == "green" and R.tagColour(100, 110) == "red" and R.tagColour(100, 109) == "white", "colours at the margin")
+-- BD-1428 owner 2026-12-10: any smaller SHOWN number can be caught, equal cannot
+assert(R.canCatch(87, 86) and not R.canCatch(87, 87) and not R.canCatch(86, 87), "87 catches 86, 87 vs 87 no, 86 vs 87 no")
+assert(R.tagColour(87, 86) == "green" and R.tagColour(87, 87) == "white" and R.tagColour(80, 87) == "red" and R.tagColour(87, 80) == "green", "colours: smaller green, equal white, bigger red")
+assert(not R.canCatch(87.4, 86.6) and not R.canCatch(86.6, 87.4) and R.canCatch(87.6, 86.4), "compares the SHOWN numbers: 87.4 and 86.6 both show 87 = equal, no catch")
+assert(R.tagColour(87.4, 86.6) == "white" and R.tagColour(86.6, 87.4) == "white" and R.tagColour(87.6, 86.4) == "green" and R.tagColour(86.4, 87.6) == "red", "shown numbers decide the colour")
+assert(R.bump(87.4, 86.6, 0, 0) == "same", "unrounded 87.4 vs 86.6 does not catch")
 assert(not R.canCatch(0 / 0, 1) and not R.canCatch(1, math.huge) and R.tagColour(nil, 5) == "white", "junk never catches")
 -- owner examples (docs/261)
 assert(R.display(R.sizeNumber(65, "normal", 1)) == 65, "a new Normal Compy is 65")
 assert(R.display(R.sizeNumber(105, "small", 1)) == 74, "Small T-Rex 74")
-assert(R.display(R.sizeNumber(65, "big", 1)) == 78 and R.tagColour(78, 74) == "white", "Big Compy 78 vs Small T-Rex 74 = white")
-assert(R.canCatch(82, 74) and not R.canCatch(81, 74), "Small T-Rex turns green at 82")
+assert(R.display(R.sizeNumber(65, "big", 1)) == 78, "Big Compy is 78")
+assert(R.canCatch(75, 74) and not R.canCatch(74, 74), "BD-1428: Small T-Rex turns green at 75")
+assert(R.tagColour(78, 74) == "green" and R.canCatch(78, 74), "BD-1428: Big Compy 78 now catches Small T-Rex 74")
 assert(R.display(R.sizeNumber(65, "normal", H.growthScale(33))) == 84, "about 330 food (growth 33) = 84")
 assert(R.playerWord(true) == "big" and R.playerWord(false) == "normal" and R.playerWord(nil) == "normal", "player word: BIG trait = Big")
 for _, wild in {46, 33, 38, 40} do assert(R.canCatch(65, wild), "a new Compy catches " .. wild) end
-assert(not R.canCatch(65, 65) and not R.canCatch(65, 75 * 0.7 + 7), "but not a Normal Compy")
+assert(not R.canCatch(65, 65) and R.canCatch(65, R.display(75 * 0.7 + 7)), "but not a Normal Compy; a 60 is smaller, so yes")
 assert(R.tagText("small", 74) == "Small 74" and R.tagText("jurassic", 210.4) == "Jurassic 210", "tag words")
 for _, x in numbers do assert(not string.find(R.tagText(x.word, x.n), "%."), "no decimals on a tag") end
 -- tag range (gap 12)
 assert(R.tagVisible(60, "white") and not R.tagVisible(60.5, "white") and not R.tagVisible(61, "red"), "white/red only within 60")
 assert(R.tagVisible(299, "green") and not R.tagVisible(301, "green") and not R.tagVisible(nil, "green"), "green to the finder range")
 -- the bump
-assert(R.bump(72, 65, 0, 0) == "caught" and R.bump(71, 65, 0, 0) == "same" and R.bump(65, 72, 0, 0) == "too_big", "bump verdicts")
+assert(R.bump(66, 65, 0, 0) == "caught" and R.bump(65, 65, 0, 0) == "same" and R.bump(65, 66, 0, 0) == "too_big", "bump verdicts (BD-1428: one bigger catches, equal is same)")
 assert(R.bump(80, 46, W.CarryMax - 1, 0) == "caught" and R.bump(80, 46, W.CarryMax, 0) == "full", "carry bag of " .. W.CarryMax)
 assert(W.CarryMax == 5, "PROVISIONAL bag 5")
 assert(R.bump(80, 46, 0, W.StoreCap - 1) == "caught" and R.bump(80, 46, 0, W.StoreCap) == "home_full" and R.bump(80, 46, 2, W.StoreCap - 2) == "home_full", "refused before the stored-dino limit")
@@ -260,6 +264,12 @@ assert(R.caughtText("small", "Raptor") == "Caught a Small Raptor!", "caught toas
 assert(R.Notes.full == "Bag full! Go HOME" and R.Notes.too_big == "Too big! Grow first", "notes")
 assert(R.countText(3) == "DINOS 3/5" and R.countText(9) == "DINOS 5/5", "DINOS n/5")
 assert(R.speciesName("tyrannosaurus", NAMES) == "T-Rex" and R.speciesName("zzz", NAMES) == "Dino", "names")
+-- BD-1426: Run Complete names the kept dinos, at most 3 then "+N more"
+assert(R.runNames({{speciesId = "tyrannosaurus", sizeTag = "tiny"}}, NAMES) == "Tiny T-Rex", "one name")
+assert(R.runNames({}, NAMES) == "" and R.runNames(nil, NAMES) == "", "no catches = empty")
+local five = {}
+for i = 1, 5 do five[i] = {speciesId = "tyrannosaurus", sizeTag = "small"} end
+assert(R.runNames(five, NAMES) == "Small T-Rex, Small T-Rex, Small T-Rex +2 more", "3 names then +N more")
 print("wild catch rules ok")
 '''
 
@@ -359,8 +369,10 @@ def e2e_script(eggs_old=None, eggs_new=None):
 
 
 MUTANTS = [
-    ('margin 1.0', 'CatchMargin = 1.10,', 'CatchMargin = 1.0,'),
-    ('margin exclusive', '(theirs :: number) * C.CatchMargin - 1e-9', '(theirs :: number) * C.CatchMargin + 1e-9'),
+    ('margin back to 1.1', 'return R.display(mine) > R.display(theirs) --', 'return R.display(mine) >= R.display(theirs) * 1.1 - 1e-9 --'),
+    ('compares unrounded numbers', 'return R.display(mine) > R.display(theirs) --', 'return (mine :: number) > (theirs :: number) --'),
+    ('equal counts as a catch', 'return R.display(mine) > R.display(theirs) --', 'return R.display(mine) >= R.display(theirs) --'),
+    ('catch needs 2 more', 'return R.display(mine) > R.display(theirs) --', 'return R.display(mine) > R.display(theirs) + 1 --'),
     ('tags everywhere', 'return d <= C.TagRange or (colour == "green" and d <= C.FinderRange)', 'return true'),
     ('red tags far away', 'return d <= C.TagRange or (colour == "green" and d <= C.FinderRange)', 'return d <= C.TagRange or d <= C.FinderRange'),
     ('flee for 30 s', 'FleeSeconds = 3,', 'FleeSeconds = 30,'),
@@ -461,6 +473,7 @@ def static_checks():
                    'Rules.farStep(', 'Rules.fleeStep(', 'character:SetAttribute("WildCatchCount", #list)',
                    # BD-1420 (owner "Shrink them too"): wild body AND number use the small-spawn factor, off = 1
                    'local scale = (Rules.Multiplier[word] or 1) * wildSpawnScale()', 'word, wildSpawnScale()))',
+                   'radius = math.clamp(wildRadius(model, species, scale), 0.8, 14)', 'return HitRadius.of(model, species, 1) * scale',
                    'if (Config :: any).SmallSpawnEnabled ~= true then return 1 end'):
         if needle not in service:
             errors.append('WildCatchService.luau is missing ' + needle)

@@ -248,8 +248,11 @@ local function predationScenario(name, overrides, expect, extra)
 end
 
 -- the rule on (mouth), the same geometry with the flag off, with the flag on but no low-poly dinosaurs, and with HP combat on (the instant rule is replaced)
-predationScenario("predation-at-mouth", {CombatEnabled = false, PredationAtMouth = true, LowPolyDinos = true}, {mouth = true, root = false}, true)
-predationScenario("predation-at-root", {CombatEnabled = false, PredationAtMouth = false, LowPolyDinos = true}, {mouth = false, root = true}, true)
-predationScenario("predation-flag-without-lowpoly", {CombatEnabled = false, PredationAtMouth = true, LowPolyDinos = false}, {mouth = false, root = true}, false)
-predationScenario("predation-combat-on", {CombatEnabled = true, PredationAtMouth = true, LowPolyDinos = true}, {mouth = false, root = false}, false)
+-- BD-1427: the harness starts from the playtest profile, which pauses the instant rule (PlayerPredationEnabled false), so these scenarios switch it back on
+predationScenario("predation-at-mouth", {CombatEnabled = false, PlayerPredationEnabled = true, PredationAtMouth = true, LowPolyDinos = true}, {mouth = true, root = false}, true)
+predationScenario("predation-at-root", {CombatEnabled = false, PlayerPredationEnabled = true, PredationAtMouth = false, LowPolyDinos = true}, {mouth = false, root = true}, true)
+predationScenario("predation-flag-without-lowpoly", {CombatEnabled = false, PlayerPredationEnabled = true, PredationAtMouth = true, LowPolyDinos = false}, {mouth = false, root = true}, false)
+predationScenario("predation-combat-on", {CombatEnabled = true, PlayerPredationEnabled = true, PredationAtMouth = true, LowPolyDinos = true}, {mouth = false, root = false}, false)
+-- BD-1427 (owner 2026-12-10, no fighting or HP): the playtest pauses the instant rule too; with combat off nobody is eaten either
+predationScenario("predation-paused", {CombatEnabled = false, PlayerPredationEnabled = false, PredationAtMouth = true, LowPolyDinos = true}, {mouth = false, root = false}, false)
 end

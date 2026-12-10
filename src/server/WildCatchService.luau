@@ -33,6 +33,16 @@ function WildCatchService.carriedCount(runId: any): number
     return if list then #list else 0
 end
 
+-- BD-1421 (docs/261 slice 2, gap 8): set by start() only while Config.WildRareSpawnsEnabled is on; nil = the starter herd does nothing.
+local starterHook: ((Player) -> number)? = nil
+
+-- Called by StarterRunService right after it started a brand-new save's first run: 2-3 Small tier-1 wild dinos within 25 studs.
+-- Returns how many were placed (0 with the flag off or before the wild dinos started).
+function WildCatchService.starterHerd(player: Player): number
+    if (Config :: any).WildCatchEnabled ~= true or (Config :: any).WildRareSpawnsEnabled ~= true or starterHook == nil then return 0 end
+    return (starterHook :: (Player) -> number)(player)
+end
+
 function WildCatchService.start()
     if (Config :: any).WildCatchEnabled ~= true then return end
     local ROOT_SIZE = Vector3.new(2.4, 2, 3.2)
@@ -53,12 +63,42 @@ function WildCatchService.start()
     local HitRadius = require(script.Parent.HitRadius)
     local PrivateState = require(script.Parent.PrivateState)
     local W = Rules.Config
+    -- BD-1421 (docs/261 slice 2): rarity, announced rare spawns, the race and the starter herd, only while this second flag is on.
+    -- Off = every branch below that reads `rareOn` is skipped and the herd is exactly slice 1.
+    local rareOn = (Config :: any).WildRareSpawnsEnabled == true
+    local Rare = if rareOn then require(ReplicatedStorage.Shared.WildRareRules) else nil :: any
+    local secretReady: {string} = {}
+    if rareOn and Config.SecretSpeciesEnabled == true then
+        local ok, ids = pcall(function() return require(ReplicatedStorage.Shared.SecretSpeciesConfig).readyIds() end)
+        if ok and typeof(ids) == "table" then secretReady = ids end
+    end
+    local function displayName(species: string): string
+        local name = (Config.SpeciesDisplayNames :: any)[species]
+        if typeof(name) == "string" then return name end
+        local ok, secretName = pcall(function() return require(ReplicatedStorage.Shared.SecretSpeciesConfig).name(species) end)
+        return if ok and typeof(secretName) == "string" then secretName else "Dino"
+    end
+    local function news(kind: string, w: any, catcher: Player?)
+        pcall(function()
+            require(script.Parent.RareHatchService).spawnNews({k = "spawn", kind = kind, rarity = w.rarity, species = displayName(w.species),
+                colour = w.colour, name = if catcher then require(ReplicatedStorage.Shared.RareHatch).cleanName(catcher.DisplayName) else nil})
+        end)
+    end
     -- BD-1420 (OWNER 2026-12-10 "Shrink them too"): with Config.SmallSpawnEnabled a wild dino is drawn AND numbered at
     -- SmallSpawnScale (0.6) of today's size, the same factor as a fresh player dino, so a wild Normal Compy matches a fresh Compy.
     local function wildSpawnScale(): number
         if (Config :: any).SmallSpawnEnabled ~= true then return 1 end
         local s = (Config :: any).SmallSpawnScale
         return if typeof(s) == "number" and s > 0 and s <= 1 then s else 1
+    end
+    -- BD-1439: a wild dino drawn below scale 1 (Tiny / Small words, the small-spawn shrink) gets the hit radius of the body it
+    -- shows. HitSize floors the scale at 1, so it used the full-size radius: a Tiny raptor (drawn 0.3) touched a player 5.8 studs
+    -- away. The low-poly radius is linear in scale, so radius(1) x scale is the drawn body. Flag off: the model is measured as drawn.
+    local function wildRadius(model: Model, species: string, scale: number): number
+        if scale < 1 and HitRadius.lowPolyOn() then
+            return HitRadius.of(model, species, 1) * scale
+        end
+        return HitRadius.of(model, species, scale)
     end
 
     local terrain = Npc.newTerrain({half = Config.ArenaHalfWidth, seed = Config.WorldArtSeed})
@@ -74,7 +114,8 @@ function WildCatchService.start()
 
     type Wild = {id: number, model: Model, humanoid: Humanoid, root: BasePart, species: string, word: string, number: number,
         radius: number, x: number, y: number, z: number, homeX: number, homeZ: number, farSince: number?, flee: any,
-        goal: Vector3?, goalAt: number, idleUntil: number, caught: boolean}
+        goal: Vector3?, goalAt: number, idleUntil: number, caught: boolean,
+        rarity: string?, colour: string?, announced: boolean, spawnedAt: number, claimedBy: number?} -- BD-1421 (slice 2 only)
     local wilds: {[number]: Wild} = {}
     local serial = 0
     local lastNote: {[Player]: number} = setmetatable({}, {__mode = "k"}) :: any
@@ -104,7 +145,7 @@ function WildCatchService.start()
         if w then w.model:Destroy() end
     end
 
-    local function build(species: string, word: string, number: number, x: number, z: number): boolean
+    local function build(species: string, word: string, number: number, x: number, z: number, rarity: string?, colour: string?): boolean
         local hit = workspace:Raycast(Vector3.new(x, Config.TerrainTop + 200, z), Vector3.new(0, -(Config.TerrainTop + 400), 0), groundParams)
         if not hit then return false end
         local scale = (Rules.Multiplier[word] or 1) * wildSpawnScale() -- BD-1420: wild dinos shrink with the small spawn
@@ -138,6 +179,11 @@ function WildCatchService.start()
         model:SetAttribute("WildSpecies", species)
         model:SetAttribute("WildWord", word)
         model:SetAttribute("WildNumber", number)
+        local announced = rareOn and Rare.isAnnounced(rarity)
+        if rareOn and rarity then -- BD-1421: the rarity line, the beam and the rare arrow read these (public facts, read-only)
+            model:SetAttribute("WildRarity", rarity)
+            if announced then model:SetAttribute("WildAnnounced", true) end
+        end
         model.Parent = folder
         pcall(function() root:SetNetworkOwner(nil) end) -- the server owns the physics: no client can steer it
         -- Same look path as the predator NPCs (low-poly clone with Config.LowPolyDinos, else the legacy visual), no wild tint:
@@ -178,8 +224,10 @@ function WildCatchService.start()
         end
         local now = workspace:GetServerTimeNow()
         wilds[serial] = {id = serial, model = model, humanoid = humanoid, root = root, species = species, word = word, number = number,
-            radius = math.clamp(HitRadius.of(model, species, scale), 0.8, 14), x = x, y = root.Position.Y, z = z, homeX = x, homeZ = z,
-            farSince = nil, flee = Rules.newFlee(), goal = nil, goalAt = 0, idleUntil = now + rng:NextNumber(W.IdleMin, W.IdleMax), caught = false}
+            radius = math.clamp(wildRadius(model, species, scale), 0.8, 14), x = x, y = root.Position.Y, z = z, homeX = x, homeZ = z,
+            farSince = nil, flee = Rules.newFlee(), goal = nil, goalAt = 0, idleUntil = now + rng:NextNumber(W.IdleMin, W.IdleMax), caught = false,
+            rarity = rarity, colour = colour, announced = announced == true, spawnedAt = now, claimedBy = nil}
+        if announced then news("spawn", wilds[serial]) end -- BD-1421: "Legendary T-Rex has spawned!" for everyone
         return true
     end
 
@@ -228,8 +276,18 @@ function WildCatchService.start()
                         local list = carried[p.runId] or {}
                         local verdict = Rules.bump(p.number, w.number, #list, 0)
                         if verdict == "caught" and Rules.homeFull(storedOf(p.player), #list) then verdict = "home_full" end
+                        -- BD-1421: first catch wins. claimedBy is set ONCE here, inside this single-threaded step; any later claim is refused.
+                        if verdict == "caught" and rareOn and not Rare.claim(w, p.player.UserId) then
+                            note(p, "too_slow")
+                            continue
+                        end
                         if verdict == "caught" then
                             w.caught = true
+                            if rareOn and w.announced then
+                                news("caught", w, p.player) -- "Mia caught the Legendary T-Rex!"
+                                local player = p.player :: Player
+                                player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow())) -- no beam for 5 min
+                            end
                             table.insert(list, {speciesId = w.species, sizeTag = w.word, n = #list + 1})
                             carried[p.runId], carriedAt[p.runId] = list, os.clock()
                             local character = p.character :: Model
@@ -261,11 +319,20 @@ function WildCatchService.start()
                     threat = {p = p, d = d}
                 end
             end
-            local farSince, gone = Rules.farStep(w.farSince, nearest, now)
-            w.farSince = farSince
-            if gone then
-                remove(id)
-                continue
+            if rareOn and w.announced then
+                -- BD-1421: an announced dino ignores the far despawn and runs away when its 3 minutes are up
+                if Rare.expired(w.spawnedAt, now) then
+                    news("gone", w)
+                    remove(id)
+                    continue
+                end
+            else
+                local farSince, gone = Rules.farStep(w.farSince, nearest, now)
+                w.farSince = farSince
+                if gone then
+                    remove(id)
+                    continue
+                end
             end
             if nearest > W.SleepRange then
                 w.humanoid:Move(Vector3.zero)
@@ -304,6 +371,53 @@ function WildCatchService.start()
             if p.active then table.insert(active, p) end
         end
         if #wildPts >= W.WildMax or #active == 0 then return end
+        if rareOn then -- BD-1421: roll the rarity first; an announced one goes to a fair random spot (s3.2)
+            local alive = 0
+            for _, w in wilds do if w.announced then alive += 1 end end
+            local rarity = Rare.limitAlive(Rare.roll(rng:NextNumber(), #secretReady > 0), alive)
+            if Rare.isAnnounced(rarity) then
+                local numbers = {}
+                for _, a in active do table.insert(numbers, a.number) end
+                local scale = wildSpawnScale()
+                local species = if rarity == "secret" then secretReady[rng:NextInteger(1, #secretReady)] else nil
+                if species == nil then
+                    local pool = byTier[Rare.SpeciesTier[rarity]]
+                    if not pool or #pool == 0 then return end
+                    species = pool[rng:NextInteger(1, #pool)]
+                end
+                local base = Rules.baseNumber(species, Config.SpeciesRarities)
+                local word = Rare.bandWord(base * scale, Rare.median(numbers), Rules.Words, Rules.Multiplier)
+                local number = Rules.display(Rules.sizeNumber(base, word, scale))
+                local colour = if rarity == "mythic" then Rare.mythicColour(rng:NextNumber()) else nil
+                local limit = terrain.half - Npc.Config.SpawnEdgeMargin
+                for _ = 1, Rare.Config.PlaceTries do
+                    local x, z = rng:NextNumber(-limit, limit), rng:NextNumber(-limit, limit)
+                    if pointOk(x, z) and not Npc.inSafeZone(x, z) and Rare.farFromAll(x, z, playerPts) and Rules.spawnAllowed(x, z, wildPts, playerPts) then
+                        build(species :: string, word, number, x, z, rarity, colour)
+                        return
+                    end
+                end
+                return -- no fair spot this time: the roll is given up
+            end
+            local p = active[rng:NextInteger(1, #active)]
+            if Rules.countNear(p.x, p.z, wildPts, W.NearRadius) >= W.NearCap then return end
+            for _ = 1, 8 do
+                local a, r = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(W.SpawnRingMin, W.SpawnRingMax)
+                local x, z = p.x + math.cos(a) * r, p.z + math.sin(a) * r
+                if pointOk(x, z) and Rules.spawnAllowed(x, z, wildPts, playerPts) then
+                    local tier = Rare.SpeciesTier[rarity]
+                    local pool = byTier[tier]
+                    if pool and #pool > 0 then
+                        local species = pool[rng:NextInteger(1, #pool)]
+                        local word = Rules.rollWord(biomeAt(x, z), tier, rng:NextNumber())
+                        local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, wildSpawnScale()))
+                        build(species, word, number, x, z, rarity, nil)
+                    end
+                    return
+                end
+            end
+            return
+        end
         local p = active[rng:NextInteger(1, #active)] -- one spawn per step, for one player in a run
         if Rules.countNear(p.x, p.z, wildPts, W.NearRadius) >= W.NearCap then return end
         for _ = 1, 8 do
@@ -323,6 +437,34 @@ function WildCatchService.start()
         end
     end
 
+    if rareOn then
+        -- BD-1421 (gap 8): the first 30 seconds. 2-3 Small tier-1 wild dinos within 25 studs of a brand-new save's starter run (they are
+        -- green for the starter Normal Compy: 65 >= 1.1 x 46 at any spawn scale). They may land closer than SpawnMinPlayerDistance and above
+        -- WildMax (at most StarterMax extra; far ones leave as usual). The run character is marked WildStarter so the arrow turns HOME
+        -- after the first catch.
+        starterHook = function(player: Player): number
+            local character = player.Character
+            local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+            local pool = byTier[Rare.Config.StarterTier]
+            if not character or not root or not root:IsA("BasePart") or not pool or #pool == 0 then return 0 end
+            character:SetAttribute("WildStarter", true)
+            local count = Rare.starterCount(rng:NextNumber())
+            local radii = {}
+            for i = 1, count do radii[i] = rng:NextNumber() end
+            local placed = 0
+            local scale = wildSpawnScale()
+            for _, spot in Rare.starterSpots(root.Position.X, root.Position.Z, count, rng:NextNumber(), radii) do
+                if walkOk(spot.x, spot.z) then
+                    local species = pool[rng:NextInteger(1, #pool)]
+                    local word = Rare.Config.StarterWord
+                    local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, scale))
+                    if build(species, word, number, spot.x, spot.z, "common", nil) then placed += 1 end
+                end
+            end
+            return placed
+        end
+    end
+
     local accumulator, spawnClock = 0, 0
     RunService.Heartbeat:Connect(function(dt)
         accumulator += dt
@@ -332,6 +474,17 @@ function WildCatchService.start()
         local players = snapshot()
         catchStep(players)
         moveStep(players, now)
+        if rareOn then
+            -- BD-1421: the announced dino's spot as folder attributes, so every client can draw the beam and the arrow even where the
+            -- model itself is not streamed in (it is at least 90 studs away). One announced dino at a time (MaxAnnouncedAlive).
+            local spot: Vector3?, rarity: string? = nil, nil
+            for _, w in wilds do
+                if w.announced and not w.caught then spot, rarity = Vector3.new(w.x, w.y, w.z), w.rarity break end
+            end
+            local old = folder:GetAttribute("WildRareSpot")
+            if spot == nil or typeof(old) ~= "Vector3" or (old - spot).Magnitude > 1 then folder:SetAttribute("WildRareSpot", spot) end
+            if folder:GetAttribute("WildRareRarity") ~= rarity then folder:SetAttribute("WildRareRarity", rarity) end
+        end
         spawnClock += W.TickSeconds
         if spawnClock >= W.SpawnEverySeconds then
             spawnClock = 0

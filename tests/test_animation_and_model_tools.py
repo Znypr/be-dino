@@ -138,7 +138,7 @@ class ModelRules(unittest.TestCase):
 
     def test_compy_reference_comes_from_the_game_data(self):
         w, h, l, src = M.reference_compy()
-        self.assertEqual((w, h, l), (3.49, 6.6, 7.69))
+        self.assertEqual((w, h, l), (3.24, 6.6, 6.54))  # BD-1387: Compy V4
         self.assertIn("ScaleLadder.luau", src)
 
     def test_each_rule(self):

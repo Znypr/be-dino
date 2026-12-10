@@ -32,6 +32,7 @@ end
 function PredationService.start(runLifecycle, dinosaur)
     -- BD-244: with HP combat on, the instant "bigger eats smaller" rule is replaced by CombatService bites. Flag off = unchanged.
     if Config.CombatEnabled then return end
+    if Config.PlayerPredationEnabled == false then return end -- BD-1427 (owner 2026-12-10): no eating in the playtest; true = unchanged
     local previous = {}
     local victimMemory = CooldownMemory.new(math.max(120, Config.RepeatVictimCatchCooldownSeconds * 2)) -- BD-363: UserId keys, survives a rejoin
     local arenaParams = RaycastParams.new()
