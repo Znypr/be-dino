@@ -118,6 +118,14 @@ Rules.MomentGap = 5 -- seconds between moments
 Rules.MomentsPerRun = 4
 Rules.SparkleCount = 10
 Rules.SoundAlias = "egg_found"
+Rules.ClearSoundAlias, Rules.CardSoundAlias = "egg_found_clear", "starter_card" -- BD-1384: audible alias for every egg, and for the starter card
+-- BD-1384: with the flag on EVERY egg found in a run gets its own clear moment (no 5 s gap, no 4 per run): "Egg found! N" (N = the eggs in the bag).
+function Rules.eggMomentNow(previous: number?, now: number, running: boolean): boolean
+    return running and previous ~= nil and now > previous
+end
+function Rules.eggFoundText(total: number): string
+    return string.format("Egg found! %d", math.max(1, math.floor(total)))
+end
 function Rules.momentAllowed(previous: number?, now: number, running: boolean, sinceLast: number?, momentsThisRun: number): boolean
     if not running or previous == nil or now <= previous then return false end
     if momentsThisRun >= Rules.MomentsPerRun then return false end

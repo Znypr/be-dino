@@ -19,6 +19,7 @@ local ProgressionRules = require(Shared:WaitForChild("ProgressionRules"))
 local Assets = require(Shared:WaitForChild("EffectAssets"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local SpecialFoods = require(Shared:WaitForChild("SpecialFoods"))
+local Config = require(Shared:WaitForChild("Config")) :: any
 
 local Hud = {}
 local C = Theme.Colors
@@ -151,11 +152,15 @@ function Hud.attach(hud: Frame, gui: ScreenGui, hooks: any?)
                 tagsSeen = #tags
             end
         end
-        if Ftue.momentAllowed(previous, nowEggs, running, if lastMoment then os.clock() - lastMoment else nil, momentsThisRun) or special then
+        -- BD-1384 (owner playtest 2026-12-10: "no sound effect", "did I just find 4 eggs?"): behind JuicePassEnabled every egg gets its own moment
+        -- (clear chime, sparkle, "Egg found! N" toast naming the bag total); the old 5 s gap and 4-per-run cap no longer swallow the 2nd and 3rd egg.
+        local everyEgg = Config.JuicePassEnabled == true and Ftue.eggMomentNow(previous, nowEggs, running)
+        if everyEgg or Ftue.momentAllowed(previous, nowEggs, running, if lastMoment then os.clock() - lastMoment else nil, momentsThisRun) or special then
             lastMoment, momentsThisRun = os.clock(), momentsThisRun + 1
             if character then sparkle(character) end
-            Sfx.playAlias(Ftue.SoundAlias)
+            Sfx.playAlias(if everyEgg then Ftue.ClearSoundAlias else Ftue.SoundAlias)
             local toastText, toastBody = Copy.foundToast(pendingEggs, pendingMutations)
+            if everyEgg and next(pendingMutations) == nil then toastText, toastBody = Ftue.eggFoundText(nowEggs), nil end
             pendingEggs, pendingMutations = 0, {}
             if hooks and hooks.notify then hooks.notify(toastText, C.gold, {key = "egg_found", icon = "egg", body = toastBody}) end
         end

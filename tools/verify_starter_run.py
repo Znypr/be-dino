@@ -102,9 +102,9 @@ local function againNow(change) local s = table.clone(again) for k, v in change 
 assert(R.starterRunAgainNow(again) == true)
 assert(not againNow({eggsLeft = 1}) and not againNow({copies = 1}) and not againNow({shown = true}) and not againNow({settled = false}) and not againNow({starter = false}) and not R.starterRunAgainNow(nil))
 -- WORDS (docs/72: short, obvious, no unit numbers, no jargon)
-assert(C.starterCardTitle(3) == "You found 3 eggs!" and C.starterCardTitle(1) == "You found 1 egg!" and C.starterCardTitle(7) == "You found 7 eggs!" and C.starterCardTitle(0) == "You found 1 egg!")
-assert(C.starterCardButton == "Take them home!" and C.starterRunAgain == "Run again to find new dinos!" and C.starterTrailHint == "Follow the shiny food!")
-for _, s in {C.starterCardTitle(3), C.starterCardButton, C.starterCardHeading, C.starterRunAgain, C.starterTrailHint} do
+assert(C.starterCardTitle(3) == "3 eggs found!" and C.starterCardTitle(1) == "1 egg found!" and C.starterCardTitle(7) == "7 eggs found!" and C.starterCardTitle(0) == "1 egg found!")
+assert(C.starterCardButton == "Go HOME!" and C.starterCardLine == "Tap HOME to open them!" and C.starterRunAgain == "Run again to find new dinos!" and C.starterTrailHint == "Follow the shiny food!")
+for _, s in {C.starterCardTitle(3), C.starterCardButton, C.starterCardLine, C.starterCardHeading, C.starterRunAgain, C.starterTrailHint} do
     assert(#s <= 30, "fits a toast title and a button: " .. s)
     assert(not s:find("%d%a") and not s:find("%.%d") and not s:lower():find("catch") and not s:lower():find("bank") and not s:lower():find("settle"), "kid words: " .. s)
 end
@@ -391,7 +391,7 @@ MUTANTS = {
     'Back home hides for a veteran': {RULES: [('return starter == true and hasEggs == true', 'return hasEggs == true')]},
     'run again shows while eggs are left': {RULES: [('s.eggsLeft <= 0 and type(s.copies) == "number"', 'type(s.copies) == "number"')]},
     'run again shows twice': {RULES: [('s.settled ~= true or s.shown == true then return false end', 's.settled ~= true then return false end')]},
-    'the card title has a hand-typed number': {COPY: [('return string.format("You found %s!", plural(math.max(1, math.floor(eggs)), "egg", "eggs"))', 'return "You found 3 eggs!"')]},
+    'the card title has a hand-typed number': {COPY: [('return string.format("%s found!", plural(math.max(1, math.floor(eggs)), "egg", "eggs"))', 'return "3 eggs found!"')]},
     'the run again words are rule text': {COPY: [('Copy.starterRunAgain = "Run again to find new dinos!"', 'Copy.starterRunAgain = "Start another run to catch more eggs and hatch new dinosaurs"')]},
     'every run_end says starter': {TELEMETRY: [('starter = if input.starter == true then true else nil,', 'starter = true,')]},
     'the starter field never reaches the log line': {TELEMETRY: [('"crystals", "starter", "total_s"', '"crystals", "total_s"')]},
@@ -508,6 +508,17 @@ def check_sources(overrides=None):
                    'if d.hasEggs then d.button(body, "OPEN EGGS", if mode == "normal" then 424 else 212, 348, if mode == "normal" then 370 else 400, 48, C.gold, d.openEggs) end'):
         if needle not in rc:
             return 'RunComplete lost: ' + needle
+    # BD-1384: the card plays a registered happy cue and explains the egg trip; every egg has an audible moment behind JuicePassEnabled
+    client = src(CLIENT)
+    for needle in ('Sfx.playAlias(Rules.CardSoundAlias)', 'd.label(body, Copy.starterCardLine,'):
+        if needle not in client:
+            return 'the card lost: ' + needle
+    hud = src('src/client/HudV2.luau')
+    for needle in ('Config.JuicePassEnabled == true and Ftue.eggMomentNow(', 'Ftue.eggFoundText(nowEggs)', 'Ftue.ClearSoundAlias'):
+        if needle not in hud:
+            return 'HudV2 lost: ' + needle
+    if 'egg_found_clear = {cue = "level_up"' not in src('src/shared/SfxRules.luau') or 'starter_card = {cue = "hatch_rare"' not in src('src/shared/SfxRules.luau'):
+        return 'SfxRules lost the egg and card aliases (registered cues only)'
     return None
 
 
