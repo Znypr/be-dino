@@ -377,7 +377,8 @@ do
             end
             local function expected(i, hubNow)
                 local c = chars[i]
-                local island = Hub.islandScale(c.attrs.GrowthScore, c.attrs.BigDinosaur, server.Config.BigScaleMultiplier)
+                local island = Hub.islandScale(c.attrs.GrowthScore, c.attrs.BigDinosaur, server.Config.BigScaleMultiplier,
+                    server.Config.SmallSpawnEnabled == true, server.Config.SmallSpawnScale) -- BD-1419: the rehearsal has small spawn on
                 return if caveHub and hubNow then 1 else island
             end
             result.firstOk, result.growOk, result.moveOk, result.untouched = 0, 0, 0, true
