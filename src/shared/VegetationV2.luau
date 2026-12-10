@@ -318,6 +318,25 @@ VegetationV2.LandmarkKit = table.freeze({
     volcano = "veg2_volcano_red_tree",
 })
 
+-- BD-1390 (owner 2026-12-10 volcano picture: decoration must match the map; audit docs/evidence/2026-12-11-style-audit): the path-side
+-- ground detail of Shared/WorldFill (mossy edge stones, flower patches, mossy logs, pebbles) carries no kit slot, so it showed its meadow
+-- look in every biome (23 green mossy rocks in the volcano). Every fill key has an answer in every rotating biome: a kit key = shown
+-- instead (fitted into the piece's own box), false = hidden in that biome, "own" = keeps its look (reviewed: it suits that biome).
+-- The meadow is today's map (no entry). tools/verify_vegetation_v2.py checks every fill key is answered in every biome with a real key.
+VegetationV2.FillKit = table.freeze({
+    jungle = table.freeze({fill_edge_stones = "own", fill_flower_patch = "own", fill_log = "own", fill_pebbles = "own"}),
+    desert = table.freeze({fill_edge_stones = "veg2_desert_ledge", fill_flower_patch = "veg2_desert_flowers", fill_log = "veg2_desert_bones", fill_pebbles = "own"}),
+    tundra = table.freeze({fill_edge_stones = "veg2_tundra_boulder", fill_flower_patch = "veg2_tundra_snowdrops", fill_log = "veg2_tundra_snow_mound", fill_pebbles = "own"}),
+    volcano = table.freeze({fill_edge_stones = "veg2_volcano_boulder", fill_flower_patch = "veg2_volcano_fire_flowers", fill_log = "veg2_volcano_stump", fill_pebbles = "own"}),
+})
+-- What a WorldFill piece shows in a biome: a kit key, false = hidden, nil = its own look (meadow, "own", unknown biome or key).
+function VegetationV2.fillVisual(biomeId: string, fillKey: string): (string | boolean)?
+    local kit = VegetationV2.FillKit[biomeId]
+    local v = kit and kit[fillKey]
+    if v == nil or v == "own" then return nil end
+    return v
+end
+
 -- BD-1383 (lead finding 2026-12-04: charred stumps with lava cracks stood in the sunny meadow): the zone-locked pieces of the fixed World V3 zones
 -- follow the current biome. The meadow is "today's map" (no kit), so its slots kept the generated look of their ZONE: the burnt tree (dead
 -- trees of the volcano, pine hill and fern zones), the lava and crystal boulders (volcanic zone) and the dead tree lying as a log. Under the

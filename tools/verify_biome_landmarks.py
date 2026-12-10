@@ -75,7 +75,10 @@ for i = 1, #ids do
         assert(d >= 60, ids[i] .. " vs " .. ids[j] .. ": arches differ clearly (" .. d .. ")")
     end
 end
-assert(R.Landmarks.volcano[ARCH].color[1] < 90 and R.Landmarks.tundra[ARCH].color[3] > 200, "volcano arch dark, tundra arch pale blue")
+local vc = R.Landmarks.volcano[ARCH].color
+assert(vc[1] + vc[2] + vc[3] < 330 and vc[1] > vc[3] + 30 and R.Landmarks.tundra[ARCH].color[3] > 200, "volcano arch a dark warm rock brown, tundra arch pale blue")
+-- BD-1390: not the near-black blob again (58,52,54 read purple-black and shapeless under the red volcano sky)
+assert(vc[1] + vc[2] + vc[3] >= 240, "volcano arch light enough that its shape and shading read")
 assert(R.Landmarks.desert[ARCH].color[1] > R.Landmarks.desert[ARCH].color[3] + 60, "desert arch red-sandy")
 -- the blend
 local o = R.landmarkBlend("meadow", "meadow", .5, ARCH)
@@ -86,9 +89,11 @@ assert(full.original == false and full.flat == true and full.material == "Ice", 
 for i = 1, 3 do assert(full.color[i] == R.Landmarks.tundra[ARCH].color[i], "arrived colour is the row's") end
 assert(R.landmarkBlend("tundra", "meadow", 1, ARCH).original == true, "back in the meadow = original")
 assert(R.landmarkBlend("tundra", "meadow", 1, "landmark_v3_waterfall").original == true, "an unknown landmark is never touched")
-local mid = R.landmarkBlend("meadow", "volcano", .5, ARCH)
-assert(mid.original == false and mid.flat == true and mid.material == "Basalt", "the flat basalt switches at the middle")
-local early = R.landmarkBlend("meadow", "volcano", .25, ARCH)
+local mid = R.landmarkBlend("meadow", "desert", .5, ARCH)
+assert(mid.original == false and mid.flat == true and mid.material == "Sandstone", "the flat sandstone switches at the middle")
+local vmid = R.landmarkBlend("meadow", "volcano", .5, ARCH)
+assert(vmid.original == false and vmid.flat == true and vmid.material == "Slate", "the flat volcano slate switches at the middle")
+local early = R.landmarkBlend("meadow", "desert", .25, ARCH)
 assert(early.flat == false and early.material == "", "before the middle the texture and material are still the meadow's")
 local junk = R.landmarkBlend("meadow", "tundra", 0/0, ARCH)
 assert(junk.flat == true and junk.color[3] == R.Landmarks.tundra[ARCH].color[3], "NaN lands on the target")
@@ -125,10 +130,11 @@ print("biome landmarks ok")
 # (name, old, new): each must make the Luau checks fail.
 MUTANTS = [
     ('meadow gets a row', '    meadow = {},\n', '    meadow = {landmark_v3_lagoon_arch = {flat = false, color = {200, 200, 200}, material = ""}},\n'),
-    ('volcano arch not dark', 'color = {58, 52, 54}', 'color = {198, 122, 88}'),
+    ('volcano arch not dark', 'color = {130, 86, 74}', 'color = {230, 200, 180}'),
+    ('volcano arch near-black blob again', 'color = {130, 86, 74}', 'color = {58, 52, 54}'),
     ('desert arch green', 'color = {198, 122, 88}, material = "Sandstone"', 'color = {90, 160, 80}, material = "Sandstone"'),
     ('hard colour', 'color = {200, 226, 244}', 'color = {200, 226, 255}'),
-    ('unknown material', 'material = "Basalt"}', 'material = "Gold"}'),
+    ('unknown material', 'material = "Ice"}', 'material = "Gold"}'),
     ('tundra tree untouched', '        landmark_v3_giant_tree = {flat = false, color = {208, 226, 244}, material = ""},\n', ''),
     ('flag ignores the rotation', 'BiomeRotation.enabled(config) and config ~= nil and config.BiomeLandmarksEnabled == true', 'config ~= nil and config.BiomeLandmarksEnabled == true'),
     ('no blend (jump)', 'color = {lerp(ac[1], bc[1], s), lerp(ac[2], bc[2], s), lerp(ac[3], bc[3], s)}', 'color = {bc[1], bc[2], bc[3]}'),
@@ -206,7 +212,7 @@ def main():
         print('FAIL:', e)
     if errors:
         sys.exit(1)
-    print('Biome landmark checks passed: arch recoloured per biome (tundra ice, desert sandstone, jungle moss, volcano basalt), tree tint in tundra and volcano, '
+    print('Biome landmark checks passed: arch recoloured per biome (tundra ice, desert sandstone, jungle moss, volcano warm slate), tree tint in tundra and volcano, '
           'meadow untouched, soft colours, smooth blends, flag gating, %d mutants caught, wiring' % len(MUTANTS))
 
 

@@ -2570,5 +2570,135 @@
     "sha256": "b984247327aea055feb8a386dcc8925319120a4a95f99f81aadcf1fad3c27639",
     "moderation": "Approved",
     "uploaded": "2026-12-10T22:28:31Z"
+  },
+  {
+    "assetId": "98099675253522",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_fence_post",
+    "file": "pen_fence_post.fbx",
+    "bytes": 18908,
+    "sha256": "12214d666c61d9af52ac8fc85153b14ff05069e8313107f59560da735106df76",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:53Z"
+  },
+  {
+    "assetId": "89994405062958",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_fence_rails",
+    "file": "pen_fence_rails.fbx",
+    "bytes": 19516,
+    "sha256": "abef32f30e3286b87b685de56d19a560bd83bc015eec83dea035a989bd7a53ce",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:03Z"
+  },
+  {
+    "assetId": "91290595211410",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_sign_board",
+    "file": "pen_sign_board.fbx",
+    "bytes": 19548,
+    "sha256": "7d7bfcbb59ca96b832f1f3116b22caae6a44922bf5c23faee0cece4b1f56b2d2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:11Z"
+  },
+  {
+    "assetId": "127597613791407",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_sign_post",
+    "file": "pen_sign_post.fbx",
+    "bytes": 19308,
+    "sha256": "2304556a1015a07a0b0e5799a7c573f935a748379f58c266de1c91a90dfe024c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:18Z"
+  },
+  {
+    "assetId": "122104965808712",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_tunnel_arch",
+    "file": "pen_tunnel_arch.fbx",
+    "bytes": 22092,
+    "sha256": "2c9175022c67a3219409b0e8ea079fc317af463fb1b10e52a385af23ffd08a58",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:33Z"
+  },
+  {
+    "assetId": "75238401338681",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_fence_post_v2",
+    "file": "pen_fence_post.fbx",
+    "bytes": 18908,
+    "sha256": "fd45a2e2cbdefc294672c162b6c12e372b3a2557afeec5673e274fa40d6b3f4c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:58Z"
+  },
+  {
+    "assetId": "105645775258709",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_fence_rails_v2",
+    "file": "pen_fence_rails.fbx",
+    "bytes": 19500,
+    "sha256": "d6f0f5c2cf794b3356837ba578e1b473c114e2ce6e293c95fe13f50423f8b265",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:05Z"
+  },
+  {
+    "assetId": "107442508838214",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_sign_board_v2",
+    "file": "pen_sign_board.fbx",
+    "bytes": 19548,
+    "sha256": "25ecc34fd6f35e97f1dc5381bba864fc3f3b2491322a6b3ced1eac8f0e32ded9",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:13Z"
+  },
+  {
+    "assetId": "77710610618519",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_sign_post_v2",
+    "file": "pen_sign_post.fbx",
+    "bytes": 19308,
+    "sha256": "43ca7789563d656395f04f3b2bfa71926509f70c10b44d4895b6c1e6142c2e41",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:21Z"
+  },
+  {
+    "assetId": "97899879982431",
+    "assetType": "Model",
+    "displayName": "BeDino_pen_tunnel_arch_v2",
+    "file": "pen_tunnel_arch.fbx",
+    "bytes": 22076,
+    "sha256": "8ebad94906f042e31509490c047594daaa8f6da128022bf3baea82eea0b1d6f3",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:31Z"
+  },
+  {
+    "assetId": "119734351958287",
+    "assetType": "Model",
+    "displayName": "volcano_crystals_v2",
+    "file": "volcano_crystals_v2.fbx",
+    "bytes": 913260,
+    "sha256": "ca58485a2b2522801de575c47a6f588691cb905448ea7ef7b79a6285490e44c6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:31Z"
+  },
+  {
+    "assetId": "104595982603890",
+    "assetType": "Model",
+    "displayName": "volcano_charred_tree_v2",
+    "file": "volcano_charred_tree_v2.fbx",
+    "bytes": 727372,
+    "sha256": "a3ef605608ec2b8a86c9f6fcb10ed45b84071ffd72491201193bd144f02317a7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:40Z"
+  },
+  {
+    "assetId": "110169860316149",
+    "assetType": "Model",
+    "displayName": "lagoon_arch_volcano",
+    "file": "lagoon_arch_volcano.fbx",
+    "bytes": 1081436,
+    "sha256": "9102a717af3f234119cd3e1454b10143ac67795f245e51a3341f7eaf705d5dbe",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:53Z"
   }
 ]
