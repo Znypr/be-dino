@@ -30,11 +30,24 @@ One job per thing (owner rule 2026-12-10, "each ui should have one job"):
 Everything above is switched by one flag, `CrystalPensEnabled` (default off; playtest on only after the owner OKs the Studio pictures). Flag off = today's game, byte-identical stored profiles.
 
 ## 4. Pens: what the player sees
-- **Where:** your home spot in the cave hub (the same HOME the catch loop sends caught dinos to, [261](261-catch-loop.md) slice 4). Each player in the server gets one home plot with a row of pens; your plot shows your name sign.
-- **A pen holds one dino.** The dino walks around inside it (cosmetic, server placement, `CaveShowOff` pattern). Above it: a small sign with the dino's name tag (docs/264 style) and its income, "+5 / min".
-- **Crystals pile up in the pen** as a small amber crystal heap that grows. Walk over the **collect pad** in front of your plot: every pen's crystals fly to the crystal counter with a soft chime (juice rules, [245](245-juice-pass.md)). One pad for the whole plot, not one per pen.
-- **Filling pens:** new players' pens fill themselves with their best dinos (highest income first). "My Dinos" gets a **Put in pen / Take out** button. A dino can be in a pen AND be the one you play: owning it is enough (LEAD: simpler for kids, no "my best dino can't work" trade-off).
-- **Start: 4 pens.** More pens are bought with crystals (s6), up to 12.
+**OWNER 2026-12-10: "pens should look like in comparable games like steal an egg."** The reference is a Steal an Egg pen (gameplay frames kept locally, third-party, never committed). It overrides the first version of this section, which had 4 small pens, crystal heaps and a collect pad.
+- **One big pen per player.** It is a plain rectangle with a low brown 2-rail wooden fence (posts and two rails). The floor is the normal bright ground: no pads, pedestals or moss beds. It has room enough that the dinos never overlap. The pen kit (fence, sign) is made in Blender (final art rule).
+- **Dinos roam freely inside** at their real size, mixed together, using our wander and idle animations (server placement, `CaveShowOff` pattern).
+- **A label over each dino** (billboard, docs/264 style). It has three lines:
+  - the rarity word in its rarity colour on top;
+  - the name in big white outlined text;
+  - the income in green under it, "+5 / min".
+
+  The nearest label is readable; far ones are smaller.
+- **No collect pad: income comes in by itself.** Each dino sends a green "+5" floating up as it earns, and the crystal counter pops (juice rules, [245](245-juice-pass.md)). Credited by the server on its own clock, exactly once (`penClaimAt`).
+- **A sign over the pen** reads "<name>'s pen", the total "+94 / min", and "Earns while you're away (up to 4 h)".
+- **Pen spots** = how many dinos fit. Start with 4; buy more with crystals (s6), up to 12. When it is full, "Your pen is full!" shows in red.
+- **Filling:** new players' pens fill themselves with their best dinos (highest income first). "My Dinos" gets a **Put in pen / Take out** button. A dino can be in the pen AND be the one you play: owning it is enough (LEAD: simpler for kids, no "my best dino can't work" trade-off).
+- **Where (OWNER picks from Studio mocks):** one full pen per player does not fit at the 4 free cave-hub spots. There are two options:
+  - **A:** a homes terrace or cave room off the hub, with 4 pens in a row (BD-1437, Steal-an-Egg style bases);
+  - **B:** 4 pens in a calm meadow ring on the island near spawn, with no wild spawns inside.
+
+  Slice 1's 4 compact plots in the hub are a stand-in until the pick.
 
 ## 5. How much a dino earns (PROVISIONAL, all in `PenRules`, one table)
 ### 5.1 Base income per minute by rarity
@@ -48,7 +61,7 @@ Shiny x2. Event mutation x1.5. Fused Gold x1.5 / Emerald x2 / Diamond x3 (one of
 ### 5.4 Server boost
 +10 % for each friend in the same server, at most +30 %. Replaces the run-end friend bonus.
 ### 5.5 Offline
-Pens keep earning while you are away, **up to 4 hours** of income (LEAD, PROVISIONAL; D4 said online only for the small trickle, but a main economy needs the "welcome back" moment top games use). On join: "Your dinos earned 1,240 crystals!" at the collect pad. Credited by the server on its own clock, exactly once (stored `penClaimAt`).
+Pens keep earning while you are away, **up to 4 hours** of income (LEAD, PROVISIONAL; D4 said online only for the small trickle, but a main economy needs the "welcome back" moment top games use). On join: "Your dinos earned 1,240 crystals!" (no pad: it is credited when you arrive, s4). Credited by the server on its own clock, exactly once (stored `penClaimAt`).
 
 ### 5.6 Feel check (numbers to aim for, measured in the playtest)
 - First shop buy (a Common potion, 20) within about **3 minutes** of the first visit home with a catch. 4 Common Normal dinos = 4 / min.
@@ -60,7 +73,7 @@ Pens keep earning while you are away, **up to 4 hours** of income (LEAD, PROVISI
 Existing shop lines stay: trails (speed), auras (growth), potions, the condition shop, the random egg (150), fast travel. New: **pen spots** 5th 250, 6th 600, 7th 1,200, 8th 2,500, 9th 5,000, 10th 9,000, 11th 15,000, 12th 25,000 (PROVISIONAL). No Robux in this spec: crystal packs stay off sale; any paid pen or income boost is a later owner decision behind its own off flag.
 
 ## 7. Questions answered by the lead (owner may overrule)
-1. **Collect by walking over a pad, not automatic:** a satisfying moment ("satisfying" vibe word), like the genre's references. Offline income waits on the pad too.
+1. **Income comes in by itself** (OWNER 2026-12-10, Steal an Egg reference; this replaces the lead's first pick, a collect pad). The satisfying moment is the green "+N" pops over each dino and the counter pop. Offline income is credited on join (s5.5).
 2. **Offline income:** yes, 4 h cap (s5.5).
 3. **Pen + play the same dino:** yes (s4).
 4. **One-time rewards stay** (goals, Index, codes, gifts); only repeat farming moves to pens.
@@ -68,7 +81,8 @@ Existing shop lines stay: trails (speed), auras (growth), potions, the condition
 6. **Catch cap** (docs/261 slice 7 "Let go"): unchanged; pens make duplicates useful (a second Rare earns too).
 
 ## 8. Slices (each its own PR, flag `CrystalPensEnabled`, playtest on after the owner OKs slice 1 pictures)
-- **Slice 1, pens earn (the core):** home plot with 4 pens, auto-fill best dinos, income formula s5.1-5.3, crystal heap per pen, one collect pad, fly-to-counter juice. Same flag: run, streak, map and overflow crystals off (s3). Run Complete card shows eggs and catches only. New `src/shared/PenRules.luau`, `src/server/PenService.luau`, additive profile fields `pens` (list of dino identity ids) and `penClaimAt`. **Done when:** a verifier proves income = the table, exactly-once credit across reconnects, flag off = old settlement byte-identical; Studio pictures of a plot with 4 dinos, the heap and a collect; old profiles load.
+- **Slice 1b, the reference look (after the owner picks A or B, s4):** one big fenced pen per player at the picked place, dinos roam inside, labels over each dino, income credited by itself with "+N" pops (no pad, no heaps), pen sign, "Your pen is full!". Blender pen kit (BD-1438). **Done when:** Studio pictures side by side with the reference frames; phone camera check; verify_pens still proves exactly-once.
+- **Slice 1, pens earn (the core, built first as PR #756; its pad and heaps are replaced by slice 1b):** home plot with 4 pens, auto-fill best dinos, income formula s5.1-5.3, crystal heap per pen, one collect pad, fly-to-counter juice. Same flag: run, streak, map and overflow crystals off (s3). Run Complete card shows eggs and catches only. New `src/shared/PenRules.luau`, `src/server/PenService.luau`, additive profile fields `pens` (list of dino identity ids) and `penClaimAt`. **Done when:** a verifier proves income = the table, exactly-once credit across reconnects, flag off = old settlement byte-identical; Studio pictures of a plot with 4 dinos, the heap and a collect; old profiles load.
 - **Slice 2, choose:** Put in pen / Take out in My Dinos, income "+5 / min" on each sign and in My Dinos. **Done when:** Studio pictures; phone layout check.
 - **Slice 3, more pens:** buy pen spots 5-12 (s6), a "Buy pen" sign on the next empty spot. **Done when:** purchase is exactly-once and refuses without crystals; picture.
 - **Slice 4, offline + welcome back:** 4 h cap, the "Your dinos earned N" moment on join. **Done when:** verifier for the cap and clock tricks; picture.
