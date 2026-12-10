@@ -1022,12 +1022,11 @@ for _,attribute in {"LastEquipStatus","LastChestClaimStatus","LastNestClaimStatu
 end
 Input.InputBegan:Connect(function(input,processed)
     if processed then return end
-    -- BD-1422: with CoreFocusEnabled the LEAP button is hidden (BD-1389), so E is free for the native prompts (BD-1400) and does not leap
-    if (input.KeyCode==Enum.KeyCode.E or input.KeyCode==Enum.KeyCode.ButtonY) and not shade.Visible then if Config.CoreFocusEnabled ~= true then requestLeap() end
+    if (input.KeyCode==Enum.KeyCode.E or input.KeyCode==Enum.KeyCode.ButtonY) and not shade.Visible then if not Config.CoreFocusEnabled then requestLeap() end
     elseif (input.KeyCode==Enum.KeyCode.Escape or input.KeyCode==Enum.KeyCode.ButtonB) and shade.Visible then close()
     elseif input.KeyCode==Enum.KeyCode.C or input.KeyCode==Enum.KeyCode.B then
         local want=if input.KeyCode==Enum.KeyCode.C then "collection" else "eggs"
-        if require(Shared.ModalCloseRules).keyAction(if shade.Visible then active else "",want)=="close" then close() else open(want) end -- BD-1074: key twice = closed
+        if require(Shared.ModalCloseRules).keyAction(if shade.Visible then active else "",want)=="close" then close() else open(want) end -- BD-1074
     end
 end)
 if RunService:IsStudio() then require(script.Parent.ScreenTour)(player,open,close,function() return active end) end -- BD-1191

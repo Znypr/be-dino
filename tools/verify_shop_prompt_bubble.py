@@ -504,7 +504,7 @@ def check_native_sources(profiles, wc, sc):
         assert 'ClickDetector' not in text and 'Touched' not in text, name + ' has no click or touch trigger'
     # BD-1422: E opens the native prompts, so with LEAP hidden (CoreFocusEnabled, BD-1389) the E key must not leap
     boot = code_only(read('src/client/Bootstrap.client.luau'))
-    assert 'then if Config.CoreFocusEnabled ~= true then requestLeap() end' in boot, 'E does not leap while CoreFocusEnabled hides LEAP (BD-1422)'
+    assert 'then if not Config.CoreFocusEnabled then requestLeap() end' in boot, 'E does not leap while CoreFocusEnabled hides LEAP (BD-1422)'
 
 
 def check_sources():
