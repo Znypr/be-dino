@@ -47,7 +47,7 @@ LIMITS = {
     'name_max_chars': (100, 'Roblox', 'an Instance name is at most 100 characters'),
 }
 # The size of a Compy at spawn (studs). Read from src/shared/ScaleLadder.luau at run time; these are the fallback if the file moves.
-COMPY_FALLBACK = {'width': 3.49, 'height': 6.60, 'length': 7.69}
+COMPY_FALLBACK = {'width': 3.24, 'height': 6.60, 'length': 6.54}  # BD-1387: Compy V4
 IDENT = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 DUP_SUFFIX = re.compile(r'\.\d{3,}$')
 

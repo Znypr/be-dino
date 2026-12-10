@@ -92,7 +92,7 @@ for _, s in {1, 1.5, 2, 3, 4, 4.8, 9, -3} do
     assert(M.MinScale == (if Config.SmallSpawnEnabled == true then Config.SmallSpawnScale else 1), "MouthReach floor follows the small-spawn flag")
     assert(near(M.radius(nil, s), want) and near(M.radius("nonsense", s), want) and near(M.legacyRadius(s), want), "legacy radius at " .. s)
 end
-assert(near(M.radius("compy", 1), 0.825 * M.RadiusFactor + M.RadiusPad), "compy radius at scale 1 = half head + pad")
+assert(near(M.radius("compy", 1), 0.8175 * M.RadiusFactor + M.RadiusPad), "compy radius at scale 1 = half head + pad") -- BD-1387 Compy V4: head clamped to 25% of 6.54
 assert(near(M.headOffset(nil, 3), 0) and near(M.headOffset("nonsense", 3), 0) and near(M.snoutOffset(5, 2), 0), "unknown species has no head offset")
 local x, z = M.point(10, 20, 0, 0, "ankylosaurus", 1)
 assert(x == 10 and z == 20, "vertical look vector gives the root")
@@ -174,6 +174,7 @@ CALIBRATION = (
 )
 RECORDED_MAX_LIFT = {'full': 0.37, 'half': 0.33, 'quarter': 0.29}  # the proxy values of the shipped zone 34.2 / 30.1 / 25.9 plus 3 points (the simulation says 35.7 / 22.1 / 32.0)
 PARITY_BAND = 0.03
+SIM_SNOUT, SHIPPED_SNOUT = 3.84, 3.27  # Compy snout at scale 1: v1 (the calibration simulation) and V4 (ScaleLadder today, BD-1387)
 CALIBRATION_TOLERANCE = 0.11  # the simulation itself has a standard error of 2 to 6 points per pace
 FLOOR_MARGIN = 0.06
 PACES = ('full', 'half', 'quarter')
@@ -205,6 +206,7 @@ def check_parity(zones, problems):
     for label, share, slack, pad, simulated in CALIBRATION:
         for pace, sim in zip(PACES, simulated):
             sb, _front, _radius, old, snout = zones[pace]
+            snout *= SIM_SNOUT / SHIPPED_SNOUT  # BD-1387: the simulation ran on the Compy v1 body (snout 3.84), not today's Compy V4 (3.27)
             front, radius = share * snout + slack, 0.825 * sb + pad
             if abs(proxy_lift(front, radius, old) - sim) > CALIBRATION_TOLERANCE:
                 problems.append('parity proxy drifted from the simulation for "%s" at %s pace: proxy %+.1f%% vs simulated %+.1f%%' % (label, pace, proxy_lift(front, radius, old) * 100, sim * 100))
@@ -266,8 +268,8 @@ def main():
     # 3 COMPY (BD-522, MR5): the zone is front = snout + slack, radius = half head x scale + pad; no longer the old 2.25
     slack, pad, factor, walk, tick = tune
     cr = rows[('compy', 1.0)][2]
-    if abs(cr - (0.825 * factor + pad)) > 0.05:
-        problems.append('compy radius at scale 1 is %.3f, expected half head 0.825 x %.2f + pad %.2f' % (cr, factor, pad))
+    if abs(cr - (0.8175 * factor + pad)) > 0.05:
+        problems.append('compy radius at scale 1 is %.3f, expected half head 0.8175 x %.2f + pad %.2f' % (cr, factor, pad))
     for s_ in (1.0, 2.0, 4.0):
         csnout_s, chead_s, cr_s = rows[('compy', s_)][:3]
         if csnout_s > chead_s + cr_s + 1e-6:

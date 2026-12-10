@@ -21,9 +21,11 @@
 -- BD-1307 (owner 2026-11-23 "Yes, wire them in"): ankylosaurus, microraptor, parasaurolophus and budgiesaurus are the V5 Hunyuan models
 -- (tools/hy_dino.py, docs/169 section 8; v1/v2 ids: anky 125812700099310, micro 137027841072493, para 125203763120290, budgie 107910518074360).
 return {
-    compy = {assetId = 94548957808227, version = "v1", scale = 2.2, tier = 1, class = "Ground"},
-    -- BD-1291 candidate (owner 2026-11-22: dinos parked, NOT live): Compy V3 soft 122878777932897 (Hunyuan shape, facing fixed); a
-    -- hand-built v9 is in build/compy-artist (not committed). Switch only after the owner approves a model.
+    -- BD-1387 (OWNER 2026-12-10: "the new compy to be the new main model ... retire the old one fully"): Compy V4 = the owner's pick D (Roblox
+    -- Cube3D, 7 parts Head/Body/Tail/LeftArm/RightArm/LeftLeg/RightLeg, eyes and nostrils in the Head texture, head and tail turn about the
+    -- real neck / tail joint via PivotOffset). Rebuilt as a parts model by tools/blender/build_compy_v4.py, 3.03 studs tall at scale 1.
+    -- The generated v1 is retired (its eyes sat on a thin separate "head" slab that slid over the face: docs/evidence/2026-12-11-compy-rig).
+    compy = {assetId = 119664584640022, version = "v4", scale = 2.18, tier = 1, class = "Ground"},
     triceratops = {assetId = 107596736973492, version = "v3", scale = 2.86, tier = 3, class = "Ground"},
     tyrannosaurus = {assetId = 70893952304488, version = "v1", scale = 3.81, tier = 5, class = "Ground"},
     raptor = {assetId = 83260397513385, version = "v1", scale = 1.65, tier = 1, class = "Ground"},

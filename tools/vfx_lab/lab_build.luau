@@ -25,7 +25,7 @@ local TEX = {
 	fpR = "rbxassetid://136137589357951",
 }
 local DRIVER_URL = "http://127.0.0.1:8766/lab_driver.luau"
-local COMPY, RAPTOR = 94548957808227, 83260397513385
+local COMPY, RAPTOR = 119664584640022, 83260397513385 -- BD-1387: Compy V4 (v1 retired)
 local DINO_H = 5.4 -- studs, standing height of every stand-in
 
 -- ------------------------------------------------------------------------------------------------ cleanup

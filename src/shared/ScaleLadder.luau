@@ -50,7 +50,7 @@ ScaleLadder.Dino = {
     },
     order = {"compy", "triceratops", "tyrannosaurus", "raptor", "stegosaurus", "ankylosaurus", "archaeopteryx", "baryonyx", "brachiosaurus", "dimorphodon", "elasmosaurus", "gallimimus", "ichthyosaurus", "microraptor", "mosasaurus", "pachycephalosaurus", "parasaurolophus", "plesiosaurus", "pteranodon", "quetzalcoatlus", "spinosaurus", "therizinosaurus"}, -- Config.SpeciesOrder
     species = {
-        compy = {scale = 2.2, tier = 1, basis = "height", target = 6.60, width = 3.49, height = 6.60, length = 7.69, snout = 3.84, headLength = 1.65, measured = true},
+        compy = {scale = 2.18, tier = 1, basis = "height", target = 6.60, width = 3.24, height = 6.60, length = 6.54, snout = 3.27, headLength = 3.82, measured = true}, -- BD-1387: Compy V4, Studio box 1.488 x 3.026 x 3.000 at scale 1 (2026-12-11) x 2.18; head = the whole skull
         triceratops = {scale = 2.86, tier = 3, basis = "height", target = 7.99, width = 5.79, height = 8.00, length = 8.58, snout = 4.29, headLength = 4.76, measured = true},
         tyrannosaurus = {scale = 3.81, tier = 5, basis = "height", target = 10.63, width = 5.83, height = 10.62, length = 11.43, snout = 5.71, headLength = 5.63, measured = false}, -- BD-992: the KING, one step above tier 5; box = the BD-232 Studio box x 3.81 / 3.47 (not re-read in Studio)
         raptor = {scale = 1.65, tier = 1, basis = "height", target = 6.60, width = 3.49, height = 6.60, length = 7.74, snout = 3.87, headLength = 2.80, measured = true},
