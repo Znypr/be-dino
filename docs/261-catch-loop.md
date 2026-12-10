@@ -296,7 +296,7 @@ scale input, `MyDinos.luau`, `FusionSelection.luau`, `WildCatchRules.luau`, `Wil
 starts the next run at 78 and drawn x1.2 (verifier + Studio side-by-side picture of a Normal and a Big start), the grey boundary at exactly
 half checked both sides, T-Rex stays biggest at each word (number check), old profiles load unchanged in size.
 
-**Slice 4: home zoo (gap 6).** Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
+**Slice 4: home zoo (gap 6).** **REPLACED 2026-12-10 (OWNER):** crystals now come only from dinos in pens at home, not from runs; see [266](266-crystal-pens-economy.md) (BD-1429..1434). The text below is history. Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
 server-side placement, at most 8 shown, rarest first); rarer ones earn a small crystal trickle while you are online (OWNER D4 yes; no
 Robux, PROVISIONAL Epic 1 / Legendary 3 / Mythic 6 / Secret 10 crystals per 10 min, capped per hour, credited by the server on its own clock).
 Files: new `src/server/HomeZooService.luau`, new `src/shared/HomeZooRules.luau`, `src/server/ProfileRepository.luau` (crystal credit,
