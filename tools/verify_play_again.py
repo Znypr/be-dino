@@ -394,7 +394,7 @@ def check_sources(overrides=None):
             return 'ProfileEggs lost: ' + needle
     if 'GetAttribute' in eggs.split('local streakBonus = 0', 1)[1].split('local eggCount', 1)[0]:
         return 'the settlement never reads a client value for the bonus'
-    if 'function ProfileRepository.commitRunSettlement(player: Player, runId: string, catchScore: number, eggEvents, runSeconds: number?, nestWeather: any?, maxAttempts: number?)' not in eggs:
+    if 'function ProfileRepository.commitRunSettlement(player: Player, runId: string, catchScore: number, eggEvents, runSeconds: number?, nestWeather: any?, maxAttempts: number?, wildCatches: any?)' not in eggs:  # BD-1395: the kept wild dinos, never a streak
         return 'commitRunSettlement keeps its signature: no streak argument'
     if life.count('Config.PlayAgainEnabled == true then pcall(function() require(script.Parent.RunStreakService).') != 2:
         return 'RunLifecycle: two flag-gated, protected lazy calls (begin, end)'

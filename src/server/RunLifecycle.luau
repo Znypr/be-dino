@@ -134,11 +134,22 @@ end
 -- called = the callback ran without an error, ok = what it answered. `settling` counts calls that are running right now.
 local settling: {[string]: number} = {}
 local declined: {[string]: boolean} = {} -- runId -> the callback answered a clean "false" (save failed): the lease renew tick owns the retry, not the watchdog
+-- BD-1395 (docs/261 slice 1): the wild dinos carried in this run, taken ONCE from WildCatchService when the run ends and kept on the
+-- snapshot, so every settlement retry (watchdog, lease renew tick) credits the same list and the run id makes it exactly-once.
+-- HOME and a disconnect keep them, a defeat loses them (WildCatchRules.keepsOnEnd). Flag off = nil, nothing is required or changed;
+-- protected: a failing optional catch bag never blocks a run end.
+local function wildCatchesFor(runId: string, reason: string): {any}?
+    if (Config :: any).WildCatchEnabled ~= true then return nil end
+    local ok, list = pcall(function() return require(script.Parent.WildCatchService).takeForSettlement(runId, reason) end)
+    if not ok then warn("[Be Dino] wild catch bag failed (run " .. tostring(runId) .. "): " .. tostring(list)) return nil end
+    return list
+end
+
 local function callSettle(player: Player, snapshot, reason: string): (boolean, boolean)
     if not settleRun then return true, true end
     local runId = snapshot.runId
     settling[runId] = (settling[runId] or 0) + 1
-    local called, result = pcall(settleRun, player, runId, snapshot.catchScore, reason, snapshot.eggEvents, snapshot.runSeconds, snapshot.nestWeather)
+    local called, result = pcall(settleRun, player, runId, snapshot.catchScore, reason, snapshot.eggEvents, snapshot.runSeconds, snapshot.nestWeather, snapshot.wildCatches)
     local left = (settling[runId] or 1) - 1
     settling[runId] = if left > 0 then left else nil
     if not called then warn("[Be Dino] settlement callback failed (run " .. tostring(runId) .. "): " .. tostring(result)) end
@@ -254,6 +265,7 @@ function RunLifecycle.tryEnd(player: Player, character: Model, reason: string, s
     if not snapshot then
         return false
     end
+    snapshot.wildCatches = wildCatchesFor(snapshot.runId, reason) -- BD-1395
 
     character:SetAttribute("RunState", "Ending")
     player:SetAttribute("LastRunEndReason", reason)
@@ -287,6 +299,7 @@ function RunLifecycle.endForDisconnect(player: Player): string
     end
     local snapshot = settlementSnapshot(character)
     if not snapshot then return "none" end
+    snapshot.wildCatches = wildCatchesFor(snapshot.runId, "Disconnect") -- BD-1395: a crash must not punish a child (docs/261 s5.3)
 
     character:SetAttribute("RunState", "Ending")
     player:SetAttribute("LastRunEndReason", "Disconnect")
@@ -295,7 +308,7 @@ function RunLifecycle.endForDisconnect(player: Player): string
     local growthScore = character:GetAttribute("GrowthScore")
     player:SetAttribute("LastRunGrowthScore", if typeof(growthScore) == "number" then growthScore else 0)
     if settleRun then
-        local ok = settleRun(player, snapshot.runId, snapshot.catchScore, "Disconnect", snapshot.eggEvents, snapshot.runSeconds, snapshot.nestWeather)
+        local ok = settleRun(player, snapshot.runId, snapshot.catchScore, "Disconnect", snapshot.eggEvents, snapshot.runSeconds, snapshot.nestWeather, snapshot.wildCatches)
         return if ok then "settled" else "failed"
     end
     return "settled"

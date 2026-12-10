@@ -1007,7 +1007,7 @@ local function recoverSettlement(player: Player): boolean
     if not pending then return true end
     if recoveringSettlement[player] or not profiles[player] then return false end
     recoveringSettlement[player] = true
-    local ok, outcome, status = ProfileRepository.commitRunSettlement(player, pending.runId, pending.catchScore, pending.eggEvents, pending.runSeconds, pending.nestWeather, 2)
+    local ok, outcome, status = ProfileRepository.commitRunSettlement(player, pending.runId, pending.catchScore, pending.eggEvents, pending.runSeconds, pending.nestWeather, 2, pending.wildCatches)
     recoveringSettlement[player] = nil
     if ok then
         settlementStats.recovered += 1

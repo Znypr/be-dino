@@ -14,5 +14,14 @@
     "caveBeams": {"value": 4, "why": "cave shaft beams on a phone (8 on desktop): one per hole"},
     "hubCosmeticLights": {"value": 0, "why": "aura / mutation glow lights inside the hub on a phone"},
     "weatherDensity": {"value": 0.25, "why": "phone multiplier of every weather emitter rate (was 0.5)"}
+  },
+  "wildCatch": {
+    "_note": "BD-1395 catch loop slice 1 (docs/261 s5.1 gap 13): wild dinos are humanoid models like the predator NPCs (docs/101 s13 budgets 8 NPCs). tools/verify_wild_catch.py checks that src/shared/WildCatchRules.luau uses exactly these numbers. PROVISIONAL until a real phone reading (BD-085) before the flag goes to real players.",
+    "wildMax": {"value": 12, "why": "wild dinos per server in slice 1 (spec start value; 16 is the later ceiling); above the 8-NPC budget, so it stays playtest-only until measured"},
+    "nearCap": {"value": 6, "why": "wild dinos within nearRadius of any one player: what a phone has to draw and animate at once"},
+    "nearRadius": {"value": 120, "why": "studs; the spawner never adds a 7th wild dino this close to a player"},
+    "farDespawnDistance": {"value": 200, "why": "studs; a wild dino this far from every player ..."},
+    "farDespawnSeconds": {"value": 20, "why": "... for this long is removed"},
+    "sleepRange": {"value": 160, "why": "studs; no player this close = no movement (same as NpcPredatorRules.SleepRange)"}
   }
 }

@@ -430,6 +430,15 @@ return table.freeze({
     -- admin button for now"): true = the LEAP and CHOMP buttons and the Admin button are not shown; leap, bite and admin keep working
     -- underneath. Client presentation only. false = unchanged. ON in the playtest profile only.
     CoreFocusEnabled = false,
+    -- BD-1395 (docs/261 slice 1, owner 2026-12-10 new core loop): true = a calm herd of wild dinos (at most 12 per server, 6 near a player,
+    -- far ones leave) wears a size tag ("Small 74", green = you can catch it, white = same size, red = bigger than you; shown within 60
+    -- studs or when catchable); an edge arrow points to the nearest green dino (soft cue within 40 studs); a smaller dino runs for 3 s,
+    -- then tires; bump it to catch it (the server decides; toast + sound, DINOS n/5); a full bag says "Bag full! Go HOME" and the arrow
+    -- points home; HOME keeps the carried dinos as collection copies (identity origin "catch"), a defeat loses them. Your number =
+    -- species base x Normal (Big with the BIG trait) x growth. Shared/WildCatchRules, server/WildCatchService, client/WildTagClient.
+    -- false = nothing is created and settlement is exactly as before. Pinned off in the default profile, ON in the playtest profile
+    -- (docs/157). Free, no Robux.
+    WildCatchEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

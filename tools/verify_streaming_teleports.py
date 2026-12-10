@@ -74,6 +74,7 @@ CLASSIFIED = {
     'MovementGuard.luau': ('local correction', 'snaps back to the last valid baseline (already streamed)'),
     'CombatService.luau': ('local correction', 'a push of a few studs on a hit'),
     'NpcPredatorService.luau': ('npc', 'server NPCs, not player dinos; streamed by distance like any model'),
+    'WildCatchService.luau': ('npc', 'BD-1395 wild catchable dinos placed at spawn; server NPCs, not player dinos'),
     'Dinosaur.luau': ('local correction', 'welds the collider part to the root'),
     'Arena.luau': ('world build', 'places props at server start'),
     'CaveLighting.luau': ('world build', 'places cave lights at server start'),
