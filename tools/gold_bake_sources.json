@@ -1,0 +1,8 @@
+{
+  "_note": "BD-1424: species -> MeshPart name -> TextureID of the published low-poly model (src/shared/LowPolyDinoAssets.luau), read in Studio with InsertService on 2026-12-11. Slice 1 = the five rarity-1 species.",
+  "compy": {"Body": "128024977278209", "Head": "70666031713625", "LeftArm": "134767202887535", "LeftLeg": "118302859784329", "RightArm": "114208370505086", "RightLeg": "91388853988784", "Tail": "138072824544056"},
+  "raptor": {"[\\\"body\\\"_geom": "133097689923247", "\\\"head\\\"_geom": "120363515081170", "\\\"tail\\\"_geom": "89849429513732", "\\\"left arm\\\"_geom": "131987263606134", "\\\"right arm\\\"_geom": "131307558322421", "\\\"left leg\\\"_geom": "139813186500134", "\\\"right leg\\\"]_geom": "96022104562584"},
+  "gallimimus": {"body_geom": "110957026244662", "neck and head_geom": "123148997777550", "tail_geom": "91117411978902", "left arm_geom": "81957687482719", "right arm_geom": "107705675847359", "left leg_geom": "137789404684587", "right leg_geom": "118542142500012"},
+  "microraptor": {"Body": "73731717362940", "Head": "133251902645144", "LegL": "99439358124635", "LegR": "131028222261566", "Tail": "131185458621849", "WingL": "112257621331553", "WingR": "126491336962106"},
+  "dimorphodon": {"body_geom": "139687159210520", "head_geom": "101990963350162", "left wing_geom": "90618237010713", "right wing_geom": "122709820384795", "left leg_geom": "120974437969180", "right leg_geom": "129432293004884", "tail_geom": "80911985182203"}
+}

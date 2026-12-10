@@ -2222,6 +2222,356 @@
     "uploaded": "2026-12-03T21:38:10Z"
   },
   {
+    "assetId": "132147343815812",
+    "assetType": "Decal",
+    "displayName": "gold_compy_Body",
+    "file": "gold_compy_Body.png",
+    "bytes": 138739,
+    "sha256": "88f9f912fee2ff5d858639688eb709d65098af5ce55bbfd1e565e1aa7755e61c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:24:18Z"
+  },
+  {
+    "assetId": "77863692921540",
+    "assetType": "Decal",
+    "displayName": "gold_compy_Head",
+    "file": "gold_compy_Head.png",
+    "bytes": 170525,
+    "sha256": "f7cda646e87314792f05a47b57eaa0c7e36f371b4fd53633186f84021ff17f9a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:24:27Z"
+  },
+  {
+    "assetId": "97351346829354",
+    "assetType": "Decal",
+    "displayName": "gold_compy_LeftArm",
+    "file": "gold_compy_LeftArm.png",
+    "bytes": 29293,
+    "sha256": "006af71d1b7e46dd3221f4ecfa935ace6182abf4db2825a6a210dd90d6167872",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:24:33Z"
+  },
+  {
+    "assetId": "99971336626810",
+    "assetType": "Decal",
+    "displayName": "gold_compy_LeftLeg",
+    "file": "gold_compy_LeftLeg.png",
+    "bytes": 39840,
+    "sha256": "b055d4fe08bf0a328d342de95788ce55f66128c963fde6c3ff6b82592dcbb95f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:24:38Z"
+  },
+  {
+    "assetId": "138238749019509",
+    "assetType": "Decal",
+    "displayName": "gold_compy_RightArm",
+    "file": "gold_compy_RightArm.png",
+    "bytes": 31006,
+    "sha256": "2d32ae12e3e63865843f336a4cae10dd61347675d7aca2024cf11490115d3b13",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:24:44Z"
+  },
+  {
+    "assetId": "128461295894569",
+    "assetType": "Decal",
+    "displayName": "gold_compy_RightLeg",
+    "file": "gold_compy_RightLeg.png",
+    "bytes": 37687,
+    "sha256": "10179a32e45a9149facdc4d9e48552c49295f75f0df00ca4fefdeb142c970b47",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:24:48Z"
+  },
+  {
+    "assetId": "125175898708434",
+    "assetType": "Decal",
+    "displayName": "gold_compy_Tail",
+    "file": "gold_compy_Tail.png",
+    "bytes": 50763,
+    "sha256": "367d882d7de60c1dc3024222aeb2892670c58f5ec4bfc9de37cb9f51d768da78",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:24:54Z"
+  },
+  {
+    "assetId": "122208201555981",
+    "assetType": "Decal",
+    "displayName": "gold_dimorphodon_body_geom",
+    "file": "gold_dimorphodon_body_geom.png",
+    "bytes": 865640,
+    "sha256": "be90d0e7ac33e6e51aa3e80951ee5262c21ab580d811b895cebad3f3dcc55c1b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:25:07Z"
+  },
+  {
+    "assetId": "78805285920976",
+    "assetType": "Decal",
+    "displayName": "gold_dimorphodon_head_geom",
+    "file": "gold_dimorphodon_head_geom.png",
+    "bytes": 581523,
+    "sha256": "c751d0f4fdc1a031d83bfc66cf3b4dd12fca52f25974c6a8d8d4ad918994854f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:25:17Z"
+  },
+  {
+    "assetId": "131208278102471",
+    "assetType": "Decal",
+    "displayName": "gold_dimorphodon_left_leg_geom",
+    "file": "gold_dimorphodon_left_leg_geom.png",
+    "bytes": 635913,
+    "sha256": "34fd05ba9f42a7506834a457038250428b2bc70812661019971d59f1816ae266",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:25:28Z"
+  },
+  {
+    "assetId": "89691275183447",
+    "assetType": "Decal",
+    "displayName": "gold_dimorphodon_left_wing_geom",
+    "file": "gold_dimorphodon_left_wing_geom.png",
+    "bytes": 606496,
+    "sha256": "07ebb7e9668619c16591322237048d458310af145765a80626ed29ceb4b7505a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:25:32Z"
+  },
+  {
+    "assetId": "109700913375446",
+    "assetType": "Decal",
+    "displayName": "gold_dimorphodon_right_leg_geom",
+    "file": "gold_dimorphodon_right_leg_geom.png",
+    "bytes": 636620,
+    "sha256": "98cb1f371148b3d3cada6782077e06dae0bfb37b1efbd28a2f49a6eedbe4fdc7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:25:38Z"
+  },
+  {
+    "assetId": "90155127917075",
+    "assetType": "Decal",
+    "displayName": "gold_dimorphodon_right_wing_geom",
+    "file": "gold_dimorphodon_right_wing_geom.png",
+    "bytes": 603835,
+    "sha256": "aee7c128e86b633d5bf4eb57f790b35a4533a64bcb4f20e6a58f751f2274488c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:25:46Z"
+  },
+  {
+    "assetId": "77557933520259",
+    "assetType": "Decal",
+    "displayName": "gold_gallimimus_left_arm_geom",
+    "file": "gold_gallimimus_left_arm_geom.png",
+    "bytes": 456829,
+    "sha256": "7437d8a64b2516989a44e5872198db0a12a29f415cd2afe5c11eb5251c741e3c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:25:54Z"
+  },
+  {
+    "assetId": "71717401611353",
+    "assetType": "Decal",
+    "displayName": "gold_gallimimus_left_leg_geom",
+    "file": "gold_gallimimus_left_leg_geom.png",
+    "bytes": 543581,
+    "sha256": "2d7e806de7e85da315f318472e62162f221a86826d73293fb77111e258a6cb43",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:02Z"
+  },
+  {
+    "assetId": "91104400210184",
+    "assetType": "Decal",
+    "displayName": "gold_gallimimus_neck_and_head_geom",
+    "file": "gold_gallimimus_neck_and_head_geom.png",
+    "bytes": 631625,
+    "sha256": "6a641bfc1ad6019a1107d5d9c7e2f2e70248d1344b8af8d970ecc503d4d93639",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:13Z"
+  },
+  {
+    "assetId": "89939371397136",
+    "assetType": "Decal",
+    "displayName": "gold_gallimimus_right_arm_geom",
+    "file": "gold_gallimimus_right_arm_geom.png",
+    "bytes": 515356,
+    "sha256": "8c627bc365fc41ac64942353978f3d97b435dec82b0ce5750e9ecb90ae8b6bf4",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:19Z"
+  },
+  {
+    "assetId": "91627461938419",
+    "assetType": "Decal",
+    "displayName": "gold_gallimimus_right_leg_geom",
+    "file": "gold_gallimimus_right_leg_geom.png",
+    "bytes": 483266,
+    "sha256": "e9926084df1e818c215acc74edca4ec1cbad1ca1aabe2e036d300eb3d707c4e8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:25Z"
+  },
+  {
+    "assetId": "80061844375980",
+    "assetType": "Decal",
+    "displayName": "gold_gallimimus_tail_geom",
+    "file": "gold_gallimimus_tail_geom.png",
+    "bytes": 726062,
+    "sha256": "b64284b1f5d036aff6867ecac43e2c57a6a7db15b5d3d7f14afefc492adbd5e7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:31Z"
+  },
+  {
+    "assetId": "76230806994385",
+    "assetType": "Decal",
+    "displayName": "gold_microraptor_Body",
+    "file": "gold_microraptor_Body.png",
+    "bytes": 241300,
+    "sha256": "87804476162444f7f65a6e5fee9c60d4348821f72b5d4eb9fd2b672f642ba30a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:37Z"
+  },
+  {
+    "assetId": "86552553099842",
+    "assetType": "Decal",
+    "displayName": "gold_microraptor_Head",
+    "file": "gold_microraptor_Head.png",
+    "bytes": 204886,
+    "sha256": "dffceb0b4c65e03820aa5103a02a0ea27f93ebb8ace049d1086431a7cce92956",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:43Z"
+  },
+  {
+    "assetId": "125852976364916",
+    "assetType": "Decal",
+    "displayName": "gold_microraptor_LegL",
+    "file": "gold_microraptor_LegL.png",
+    "bytes": 76959,
+    "sha256": "91590a645768eb5c137eca6f88c12dc8a6f8956ff6ce3ffbdb475a07f07dea00",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:49Z"
+  },
+  {
+    "assetId": "122412961019640",
+    "assetType": "Decal",
+    "displayName": "gold_microraptor_LegR",
+    "file": "gold_microraptor_LegR.png",
+    "bytes": 77411,
+    "sha256": "c5323aab85b0922721e003c171d54e159648e2bcce5d15e3bd41dde9e84b8ae1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:55Z"
+  },
+  {
+    "assetId": "139698171786912",
+    "assetType": "Decal",
+    "displayName": "gold_microraptor_Tail",
+    "file": "gold_microraptor_Tail.png",
+    "bytes": 56188,
+    "sha256": "1226511ac42e485b3f04507cbd9e067d5ee8ce5dc373457f6fbe9bc4b16c627f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:26:58Z"
+  },
+  {
+    "assetId": "139444948216501",
+    "assetType": "Decal",
+    "displayName": "gold_microraptor_WingL",
+    "file": "gold_microraptor_WingL.png",
+    "bytes": 64947,
+    "sha256": "f9c33fdea12af8202d23a949d73c20e45eb322647fcd7d15cd453f1dadf611a2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:27:04Z"
+  },
+  {
+    "assetId": "88033634553820",
+    "assetType": "Decal",
+    "displayName": "gold_microraptor_WingR",
+    "file": "gold_microraptor_WingR.png",
+    "bytes": 63708,
+    "sha256": "7e09beedcb4790391db34fc87243f3df8364442724e889a442f5168ff21f30a6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:27:10Z"
+  },
+  {
+    "assetId": "95309893819135",
+    "assetType": "Decal",
+    "displayName": "gold_raptor_body__geom",
+    "file": "gold_raptor_body__geom.png",
+    "bytes": 667885,
+    "sha256": "ff753ac0210522454e6983f2c0467c387ba72a78b0a594f7b939f9c7e1d91982",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:27:21Z"
+  },
+  {
+    "assetId": "118857754642049",
+    "assetType": "Decal",
+    "displayName": "gold_raptor_head__geom",
+    "file": "gold_raptor_head__geom.png",
+    "bytes": 552901,
+    "sha256": "96f447e9702b03ef912ad71e71e0f8a4063060f68bd01ce8acfdcd02b91d67ee",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:27:31Z"
+  },
+  {
+    "assetId": "131527923100956",
+    "assetType": "Decal",
+    "displayName": "gold_raptor_left_arm__geom",
+    "file": "gold_raptor_left_arm__geom.png",
+    "bytes": 590918,
+    "sha256": "da21cca23ca179e1c45a1d8291dd6329005cf54976e449d62d6606c595d02d8a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:27:35Z"
+  },
+  {
+    "assetId": "119859105112554",
+    "assetType": "Decal",
+    "displayName": "gold_raptor_left_leg__geom",
+    "file": "gold_raptor_left_leg__geom.png",
+    "bytes": 568386,
+    "sha256": "ed7eeb3918fd3cb26fe07f149cc8acf23fd85aaae7f06262ac17230cbbfae820",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:27:43Z"
+  },
+  {
+    "assetId": "134481528159303",
+    "assetType": "Decal",
+    "displayName": "gold_raptor_right_arm__geom",
+    "file": "gold_raptor_right_arm__geom.png",
+    "bytes": 577621,
+    "sha256": "966e9158d57247eb2c1c4c299c9bf3d0b95c09a5cdda8ac5db52ec547e975a22",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:27:54Z"
+  },
+  {
+    "assetId": "73346926539043",
+    "assetType": "Decal",
+    "displayName": "gold_raptor_right_leg___geom",
+    "file": "gold_raptor_right_leg___geom.png",
+    "bytes": 603452,
+    "sha256": "643a31841f3f4ec708b2f3e6b9c3b6ff2541d61d04e16c18ddef29842bf87e7a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:28:00Z"
+  },
+  {
+    "assetId": "73136061085876",
+    "assetType": "Decal",
+    "displayName": "gold_raptor_tail__geom",
+    "file": "gold_raptor_tail__geom.png",
+    "bytes": 653864,
+    "sha256": "55451ebbc3cacb6364fe2d7a454080c857b84bc9217f7c45f2502ecb662c244a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:28:06Z"
+  },
+  {
+    "assetId": "115141940580552",
+    "assetType": "Decal",
+    "displayName": "gold_dimorphodon_tail_geom",
+    "file": "gold_dimorphodon_tail_geom.png",
+    "bytes": 805467,
+    "sha256": "f29645f0492e04259aa3c7011b36783401f93beb7b20fa819277150dcbc350e1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:28:23Z"
+  },
+  {
+    "assetId": "121751618660663",
+    "assetType": "Decal",
+    "displayName": "gold_gallimimus_body_geom",
+    "file": "gold_gallimimus_body_geom.png",
+    "bytes": 851448,
+    "sha256": "b984247327aea055feb8a386dcc8925319120a4a95f99f81aadcf1fad3c27639",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:28:31Z"
+  },
+  {
     "assetId": "119734351958287",
     "assetType": "Model",
     "displayName": "volcano_crystals_v2",

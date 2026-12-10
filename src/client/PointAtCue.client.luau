@@ -75,6 +75,26 @@ local food = marker("Food", nil, false)
 local nest = marker("Nest", "egg_nest", true)
 local stall = marker("Stall", nil, true)
 food.label.Text, nest.label.Text = Rules.Words.food, Rules.Words.nest
+-- BD-1430 (docs/266 slice 1, lead 2026-12-10 "can a kid find their plot?"): "Your home!" on your own collect pad while Config.CrystalPensEnabled,
+-- at home, until you have stood near it once this session.
+local pens = (Config :: any).CrystalPensEnabled == true
+local homeMark = if pens then marker("Home", "amber", true) else nil
+if homeMark then homeMark.label.Text = "Your home!" end
+local visitedHome = false
+local function homeTarget(from: Vector3): BasePart?
+    local folder = workspace:FindFirstChild("BeDinoPens")
+    if not folder then return nil end
+    for _, plot in folder:GetChildren() do
+        if plot:GetAttribute("OwnerUserId") == player.UserId then
+            local pad = plot:FindFirstChild("CollectPad")
+            if pad and pad:IsA("BasePart") then
+                if (pad.Position - from).Magnitude < 12 then visitedHome = true end
+                return if visitedHome then nil else pad
+            end
+        end
+    end
+    return nil
+end
 
 local function partOf(item: Instance): BasePart?
     if item:IsA("BasePart") then return item end
@@ -189,6 +209,7 @@ task.spawn(function()
         if not blocked and Rules.stallOn({new = new, runState = state, usedStall = usedStall, home = home}) then stallPart, stallId = stallTarget(from :: Vector3) end
         if stallId then stall.label.Text = if stallId == "potions" then Rules.Words.potions else Rules.Words.stall end
         point(stall, stallPart, Rules.StationLift)
+        if homeMark then point(homeMark, if not blocked and state == "Sanctuary" then homeTarget(from :: Vector3) else nil, Rules.StationLift) end
         task.wait(TICK)
     end
 end)
@@ -196,7 +217,7 @@ end)
 RunService.RenderStepped:Connect(function(dt)
     clock += dt
     local bob = Rules.bob(clock, motion())
-    for _, m in {food, nest, stall} do
+    for _, m in {food, nest, stall, homeMark} do
         if m.board.Enabled then m.board.StudsOffset = Vector3.new(0, m.lift + bob, 0) end
     end
 end)

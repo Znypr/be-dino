@@ -1,0 +1,190 @@
+--!strict
+-- ProfileRepository part (docs/150): the crystal pens (BD-1430, docs/266 slice 1). Inert while Config.CrystalPensEnabled ~= true: one boolean
+-- test, no store request, no profile read, and Shared/PenRules is never required.
+-- Additive and lazy: `pens` (identity ids of the dinos in the pens) and `penClaimAt` (server os.time of the last credit) are created by the
+-- first pen transaction (the join refresh); the Build 020 reader ignores and preserves them (docs/111 RB1). A value of another shape is never
+-- a validity condition: it is read as "no pens yet" and replaced by this part only.
+-- Exactly-once: a collect credits the crystals AND moves penClaimAt forward in the SAME UpdateAsync, lease-checked; a replay, a lost
+-- acknowledgement, a reconnect or a second server reads the moved clock and pays nothing twice. The clock is the server's (os.time).
+return function(ProfileRepository: any, shared: any)
+local Config = shared.Config
+local ReplicatedStorage = shared.ReplicatedStorage
+local adopt = shared.adopt
+local handleLeaseLost = shared.handleLeaseLost
+local identityAvailable = shared.identityAvailable
+local isValidProfile = shared.isValidProfile
+local keyFor = shared.keyFor
+local ownSession = shared.ownSession
+local profiles = shared.profiles
+local retry = shared.retry
+local store = shared.store
+local syncAttributes = shared.syncAttributes
+
+local function rules(): any
+    return require(ReplicatedStorage.Shared.PenRules)
+end
+
+local function rarityOf(speciesId: string): number
+    local rank = Config.SpeciesRarities[speciesId]
+    if type(rank) == "number" then return rank end
+    local ok, secret = pcall(function() return require(ReplicatedStorage.Shared.SecretSpeciesConfig).isSecret(speciesId) end)
+    if ok and secret == true then return rules().SecretRank end
+    return 1
+end
+
+-- Every dino the profile owns as {id, speciesId, rarity, sizeTag, big, shiny, mutationId, stage}. With the identity sidecar: one per identity
+-- (its id, its catch size word). Without it: one per grouped copy, id "c:<bucket>#<n>" (at most MaxPens per bucket, enough to fill every pen).
+local function ownedDinos(profile: any): {[string]: any}
+    local out = {}
+    local identity = profile.dinosaurIdentity
+    if identityAvailable(identity) and type(identity.instances) == "table" then
+        for id, d in identity.instances do
+            if type(id) == "string" and type(d) == "table" and type(d.speciesId) == "string" then
+                out[id] = {id = id, speciesId = d.speciesId, rarity = rarityOf(d.speciesId), sizeTag = d.sizeTag, big = d.big == true,
+                    shiny = d.shiny == true, mutationId = d.mutationId, stage = d.stage}
+            end
+        end
+        return out
+    end
+    local max = rules().MaxPens
+    local function add(speciesId: string, key: string, count: any, traits: any)
+        if type(count) ~= "number" or count ~= count or count < 1 then return end
+        for n = 1, math.min(max, math.floor(count)) do
+            local id = string.format("c:%s/%s#%d", speciesId, key, n)
+            out[id] = {id = id, speciesId = speciesId, rarity = rarityOf(speciesId), big = traits.big == true, shiny = traits.shiny == true,
+                mutationId = traits.mutationId, stage = traits.stage}
+        end
+    end
+    for speciesId, entry in profile.collection or {} do
+        if type(speciesId) == "string" and type(entry) == "table" then
+            for _, stage in {"base", "gold", "emerald", "diamond"} do add(speciesId, stage, entry[stage], {stage = stage}) end
+            for mutationId, count in (if type(entry.events) == "table" then entry.events else {}) do
+                if type(mutationId) == "string" then add(speciesId, "event/" .. mutationId, count, {stage = "base", mutationId = mutationId}) end
+            end
+            for key, variant in (if type(entry.variants) == "table" then entry.variants else {}) do
+                if type(key) == "string" and type(variant) == "table" then
+                    add(speciesId, "variant/" .. key, variant.count, {stage = "base", big = variant.big, shiny = variant.shiny, mutationId = variant.mutationId})
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- The pens of a profile now: ids (stored, cleaned), the dino in each (nil when it is gone), the rate and the best ids it should hold.
+local function penState(profile: any)
+    local R = rules()
+    local owned = ownedDinos(profile)
+    local ids = R.storedIds(profile.pens)
+    local dinos = {}
+    for i, id in ids do dinos[i] = owned[id] or false end
+    local candidates = {}
+    for id, d in owned do table.insert(candidates, {id = id, income = R.income(d)}) end
+    local best = R.best(candidates, R.StartPens)
+    local bestDinos = {}
+    for i, id in best do bestDinos[i] = owned[id] end
+    local live = {}
+    for _, d in dinos do if d then table.insert(live, d) end end
+    return {ids = ids, dinos = dinos, rate = R.rate(live), best = best, bestDinos = bestDinos, bestRate = R.rate(bestDinos)}
+end
+
+-- What the plot shows, from the cached profile (no store request): {ids, dinos, rate, claimAt, heap, perPen}; nil while off or not loaded.
+function ProfileRepository.penView(player: Player): any?
+    if Config.CrystalPensEnabled ~= true then return nil end
+    if not ProfileRepository.isLoaded(player) then return nil end
+    local profile = profiles[player]
+    if not profile then return nil end
+    local R = rules()
+    local s = penState(profile)
+    local claimAt = if type(profile.penClaimAt) == "number" then profile.penClaimAt else nil
+    local seconds = R.elapsed(claimAt, os.time())
+    local perPen = {}
+    for i, d in s.dinos do perPen[i] = if d then R.earned(R.income(d), seconds) else 0 end
+    local incomes = {}
+    for i, d in s.dinos do incomes[i] = if d then R.income(d) else 0 end
+    return {ids = s.ids, dinos = s.dinos, incomes = incomes, rate = s.rate, claimAt = claimAt, heap = R.earned(s.rate, seconds), perPen = perPen}
+end
+
+-- One pen transaction. collect = true pays the heap to the crystal counter; both kinds also fill the pens with the best dinos (auto-fill,
+-- docs/266 s4) keeping the heap already grown (PenRules.rebase). Returns ok, status, credit:
+--   ok = true: "applied" (something stored), "unchanged" (nothing to store, no write);
+--   ok = false: "disabled", "profile_not_loaded", "invalid_profile", "lease_lost", "save_failed".
+local function penTransaction(player: Player, collect: boolean): (boolean, string, number)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end
+    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0 end
+    local R = rules()
+    local now = os.time()
+    local status, credit, leaseLost = "unchanged", 0, false
+    local ok, updated = retry("pens", function()
+        return store:UpdateAsync(keyFor(player), function(profile)
+            status, credit, leaseLost = "unchanged", 0, false
+            if not isValidProfile(profile) then status = "invalid_profile" return nil end
+            if not ownSession(profile) then leaseLost = true return nil end
+            local s = penState(profile)
+            local claimAt = if type(profile.penClaimAt) == "number" and profile.penClaimAt == profile.penClaimAt then profile.penClaimAt else nil
+            local changed = false
+            if claimAt == nil then
+                -- first pen transaction for this profile: the pens open now, nothing earned yet
+                claimAt = now
+                changed = true
+            elseif collect then
+                local paid, nextClaim = R.collect(claimAt, now, s.rate)
+                if paid > 0 then
+                    local progress = shared.ProgressionRules.upgrade(profile)
+                    progress.crystals = math.min(shared.ProgressionConfig.MaxCrystals, progress.crystals + paid)
+                    credit = paid
+                end
+                if nextClaim ~= claimAt then claimAt, changed = nextClaim, true end
+            end
+            if not R.sameIds(s.ids, s.best) and #s.best > 0 then
+                local rebased = R.rebase(claimAt, now, s.rate, s.bestRate)
+                if rebased ~= nil then -- nil: the heap would not fit at the new rate; the old pens stay until a collect empties it
+                    claimAt = rebased
+                    profile.pens = table.clone(s.best)
+                    changed = true
+                end
+            end
+            if not changed then return nil end
+            profile.penClaimAt = claimAt
+            status = "applied"
+            profile.revision += 1
+            profile.session.expiresAt = now + Config.ProfileLeaseSeconds
+            return profile
+        end)
+    end)
+    if leaseLost then handleLeaseLost(player) return false, "lease_lost", 0 end
+    if status == "invalid_profile" then return false, status, 0 end
+    if not ok then
+        player:SetAttribute("ProfileState", "SaveFailed")
+        return false, "save_failed", 0
+    end
+    if updated ~= nil then
+        adopt(player, updated)
+        if profiles[player] then syncAttributes(player, profiles[player]) end
+    end
+    return true, status, credit
+end
+
+-- Collect every pen's crystals (the collect pad). Returns ok, status, credit.
+function ProfileRepository.collectPens(player: Player): (boolean, string, number)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end
+    return penTransaction(player, true)
+end
+
+-- Open the pens (first time) and fill them with the best dinos; pays nothing. Writes only when something changes.
+function ProfileRepository.refreshPens(player: Player): (boolean, string)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled" end
+    local ok, status = penTransaction(player, false)
+    return ok, status
+end
+
+-- True when the stored pens are not the best dinos any more (a refresh would change them). Cached profile only, no store request.
+function ProfileRepository.pensStale(player: Player): boolean
+    if Config.CrystalPensEnabled ~= true then return false end
+    local profile = profiles[player]
+    if not profile or not ProfileRepository.isLoaded(player) then return false end
+    if type(profile.penClaimAt) ~= "number" then return true end
+    local s = penState(profile)
+    return #s.best > 0 and not rules().sameIds(s.ids, s.best)
+end
+end
