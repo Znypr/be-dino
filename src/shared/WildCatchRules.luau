@@ -334,6 +334,22 @@ function R.caughtText(word: any, speciesName: any): string
     return "Caught a " .. (R.WordNames[word] or "Normal") .. " " .. tostring(speciesName) .. "!"
 end
 
+-- BD-1426 (lead smoke 2026-12-10: Run Complete said nothing about catches): the kept dinos as one short kid line, at most 3 names
+-- then "+N more" ("Tiny Raptor, Small Compy +2 more"). list = settlement entries {speciesId, sizeTag}.
+function R.runNames(list: any, names: any): string
+    if typeof(list) ~= "table" then return "" end
+    local parts, n = {}, 0
+    for _, c in list do
+        if typeof(c) == "table" then
+            n += 1
+            if n <= 3 then table.insert(parts, (R.WordNames[c.sizeTag] or "Normal") .. " " .. R.speciesName(c.speciesId, names)) end
+        end
+    end
+    local text = table.concat(parts, ", ")
+    if n > 3 then text ..= " +" .. tostring(n - 3) .. " more" end
+    return text
+end
+
 R.Notes = {
     full = "Bag full! Go HOME",
     too_big = "Too big! Grow first",
