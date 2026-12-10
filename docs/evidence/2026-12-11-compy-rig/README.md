@@ -52,3 +52,10 @@ In game: `LPJoint` is set on Head and Tail, so they turn about the real joints; 
 - The Index screen itself (only its preview code, `06`).
 - Phone, a live server, remote players (20 Hz), and the owner's eye on the motion.
 - A wild dino far from the player showed its visual several studs behind its root on the client (streaming); not Compy-specific, not changed.
+
+## Lead gate pictures (2026-12-11, lead session, playtest build of this branch, Studio Play mode)
+
+- `07-new-compy-hatch-reveal-play.jpg`: the real hatch sequence (egg granted through the dev-only Studio demo hook, opened with the real OPEN path). The reveal model's 7 MeshIds equal the parts of asset 119664584640022 (checked in Play: InsertService load of the new and old asset, mesh ids compared); colour is the hatched egg's Cream gene.
+- `08-new-compy-dino-index-play.jpg`: the Dino Index (key C) with the hatched Compy card and the side preview, both the new model.
+- `git grep 94548957808227 -- src/` returns nothing (exit 1).
+- Not verified: phone; a purple banner bar overlaps the Index title (layout, not this change).
