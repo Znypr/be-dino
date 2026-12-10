@@ -5,6 +5,7 @@
 -- (both read SettingsModel directly). jumpSize is stored with a getter only: no consumer yet.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Model = require(Shared:WaitForChild("SettingsModel"))
@@ -38,6 +39,22 @@ Model.onChange(function(s)
     end)
 end)
 
+-- BD-1436 (OWNER 2026-12-10 "i want mine muted for me"): the game's owner (Studio test, or the user who owns the published
+-- experience) starts with music at 0 while no music level is saved. Not saved, so moving the slider still works and sticks;
+-- every other player keeps the normal default.
+local function isOwner(): boolean
+    if RunService:IsStudio() then return true end
+    return game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId
+end
+local function ownerMusicMuted(decoded: any)
+    if not isOwner() then return end
+    local sound = if typeof(decoded) == "table" then decoded.sound else nil
+    if typeof(sound) == "table" and sound.music ~= nil then return end
+    applying = true
+    Model.set("music", 0)
+    applying = false
+end
+
 local function readSaved()
     local raw = PrivateState.get("SettingsJson")
     if typeof(raw) ~= "string" or raw == "" then return end
@@ -46,6 +63,7 @@ local function readSaved()
     applying = true
     Model.load(decoded)
     applying = false
+    ownerMusicMuted(decoded)
     loaded = true
 end
 
@@ -54,5 +72,6 @@ PrivateState.onChanged("SettingsJson", function()
     readSaved()
 end)
 readSaved()
+ownerMusicMuted(nil) -- before the saved value arrives (Studio test files never save)
 -- Old profiles (or a slow load) may have no value yet: edits still save once the first server value arrived or after 5 s.
 task.delay(5, function() loaded = true end)

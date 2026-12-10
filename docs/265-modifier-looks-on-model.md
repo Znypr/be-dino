@@ -96,5 +96,18 @@ BD-1399 (this spec), BD-1407 (gloss shell prototype, flag, rig weld, LOD cap, ph
 
 ## 8. Open owner questions
 
-1. Is "Rainbow" a dino modifier (new, like PS99) or does it stay an egg condition only?
-2. Is the gloss shell on top of the texture acceptable as the interim look until the baked gold, emerald and diamond textures exist?
+1. Is "Rainbow" a dino modifier (new, like PS99) or does it stay an egg condition only? **ANSWERED (LEAD 2026-12-10):** egg-only. Handbook s4.3 / BD-181: conditions are egg-only and a dino never shows one. Not a dino modifier.
+2. Is the gloss shell on top of the texture acceptable as the interim look until the baked gold, emerald and diamond textures exist? **ANSWERED (LEAD 2026-12-10):** YES, but gold must read gold (#FFD22B family), not olive. See section 9.
+
+## 9. Gold fix (2026-12-10, lead ask "must read gold, not olive")
+
+Cause of the olive: the G5 shell was a 22 % see-through **Metal** copy. The green texture showed through, and Metal mirrors the green grass, so the mix read khaki. Studio tests in `workspace.GoldFix` of the showcase place (edit mode, same light), pictures in [evidence/2026-12-10-gold-fix](evidence/2026-12-10-gold-fix/):
+
+| Try | What | Result |
+|---|---|---|
+| BEFORE (G5) | Metal shell, 22 % see-through, colour 255,208,80 | olive / khaki |
+| A | SmoothPlastic shell, colour 246,190,24, reflectance 0.08, body 6 % see-through, head 22 % | reads gold; eyes almost gone under the head shell ([00](evidence/2026-12-10-gold-fix/00-gold-first-fix-heads-olive.jpg) first try with a 45 % head still read olive) |
+| B | body parts untextured gold, head textured + shell | reads gold; same eye problem; no belly |
+| **C (pick)** | **the dino's own texture recoloured to a gold ramp** (shadow 150,95,10 to mid 246,190,24 to light 255,236,140), near-black pixels kept, pale parts capped to pale gold; SmoothPlastic, reflectance 0.12; no shell | **reads gold AND keeps the eyes, belly and shading** ([01](evidence/2026-12-10-gold-fix/01-gold-before-after-lineup.jpg): left to right C, B, A, BEFORE; [02](evidence/2026-12-10-gold-fix/02-gold-C-closeup-white-belly-first-try.jpg) first C try had a white belly, fixed by the cap) |
+
+LEAD pick: **C** as the gold look; it is a palette swap of the approved art, not new art. In the test it ran in Studio with EditableImage; for the game the recoloured textures are made once offline (or in Blender) and uploaded as one texture set per species per tier, so nothing runs at play time. A (gold shell) stays the fallback for species whose gold texture is not made yet. Emerald and Diamond follow the same recolour route with their own ramps (not built yet). Not verified: play mode, phone, night/cave light.
