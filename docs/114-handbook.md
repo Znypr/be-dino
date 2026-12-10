@@ -152,7 +152,7 @@ All sizes in studs. Generated from `src/shared/ScaleLadder.luau` by `tools/verif
 
 | Species | Tier | Basis | Target | Model scale | W x H x L at spawn | Source | run height x1.52 | mid height x2 | long height x3 | max height x4 | bigMax height x4.8 |
 | --- | ---: | --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| compy | 1 | height | 6.60 | 2.2 | 3.49 x 6.60 x 7.69 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |
+| compy | 1 | height | 6.60 | 2.18 | 3.24 x 6.60 x 6.54 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |
 | triceratops | 3 | height | 7.99 | 2.86 | 5.79 x 8.00 x 8.58 | MEASURED | 12.2 | 16.0 | 24.0 | 32.0 | 38.4 |
 | tyrannosaurus | 5 | height | 10.63 | 3.81 | 5.83 x 10.62 x 11.43 | ESTIMATE | 16.1 | 21.2 | 31.9 | 42.5 | 51.0 |
 | raptor | 1 | height | 6.60 | 1.65 | 3.49 x 6.60 x 7.74 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |

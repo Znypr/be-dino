@@ -186,7 +186,7 @@ do
   assert(HitSize.radius("compy",99)==HitSize.radius("compy",6))
   -- BD-1419 small spawn: a PLAYER drawn at 0.6 gets the real 0.6 body; an explicit scale (wild dinos, NPC predators) keeps the floor 1
   assert(HitSize.PlayerMinScale==0.5)
-  assert(math.abs(HR.of(model({SpeciesId="compy",VisualScale=0.6},SHELL,counter))-7.69*0.6/2)<1e-9,"player at 0.6: radius follows the body")
+  assert(math.abs(HR.of(model({SpeciesId="compy",VisualScale=0.6},SHELL,counter))-6.54*0.6/2)<1e-9,"player at 0.6: radius follows the body")
   assert(HR.of(model({SpeciesId="compy",VisualScale=0.1},SHELL,counter))==HitSize.radius("compy",0.5,HitSize.PlayerMinScale),"player floor 0.5")
   assert(HR.of(model({},SHELL,counter),"compy",0.5)==HitSize.radius("compy",1),"explicit scale (wild Tiny) keeps the floor 1")
   assert(HitSize.radius("compy",0.6,0.6)==HitSize.radius("compy",1),"only PlayerMinScale lowers the floor")
