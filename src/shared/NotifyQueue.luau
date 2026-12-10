@@ -218,6 +218,7 @@ Q.StatusText = {
     nest_pending = "That nest is still incubating",
     next_run = "Your new dino starts next game",
     already_equipped = "Already equipped", -- BD-1000: a calm note, never an error
+    WorldLoading = "Getting the world ready...", -- BD-1441: RUN tapped before the island is loaded (was the generic "Oops! Please try again")
 }
 function Q.statusText(status: any): string
     return if typeof(status) == "string" and Q.StatusText[status] then Q.StatusText[status] else Q.GenericError
