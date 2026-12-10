@@ -64,7 +64,9 @@ local function floatWord(text: string)
         if oldest then oldest:Destroy() end
     end
     local x, y = center(plate)
-    local size = math.clamp(math.floor(plate.AbsoluteSize.Y * 0.8), 24, 44)
+    -- BD-1385 (Config.HudCalmEnabled): a small "+N" (18-26 px) that stays beside the plate (never over the banner or the plate's words)
+    local calm = (Config :: any).HudCalmEnabled == true
+    local size = if calm then math.clamp(math.floor(plate.AbsoluteSize.Y * 0.5), 18, 26) else math.clamp(math.floor(plate.AbsoluteSize.Y * 0.8), 24, 44)
     local label = Instance.new("TextLabel")
     -- starts just right of the SIZE plate and rises from there: below the plate it ran over the hint line (Studio 2026-11-23)
     label.Name, label.BackgroundTransparency, label.AnchorPoint = "SizeFloat", 1, Vector2.new(0, 0.5)
@@ -78,7 +80,7 @@ local function floatWord(text: string)
     local moving = motion()
     local seconds = if moving then Rules.FloatSeconds else Rules.FadeSeconds * 2
     if moving then
-        TweenService:Create(label, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = label.Position - UDim2.fromOffset(0, size * Rules.FloatRise)}):Play()
+        TweenService:Create(label, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = label.Position - UDim2.fromOffset(0, size * (if calm then 0.5 else Rules.FloatRise))}):Play()
     end
     local fade = TweenInfo.new(seconds * 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, seconds * 0.5)
     TweenService:Create(label, fade, {TextTransparency = 1}):Play()

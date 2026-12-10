@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CANVASES = [(1029, 444), (873, 357), (667, 339), (1013, 406), (857, 319)]
 # Smaller than any real phone canvas (the smallest Studio capture, 58 px bar on a 359 px viewport): no overlaps, but the middle-box margin is not asked.
 TINY = [(651, 301)]
-DESKTOP = [(1274, 423), (1920, 1000)]
+DESKTOP = [(1274, 423), (1920, 1000), (1279, 684)]  # 1279x684 = the owner's 1279x720 Studio viewport minus a 36 px top bar (BD-1385)
 
 
 def read(path):
@@ -46,6 +46,20 @@ local function run(W, H, touch, tiny)
                 check(lay.lane.y + lay.lane.h <= lay.action.y, tag .. ": the toast lane sits above LEAP and CHOMP")
                 check(lay.lane.w <= W * 0.5 + 0.01, tag .. ": the lane is at most half the screen wide")
                 check(#lay.squares == (if chomp then 2 else 1), tag .. ": LEAP (and CHOMP) squares")
+                -- BD-1385 calm HUD: the same rules hold, the banner stays on the screen, a single tile column is centred on the right edge
+                local inset = if touch then 36 else 58
+                local calm = L.compute({W = W, H = H, touch = touch, tiles = tiles, chomp = chomp, timers = timers, inset = if touch then 36 else 58, calm = true})
+                for _, p in L.problems(calm) do check(tiny == true and string.find(p, "middle box", 1, true) ~= nil, tag .. " calm: " .. p) end
+                check(calm.banner.y >= (if touch or H < 600 then -inset else 0), tag .. " calm: the banner starts on the screen (y " .. calm.banner.y .. "; a phone or a canvas under 600 px keeps the spec spot inside the top bar)")
+                check(calm.banner.y + calm.banner.h <= calm.sizePlate.y, tag .. " calm: the SIZE plate sits under the banner")
+                local first, last = calm.tiles[1], calm.tiles[#calm.tiles]
+                if first and calm.tiles[#calm.tiles].x == first.x then
+                    check(first.y >= 0 and last.y + last.h <= H, tag .. " calm: the tile column is on the canvas")
+                    if not touch and tiles <= 5 then
+                        check(math.abs((first.y + last.y + last.h) / 2 - H / 2) <= 2, tag .. " calm: the tile column is centred (" .. (first.y + last.y + last.h) / 2 .. " vs " .. H / 2 .. ")")
+                    end
+                end
+                check(calm.tiles[1].x + calm.tiles[1].w == lay.tiles[1].x + lay.tiles[1].w and #calm.tiles == #lay.tiles, tag .. " calm: the column stays on the right edge")
             end
         end
     end
@@ -77,6 +91,18 @@ def source_checks():
     client = read('src/client/PhoneHud.client.luau')
     if 'if (Config :: any).PhoneHudZonesEnabled ~= true then return end' not in client:
         errors.append('the client script must return at once without the flag')
+    # BD-1385 calm HUD (Config.HudCalmEnabled): ships false, off in default, ON in playtest and the rehearsal list; every reader keys on the flag
+    if '    HudCalmEnabled = false,\n' not in read('src/shared/Config.luau'):
+        errors.append('Config.HudCalmEnabled must ship false')
+    if ('_flag_off("HudCalmEnabled"' not in profiles or 'Rule("HudCalmEnabled", "set", True' not in profiles or '("HudCalmEnabled", "BD-1385' not in profiles
+            or '"HudCalmEnabled"' not in read('tools/release_playtest.py')):
+        errors.append('HudCalmEnabled: off in default, on in playtest, in the rehearsal list')
+    if 'calm = (Config :: any).HudCalmEnabled == true' not in client:
+        errors.append('PhoneHud must pass the calm flag to the layout')
+    if 'HudCalmEnabled == true' not in read('src/client/JuicePass.client.luau') or 'HudCalmEnabled ~= true then d.notify' not in read('src/client/HudTimers.luau'):
+        errors.append('JuicePass (small +N) and HudTimers (no started! toast) must key on HudCalmEnabled')
+    if 'HudCalmEnabled==true' not in read('src/client/WeatherTitle.luau') or 'elseif Calm then 1.2 else 3.2' not in read('src/client/WeatherTitle.luau'):
+        errors.append('WeatherTitle: the big card lasts 2 s with HudCalmEnabled')
     for bad in ('RemoteEvent', ':FireServer', 'DataStore'):
         if bad in client:
             errors.append('the phone HUD is presentation only: ' + bad)

@@ -53,7 +53,8 @@ function M.refresh(p: any, now: number)
         weatherArt = Theme.icon(d.tile, if event then event.icon or id else "weather")
         placeArt(weatherArt)
         if id ~= "clear" then
-            d.notify((workspace:GetAttribute("WeatherName") or id) .. " started!", C.blue, {key = "weather", icon = if event then event.icon or id else "weather", body = "Special eggs can drop!"})
+            -- BD-1385 (Config.HudCalmEnabled): the title card and the event banner already say it; no third "started!" card in the top middle
+            if Config.HudCalmEnabled ~= true then d.notify((workspace:GetAttribute("WeatherName") or id) .. " started!", C.blue, {key = "weather", icon = if event then event.icon or id else "weather", body = "Special eggs can drop!"}) end
             Sfx.play("weather_start")
         end
     end

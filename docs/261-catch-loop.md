@@ -1,0 +1,371 @@
+# 261 Catch loop: hunt wild dinos, catch the smaller ones, bring them home (owner pick 2026-12-10)
+
+Written 2026-12-10. **Status: spec only, nothing built.** No game code, no Studio, no profile change; the default build is unchanged.
+Labels as in the handbook: **OWNER** (owner said it), **LEAD** (lead/designer proposal, owner may overrule), **CODE** (what the source does
+today), **PROVISIONAL** (number not final).
+
+**OWNER 2026-12-10 (new core loop, replaces "walk around and eat"):** "main problem: it feels senseless, I don't have a job, I just walk
+around and hope to find food, no clear objective." He compared Ride a Dino (hunt rare dinos, get a good one, reset) and Steal an Egg (walk
+in a line, grab a rare egg, run back) and picked the rare-dino hunt with a twist: "you can grab any dino if you are bigger, and get them.
+They have attributes like small, tiny, big, gigantic, jurassic for sizes, then shiny etc, gold, diamond, ember for more. So you can either
+eat more food, become bigger, then go for bigger dinos, then use them in the next run to start going for bigger dinos faster. Or do smaller
+runs and smaller increments. People focus on finding dinos instead; food is secondary, similar to what the treadmill does to increase speed."
+
+**OWNER addition 2026-12-10:** wild dinos have RARITIES like Steal an Egg (Common ... Legendary, Mythic, Secret); rare spawns are announced
+to the whole server in chat ("Secret Honey T-Rex has spawned!"), players compete, the first to catch it gets it (one catch per spawn,
+the server decides).
+
+Words: in this doc a **catch** is a caught WILD DINO. Today (CODE, AGENTS.md) "catches" means run eggs (`CatchScore`). To keep the two
+apart every new name is `WildCatch...` and the player sees **DINOS**, never "catches" (section 5.6).
+
+## 1. The loop in 5 lines
+
+1. **Spawn as your equipped dino** with its SIZE NUMBER = species base number x its size word (a new player's Normal Compy is **65**).
+2. **Spot wild dinos**: each wears a tag over its head: size word + number (green = you can catch it, red = it can catch you) and its rarity and traits. An edge arrow points to the nearest green one.
+3. **Catch any dino whose number is at least 10 % smaller than yours by bumping it** (it flees for 3 s, then tires; under half your number is grey and gives nothing): soft pop, toast "Caught a Small Raptor!", the DINOS count goes up (carry up to 5).
+4. **Bring the run HOME** (the existing Home button / cave gate) to keep what you carry; being defeated drops the carried dinos on the spot for 30 s for anyone to grab (OWNER D1, section 7).
+5. **Equip your biggest catch** in My Dinos: the next run starts at its number, so bigger dinos are in reach at once. Food grows your number inside the run.
+
+Run length target **1 to 3 minutes** (one trip). What closes the loop: the carry limit (5, PROVISIONAL) plus the HOME payoff; telemetry
+(`RunTelemetry`, flag already in the playtest profile) measures it in slice 7.
+
+## 2. Size numbers and size words (tags)
+
+**OWNER D2 2026-12-10 (changed from the first draft's "word decides"):** "they all have numbers like in Ride a Dino, but the sizes just
+multiply the base species: tiny makes it like 50% the size, small like 70%, big like 120% etc." So every species has a BASE SIZE NUMBER,
+the size word is a MULTIPLIER, and the NUMBER decides who can catch whom. A Big Compy may or may not catch a Small T-Rex: the numbers say.
+
+### 2.1 Base size number per species
+
+Derived from the existing size rule (CODE, ScaleLadder `Sizing`: height target 6.6 studs at tier 1, x1.1 per unlock tier, the T-Rex king one
+step above tier 5), as **10 x the target height, rounded to the nearest 5** so kids see friendly whole numbers like Ride a Dino's:
+
+| Unlock tier (`Config.SpeciesRarities`) | Target height (studs) | **Base number** | Species |
+|---|---:|---:|---|
+| 1 Common | 6.60 | **65** | Compy, Raptor, Gallimimus, Microraptor, Dimorphodon (and every secret species, tier 1 for size) |
+| 2 Uncommon | 7.26 | **75** | Archaeopteryx, Stegosaurus, Parasaurolophus, Pachycephalosaurus, Pteranodon |
+| 3 Rare | 7.99 | **80** | Triceratops, Brachiosaurus, Baryonyx, Ichthyosaurus, Plesiosaurus |
+| 4 Epic | 8.78 | **90** | Ankylosaurus, Elasmosaurus, Quetzalcoatlus, Therizinosaurus |
+| 5 Legendary | 9.66 | **95** | Spinosaurus, Mosasaurus |
+| King (BD-992) | 10.63 | **105** | T-Rex (still the biggest base, owner "T-Rex must be the biggest") |
+
+One table in code (`WildCatchRules.BaseNumber`, derived from `ScaleLadder.Sizing` + the tier, checked by the verifier so it never drifts).
+Fly, Water and Armored species use the same tier number (their bodies are already sized by bulk to the same tier level, BD-232).
+
+### 2.2 Size words are multipliers
+
+| Word | Multiplier | Compy (65) | Triceratops (80) | T-Rex (105) |
+|---|---:|---:|---:|---:|
+| **Tiny** | x0.5 (OWNER) | 33 | 40 | 53 |
+| **Small** | x0.7 (OWNER) | 46 | 56 | 74 |
+| **Normal** | x1.0 (OWNER, new word) | 65 | 80 | 105 |
+| **Big** | x1.2 (OWNER) | 78 | 96 | 126 |
+| **Gigantic** | x1.5 (PROVISIONAL, owner said "etc") | 98 | 120 | 158 |
+| **Jurassic** | x2.0 (PROVISIONAL) | 130 | 160 | 210 |
+
+- **SIZE NUMBER = base x word multiplier x in-run growth**, shown rounded to a whole number. Wild dinos do not grow, so their number is
+  fixed; yours grows with food (section 4).
+- In-run growth is the existing curve `HubScaleRules.growthScale(g) = min(4, sqrt(1 + g / 50))` (CODE) with `GrowthPerFood = 0.1`:
+  about **330 food = x1.29** (Compy 65 -> 84), about 650 food (a normal 5-minute run, ScaleLadder stage "run") = x1.52.
+- **Body follows the number:** drawn scale = word multiplier x growth scale on top of the species' own measured model (ScaleLadder rows,
+  unchanged). So the body and the number always grow together, and at the same word the T-Rex is still the biggest. A Jurassic T-Rex is
+  10.63 x 2 = 21.3 studs, below today's largest drawn size (Compy x4 x BIG 1.2 = 31.7 studs), so docs/139 vegetation scale and the camera
+  rules already cover it.
+- The existing BIG trait (x1.2) is exactly the Big word: hatched BIG copies are Big; wild dinos never roll BIG (the word replaces it).
+
+### 2.3 What "bigger than" means
+
+- **You can catch a wild dino when your number is at least 1.10 x its number** (it is at least about 10 % smaller). 1.10 is the existing
+  `Config.PredationScoreMultiplier` margin (CODE), so near-equal sizes never catch each other (a soft bump and "Same size!").
+- **Too small to count (anti-snowball, slice 3):** a wild dino whose number is under HALF of yours shows grey and cannot be caught (no
+  bag slot, no reward), so big players must hunt big and rare dinos.
+- Species, class, traits and rarity never change the rule: only the two numbers.
+- Example: Big Compy 78 vs Small T-Rex 74: 78 < 74 x 1.1 = 81, white, no catch; after about 45 food the Compy is 81 and the tag turns green.
+- **Tag colour** (from your point of view, recomputed on the client whenever your number changes): green = you can catch it
+  (yours >= 1.1 x its), red = it is bigger (its >= 1.1 x yours, keep away), white = about the same, grey = under half of yours (from slice 3).
+  The tag shows the word and the number ("Small 74"). Tags show only within 60 studs or on catchable dinos (gap 12). Colours from
+  handbook s5 (UITheme), text >= 14 px.
+
+### 2.4 How a wild dino's word is rolled
+
+Per spawn, server side, seeded like NpcPredatorRules (deterministic in tests):
+1. Rarity (section 3.1), then species from that rarity tier (`Config.SpeciesRarities`), then **word from the biome table**:
+
+| Biome (`BiomeMap.Order`) | Tiny | Small | Normal | Big | Gigantic | Jurassic |
+|---|---:|---:|---:|---:|---:|---:|
+| meadow (start, harmless only) | 45 | 45 | 10 | 0 | 0 | 0 |
+| fern | 20 | 35 | 30 | 12 | 3 | 0 |
+| conifer, marsh | 10 | 25 | 35 | 20 | 9 | 1 |
+| badlands | 0 | 15 | 30 | 30 | 20 | 5 |
+| volcanic | 0 | 0 | 25 | 35 | 28 | 12 |
+
+2. **Rarer = bigger:** rarer species already have bigger base numbers (2.1); on top, Rare and up are at least Small and Epic and up at
+   least Normal (re-roll inside the biome row, else take the minimum). All weights PROVISIONAL.
+3. Tiny, Small and Normal dinos may spawn inside the start meadow (NpcPredatorRules keeps predators out of it with `SafeRadius = 80`;
+   catchable dinos are harmless there because they never bite, section 5.1). A new Normal Compy (65) can catch Small tier-1 dinos (46)
+   and Tiny tier-1 to tier-3 dinos (33 to 40), so a new player finds a catch within seconds of spawning.
+
+### 2.5 Start number of an equipped dino
+
+- A caught dino stores its word (additive field `sizeTag`, section 5.4) and starts the next run at base x that word.
+- Dinos without a word (every hatched, fused, starter or bought dino; all stored dinos today): **Normal**, or **Big** when the copy has
+  the existing BIG trait (`BigScaleMultiplier = 1.2`, CODE). Nothing stored is rewritten; the word is derived on read. So today's dinos
+  keep exactly today's size.
+
+## 3. Rarity and trait tags
+
+### 3.1 Rarity per spawn (owner addition 2026-12-10)
+
+Names and colours are the existing rarity table (`Theme.RarityColors`: Common, Uncommon, Rare, Epic, Legendary, Mythic); Secret reuses
+the secret-species look (docs/149). Weights per spawn, PROVISIONAL, flatter than the docs/88 hatch ladder because a spawn is seen, not owned:
+
+| Rarity | Weight % | Species pool | Announced | Approx. one per ... (about 20 spawns a minute on a full server) |
+|---|---:|---|---|---|
+| Common | 70 | tier 1 species | no | - |
+| Uncommon | 20 | tier 2 | no | - |
+| Rare | 7 | tier 3 | no (tag only) | - |
+| Epic | 2.3 | tier 4 | no; local sparkle + beam for players within 120 studs | 2 min |
+| Legendary | 0.6 | tier 5 | **yes, chat line + beam for everyone** | 8 min |
+| Mythic | 0.08 | tier 5 with a Mythic colour (ProgressionConfig colours `red`, `black`) | yes | 1 h |
+| Secret | 0.02 | a secret species (SecretSpeciesConfig, only while `SecretSpeciesEnabled`, else counts as Common) | yes | 4 h |
+
+**What rarity adds on top of size and traits:** which species can appear (so the Index fills by hunting), the tag colour, the minimum
+word (2.4), and for Legendary and up the server announcement, the beam and the race. Rarity never changes the catch rule and gives no stat.
+
+### 3.2 Announced spawns (Legendary, Mythic, Secret)
+
+- **Chat line**, reusing the BD-1227 rare-hatch news path (`RareHatchService` decides on the server, client `HatchNewsChat` posts one
+  TextChatService system line; `RareHatch.GlobalMax = 4` per 10 s server cap reused): "**Legendary Red T-Rex has spawned!**" (rarity word,
+  colour name, species name). LEAD: unlike hatch news (docs/115 SS9 hides a secret's name), a secret SPAWN names the species, as in
+  the owner's own example, because players need to know what to look for. Second line when it is caught: "**Sam caught the Legendary T-Rex!**".
+- **World marker**: a soft vertical beam in the rarity colour over the dino, visible from anywhere, plus a small arrow at the screen edge
+  (reuse the glow-guide arrow, BD-396). Calm: no flashing, Reduce Motion = static beam.
+- **Despawn**: 3 minutes (PROVISIONAL `WildRareLifetime = 180`); the dino fades out like a defeated NPC (`FadeSeconds`, CODE) and one quiet line
+  "The Legendary T-Rex ran away!".
+- **First to catch wins, ties impossible**: catches are decided only in the server catch step; each spawn record has a `claimedBy` field
+  set once inside that single-threaded step; the first player whose touch the step sees gets it, every later touch in the same step is
+  refused ("Too slow!"). The client never reports a catch, it only shows what the server says.
+- **Fairness (no camping):** an announced dino spawns at a random valid biome point (NpcPredatorRules.spawnPointOk) at least
+  `SpawnMinPlayerDistance = 90` studs from every player, never in the start meadow; its word is picked so its number lands between
+  half and 0.9 x the median player number in the run (so most of them CAN catch it); the number rule still applies, so it must be at
+  least 10 % smaller than you.
+  A player who caught an announced dino gets no beam for the next announced one for 5 minutes (PROVISIONAL), so one big player cannot
+  take them all.
+
+### 3.3 Trait tags (from existing systems)
+
+Rolled per spawn, independent of rarity, shown as a small second tag line (icon + word):
+
+| Trait | Existing system (CODE) | What it does when you equip the caught dino | Wild chance (PROVISIONAL) |
+|---|---|---|---|
+| **Shiny** | `Config.ShinyChance = 0.006`, `EggTraits.roll` | looks only | 0.6 % (no weather gate for wild dinos) |
+| **Gold / Emerald / Diamond** | fusion stage (`LowPolyTier` looks, collection `gold/emerald/diamond`) | looks only (no stage stat exists in code) | Gold 1 %, Emerald 0.25 %, Diamond 0.05 % (OWNER D3 2026-12-10: a REAL fusion stage, credited to `gold/emerald/diamond`; rates PROVISIONAL) |
+| **Ember, Frost, Dewdrop, Seismic, Charged, Aurora, Blood Moon** | `ProgressionConfig.EventMutations`, `MutationLook` badge/tint | the existing perks through `ProgressionRules.multipliers`: e.g. Ember growth 1.18, speed 1.04; Frost growth 1.12; Charged speed 1.10 | the active weather's mutation at its own `chance` (2-8 %), plus the biome's: volcanic Ember, conifer Frost, marsh Dewdrop, badlands Seismic at 3 % |
+| **Colour and pattern** | `EggGenetics`, `PatternGenes` (8 patterns, colour tiers Common..Mythic) | the existing colour growth bonus (+1 % per colour tier) | rolled exactly like an egg's genes, so every catch is a full identity |
+
+So the owner's "shiny, gold, diamond, ember" all exist; the catch loop only adds a new SOURCE for them. Perks stay small (growth/speed
+inside the run), so the size number stays the thing that matters.
+
+## 4. Food as the treadmill
+
+- Food stays exactly as it is (FoodService, `GrowthPerFood = 0.1`, CODE). It now has one clear job: **grow your size number inside this run**.
+  About 330 food = x1.29, about 650 food = x1.52 (section 2.2). Growth still resets every run (CODE: GrowthScore is per run).
+- Two ways to play, as the owner described: (a) **big runs**: a Normal Compy (65) eats for about 2.5 minutes, reaches 84, and can then
+  catch Normal Raptors (65) and Small Triceratops (56); (b) **small increments**: catch the biggest green dino, go home, equip it (a Big
+  Raptor 78 is +20 % on the next start), repeat. Path (b) climbs without much eating; path (a) can skip ahead.
+- The HUD SIZE plate (GrowthStarEnabled, CODE) shows your number big ("SIZE 84") with your word under it; a "+N" pops as you eat (BD-1231
+  growth pop, CODE). One HUD ladder only: with the catch loop on, the plate shows the number instead of BIGGER/BIG/HUGE/GIANT (slice 6).
+- Single balance knob: an optional catch-mode food boost `WildCatchFoodBoost = 1.0` (slice 7 retunes from telemetry if runs drift past 3 minutes).
+- Eggs from food (owner decision BD-418, `FoodCatchRate = 12/500`) stay in slices 1-6 (section 5.7).
+
+## 5. Rules and risks
+
+### 5.1 Wild dinos, predators and combat
+- **Slice 1:** a new calm herd. Wild dinos wander (NpcPredatorRules patrol: `PatrolSpeed = 5`, idle, leash, sleep beyond
+  `SleepRange = 160`), never bite. A wild dino SMALLER than you flees in a minimal form (lead gap 3): it runs away at your speed +10 %
+  for 3 s, then tires (walks at patrol speed for 4 s before it can flee again), so a short chase always ends in a catch by bump.
+  The existing predator NPCs (`NpcPredatorsEnabled`, 2..6, CombatEnabled on in the playtest profile) are untouched.
+- **Slice 5:** one wild world: a wild dino about your size (white tag) ignores you; a BIGGER one (its number >= 1.1 x yours, red tag) may chase and bite through the existing NpcPredatorRules chase/windup/bite and
+  CombatRules (`ChaseSpeed = 11`: you can always run). The four predator species stop being a separate list; any big wild dino can be the threat.
+- Home is refused while a bigger wild dino is chasing you (extend `RunLifecycle.predatorNearby`, `HomeThreatRadius = 30`, CODE today checks only players).
+- **Budget (explicit numbers, lead gap 13, all PROVISIONAL):** at most 16 wild dinos per server (`WildMax`); at most 6 within 120 studs
+  of any one player (`WildNearCap`, the phone cap: the spawner never adds a 7th near you); a wild dino more than 200 studs from every
+  player for 20 s despawns (`WildDespawnFar`, announced rare spawns excepted until their 3-minute lifetime ends); beyond 160 studs a wild
+  dino sleeps (`SleepRange`, CODE). Low-poly model + shell tint (NpcLowPoly, no EditableImage). 16 is above the docs/101 s13 NPC budget of 8,
+  so slice 1 records a phone number in `tools/qa/phone_budgets.json` before the flag goes to real players. Water species spawn only beside pools (slice 5).
+
+### 5.2 Catching
+- Server catch step every 0.1 s (`PredationTickSeconds`, CODE): planar distance <= your hit radius + its hit radius (`HitRadius`, the one
+  hit-size rule, CODE), vertical within 7 studs, you in an active run, your number >= 1.1 x its number (and, from slice 3, its number >= half of yours), carry not full. Exactly once per wild dino.
+- Feedback: the dino pops in a puff of soft sparkles (existing fx), toast "Caught a Small Raptor!", the existing `pickup_hi` cue (no new
+  sound, max 2 cues, docs/114 s7), DINOS count pops (HudRules pop). Too big: "Too big! Grow first" with the `ui_click` cue, at most once per 3 s.
+- **Carry bag 5** (PROVISIONAL `WildCarryMax`): when full, toast "Bag full! Go HOME" and the finder arrow turns to point home (section 8
+  gaps 1 and 4). This is the trip length.
+
+### 5.3 Losing and keeping
+- HOME (`ManualExit`) banks every carried catch in the same exactly-once settlement transaction as run eggs (`settledRuns`, CODE).
+- **OWNER D1 2026-12-10: defeat = drop-and-grab.** The carried catches fall out as wild dinos at the spot for 30 s (PROVISIONAL) with
+  their own word and number, and anyone, you included after respawn, can catch them by the normal number rule; after 30 s they fade.
+  Soft copy "Your dinos ran back to the wild!". Built in slice 5; until then (slices 1-4) defeat simply loses them. BD-422 "eggs caught
+  are ALWAYS kept, also when eaten" stays true for run EGGS; only carried wild catches drop.
+- Respawn after defeat: you keep your equipped dino and its number, and get the existing spawn protection (`Config.SpawnProtectionSeconds = 5`,
+  CODE, reused through `RunLifecycle.isProtected`; the lead's "3 s" is shorter than what exists, so the existing 5 s stays unless retuned in slice 7).
+- Disconnect: catches are kept (LEAD; a crash must not punish a child). Abuse (quitting to dodge a chaser) is limited because nothing else
+  is gained and only up to 5 dinos are at stake.
+
+### 5.4 Saves (never rewrite stored profiles)
+- A catch credits the existing grouped collection exactly like a hatched copy: `collection[speciesId].base += 1` (or gold/emerald/diamond
+  for a wild stage, OWNER D3) plus a variant in `entry.variants`, and one identity in the DinosaurIdentity sidecar with
+  `origin = {kind = "catch", runId, n}` (CODE origin today: `hatch`, fusion parents).
+- **Additive fields only:** `variant.sizeTag` / `instance.sizeTag` (word id: tiny, small, normal, big, gigantic, jurassic) and `instance.wildRarity`; absent = derived (2.5). The
+  number is never stored: it is always base x word, so a later retune of a multiplier changes every copy consistently. The variant key
+  gets a `:size<N>` suffix ONLY when a word is present, so every stored key stays byte-identical. `EggTraits.valid` learns to accept the optional
+  field. Proof: `verify_rollback.py`, `verify_profile_golden.py` (every Build 020 profile still loads).
+- **Storage risk:** the identity sidecar fails closed near 1,000 identities (about 938 KB measured, DinosaurIdentity header). Five catches a run
+  reach that in about 200 runs. Slice 7 adds a cap with "Let go" (release a dino for a few crystals); until then the catch is refused with
+  "Your dino home is full!" before the cap is reached. Caught Base copies are also fusion donors (6 Base = Gold, CODE), which uses them up.
+- Server-authoritative: catches live in server memory per runId (like `runStartedAt`), never in a client-writable attribute; the character
+  only shows a read-only count attribute `WildCatchCount`.
+
+### 5.5 Flags and money
+- `Config.WildCatchEnabled = false` in source and the default profile, **true in the playtest profile** (docs/157 standing rule), added to
+  `release_profiles.py`, the rehearsal list and `verify_switch_on.py`. Later slices get their own flags only where they can be judged alone
+  (`WildCatchRareNewsEnabled`, `WildCatchEquipSizeEnabled`).
+- **No Robux anywhere in this loop**: no paid catch, no paid lure, no paid carry space, no paid size; spawns are not a paid random item
+  (docs/43). The Robux line (handbook s11a) already forbids selling size or power.
+
+### 5.6 Words for children (docs/72)
+- HUD plate: **DINOS 3/5** and **SIZE 84**. Tags: word + whole number, e.g. **Small 74** (words Tiny / Small / Normal / Big / Gigantic /
+  Jurassic). Toasts as above.
+- Never "catch score", "x1.29", "multiplier" or decimals in player text. `python tools/lint_kid_text.py --baseline` on every slice.
+
+### 5.7 Eggs and hatching in the new loop (LEAD decision, owner delegated 2026-10-16)
+- **Keep eggs as the secondary source, unchanged in slices 1-6**; retire nothing. Options: (A) keep (picked), (B) retire run eggs and nests,
+  (C) eggs only from catches. Why A: hatching is the only source of new colour/pattern combinations for fusion, the hatch party and the
+  Index milestones and daily eggs all hang on it, and BD-418 is an owner number; (B)/(C) would rewrite settlement, nests and the profile
+  queue in one go. The catch loop sits on top: a run gives both. Slice 7 re-tunes `FoodCatchRate` downward only if telemetry shows the
+  hatch party drowning the catches. Overturn: owner says "retire eggs".
+
+### 5.8 Existing systems reused, not rebuilt
+NpcPredatorRules (spawn points, walkable, patrol, sleep, chase, deterministic RNG), NpcPredatorService (model, server-owned physics),
+NpcLowPoly + LowPolyDinos (looks), HitRadius, CombatRules (bites), ScaleLadder / HubScaleRules (heights, growth curve), GrowthStarRules +
+HudRules (plates, pops), EggTraits / EggGenetics / PatternGenes (traits), LowPolyTier + MutationLook (stage and mutation looks),
+RunLifecycle + ProfileRepository settlement (exactly once), DinosaurIdentity (origins), ProfileCollection.equipSpecies (equip),
+MyDinos / FusionSelection (filters: add a `size` filter), RareHatch + RareHatchService + HatchNewsChat (chat news), ObjectiveConfig
+(T4 "Equip a dino" already exists).
+
+## 6. Slices (one PR each; every slice flag-off by default, ON in the playtest profile)
+
+Seven slices after the lead review (section 8 added a home-zoo slice). Slice 1 stays the smallest loop that is not "walk and hope".
+
+**Slice 1: size tags, finder arrow, catch smaller, keep at HOME.** Calm wild herd (`WildMax` 12 to start, near cap 6, far despawn, 5.1);
+tags "word + number" coloured green/white/red from your view, shown only within 60 studs or on catchable (green) dinos (gap 12); your
+number = your species base x Normal (or Big with the BIG trait) x growth (equip of a caught word comes in slice 3); finder arrow at the screen edge to the nearest green dino + soft `pickup_lo` cue when one
+comes within 40 studs (gap 1); smaller dinos flee in the minimal form (+10 % of your speed for 3 s, then tire, 5.1); bump = caught (toast,
+`pickup_hi`, DINOS n/5); bag full = toast "Bag full! Go HOME" and the arrow points home (gap 4); HOME settles the catches as collection
+entries + identities with `origin.kind = "catch"`; defeat simply loses them in this slice (OWNER D1 drop-and-grab comes in slice 5).
+Files: new `src/shared/WildCatchRules.luau` (base numbers, word multipliers, sizeNumber, canCatch with the 1.1 margin, tag colour, flee timer, biome word roll, bag, tag range), new
+`src/server/WildCatchService.luau` (spawn via NpcPredatorRules helpers, near cap, far despawn, flee, catch step), new
+`src/client/WildTagClient.client.luau` (tags, finder arrow, cue), `src/client/PhoneHud` count plate, `src/server/RunLifecycle.luau`
+(snapshot), `src/server/ProfileRepository.luau` + `DinosaurIdentity.luau` (credit), `src/shared/EggTraits.luau` (optional sizeTag),
+`src/shared/Config.luau`, `tools/release_profiles.py`, `tools/verify_wild_catch.py`, `tests/test_wild_catch.py`, CI line,
+`tools/qa/phone_budgets.json`.
+**Done when:** `verify_wild_catch.py` proves the base table matches `ScaleLadder.Sizing`, canCatch and the tag colour at and around the
+1.1 margin for every species x word (22 + 9 secret species x 6 words, against each other), the flee/tire timer, bag cap, tag range, near cap and far
+despawn, exactly-once settlement (HOME twice, reconnect), defeat loses and disconnect keeps; `verify_rollback.py` and
+`verify_profile_golden.py` pass; Studio pictures show green/white/red tags, the finder arrow, the "Caught" toast with the count and the
+caught dino in My Dinos after HOME; default build unchanged.
+
+**Slice 2: rarity, announced rare spawn, first 30 seconds.** Rarity roll per spawn (3.1), tag shows rarity colour; Legendary/Mythic/Secret:
+chat line, beam + edge arrow, 3-minute despawn, first-catch-wins with `claimedBy`, the 90-stud random spot and the number band (half to 0.9 x the median player), caught line.
+Starter (gap 8, with `StarterRunEnabled`): a brand-new save spawns as its Normal Compy (65), 2-3 green Small tier-1 wild dinos (46)
+within 25 studs, first catch inside 20 s, then the arrow points home. (The review said "spawn Tiny"; with the owner's numbers a Tiny
+Compy is 33 and could catch nothing, so the starter stays Normal and the herd is Small.) Files: `WildCatchRules.luau` (rarity, announce rule, fairness, starter herd), `WildCatchService.luau`,
+`src/shared/RareHatch.luau` (spawn/caught text), `src/server/RareHatchService.luau` (shared rate limit), `src/client/HatchNewsChat.luau`,
+new beam client, `src/server/StarterRunService.luau`, verifier + test.
+**Done when:** the verifier shows two players touching in the same step = exactly one owner, the lifetime and cooldown, the text for each
+rarity, and a fresh save meeting 2-3 Small dinos within 25 studs; Studio pictures of the chat line, the beam and the starter herd; one rare
+spawn forced by a QA switch that stays off in every profile.
+
+**Slice 3: equip a catch, start at its number, no snowball.** Equip a caught copy in My Dinos (existing `equipSpecies(species, variantKey)`);
+the run begins at base x its word; the body is drawn at word multiplier x growth on the species' own model (2.2); hatched copies Normal /
+BIG = Big; after a defeat you respawn with the same equipped dino and the existing spawn protection (gap 15); anti-snowball (gap 7): a wild
+dino whose number is under HALF of yours shows a grey tag and cannot be caught (no bag slot, no reward), so big players hunt big and rare;
+My Dinos card shows "Big 78"; filter "Size". Files: `ProfileCollection.luau`, `RunLifecycle.begin`, `Dinosaur.luau` / `DinosaurVisual`
+scale input, `MyDinos.luau`, `FusionSelection.luau`, `WildCatchRules.luau`, `WildTagClient`. **Done when:** a Big Raptor catch equipped
+starts the next run at 78 and drawn x1.2 (verifier + Studio side-by-side picture of a Normal and a Big start), the grey boundary at exactly
+half checked both sides, T-Rex stays biggest at each word (number check), old profiles load unchanged in size.
+
+**Slice 4: home zoo (gap 6).** Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
+server-side placement, at most 8 shown, rarest first); rarer ones earn a small crystal trickle while you are online (OWNER D4 yes; no
+Robux, PROVISIONAL Epic 1 / Legendary 3 / Mythic 6 / Secret 10 crystals per 10 min, capped per hour, credited by the server on its own clock).
+Files: new `src/server/HomeZooService.luau`, new `src/shared/HomeZooRules.luau`, `src/server/ProfileRepository.luau` (crystal credit,
+additive `zooClaimAt`), `Config.luau`, `release_profiles.py`, verifier + test. **Done when:** the verifier shows the trickle never exceeds the
+hourly cap, nothing is paid while offline, exactly-once crediting across reconnects; Studio picture of the zoo; old profiles load.
+
+**Slice 5: traits, biome tables, chase, drop-and-grab, pounce.** Trait rolls (3.3) incl. wild Gold/Emerald/Diamond as real stages (OWNER D3); biome word tables (2.4) with the biome's featured
+species as spawn favourites (gap 9: `BiomeRotation.Featured`, `BiomeFeaturedEnabled`; with `BiomeRotationEnabled` the table keys on the
+current rotation biome meadow/jungle/desert/tundra/volcano instead of the BiomeMap region); weather events double the Rare-and-up weights
+while they last; bigger wild dinos chase and bite via NpcPredatorRules + CombatRules, the old predator list folds in, Home blocked by a
+chaser; OWNER D1 drop-and-grab (gap 5); the hidden LEAP (CoreFocusEnabled hides the button, BD-1389) returns as "Pounce": a short lunge that
+catches on landing (gap 3). Files: `WildCatchRules.luau`, `NpcPredatorRules.luau` (chase by number), `WildCatchService.luau`,
+`NpcPredatorService.luau`, `RunLifecycle.luau`, `src/server/LeapService.luau`, client leap button copy.
+**Done when:** verifier covers chase/ignore by number, per-biome odds within 1 % over 100k rolls, the weather boost, dropped dinos
+grabbable for exactly 30 s; `verify_npc_predators.py` still passes; Studio pictures of an Ember tag, a chase and a pounce.
+
+**Slice 6: UI, feel, leaderboards.** SIZE plate with your number and word, run summary "You kept 4 dinos!", tutorial goals ("Catch a dino", "Bring
+3 dinos home" in ObjectiveConfig), leaderboards "Best catch today" and "Rare catches" (gap 10: existing `Leaderboards.luau` /
+`LeaderboardWrites` + leaderstats), tag plate art drafted as a reviewed art task (no code-drawn final art, docs/72).
+**Done when:** owner OKs the tag/plate mock first (small-slice rule 2026-11-18), phone + desktop pictures, text >= 14 px, targets >= 44 px,
+leaderboard writes inside the existing write budget (BD-362).
+
+**Slice 7: storage, duplicates, balance.** Dino-home cap + "Let go" for crystals, duplicates also go to the existing Fusion Menu (gap 11);
+telemetry on run length / catches per run / start-number climb per run; retune the Gigantic/Jurassic multipliers, `WildCatchFoodBoost`,
+spawn, bag, flee and zoo numbers, `FoodCatchRate`. **Done when:** a playtest telemetry table shows median run 1-3 min and the start
+number climbing about 20 % per 1-2 runs, or the change that gets there.
+
+## 7. Owner decisions (all four answered by the owner on 2026-12-10)
+
+1. **D1 OWNER: drop-and-grab.** On defeat the carried dinos fall out as wild dinos on the spot for 30 s (PROVISIONAL) and anyone can catch
+   them by the number rule (you too, after respawn). Built in slice 5; slices 1-4 simply lose them. Run eggs stay kept per BD-422.
+2. **D2 OWNER (changed from the draft's "word decides"): size NUMBERS.** Every species has a base number (2.1: 65 .. T-Rex 105), the word
+   multiplies it (Tiny x0.5, Small x0.7, Normal x1.0, Big x1.2 from the owner; Gigantic x1.5, Jurassic x2.0 PROVISIONAL), your number also
+   grows with food; you catch a dino whose number is at least 10 % smaller (x1.1 margin, LEAD), under half is grey (no reward); the body
+   follows the number. A Big Compy (78) may or may not catch a Small T-Rex (74): the numbers say.
+3. **D3 OWNER: yes**, a wild Gold/Emerald/Diamond is a real fusion stage, very rare (1 % / 0.25 % / 0.05 % PROVISIONAL).
+4. **D4 OWNER: yes**, the home zoo earns crystals: small, capped, online only, never Robux (slice 4 numbers PROVISIONAL).
+
+Lead choices inside D2 (owner may overrule): base = 10 x the tier target height rounded to 5; margin x1.1 (the existing
+`PredationScoreMultiplier`); hatched/old dinos are Normal (BIG trait = Big), so nobody's dino changes size.
+
+## 8. Loop gaps (lead 2026-12-10)
+
+Lead review of this spec; each gap is folded into a slice above.
+
+| # | Gap | Answer | Slice |
+|---|---|---|---|
+| 1 | Finding dinos is still "walk and hope" | edge arrow to the nearest green (catchable) dino, soft `pickup_lo` cue when one comes within 40 studs; tags readable from far (large word, outline, distance-scaled) | 1 |
+| 2 | Who can I catch? | tag colours green (its number <= yours / 1.1) / white (about the same) / red (its number >= 1.1 x yours), from your own view; the tag shows word + number | 1 |
+| 3 | Catch feel | smaller dinos flee at your speed +10 % for 3 s, then tire for 4 s; catch by bump; the hidden LEAP becomes "Pounce" later | 1 (flee), 5 (pounce) |
+| 4 | Bag full | bag 5 PROVISIONAL; "Bag full! Go HOME" toast and the finder arrow turns home | 1 |
+| 5 | No risk on the way home | defeat drops the carried dinos as wild dinos at the spot for 30 s, anyone can catch them (OWNER D1 2026-12-10) | 5 |
+| 6 | Catches have no use after equipping | home zoo: caught dinos walk at your cave home spot; rarer ones earn a capped crystal trickle while online (OWNER D4 yes) | 4 |
+| 7 | Snowball: big players farm tiny dinos | a wild dino whose number is under half of yours is grey and cannot be caught (no bag slot, no reward) | 3 |
+| 8 | First 30 seconds | brand-new save spawns as its Normal Compy (65), 2-3 green Small dinos (46) within 25 studs, first catch in 20 s, then the arrow points home (`StarterRunEnabled`) | 2 |
+| 9 | Biomes all feel the same | biome featured dinos (`BiomeRotation.Featured`, `BiomeFeaturedEnabled`) are the spawn favourites; weather events double Rare-and-up weights | 5 |
+| 10 | Nothing to show off | leaderboards "Best catch today" and "Rare catches" on the existing boards + leaderstats | 6 |
+| 11 | Duplicates pile up | "Let go" for crystals, or fuse them in the existing Fusion Menu | 7 |
+| 12 | HUD noise (owner complained) | tags only within 60 studs or on catchable dinos; red and white tags fade beyond that | 1 |
+| 13 | Phone load | `WildMax` 16 per server, `WildNearCap` 6 within 120 studs of a player, far despawn after 20 s beyond 200 studs, sleep beyond 160 (5.1) | 1 |
+| 14 | Eggs | LEAD call kept: eggs stay, unchanged (5.7) | - |
+| 15 | Respawn | keep the equipped dino and its number; reuse the existing spawn protection (`SpawnProtectionSeconds = 5`, CODE; the review said 3 s, 5 s already exists) | 3 |
+
+## Mismatches noted (for docs/116)
+- "Catches" today = run eggs (AGENTS.md); this loop uses `WildCatch` names and shows "DINOS" to keep them apart.
+- BD-422 "eggs caught are always kept" vs defeat dropping carried catches: resolved by OWNER D1 (eggs kept, carried wild catches drop).
+- BD-992 T-Rex biggest: kept by OWNER D2 (the T-Rex has the biggest base number, 105, and is the biggest body at every word).
+- The HUD growth ladder words (BIGGER/BIG/HUGE/GIANT, GrowthStarRules) differ from the catch words; with the catch loop on the plate shows
+  the number (slice 6), so one ladder is visible at a time.
+- docs/115 SS9 hides a secret's name in hatch news; the owner's spawn example names it ("Secret Honey T-Rex"); LEAD: spawn news names it.
+  There is no "Honey" colour in code; the colour name comes from ProgressionConfig colours.
+- AGENTS.md says a fusion stage gives a guaranteed permanent stat improvement; no such stat exists in code (stage = looks, LowPolyTier).

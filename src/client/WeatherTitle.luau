@@ -26,6 +26,7 @@ local sub=Instance.new("TextLabel") sub.Name="Sub" sub.AnchorPoint=Vector2.new(.
 sub.BackgroundTransparency=1 sub.Font=Enum.Font.FredokaOne sub.TextScaled=true sub.TextTransparency=1 sub.TextColor3=Color3.new(1,1,1) sub.Text="Special eggs can drop!" sub.ZIndex=5 sub.Parent=title
 local subStroke=Instance.new("UIStroke") subStroke.Thickness=3 subStroke.Color=Color3.fromRGB(14,20,34) subStroke.Transparency=1 subStroke.Parent=sub
 local titleToken=0
+local Calm=(require(Shared.Config) :: any).HudCalmEnabled==true -- BD-1385
 -- BD-1237 (docs/240 step 4, style tile v3 board 13): with Config.MenusCohesionEnabled the word is white with an ink outline (no purple or gold word:
 -- those are rarity colours, R4), the weather's own icon sits over it and the line under it is ink in a cream chip (R1, R2). Flag off: nil, as before.
 local Cohesion=if (require(Shared.Config) :: any).MenusCohesionEnabled==true then require(Shared.MenusCohesionRules) else nil
@@ -141,7 +142,9 @@ local function showTitle(id:string,name:string,soft:boolean?,line:string?,toybox
     if not soft then sub.TextTransparency,subStroke.Transparency=0,0 end
     cardAlpha(if soft then .35 else 0,not soft)
     if Theme.MotionEnabled and not soft then TweenService:Create(titleScale,TweenInfo.new(.45,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play() end
-    task.delay(if soft then 1.8 else 3.2,function()
+    -- BD-1385 (Config.HudCalmEnabled, owner 2026-12-10 "too much ui noise at the top middle"): the big card flashes 1.2 s + the 0.8 s fade = 2 s, then the
+    -- event banner (PhoneHud) is the one slot that keeps the news; flag off: 3.2 s as before
+    task.delay(if soft then 1.8 elseif Calm then 1.2 else 3.2,function()
         if mine~=titleToken then return end
         titleBig=false -- the card is fading out: a later softenTitle() (walking into the cave) must not bring the faded RAIN! back (BD-541 walk, step 8 capture)
         local info=TweenInfo.new(.8)
