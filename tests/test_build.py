@@ -49,6 +49,14 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(client.attrib["class"], "LocalScript")
         self.assertEqual(shared.attrib["class"], "ModuleScript")
 
+    def test_text_chat_service_is_the_new_chat(self):
+        # BD-1440: without this item a place opens on LegacyChatService and every TextChatService system line (rare news) is silent
+        root = ET.fromstring(packager.build()[0])
+        chat = [n for n in root.findall("Item") if n.attrib["class"] == "TextChatService"]
+        self.assertEqual(len(chat), 1)
+        self.assertEqual(chat[0].find("Properties/token[@name='ChatVersion']").text, "1")
+        self.assertEqual(chat[0].find("Properties/bool[@name='CreateDefaultTextChannels']").text, "true")
+
     def test_authored_world_materials_are_packaged(self):
         root = ET.fromstring(packager.build()[0])
         service = next(n for n in root.findall("Item") if n.attrib["class"] == "MaterialService")

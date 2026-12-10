@@ -19,7 +19,7 @@ The owner's guiding adjectives are **polished, satisfying, calm, bubbly, friendl
 - Keep distinct: food/growth points, catches (= run eggs), hatched dinosaurs, account XP, crystals, bonus nests ([AGENTS.md](../AGENTS.md)).
 
 ### 1.1 Vision answers (OWNER 2026-10-16, see [115](115-decisions-log.md))
-- **Hunting is each player's own choice, food alone must be enough.** The core loop is food, eggs, growing. Fighting or hunting other players stays ON for everyone; there is NO Peaceful opt-out (the 2026-10-16 "Peaceful must be easy to find" reading was a misread, ~~BD-421~~ SUPERSEDED, docs/115 OWNER CORRECTION). Instead, a player who only eats food must get enough growth, eggs and crystals, so nobody has to rely on eating others (balance audit and proposal: [131](131-food-only-progression-audit.md), BD-439).
+- **Hunting is each player's own choice, food alone must be enough.** The core loop is food, eggs, growing. Fighting or hunting other players stays ON for everyone (**paused, decide later (owner 2026-12-10)**: no fighting, no HP and nobody eaten in the playtest, BD-1427, docs/115); there is NO Peaceful opt-out (the 2026-10-16 "Peaceful must be easy to find" reading was a misread, ~~BD-421~~ SUPERSEDED, docs/115 OWNER CORRECTION). Instead, a player who only eats food must get enough growth, eggs and crystals, so nobody has to rely on eating others (balance audit and proposal: [131](131-food-only-progression-audit.md), BD-439).
 
 ### 1.1 Food-only progression (owner correction 2026-10-16)
 See [131](131-food-only-progression-audit.md): finding today is that eating a player pays +1 run egg plus growth, about 42 food-equivalents of egg value per kill, which is outsized next to food. OWNER decision 2026-10-16 (option B): a player kill now gives 0.25 run egg, at most 3 per run; growth and NPC kills unchanged (BD-439, in Review / test).
@@ -152,7 +152,7 @@ All sizes in studs. Generated from `src/shared/ScaleLadder.luau` by `tools/verif
 
 | Species | Tier | Basis | Target | Model scale | W x H x L at spawn | Source | run height x1.52 | mid height x2 | long height x3 | max height x4 | bigMax height x4.8 |
 | --- | ---: | --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| compy | 1 | height | 6.60 | 2.2 | 3.49 x 6.60 x 7.69 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |
+| compy | 1 | height | 6.60 | 2.18 | 3.24 x 6.60 x 6.54 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |
 | triceratops | 3 | height | 7.99 | 2.86 | 5.79 x 8.00 x 8.58 | MEASURED | 12.2 | 16.0 | 24.0 | 32.0 | 38.4 |
 | tyrannosaurus | 5 | height | 10.63 | 3.81 | 5.83 x 10.62 x 11.43 | ESTIMATE | 16.1 | 21.2 | 31.9 | 42.5 | 51.0 |
 | raptor | 1 | height | 6.60 | 1.65 | 3.49 x 6.60 x 7.74 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |

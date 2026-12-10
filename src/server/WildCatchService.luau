@@ -91,6 +91,15 @@ function WildCatchService.start()
         local s = (Config :: any).SmallSpawnScale
         return if typeof(s) == "number" and s > 0 and s <= 1 then s else 1
     end
+    -- BD-1439: a wild dino drawn below scale 1 (Tiny / Small words, the small-spawn shrink) gets the hit radius of the body it
+    -- shows. HitSize floors the scale at 1, so it used the full-size radius: a Tiny raptor (drawn 0.3) touched a player 5.8 studs
+    -- away. The low-poly radius is linear in scale, so radius(1) x scale is the drawn body. Flag off: the model is measured as drawn.
+    local function wildRadius(model: Model, species: string, scale: number): number
+        if scale < 1 and HitRadius.lowPolyOn() then
+            return HitRadius.of(model, species, 1) * scale
+        end
+        return HitRadius.of(model, species, scale)
+    end
 
     local terrain = Npc.newTerrain({half = Config.ArenaHalfWidth, seed = Config.WorldArtSeed})
     local rng = Random.new()
@@ -215,7 +224,7 @@ function WildCatchService.start()
         end
         local now = workspace:GetServerTimeNow()
         wilds[serial] = {id = serial, model = model, humanoid = humanoid, root = root, species = species, word = word, number = number,
-            radius = math.clamp(HitRadius.of(model, species, scale), 0.8, 14), x = x, y = root.Position.Y, z = z, homeX = x, homeZ = z,
+            radius = math.clamp(wildRadius(model, species, scale), 0.8, 14), x = x, y = root.Position.Y, z = z, homeX = x, homeZ = z,
             farSince = nil, flee = Rules.newFlee(), goal = nil, goalAt = 0, idleUntil = now + rng:NextNumber(W.IdleMin, W.IdleMax), caught = false,
             rarity = rarity, colour = colour, announced = announced == true, spawnedAt = now, claimedBy = nil}
         if announced then news("spawn", wilds[serial]) end -- BD-1421: "Legendary T-Rex has spawned!" for everyone

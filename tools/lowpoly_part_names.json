@@ -27,7 +27,7 @@
     "ichthyosaurus": ["body_geom", "dorsal fin_geom", "head_geom", "left flipper_geom", "right flipper_geom", "tail_geom"],
     "pigeon": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail feathers_geom"],
     "pteranodon": ["body_geom", "head_geom", "left leg_geom", "left wing_geom", "right leg_geom", "right wing_geom", "tail_geom"],
-    "compy": ["\"body\"_geom", "\"head\"_geom", "\"left arm\"_geom", "\"left leg\"_geom", "\"right arm\"_geom", "\"right leg\"_geom", "\"tail\"_geom"],
+    "compy": ["Body", "Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg", "Tail"],
     "baryonyx": ["body_geom", "head_geom", "left arm_geom", "left leg_geom", "right arm_geom", "right leg_geom", "tail_geom"],
     "raptor": ["\"body\"_geom", "\"head\"_geom", "\"left arm\"_geom", "\"left leg\"_geom", "\"right arm\"_geom", "\"right leg\"_geom", "\"tail\"_geom"],
     "elasmosaurus": ["back left flipper_geom", "back right flipper_geom", "body_geom", "front left flipper_geom", "front right flipper_geom", "neck and head_geom", "tail_geom"],

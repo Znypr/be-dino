@@ -317,6 +317,7 @@ end
 -- BD-052: without the old stay-still channel, Home must not be an instant escape from a
 -- predator that is already closing in. Mirrors PredationService's size rule.
 local function predatorNearby(player: Player, character: Model): boolean
+    if Config.PlayerPredationEnabled == false then return false end -- BD-1427: nobody can eat you, so Home is never blocked
     local root = character:FindFirstChild("HumanoidRootPart")
     if not root or not root:IsA("BasePart") then return false end
     local rawScore = character:GetAttribute("GrowthScore")
