@@ -76,7 +76,7 @@ function PenService.start(repository: any)
 
     local function dinoModel(speciesId: string, cf: CFrame, parent: Instance): Model?
         local ok, model = pcall(function(): Model?
-            local clone = if LowPoly.enabled() and LowPoly.has(speciesId) then LowPoly.clone(speciesId, nil) else nil
+            local clone = if LowPoly.has(speciesId) then LowPoly.clone(speciesId, nil) else nil
             if not clone then clone = Resources.clone(speciesId) end
             return clone
         end)

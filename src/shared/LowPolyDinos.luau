@@ -18,8 +18,16 @@ LowPoly.FolderName = "LowPolyDinoModels"
 function LowPoly.enabled(): boolean
     return (Config :: any).LowPolyDinos == true
 end
+-- BD-1445 (OWNER 2026-12-10: "i want the new compy to be the new main model, instead of the old one, and we retire the old one fully"):
+-- species listed here show their low-poly model even while Config.LowPolyDinos is OFF (the default line). Their legacy mesh is retired.
+-- Every other species keeps exactly the flag rule above.
+LowPoly.AlwaysOn = {compy = true} :: {[string]: boolean}
 function LowPoly.has(speciesId: string): boolean
-    return LowPoly.enabled() and Assets[speciesId] ~= nil
+    return Assets[speciesId] ~= nil and (LowPoly.enabled() or LowPoly.AlwaysOn[speciesId] == true)
+end
+-- true when any low-poly model can be on screen (the flag, or an AlwaysOn species): the loader, animator and self-heal run then.
+function LowPoly.active(): boolean
+    return LowPoly.enabled() or next(LowPoly.AlwaysOn) ~= nil
 end
 -- Generated part names look like `"left arm"_geom`; classification lives in the pure LowPolyPose.roleOf (offline-tested per species).
 function LowPoly.roleOf(name: string): string?
@@ -206,7 +214,7 @@ if game:GetService("RunService"):IsClient() then
     task.spawn(function()
         while true do
             task.wait(1.5)
-            if not LowPoly.enabled() then continue end
+            if not LowPoly.active() then continue end
             pcall(function()
                 local camera = workspace.CurrentCamera
                 for container, _ in genesOf do
