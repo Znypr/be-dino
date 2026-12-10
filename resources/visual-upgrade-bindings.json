@@ -7,12 +7,6 @@
   "verified": "2026-10-08 owner Studio; cross-account permissions deferred",
   "models": [
     {
-      "id": "compy",
-      "assetId": "79351996702566",
-      "triangleBudget": 6000,
-      "prompt": "Friendly polished cartoon Compy dinosaur: emerald green, ivory belly, amber back spikes, big expressive eyes. Full grounded bipedal body, small arms, curved long tail. Glossy rounded shapes, subtle painted scale texture and thick readable silhouette matching illustrated Roblox collectible UI. No scenery, pedestal or text."
-    },
-    {
       "id": "triceratops",
       "assetId": "90014068543889",
       "triangleBudget": 6000,

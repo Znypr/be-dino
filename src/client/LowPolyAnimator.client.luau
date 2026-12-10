@@ -20,7 +20,7 @@ local NpcLowPoly = require(Shared.NpcLowPoly)
 local Clips = require(Shared.LowPolyClips)
 local Gait = require(Shared.LowPolyGait)
 local Config = require(Shared.Config)
-if not LowPoly.enabled() then return end
+if not LowPoly.active() then return end -- BD-1445: the flag, or an AlwaysOn species (the Compy also animates on the default line)
 local RIG = (Config :: any).DinoRigClipsEnabled == true -- BD-1217 rig follow-up (off = the procedural poses exactly as before)
 
 local RANGE, REMOTE_STEP, RUN_SPEED = 80, 1 / 20, 24
