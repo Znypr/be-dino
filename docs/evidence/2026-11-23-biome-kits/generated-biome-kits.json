@@ -128,7 +128,7 @@
       "what": "low snowy rock outcrop with icicles"
     },
     "veg2_volcano_charred_tree": {
-      "asset": 136574200915810,
+      "asset": 104595982603890,
       "tris": 1500,
       "reference": "refs/ref-kit_volcano.png",
       "what": "regrowing tree with a dark trunk and fresh green leaves"
@@ -146,7 +146,7 @@
       "what": "fire-coloured fern shrub"
     },
     "veg2_volcano_crystals": {
-      "asset": 107214976859144,
+      "asset": 119734351958287,
       "tris": 700,
       "reference": "refs/ref-kit_volcano.png",
       "what": "amber crystals on dark rocks"

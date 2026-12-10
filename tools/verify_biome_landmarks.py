@@ -64,7 +64,17 @@ for _, id in {"tundra", "desert", "jungle", "volcano"} do
     assert(R.Landmarks[id][ARCH], id .. ": the lagoon arch changes")
 end
 assert(R.Landmarks.tundra[TREE] and R.Landmarks.volcano[TREE], "tundra and volcano change the giant tree")
-assert(R.Landmarks.desert[ARCH].flat and R.Landmarks.tundra[ARCH].flat and R.Landmarks.volcano[ARCH].flat, "tundra, desert, volcano arches lose the green top (flat)")
+assert(R.Landmarks.desert[ARCH].flat and R.Landmarks.tundra[ARCH].flat, "tundra and desert arches lose the green top (flat)")
+-- BD-1390: the volcano arch wears the Blender variant texture (same mesh and UVs: no green top, no glow), never flat or a bare tint
+local va = R.Landmarks.volcano[ARCH]
+assert(not va.flat and va.material == "" and va.texture == "rbxassetid://110207433467140", "volcano arch wears the baked basalt variant texture")
+for id, rows in R.Landmarks do
+    for key, row in rows do
+        if row.texture ~= nil then
+            assert(not row.flat and string.match(row.texture, "^rbxassetid://%d+$"), id .. " " .. key .. ": a variant texture is an asset id on a textured (not flat) row")
+        end
+    end
+end
 assert(R.Landmarks.jungle[ARCH].flat, "jungle arch is flat mossy stone (a tint read the same as the meadow in Studio)")
 -- the changed arches are told apart (distance in colour; desert vs volcano is the confusable pair)
 local ids = {"tundra", "desert", "jungle", "volcano"}
@@ -76,9 +86,7 @@ for i = 1, #ids do
     end
 end
 local vc = R.Landmarks.volcano[ARCH].color
-assert(vc[1] + vc[2] + vc[3] < 330 and vc[1] > vc[3] + 30 and R.Landmarks.tundra[ARCH].color[3] > 200, "volcano arch a dark warm rock brown, tundra arch pale blue")
--- BD-1390: not the near-black blob again (58,52,54 read purple-black and shapeless under the red volcano sky)
-assert(vc[1] + vc[2] + vc[3] >= 240, "volcano arch light enough that its shape and shading read")
+assert(vc[1] + vc[2] + vc[3] < 330 and vc[1] > vc[3] + 20 and R.Landmarks.tundra[ARCH].color[3] > 200, "volcano arch a dark warm rock brown, tundra arch pale blue")
 assert(R.Landmarks.desert[ARCH].color[1] > R.Landmarks.desert[ARCH].color[3] + 60, "desert arch red-sandy")
 -- the blend
 local o = R.landmarkBlend("meadow", "meadow", .5, ARCH)
@@ -92,7 +100,9 @@ assert(R.landmarkBlend("tundra", "meadow", 1, "landmark_v3_waterfall").original 
 local mid = R.landmarkBlend("meadow", "desert", .5, ARCH)
 assert(mid.original == false and mid.flat == true and mid.material == "Sandstone", "the flat sandstone switches at the middle")
 local vmid = R.landmarkBlend("meadow", "volcano", .5, ARCH)
-assert(vmid.original == false and vmid.flat == true and vmid.material == "Slate", "the flat volcano slate switches at the middle")
+assert(vmid.original == false and vmid.flat == false and vmid.texture == va.texture, "the volcano variant texture switches in at the middle")
+assert(R.landmarkBlend("meadow", "volcano", .25, ARCH).texture == nil, "before the middle the meadow texture stays")
+assert(R.landmarkBlend("volcano", "meadow", .75, ARCH).texture == nil and R.landmarkBlend("volcano", "meadow", 1, ARCH).original, "leaving the volcano drops the variant")
 local early = R.landmarkBlend("meadow", "desert", .25, ARCH)
 assert(early.flat == false and early.material == "", "before the middle the texture and material are still the meadow's")
 local junk = R.landmarkBlend("meadow", "tundra", 0/0, ARCH)
@@ -130,8 +140,10 @@ print("biome landmarks ok")
 # (name, old, new): each must make the Luau checks fail.
 MUTANTS = [
     ('meadow gets a row', '    meadow = {},\n', '    meadow = {landmark_v3_lagoon_arch = {flat = false, color = {200, 200, 200}, material = ""}},\n'),
-    ('volcano arch not dark', 'color = {130, 86, 74}', 'color = {230, 200, 180}'),
-    ('volcano arch near-black blob again', 'color = {130, 86, 74}', 'color = {58, 52, 54}'),
+    ('volcano arch not dark', 'color = {96, 70, 62}', 'color = {230, 200, 180}'),
+    ('volcano arch loses its variant texture', ', texture = "rbxassetid://110207433467140"}', '}'),
+    ('volcano arch flat again', 'landmark_v3_lagoon_arch = {flat = false, color = {96, 70, 62}', 'landmark_v3_lagoon_arch = {flat = true, color = {96, 70, 62}'),
+    ('blend drops the texture', 'texture = if pick then pick.texture else nil}', 'texture = nil}'),
     ('desert arch green', 'color = {198, 122, 88}, material = "Sandstone"', 'color = {90, 160, 80}, material = "Sandstone"'),
     ('hard colour', 'color = {200, 226, 244}', 'color = {200, 226, 255}'),
     ('unknown material', 'material = "Ice"}', 'material = "Gold"}'),
@@ -186,7 +198,7 @@ def static_checks():
     client = read(CLIENT)
     for needle in ('if not Rules.landmarksEnabled(Config) then return end', 'Rules.landmarkBlend(from, to, mix, k)',
                    'Rotation.clock(workspace:GetServerTimeNow(), workspace:GetAttribute("BiomeTestOffset"), RunService:IsStudio())',
-                   'part.Color, part.Material, part.TextureID = s.color, s.material, s.textureId', 'sa.Color = s.surfaceColors[i]',
+                   'part.Color, part.Material, part.TextureID = s.color, s.material, s.textureId', 'sa.Color = s.surfaceColors[i]', 'part.TextureID = look.texture or s.textureId',
                    'if look.original then'):
         if needle not in client:
             errors.append('BiomeLandmarks.client is missing ' + needle)
@@ -212,7 +224,7 @@ def main():
         print('FAIL:', e)
     if errors:
         sys.exit(1)
-    print('Biome landmark checks passed: arch recoloured per biome (tundra ice, desert sandstone, jungle moss, volcano warm slate), tree tint in tundra and volcano, '
+    print('Biome landmark checks passed: arch recoloured per biome (tundra ice, desert sandstone, jungle moss, volcano basalt variant texture), tree tint in tundra and volcano, '
           'meadow untouched, soft colours, smooth blends, flag gating, %d mutants caught, wiring' % len(MUTANTS))
 
 

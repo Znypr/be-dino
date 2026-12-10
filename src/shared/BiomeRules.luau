@@ -177,8 +177,10 @@ end
 --   flat = true : the texture is switched off and the mesh takes one flat colour and a material (the only way to lose the green top of the arch;
 --                 a tint multiplier can only darken a texture). false = the texture stays and colour multiplies it (a tint).
 --   color = {r,g,b} 0..245 (soft-colour rule), material = an Enum.Material name from BiomeRules.LandmarkMaterials, or "" = the mesh's own.
+--   texture (optional, BD-1390) = an rbxassetid TextureID baked in Blender on the SAME mesh and UVs (a biome variant of the landmark); it replaces
+--                 the built texture (flat must be false). colour still glides but a MeshPart's Color does not tint its TextureID.
 -- Keys are the landmark mesh names in Workspace.BeDinoArena.Landmarks (WorldGeneratedMeshes.Landmarks).
-export type LandmarkLook = {flat: boolean, color: {number}, material: string}
+export type LandmarkLook = {flat: boolean, color: {number}, material: string, texture: string?}
 BiomeRules.LandmarkKeys = {arch = "landmark_v3_lagoon_arch", tree = "landmark_v3_giant_tree"}
 BiomeRules.LandmarkMaterials = {[""] = true, Ice = true, Sandstone = true, Basalt = true, Slate = true}
 BiomeRules.Landmarks = {
@@ -197,11 +199,11 @@ BiomeRules.Landmarks = {
         landmark_v3_lagoon_arch = {flat = true, color = {84, 112, 108}, material = "Slate"},
     },
     -- the tree is an ashier, greyer canopy. BD-1390 (owner volcano picture 2026-12-10 "doesn't look like one game"): the flat basalt 58,52,54
-    -- read as one smooth purple-black blob under the red sky. A tint cannot help (a MeshPart's Color does not tint its TextureID: Studio
-    -- 2026-12-11 showed the meadow red rock and green top unchanged), so the arch stays flat but in a warm, lighter rock brown on Slate,
-    -- whose surface detail and shading show (docs/evidence/2026-12-11-style-audit). Interim until the Blender basalt arch variant lands.
+    -- read as one smooth purple-black blob under the red sky, and a tint cannot help (a MeshPart's Color does not tint its TextureID). The
+    -- arch now wears the Blender volcano variant texture (model 110169860316149: warm dark basalt, dark cooled cracks, ash crust instead of
+    -- moss, no glow or lava; same mesh and UVs). colour = how it reads, for the glide.
     volcano = {
-        landmark_v3_lagoon_arch = {flat = true, color = {130, 86, 74}, material = "Slate"},
+        landmark_v3_lagoon_arch = {flat = false, color = {96, 70, 62}, material = "", texture = "rbxassetid://110207433467140"},
         landmark_v3_giant_tree = {flat = false, color = {172, 162, 156}, material = ""},
     },
 }
@@ -223,7 +225,7 @@ end
 -- A landmark's look between two biomes at blend s (0 = from, 1 = to). original = true means "leave the mesh exactly as built" (both ends
 -- without a row, or the end that has no row once the blend has arrived there). Colours glide; flat and material switch at the middle of the
 -- blend, inside the storm, like the water material. A side without a row is a white tint (no change) while the other side's colour glides in.
-export type LandmarkBlend = {original: boolean, flat: boolean, color: {number}, material: string}
+export type LandmarkBlend = {original: boolean, flat: boolean, color: {number}, material: string, texture: string?}
 local WHITE = {255, 255, 255}
 function BiomeRules.landmarkBlend(from: string, to: string, s: number, key: string): LandmarkBlend
     local a = (BiomeRules.Landmarks[from] or {})[key]
@@ -235,7 +237,8 @@ function BiomeRules.landmarkBlend(from: string, to: string, s: number, key: stri
     local ac, bc = if a then a.color else WHITE, if b then b.color else WHITE
     local pick = if s < .5 then a else b
     return {original = false, flat = if pick then pick.flat else false,
-        color = {lerp(ac[1], bc[1], s), lerp(ac[2], bc[2], s), lerp(ac[3], bc[3], s)}, material = if pick then pick.material else ""}
+        color = {lerp(ac[1], bc[1], s), lerp(ac[2], bc[2], s), lerp(ac[3], bc[3], s)}, material = if pick then pick.material else "",
+        texture = if pick then pick.texture else nil}
 end
 
 -- The landmark's look at biome-clock time t.
