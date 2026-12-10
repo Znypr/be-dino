@@ -1022,7 +1022,8 @@ for _,attribute in {"LastEquipStatus","LastChestClaimStatus","LastNestClaimStatu
 end
 Input.InputBegan:Connect(function(input,processed)
     if processed then return end
-    if (input.KeyCode==Enum.KeyCode.E or input.KeyCode==Enum.KeyCode.ButtonY) and not shade.Visible then requestLeap()
+    -- BD-1422: with CoreFocusEnabled the LEAP button is hidden (BD-1389), so E is free for the native prompts (BD-1400) and does not leap
+    if (input.KeyCode==Enum.KeyCode.E or input.KeyCode==Enum.KeyCode.ButtonY) and not shade.Visible then if Config.CoreFocusEnabled ~= true then requestLeap() end
     elseif (input.KeyCode==Enum.KeyCode.Escape or input.KeyCode==Enum.KeyCode.ButtonB) and shade.Visible then close()
     elseif input.KeyCode==Enum.KeyCode.C or input.KeyCode==Enum.KeyCode.B then
         local want=if input.KeyCode==Enum.KeyCode.C then "collection" else "eggs"
