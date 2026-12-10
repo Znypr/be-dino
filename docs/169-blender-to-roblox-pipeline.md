@@ -196,6 +196,16 @@ One tool per step, so a colour tweak reruns only the colour step. Proven on Pach
 - **Joints:** the head and the tail turn around the centre of their cut, not a corner, and a body-coloured ball sits half inside the body at each of those cuts (`JOINT_BALLS`, default head and tail; `JOINT_BALL_SCALE` 0.9 of the cut's radius). A turned head then shows a rounded neck, never a gap or a flat stump. Cut the head where the neck is narrowest and keep crests and frills above the cut: Parasaurolophus uses a neck plane tilted forward (`NECK_P`, `NECK_N`), because a plane straight across left half the crest on the body.
 - **Outline cleanup:** the sheet's black outline and background are replaced by the figure's own colours grown outward (`bleed_fill`), so crests and tails that stick out past the drawing never pick up grey or black.
 
+### 8.1 A model that already lives in Studio (BD-1387 Compy V4, 2026-12-11)
+
+When the approved model is a Studio rig (for example a Cube3D model with Motor6Ds), it is brought into this route instead of rebuilt:
+read each MeshPart's mesh and texture in a scratch Studio (`AssetService:CreateEditableMeshAsync` / `CreateEditableImageAsync`), send them to a
+local receiver over `HttpService` (plugin context, localhost works) as OBJ and raw RGBA, then let a Blender script place the parts at the
+master's positions, put each origin on its joint (the Motor6D C1 point for Head and Tail, the top centre for arms and legs) and export with
+`--embed-textures --faces +Y`. Name the parts with the animator's words (Head, Body, Tail, LeftArm ...). Example: `tools/blender/build_compy_v4.py`.
+Eyes and nostrils must sit on the same part as the snout: the generated Compy v1 had its eyes on a separate thin head slab and they
+slid over the face (docs/evidence/2026-12-11-compy-rig).
+
 **Sheets that cut cleanly** (ask ChatGPT for exactly this):
 - One row of four views: FRONT, 3/4, SIDE (snout to the right), BACK, at the same scale and in the same neutral pose.
 - A plain light-grey background, with at least 20 px of empty space between figures and above the labels.

@@ -28,7 +28,7 @@ BEGIN, END = '<!-- scale-ladder:begin -->', '<!-- scale-ladder:end -->'
 # per-species scale change (docs/evidence/2026-10-17-species-sizes/). C-39 (docs/116): the three Water species are now sized by BULK; their boxes
 # below were re-read in Studio after the change (docs/evidence/2026-10-17-water-bulk/).
 MEASURED = {
-    'compy': (3.49, 6.60, 7.69),
+    'compy': (3.24, 6.60, 6.54),  # BD-1387: Compy V4 (asset 119664584640022), Studio box 1.488 x 3.026 x 3.000 at scale 1 x 2.18 (2026-12-11)
     'triceratops': (5.79, 8.00, 8.58),
     'tyrannosaurus': (5.83, 10.62, 11.43),  # BD-992: SCALED_FROM_STUDIO (the BD-232 Studio box 5.31 x 9.67 x 10.41 at scale 3.47, now scale 3.81)
     'raptor': (3.49, 6.60, 7.74),
