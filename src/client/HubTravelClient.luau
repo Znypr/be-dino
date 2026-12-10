@@ -127,8 +127,9 @@ end
 
 -- true = handled here (travelling or blocked); false = the caller opens the menu as before.
 -- BD-1055: `direct` = a button that SAYS "open" (Run Complete OPEN EGGS), not a rail button: no glow trail, the caller opens the menu now.
+-- BD-1394 (Config.MenuManagerEnabled): a rail / tile press during the hatch is refused (nothing opens over the hatch); flag off = never asked.
 function Client.press(destination: string, direct: boolean?): boolean
-    if ctx == nil or Config.CaveHub ~= true then return false end
+    if Config.MenuManagerEnabled == true and require(script.Parent:WaitForChild("MenuManager")).blocks(destination) then return true end if ctx == nil or Config.CaveHub ~= true then return false end
     if guide then guide.cancel() end -- pressing any rail button cancels a trail still showing
     local decision = Rules.decide({
         caveHub = true, destination = destination, runState = runState(),

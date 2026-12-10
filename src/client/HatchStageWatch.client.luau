@@ -98,8 +98,13 @@ heading:GetPropertyChangedSignal("Text"):Connect(function()
         end
     end
 end)
+-- BD-1394 (Config.MenuManagerEnabled): the hatch effect layer stays pooled in the window after the first hatch, so the layer alone kept the stage
+-- (veil, hidden header, the storyboard's purple bar) up over Eggs and the Dino Index. With the flag the stage needs the hatch to BE the screen.
+local Manage = (Config :: any).MenuManagerEnabled == true
+local ManagerRules = require(Shared:WaitForChild("MenuManagerRules"))
 RunService.Heartbeat:Connect(function()
-    local fx = if shade.Visible then panel:FindFirstChild("HatchFxBack") else nil
+    local layerFx = panel:FindFirstChild("HatchFxBack")
+    local fx = if ManagerRules.hatchStageOn(Manage, shade.Visible, gui:GetAttribute("Screen") :: any, layerFx ~= nil) then layerFx else nil
     if fx then
         if fx ~= current then
             current, mode = fx, "hatch"

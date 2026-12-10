@@ -9,8 +9,14 @@ local Guard = {}
 Guard.OwnMenus = {fusion = true}
 Guard.EmptyText = "Nothing here yet"
 
+-- BD-1394 (Config.MenuManagerEnabled): the screen manager (client/MenuManager) sets this gate; true = it handled the name (refused or queued while
+-- the hatch is the screen) and the shared window is left alone. nil (flag off) = exactly as before.
+Guard.gate = nil :: ((string) -> boolean)?
+
 -- openOwn: the function that opens the own menu (Bootstrap's openFusion; nil while it is not set up yet).
 function Guard.routed(name: string, openOwn: (() -> ())?): boolean
+    local gate = Guard.gate
+    if gate and gate(name) then return true end
     if Guard.OwnMenus[name] and openOwn then
         openOwn()
         return true

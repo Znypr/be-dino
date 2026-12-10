@@ -64,6 +64,7 @@ function Shop.attach(d: any)
     body, heading, header, label, box, button, art = d.body, d.heading, d.header, d.label, d.box, d.button, d.art
     open, notify, num, str, decoded = d.open, d.notify, d.num, d.str, d.decoded
     closeModal = d.close -- BD-1287: the compact landing window has its own X
+    if Config.MenuManagerEnabled == true then require(script.Parent.MenuManager).attach(d.open) end -- BD-1394: one screen at a time (flag off = never required)
     -- BD-1101: the scale the body REALLY renders at (ModalCompact.bodyScale = panel scale x the narrow-width fit), not only the panel scale: at 500 px the fit is 0.71, so a
     -- button laid out for 45 px at the panel scale rendered 32 px and the floor pass grew it up over the heading strip.
     viewportScale = function() return require(script.Parent.ModalCompact).bodyScale() end
