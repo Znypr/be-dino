@@ -11,6 +11,9 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Effects = require(Shared:WaitForChild("EffectAssets"))
 local Chip = require(Shared:WaitForChild("ChipStyle")) -- BD-1070: every tag on the stage is the one chip style
+-- BD-1394 (Config.MenuManagerEnabled): the reveal's ribbon clears the dino's head and NEXT never shows over PLAY AGAIN / HOME; false = as before
+local ManagerRules = require(Shared:WaitForChild("MenuManagerRules"))
+local Manage = (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true
 
 local Stage = {}
 Stage.Cream = Color3.fromRGB(255, 247, 227)
@@ -349,24 +352,27 @@ end
 -- the stage grows the view's SIZE (in body pixels, through the body's fit scale). Returns the view's centre and height on the screen.
 -- The reveal stack in shares of the screen height (target picture: ribbon at the top, dino, pedestal, name plate, NEXT at the bottom).
 Stage.Layout = {dinoY = .39, dinoYBig = .37, dinoH = .5, dinoHBig = .54, pedestalY = .655, plateY = .755, nextY = .885}
-function Stage.growDino(s: any, rank: number): (Vector2?, number?)
+function Stage.growDino(s: any, rank: number, push: number?): (Vector2?, number?)
     local v = s.body:FindFirstChild("DinosaurPreview", true)
     if not (v and v:IsA("GuiObject")) then return nil, nil end
     local fit = s.body:FindFirstChild("HatchBodyFit")
     local k = if fit and fit:IsA("UIScale") then fit.Scale else 1
     local L = Stage.Layout
     local want = s.shade.AbsoluteSize.Y * (if rank >= 5 then L.dinoHBig else L.dinoH)
+    -- BD-1394: `push` = how far the dino's head must come down for the ribbon (0 / nil = as before); the feet stay where they were
+    local p = ManagerRules.dinoPush(push, want)
+    want = p.height
     if v.AnchorPoint == Vector2.zero then -- grow around the middle, not the top-left corner
         v.AnchorPoint = Vector2.new(.5, .5)
         v.Position = v.Position + UDim2.new(v.Size.X.Scale / 2, v.Size.X.Offset / 2, v.Size.Y.Scale / 2, v.Size.Y.Offset / 2)
     end
     -- centre the view on the stage's dino line (the UIScale the sequence tweens scales around this centre)
     local centre = v.AbsolutePosition + v.AbsoluteSize / 2
-    local goal = s.shade.AbsolutePosition + Vector2.new(s.shade.AbsoluteSize.X / 2, s.shade.AbsoluteSize.Y * (if rank >= 5 then L.dinoYBig else L.dinoY))
+    local goal = s.shade.AbsolutePosition + Vector2.new(s.shade.AbsoluteSize.X / 2, s.shade.AbsoluteSize.Y * (if rank >= 5 then L.dinoYBig else L.dinoY) + p.down)
     local move = (goal - centre) / k
     if move.Magnitude > 1 then v.Position = v.Position + UDim2.fromOffset(move.X, move.Y) end
     local h = math.max(1, v.Size.Y.Offset)
-    if h * k < want - 2 then
+    if h * k < want - 2 or p.down > 0 then
         local before = v.Size
         local ratio = want / k / h
         v.Size = UDim2.fromOffset(v.Size.X.Offset * ratio, want / k)
@@ -475,8 +481,11 @@ function Stage.reveal()
     local bannerTint = if info.failed then Color3.fromRGB(200, 200, 200) elseif rank <= 1 then Color3.fromRGB(255, 205, 70) else color:Lerp(Color3.new(1, 1, 1), .12)
     -- sizes follow the shorter side too, so the stack (ribbon, dino, pedestal, plate, NEXT) fits a short phone-landscape screen
     local fitY = math.min(1, screen.Y / 793)
-    local bw = math.min(screen.X * .3, 520 * fitY)
-    local banner = art("HatchStageBanner", Stage.Art.ribbon, Vector2.new(bw, bw * 167 / 444), Vector2.new(screen.X / 2, bw * 167 / 444 / 2 + 6), s.panel.ZIndex + 30, bannerTint)
+    -- BD-1394 (Config.MenuManagerEnabled, lead 2026-12-11): the ribbon fits above the dino's head (Shared/MenuManagerRules.ribbon); flag off = as before
+    local L0 = Stage.Layout
+    local big0 = rank >= 5
+    local rib = ManagerRules.ribbon(Manage, screen.X, screen.Y, ManagerRules.dinoTop(screen.Y, if big0 then L0.dinoYBig else L0.dinoY, if big0 then L0.dinoHBig else L0.dinoH))
+    local banner = art("HatchStageBanner", Stage.Art.ribbon, Vector2.new(rib.w, rib.h), Vector2.new(screen.X / 2, rib.cy), s.panel.ZIndex + 30, bannerTint)
     banner.Rotation = tier.tilt * .5
     local word = Instance.new("TextLabel")
     word.Name, word.BackgroundTransparency = "HatchStageWord", 1
@@ -496,7 +505,7 @@ function Stage.reveal()
     if not s.reduceMotion then s.spin.speed = if rank >= 5 then 14 else 6 end
     s.glow.Size, s.glow.ImageTransparency = UDim2.fromOffset(760, 760), .35
     -- the dino stands on a glowing pedestal in the rarity colour (behind the panel, so behind the dino)
-    local grownC = Stage.growDino(s, rank)
+    local grownC = Stage.growDino(s, rank, rib.push) -- BD-1394: down by rib.push when even the smallest ribbon needs the room (0 = as before)
     local vc = grownC or Vector2.new(screen.X / 2, screen.Y * Stage.Layout.dinoY)
     local pw = math.min(screen.X * .2, 340 * fitY) * Stage.PlateScale
     local pedestalY = screen.Y * Stage.Layout.pedestalY -- under the feet
@@ -553,6 +562,7 @@ function Stage.reveal()
     end
     -- one big glossy NEXT exactly where "Tap for next egg" was (a picture only: the tap goes through to the hatch's own tap catcher)
     local nextShown, endMoved = false, false
+    local nextButton: TextButton? = nil
     local function placeNext()
     if stageParts ~= s then return end
     -- SKIP is one short word, and the dino-view RESET button never covers the stage (both are rebuilt after the burst)
@@ -583,8 +593,10 @@ function Stage.reveal()
             end
         end
         if Stage.onEnds then pcall(Stage.onEnds, s, ends, restore) end -- BD-1288: the storyboard's NEXT -> BEST FIND! summary
+        -- BD-1394 (lead 2026-12-11): the end row (or the storyboard's own NEXT) is the way on now: this NEXT never sits over PLAY AGAIN / HOME
+        if not ManagerRules.showNext(Manage, true) and nextButton then nextButton.Visible = false end
     end
-    if nextShown then return end
+    if nextShown or not ManagerRules.showNext(Manage, endMoved) then return end
     local hint = s.body:FindFirstChild("TapHint", true) :: TextLabel?
     if hint and hint.Visible and hint.Text ~= "" then
         nextShown = true
@@ -597,6 +609,7 @@ function Stage.reveal()
         next.AnchorPoint, next.Size, next.Position = Vector2.new(.5, .5), UDim2.fromOffset(250 * fitY * big, 66 * fitY * big), UDim2.fromOffset(hc.X, hc.Y)
         next.BackgroundColor3, next.Font, next.TextSize, next.TextColor3, next.ZIndex = Color3.fromRGB(88, 200, 64), Enum.Font.FredokaOne, math.max(20, math.floor(34 * fitY * big)), Color3.new(1, 1, 1), s.panel.ZIndex + 32
         next.Parent = s.shade
+        nextButton = next
         next.Activated:Connect(function()
             -- the same tap as on the egg (HatchSequence's StageTap), never the backdrop's close
             local catcher = s.gui:FindFirstChild("HatchTapCatcher")

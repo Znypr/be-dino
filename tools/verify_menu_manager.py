@@ -92,6 +92,45 @@ check(R.goalsShift(1000, 260, 1100) == -172, "the panel ends 12 px left of the t
 check(R.goalsShift(1000, 260, nil) == 0, "no tiles: no move")
 check(R.goalsShift(50, 260, 200, 12, 0) == -50, "never further left than the screen edge")
 for x = 0, 1200, 37 do check(R.goalsShift(x, 260, 1100) <= 0, "never moves right") end
+-- the hatch reveal: (a) the rarity ribbon clears the dino's head on every canvas, for both layouts (storyboard, plain stage), normal and big
+for _, c in RevealCanvases do
+    for _, lay in Layouts do
+        for _, big in {false, true} do
+            local top = R.dinoTop(c[2], if big then lay.dinoYBig else lay.dinoY, if big then lay.dinoHBig else lay.dinoH)
+            local r = R.ribbon(true, c[1], c[2], top)
+            local tag = string.format("%dx%d %s big=%s", c[1], c[2], lay.name, tostring(big))
+            check(r.cy + r.h / 2 + 8 <= top + r.push + 0.01, tag .. ": the ribbon ends above the dino's head (bottom " .. (r.cy + r.h / 2) .. ", head " .. (top + r.push) .. ")")
+            check(r.w >= math.min(R.RibbonMinW, math.min(c[1] * 0.3, 520 * math.min(1, c[2] / 793))) - 0.01, tag .. ": the ribbon stays readable")
+            check(r.push <= c[2] * 0.1, tag .. ": the dino's head comes down at most 10 % of the screen (" .. r.push .. ")")
+            -- the pushed dino: its head comes down by push, its feet stay on the pedestal
+            local H = c[2] * (if big then lay.dinoHBig else lay.dinoH)
+            local cy = c[2] * (if big then lay.dinoYBig else lay.dinoY)
+            local p = R.dinoPush(r.push, H)
+            local newTop, newFeet = cy + p.down - p.height * R.DinoFill / 2, cy + p.down + p.height * R.DinoFill / 2
+            check(math.abs(newTop - (top + r.push)) < 0.5, tag .. ": the head comes down by the push")
+            check(math.abs(newFeet - (cy + H * R.DinoFill / 2)) < 0.5, tag .. ": the feet stay on the pedestal")
+            check(r.push == 0 or p.height >= H * 0.8, tag .. ": the dino stays big (" .. p.height / H .. ")")
+            local old = R.ribbon(false, c[1], c[2], top)
+            check(r.w <= old.w + 0.01, tag .. ": never bigger than before")
+        end
+    end
+end
+do
+    local old = R.ribbon(false, 1280, 720, 78)
+    check(math.abs(old.w - 384) < 0.01 and old.push == 0 and math.abs(old.cy - (384 * 167 / 444 / 2 + 6)) < 0.01, "flag off: the old ribbon")
+    check(old.cy + old.h / 2 > 78, "the owner picture: flag off the ribbon reaches over the storyboard dino's head (so the rule matters)")
+end
+-- (b) NEXT never shows with PLAY AGAIN / HOME; the reveal's NEXT never touches a right HUD tile
+check(R.showNext(true, false) and not R.showNext(true, true) and R.showNext(false, true), "NEXT gives way to the end row only with the flag")
+for _, c in Desktops do
+    local lay = L.compute({W = c[1], H = c[2], touch = false, tiles = 5, chomp = true, timers = 3, inset = 36, calm = true, minTile = R.readableTile()})
+    local nextH = math.max(44, c[2] * 0.14)
+    local plateW = math.min(c[1] * 0.45, c[2] * 0.16 * 439 / 137)
+    local nextW = math.max(nextH * 2.5, plateW)
+    local nx = {x = c[1] / 2 - nextW / 2, y = c[2] * StoryNextY - nextH / 2, w = nextW, h = nextH}
+    for i, t in lay.tiles do check(not R.overlaps(nx, t), string.format("%dx%d: NEXT touches tile %d", c[1], c[2], i)) end
+end
+check(R.overlaps({x = 0, y = 0, w = 10, h = 10}, {x = 5, y = 5, w = 10, h = 10}) and not R.overlaps({x = 0, y = 0, w = 10, h = 10}, {x = 10, y = 0, w = 5, h = 5}), "overlap test")
 -- gear
 check(R.settingsIcon(true) == "station_settings" and R.settingsIcon(false) == "shield", "Settings: the gear with the flag, the shield without")
 if #fails > 0 then for _, f in fails do print("FAIL: " .. f) end error("menu manager checks failed") end
@@ -119,6 +158,15 @@ MUTANTS = {
     'the Goals panel stays under the tiles': ('    if over <= 0 then return 0 end\n    return -math.min', '    if over > -1e9 then return 0 end\n    return -math.min'),
     'the Goals panel touches the tiles': ('R.GoalsGap = 12', 'R.GoalsGap = 0'),
     'the shield stays': ('R.GearIcon = "station_settings"', 'R.GearIcon = "shield"'),
+    'the ribbon keeps its old size': ('    if bh > room then\n', '    if false then\n'),
+    'the ribbon touches the head': ('R.RibbonGap = 8', 'R.RibbonGap = 0'),
+    'the dino is never pushed': ('    local push = math.max(0, R.RibbonTop + bh + R.RibbonGap - dinoTop)', '    local push = 0'),
+    'a tiny ribbon': ('        bw = math.max(math.min(bw, R.RibbonMinW), room / R.RibbonAspect)', '        bw = math.max(10, room / R.RibbonAspect)'),
+    'the ribbon ignores the flag': ('    if not enabled then return {w = bw, h = bh, cy = bh / 2 + R.RibbonTop, push = 0} end\n', ''),
+    'the pushed dino keeps its height (feet sink)': ('    return {height = math.max(height * 0.5, height - p / R.DinoFill), down = p / 2}', '    return {height = height, down = p}'),
+    'the pushed dino does not move': ('    return {height = math.max(height * 0.5, height - p / R.DinoFill), down = p / 2}', '    return {height = height, down = 0}'),
+    'NEXT over PLAY AGAIN / HOME': ('    return not (enabled and endsShown)', '    return true'),
+    'NEXT hides with the flag off': ('    return not (enabled and endsShown)', '    return not endsShown'),
 }
 LAYOUT_MUTANTS = {
     'minTile is ignored': ('local specTile = math.max(S.tile.side * u, if touch then 0 else (p.minTile or 0))', 'local specTile = S.tile.side * u'),
@@ -150,7 +198,15 @@ def source_checks():
         'src/client/GoalsPanel.luau': 'MenuManagerEnabled == true then require(script.Parent:WaitForChild("MenuManager")) else nil',
         'src/client/PhoneHud.client.luau': 'minTile = if (Config :: any).MenuManagerEnabled == true then require(Shared.MenuManagerRules).readableTile() else nil',
         'src/client/MenuManagerWatch.client.luau': 'if (Config :: any).MenuManagerEnabled ~= true then return end',
+        'src/client/HatchStage.luau': 'local Manage = (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true',
     }
+    stage = read('src/client/HatchStage.luau')
+    for needle in ('local rib = ManagerRules.ribbon(Manage, screen.X, screen.Y, ManagerRules.dinoTop(',
+                   'Vector2.new(rib.w, rib.h), Vector2.new(screen.X / 2, rib.cy)', 'Stage.growDino(s, rank, rib.push)',
+                   'if nextShown or not ManagerRules.showNext(Manage, endMoved) then return end',
+                   'if not ManagerRules.showNext(Manage, true) and nextButton then nextButton.Visible = false end'):
+        if needle not in stage:
+            errors.append('HatchStage reveal wiring missing: ' + needle)
     for path, needle in wiring.items():
         if needle not in read(path):
             errors.append(path + ': missing the flag-keyed wiring: ' + needle)
@@ -184,12 +240,29 @@ def zindexes():
     return hud, menu
 
 
+def reveal_layouts():
+    """The two reveal layouts as Luau tables: the storyboard's (HatchStoryboardRules.Reveal) and the plain stage's (HatchStage.Layout)."""
+    out, next_y = [], None
+    for name, path, pattern in (('storyboard', 'src/shared/HatchStoryboardRules.luau', r'R\.Reveal = \{([^}]*)\}'),
+                                ('stage', 'src/client/HatchStage.luau', r'Stage\.Layout = \{([^}]*)\}')):
+        m = re.search(pattern, read(path))
+        assert m, 'reveal layout not found in ' + path
+        vals = dict((k, float(v)) for k, v in re.findall(r'(\w+) = ([\d.]+)', m.group(1)))
+        if name == 'storyboard':
+            next_y = vals['nextY']
+        out.append('{name="%s",dinoY=%s,dinoH=%s,dinoYBig=%s,dinoHBig=%s}' % (name, vals['dinoY'], vals['dinoH'], vals['dinoYBig'], vals['dinoHBig']))
+    return '{' + ','.join(out) + '}', next_y
+
+
 def program(rules_src, layout_src):
     hud, menu = zindexes()
+    layouts, next_y = reveal_layouts()
     def table(items):
         return '{' + ','.join('{%d,%d}' % c for c in items) + '}'
     return ('local R=(function()\n' + rules_src + '\nend)()\nlocal L=(function()\n' + layout_src + '\nend)()\n'
-            'local Desktops=' + table(DESKTOP) + '\nlocal Phones=' + table(PHONES) + '\nlocal HudZ={' + ','.join(map(str, hud)) + '}\nlocal MenuZ=' + str(menu) + '\n' + LUAU)
+            'local Desktops=' + table(DESKTOP) + '\nlocal Phones=' + table(PHONES) + '\nlocal RevealCanvases=' + table(DESKTOP + PHONES + [(757, 425), (1280, 720)]) +
+            '\nlocal Layouts=' + layouts + '\nlocal StoryNextY=' + str(next_y) +
+            '\nlocal HudZ={' + ','.join(map(str, hud)) + '}\nlocal MenuZ=' + str(menu) + '\n' + LUAU)
 
 
 def run(runner, source):

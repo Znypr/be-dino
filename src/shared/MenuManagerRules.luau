@@ -102,4 +102,46 @@ function R.goalsShift(x: number, w: number, railLeft: number?, gap: number?, min
     return -math.min(over, math.max(0, x - (minX or 0)))
 end
 
+-- ------------------------------------------------------------------ the hatch reveal (lead 2026-12-11, play-mode picture 07-new-compy-hatch-reveal-play)
+-- (a) the COMMON rarity ribbon sat over the hatched dino's head: the ribbon (444 x 167 art) is drawn at the top of the screen at min(30 % w,
+--     520 x fitY) wide, but the storyboard's dino model reaches up to about 11 % h. With the flag the ribbon fits above the model's top.
+R.RibbonAspect = 167 / 444
+R.RibbonTop = 6 -- px from the screen top (as before)
+R.RibbonGap = 8 -- px clear between the ribbon and the dino's head
+R.RibbonMinW = 120 -- never smaller than this (the rarity word stays readable: about 22 px)
+R.DinoFill = 0.47 -- share of its view the dino model fills (HatchStoryboardRules.DinoFill, measured in Studio 2026-11-22)
+-- Top of the dino model on the screen (px): dinoY / dinoH are the reveal layout shares (HatchStage.Layout, the storyboard's values when it runs).
+function R.dinoTop(h: number, dinoY: number, dinoH: number): number
+    return h * dinoY - h * dinoH * R.DinoFill / 2
+end
+-- The ribbon: {w, h, cy} in px. Flag off = the old size and spot. With the flag it shrinks (never under RibbonMinW) to end RibbonGap above the
+-- dino; when even the smallest one does not fit, the caller moves the dino down by `push` px.
+function R.ribbon(enabled: boolean, w: number, h: number, dinoTop: number): {w: number, h: number, cy: number, push: number}
+    local fitY = math.min(1, h / 793)
+    local bw = math.min(w * 0.3, 520 * fitY)
+    local bh = bw * R.RibbonAspect
+    if not enabled then return {w = bw, h = bh, cy = bh / 2 + R.RibbonTop, push = 0} end
+    local room = dinoTop - R.RibbonGap - R.RibbonTop
+    if bh > room then
+        bw = math.max(math.min(bw, R.RibbonMinW), room / R.RibbonAspect)
+        bh = bw * R.RibbonAspect
+    end
+    local push = math.max(0, R.RibbonTop + bh + R.RibbonGap - dinoTop)
+    return {w = bw, h = bh, cy = bh / 2 + R.RibbonTop, push = push}
+end
+-- The dino view for a push: its centre comes down by half the push and it gets push / DinoFill shorter, so the model's head comes down by `push`
+-- and its feet stay on the pedestal. height = the view's new height; down = how far its centre moves (both 0-change for no push).
+function R.dinoPush(push: number?, height: number): {height: number, down: number}
+    local p = math.max(0, push or 0)
+    return {height = math.max(height * 0.5, height - p / R.DinoFill), down = p / 2}
+end
+-- (b) NEXT overlapped PLAY AGAIN / HOME: on the last egg both were moved to the same spot under the name plate. The end row is the way on
+--     there, so NEXT never shows while the end row does (flag off: both, as before).
+function R.showNext(enabled: boolean, endsShown: boolean): boolean
+    return not (enabled and endsShown)
+end
+function R.overlaps(a: {x: number, y: number, w: number, h: number}, b: {x: number, y: number, w: number, h: number}): boolean
+    return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
 return R
