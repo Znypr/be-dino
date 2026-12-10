@@ -11,6 +11,8 @@ local Rules = require(Shared:WaitForChild("AdminRules"))
 local ProgressionConfig = require(Shared:WaitForChild("ProgressionConfig"))
 local player = Players.LocalPlayer
 local C = Theme.Colors
+-- BD-1389 (owner playtest 2026-12-10: "remove the admin button for now"): Config.CoreFocusEnabled builds no Admin button; the server side is unchanged.
+if (require(Shared:WaitForChild("Config")) :: any).CoreFocusEnabled == true then return end
 
 while player:GetAttribute("IsAdmin") ~= true do player:GetAttributeChangedSignal("IsAdmin"):Wait() end
 local remote = ReplicatedStorage:WaitForChild("BeDinoRemotes"):WaitForChild("AdminAction", 30) :: RemoteFunction?

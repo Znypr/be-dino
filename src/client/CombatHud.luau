@@ -129,6 +129,10 @@ end
 
 -- ctx = {timers, leapButton, leapText, button, label, notify, shade}: Bootstrap's HUD column and helpers.
 function Hud.attach(ctx: any)
+    -- BD-1389 (owner playtest 2026-12-10: "the bare game should be in itself fun"): Config.CoreFocusEnabled hides the LEAP and CHOMP buttons
+    -- only; the systems and their keys stay as they are.
+    local hideButtons = Config.CoreFocusEnabled == true
+    if hideButtons then ctx.leapButton.Visible = false end
     if not Config.CombatEnabled then return end
     local player = Players.LocalPlayer
     local remote = ReplicatedStorage:WaitForChild("BeDinoRemotes"):WaitForChild("CombatBite", 15)
@@ -150,6 +154,7 @@ function Hud.attach(ctx: any)
     -- devices; on desktop a small "F" chip in the corner. PLACEHOLDER text button until BD-248 art.
     local biteButton = ctx.button(ctx.timers, "CHOMP", 146, 0, 140, 60, C.accent, bite)
     biteButton.Name = "BiteButton"
+    biteButton.Visible = not hideButtons -- BD-1389
     local pill = biteButton:FindFirstChildOfClass("UICorner")
     if pill then pill.CornerRadius = UDim.new(0, 28) end
     if Input.KeyboardEnabled and not Input.TouchEnabled then

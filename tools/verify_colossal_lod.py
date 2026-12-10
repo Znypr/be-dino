@@ -64,7 +64,7 @@ for _,class in CLASSES do
  assert(s.lod0<s.radius,"the swap distance is inside the radius: "..class)
 end
 -- B2 radius: a config value, clamped to [normal radius, ceiling] (docs/139 Q12: phone ceiling 420)
-assert(Rules.settings(WC,"Phone").ceiling==420 and Rules.settings(WC,"Tablet").ceiling==560 and Rules.settings(WC,"Desktop").ceiling==800,"ceilings 420 / 560 / 800")
+assert(Rules.settings(WC,"Phone").ceiling==420 and Rules.settings(WC,"Tablet").ceiling==560 and Rules.settings(WC,"Desktop").ceiling==1000,"ceilings 420 / 560 / 1000") -- BD-1386: desktop normal radius 900
 for _,class in CLASSES do
  local function with(r) local w={Colossal={Fade=.2,[class]={lod0=100,lod0Max=1,triBudget=1e5,ceiling=WC.Colossal[class].ceiling,radius=r}},[class]=WC[class]} return Rules.settings(w,class).radius end
  assert(with(99999)==WC.Colossal[class].ceiling,"radius never above the ceiling: "..class)
