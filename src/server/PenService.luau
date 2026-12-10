@@ -97,7 +97,7 @@ function PenService.start(repository: any)
     end
 
     type Pen = {cf: CFrame, holder: Folder, heap: Folder, step: number, id: string?, rateText: TextLabel}
-    type Plot = {index: number, model: Model, pad: BasePart, pens: {Pen}, sign: TextLabel, owner: Player?, chime: Sound?}
+    type Plot = {index: number, model: Model, pad: BasePart, pens: {Pen}, sign: TextLabel, owner: Player?, chime: Sound?, base: CFrame}
     local plots: {Plot} = {}
     local byPlayer: {[Player]: Plot} = {}
     local sharedPad: BasePart? = nil
@@ -144,8 +144,10 @@ function PenService.start(repository: any)
         local pad = Instance.new("Part")
         pad.Name = "CollectPad"
         pad.Shape = Enum.PartType.Cylinder
-        pad.Size = Vector3.new(0.6, 6, 6)
-        pad.CFrame = CFrame.new(padPos.X, floorAt(padPos.X, padPos.Z) + 0.15, padPos.Z) * CFrame.Angles(0, 0, math.pi / 2)
+        pad.Size = Vector3.new(1.4, 6, 6) -- thick enough that its low edge still meets a gentle slope
+        local padY = floorAt(padPos.X, padPos.Z) -- on the HIGHEST floor point under the disc: never half-sunk into a slope (Studio 2026-12-10)
+        for _, o in {{2.6, 0}, {-2.6, 0}, {0, 2.6}, {0, -2.6}} do padY = math.max(padY, floorAt(padPos.X + o[1], padPos.Z + o[2])) end
+        pad.CFrame = CFrame.new(padPos.X, padY + 0.1, padPos.Z) * CFrame.Angles(0, 0, math.pi / 2)
         pad.Material, pad.Color = Enum.Material.Slate, Color3.fromRGB(214, 168, 76)
         pad.Anchored, pad.CanCollide, pad.CanTouch, pad.CanQuery = true, false, true, false
         pad:SetAttribute("IsCollectPad", true)
@@ -161,13 +163,70 @@ function PenService.start(repository: any)
         local sign = label(signAnchor, "Owner", "", UDim2.fromOffset(220, 56), 0, 90, 24)
         sign.TextWrapped = true
         model.Parent = folder
-        return {index = index, model = model, pad = pad, pens = pens, sign = sign, owner = nil, chime = chime}
+        return {index = index, model = model, pad = pad, pens = pens, sign = sign, owner = nil, chime = chime, base = base}
     end
 
     for i, spot in R.PlotSpots do
         local ok, plot = pcall(buildPlot, i, spot)
         if ok then table.insert(plots, plot) else warn("[Be Dino] pen plot " .. i .. " not built: " .. tostring(plot)) end
     end
+
+    -- Lead 2026-12-10: hide ONLY non-collider cave dressing that stands inside a plot (plot-local box PenRules.PlotHalf), once the cave props are
+    -- placed. Each plot lists what it hid (attribute HiddenDressing) so the PR and the Studio check can name it. Colliders and stations are never touched.
+    task.spawn(function()
+        local props: Instance? = nil
+        for _ = 1, 240 do
+            local hub = workspace:FindFirstChild("BeDinoArena")
+            local sanctuary = hub and hub:FindFirstChild("Sanctuary")
+            props = sanctuary and sanctuary:FindFirstChild("CaveProps")
+            if props and props:GetAttribute("Done") == true then break end
+            task.wait(0.5)
+        end
+        if not props then return end
+        -- The same pen look at every spot, from cave meshes that are already placed (no code-drawn art): a moss bed in each pen, a flat stepping stone
+        -- under the collect pad (the slate disc then only marks the touch area), a stone sign behind the plot. Missing template = the plain fallback stays.
+        local function template(name: string): MeshPart?
+            local found = props:FindFirstChild(name)
+            return if found and found:IsA("MeshPart") then found else nil
+        end
+        local function place(name: string, width: number, cf: CFrame, parent: Instance): MeshPart?
+            local t = template(name)
+            if not t then return nil end
+            local m = t:Clone()
+            m:ClearAllChildren()
+            m.Size = t.Size * (width / math.max(t.Size.X, t.Size.Z))
+            m.CFrame = cf * CFrame.new(0, m.Size.Y / 2 - 0.15, 0)
+            m.Transparency, m.Anchored, m.CanCollide, m.CanTouch, m.CanQuery = 0, true, false, false, false
+            m.Name = "Pen_" .. name
+            m.Parent = parent
+            return m
+        end
+        for _, plot in plots do
+            pcall(function()
+                for _, pen in plot.pens do place("cave_moss_patch", 6.2, pen.cf, pen.holder) end
+                local padCf = CFrame.new(plot.pad.Position.X, plot.pad.Position.Y - 0.6, plot.pad.Position.Z)
+                if place("cave_stepping_stone", 6.4, padCf, plot.model) then plot.pad.Transparency = 0.55 end
+                place("hub_sign_stone", 4.5, plot.base * CFrame.new(0, 0, 12) * CFrame.Angles(0, math.pi, 0), plot.model)
+            end)
+        end
+        for i, plot in plots do
+            local spot = R.PlotSpots[plot.index]
+            local base = CFrame.new(spot.x, Layout.FloorY, Layout.CenterZ + spot.dz) * CFrame.Angles(0, spot.yaw, 0)
+            local hidden = {}
+            for _, mesh in props:GetChildren() do
+                if mesh:IsA("BasePart") and not mesh.CanCollide and mesh.Transparency < 1 and mesh.Position.Y - mesh.Size.Y / 2 < Layout.FloorY + 6 then -- floor dressing only (ceiling stalactites stay)
+                    local at = base:PointToObjectSpace(mesh.Position)
+                    if R.insidePlot(at.X, at.Z) then
+                        mesh.Transparency = 1
+                        mesh:SetAttribute("HiddenByPenPlot", plot.index)
+                        table.insert(hidden, mesh.Name)
+                    end
+                end
+            end
+            table.sort(hidden)
+            plot.model:SetAttribute("HiddenDressing", table.concat(hidden, ","))
+        end
+    end)
 
     local function showPlot(plot: Plot)
         local player = plot.owner
@@ -201,6 +260,7 @@ function PenService.start(repository: any)
         for _, plot in plots do
             if plot.owner == nil then
                 plot.owner = player
+                plot.model:SetAttribute("OwnerUserId", player.UserId) -- the client points "Your home!" at its own pad
                 byPlayer[player] = plot
                 showPlot(plot)
                 return
@@ -289,6 +349,7 @@ function PenService.start(repository: any)
         byPlayer[player] = nil
         if plot then
             plot.owner = nil
+            plot.model:SetAttribute("OwnerUserId", nil)
             showPlot(plot)
             for _, waiting in Players:GetPlayers() do -- a player without a plot moves into the free one
                 if not byPlayer[waiting] and waiting:GetAttribute("ProfileState") == "Loaded" then claimPlot(waiting) break end

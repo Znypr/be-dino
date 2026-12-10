@@ -26,6 +26,11 @@ R.PlotSpots = {
 R.PenOffsets = {{-4, -2}, {4, -2}, {-4, 6}, {4, 6}}
 R.PadOffset = {0, -8}
 R.SharedPad = {x = 0, dz = -26}
+-- The plot box in plot-local studs (pens, corner rocks and the pad): non-collider dressing inside it is hidden while the flag is on.
+R.PlotHalf = {x = 9, zMin = -12, zMax = 13}
+function R.insidePlot(x: number, z: number): boolean
+    return math.abs(x) <= R.PlotHalf.x and z >= R.PlotHalf.zMin and z <= R.PlotHalf.zMax
+end
 
 -- s5.1 base income per minute by rarity rank (1 Common .. 5 Legendary, 6 Mythic, 7 Secret)
 R.RarityNames = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret"}
