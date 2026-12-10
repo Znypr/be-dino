@@ -17,7 +17,7 @@ local Config = require(ReplicatedStorage.Shared.Config) :: any
 local PenService = {}
 PenService.RefreshSeconds = 20
 PenService.HeapSeconds = 1
-PenService.PadGap = 1.5 -- seconds between two collects of one player
+PenService.PadGap = 8 -- seconds between two collects of one player (Studio 2026-12-10: Touched repeats while standing on the pad)
 
 function PenService.start(repository: any)
     if Config.CrystalPensEnabled ~= true or Config.CaveHub ~= true then return nil end
@@ -232,6 +232,8 @@ function PenService.start(repository: any)
         local plot = byPlayer[player]
         if plot and plot.pad ~= pad then return end -- your own pad (the shared pad is for players without a plot)
         if not plot and pad ~= sharedPad then return end
+        local view = repository.penView(player) -- cached: an empty heap asks nothing (standing on the pad never spams the store)
+        if not view or view.heap <= 0 then return end
         local ok, status, credit = repository.collectPens(player)
         if ok and credit > 0 then
             lift(plot)
