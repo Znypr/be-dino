@@ -40,6 +40,8 @@ def image_id(decal_id, key):
     status, data = fetch(location, {})
     if status != 200:
         raise RuntimeError("download HTTP %d for %s" % (status, decal_id))
+    if data[:2] == b"\x1f\x8b":  # BD-1424: the CDN can send the Decal model gzip-compressed
+        data = __import__("gzip").decompress(data)
     ids = [m.decode() for m in TEXTURE.findall(data) if m.decode() != str(decal_id)]
     if not ids:
         raise RuntimeError("no texture id inside the Decal %s (%d bytes)" % (decal_id, len(data)))
