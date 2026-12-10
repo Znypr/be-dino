@@ -21,6 +21,9 @@ build/menu-check/
 build/BeDino-Build[0-9][0-9][0-9].rbxlx
 build/BeDino-Build[0-9][0-9][0-9].manifest.json
 
+# BD-1438 pen kit: tools/blender_pen_kit.py FBX, atlas and preview output (uploaded copies are in docs/evidence/roblox-uploads.json)
+build/pen-kit/
+
 # BD-187/BD-189 intermediate Blender frames (tools/render_fx_sheets.py); the assembled sheets live in resources/effects/fx-v2/
 build/fx-frames/
 build/fx-preview/
