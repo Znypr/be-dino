@@ -517,7 +517,8 @@ def static_checks(read):
     assert 'TimerWords.restockIn' in potions_page and 'Rarer potions show up less often.' in potions_page and 'Layout.chip' in potions_page and 'Layout.text' in potions_page, 'restock chip and the rarity note are dark ink on cream'
     assert 'rbxassetid' not in potions_page, 'no asset id written in the page (ids come from AssetSlots)'
     assert 'local T: any = nil' in settings and 'if Theme.Toybox and not lab then' in settings and 'T = nil' in settings, 'Settings draws the cream panel only behind Theme.Toybox'
-    for needle in ('ctx.button(body, "SOUND LAB", 0, TOP + 4 * ROW, 250, BTN, C.blue,', 'ctx.button(body, "RESET SOUND", 620, TOP + 3 * ROW, 204, BTN, C.card, reset)',
+    # BD-1391: `extra` = the Music row (0 while AudioPolishEnabled is off, so the old places are unchanged)
+    for needle in ('ctx.button(body, "SOUND LAB", 0, TOP + (4 + extra) * ROW, 250, BTN, C.blue,', 'ctx.button(body, "RESET SOUND", 620, TOP + (3 + extra) * ROW, 204, BTN, C.card, reset)',
                    'Volume.row(body, key, 0, TOP + (i - 1) * ROW, 824, 25, change)', '(i - 1) * 209, 0, 197, BTN, if id == currentTab then C.purple else C.card, pick)'):
         assert needle in settings, 'flag off keeps the old Settings line: ' + needle
     assert 'if soundLabAllowed() then' in settings and 'Kit.soundLabVisible(game:GetService("RunService"):IsStudio()' in settings, 'SOUND LAB only in Studio or for admins (flag on)'

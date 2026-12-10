@@ -7,6 +7,7 @@ local Model = {}
 
 export type Settings = {
     master: number, sfx: number, ambience: number, -- 0..1 in tenths (AudioMixer scale)
+    music: number, -- BD-1391: the music beds (AudioPolish), 0..1 in tenths; stored only once changed from the default (additive, like indexSeen)
     effects: string, weather: string, -- "full" | "lite" | "off"
     calm: boolean, -- Calm motion = Reduce Motion
     jumpSize: string, -- "small" | "normal" | "big" (no consumer yet: stored for the phone jump button)
@@ -18,7 +19,7 @@ Model.Tabs = table.freeze({"sound", "look", "controls", "help"})
 Model.TabLabels = table.freeze({sound = "SOUND", look = "LOOK", controls = "CONTROLS", help = "HELP"})
 Model.Levels = table.freeze({"full", "lite", "off"})
 Model.JumpSizes = table.freeze({"small", "normal", "big"})
-Model.Defaults = table.freeze({master = 0.8, sfx = 0.7, ambience = 0.6, effects = "full", weather = "full", calm = false, jumpSize = "normal", teleportShops = true, indexSeen = 0})
+Model.Defaults = table.freeze({master = 0.8, sfx = 0.7, ambience = 0.6, music = 0.7, effects = "full", weather = "full", calm = false, jumpSize = "normal", teleportShops = true, indexSeen = 0})
 -- Particle share per level (consumers multiply their emitter rate by this).
 Model.LevelFactor = table.freeze({full = 1, lite = 0.5, off = 0})
 
@@ -46,6 +47,7 @@ function Model.normalize(raw: any): Settings
     local sound: any = if typeof(t.sound) == "table" then t.sound else {}
     return {
         master = volume(sound.master, d.master), sfx = volume(sound.sfx, d.sfx), ambience = volume(sound.ambience, d.ambience),
+        music = volume(sound.music, d.music),
         effects = oneOf(Model.Levels, t.effects, d.effects),
         weather = oneOf(Model.Levels, t.weather, d.weather),
         calm = t.calm == true,
@@ -65,6 +67,7 @@ function Model.toStore(s: Settings): {[string]: any}
     -- BD-1065: ADDITIVE and lazy. Written only once the player has looked at the Patterns / Colours tabs (a build with the Index flag off never sets
     -- it), so a stored profile that never had it keeps exactly its old shape. Same `v`: old builds ignore the key, it is cosmetic.
     if s.indexSeen > 0 then out.indexSeen = s.indexSeen end
+    if s.music ~= Model.Defaults.music then out.sound.music = s.music end -- BD-1391: additive and lazy, same rule as indexSeen
     return out
 end
 function Model.fromStore(raw: any): Settings
@@ -72,7 +75,7 @@ function Model.fromStore(raw: any): Settings
 end
 
 function Model.equal(a: Settings, b: Settings): boolean
-    return a.master == b.master and a.sfx == b.sfx and a.ambience == b.ambience and a.effects == b.effects
+    return a.master == b.master and a.sfx == b.sfx and a.ambience == b.ambience and a.music == b.music and a.effects == b.effects
         and a.weather == b.weather and a.calm == b.calm and a.jumpSize == b.jumpSize and a.teleportShops == b.teleportShops and a.indexSeen == b.indexSeen
 end
 
@@ -111,7 +114,7 @@ function Model.set(key: string, value: any): Settings
     if key == "fast" then
         n.effects = if value == true then "lite" else "full"
         n.weather = n.effects
-    elseif key == "master" or key == "sfx" or key == "ambience" then n[key] = volume(value, n[key])
+    elseif key == "master" or key == "sfx" or key == "ambience" or key == "music" then n[key] = volume(value, n[key])
     elseif key == "effects" or key == "weather" then n[key] = oneOf(Model.Levels, value, n[key])
     elseif key == "calm" then n.calm = value == true
     elseif key == "jumpSize" then n.jumpSize = oneOf(Model.JumpSizes, value, n.jumpSize)
