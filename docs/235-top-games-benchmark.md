@@ -6,6 +6,8 @@ Owner 2026-11-14: "always cross reference the game ui, assets, behavior, retenti
 
 **Genre benchmark and AI tool scan (2026-12): [252](252-genre-benchmark-and-ai-tool-scan-2026-12.md)** (dino-game competitors, top-10 adoptions BD-1326 to BD-1335, tool routes, name-clash decision). Method: skill `genre-benchmark`.
 
+**HUD bars research (2026-12-10): [260](260-hud-bars-research.md)** (where top games show HP and growth, bar vs counter, one thing in the top middle, hatch rarity words; BD-1392).
+
 Reference set (look at their current versions before a review): Grow a Garden, Pet Simulator 99, Adopt Me!, Steal a Brainrot, Bee Swarm Simulator, Fisch. Outside data: GameAnalytics' 2025 Roblox benchmark report (return frequency up ~33% year on year, driven by re-entry design and offline progress; games with 0-6 minute sessions fall under 10% Day-1 retention, hits sit at 19+ minutes; checklist: quests, streaks, offline progression, co-play). Grow a Garden's crops grow while the player is offline, which is its main reason to come back.
 
 ## 1. Retention and return (biggest gap)
