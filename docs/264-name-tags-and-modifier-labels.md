@@ -187,8 +187,8 @@ The studio mock stays in the shared test place as `workspace.NameTagMocks` (x 13
 
 ## 7. Owner questions (taste calls only)
 
-1. **Name line or chips?** LEAD pick: the size word in the name ("Tiny Compy") plus modifier chips under it (the mock). Option B: everything in the name like Steal an Egg ("Gold Shiny Tiny Compy"), no chips: shorter tag but long names.
-2. **Shiny colour:** LEAD pick: cream white chip with a gold star (gold stays for the Gold stage and Legendary). Option B: a rainbow shimmer chip (like PS99 / Steal a Brainrot "Rainbow"), but then it clashes with the Rainbow egg.
+1. **Name line or chips?** LEAD pick: the size word in the name ("Tiny Compy") plus modifier chips under it (the mock). Option B: everything in the name like Steal an Egg ("Gold Shiny Tiny Compy"), no chips: shorter tag but long names. **ANSWERED (LEAD 2026-12-10, docs/115):** the LEAD pick, size word in the name plus chips. The Ride a Dino research (size is its own word tier, separate from the species and the one mutation) agrees.
+2. **Shiny colour:** LEAD pick: cream white chip with a gold star (gold stays for the Gold stage and Legendary). Option B: a rainbow shimmer chip (like PS99 / Steal a Brainrot "Rainbow"), but then it clashes with the Rainbow egg. **ANSWERED (OWNER 2026-12-10, via the lead):** cream with a star sparkle, not rainbow.
 
 ## 8. Not verified
 
