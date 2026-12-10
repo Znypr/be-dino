@@ -423,6 +423,12 @@ return table.freeze({
     -- Our own textures only; no pack asset is used. Client presentation only. false = exactly as before. Pinned off in the default profile,
     -- ON in the playtest profile (docs/157). Free, no Robux.
     FxPackLookEnabled = false,
+    -- BD-1385 (owner playtest 2026-12-10: "too much ui noise at the top middle", "the right 3 buttons should be centered"): true = the top middle
+    -- shows ONE thing besides the SIZE plate (the event banner: weather or biome news, one line + a small timer; the big weather title card
+    -- flashes for 2 s at most), the banner never sits above the screen edge, the "+N" size pops stay small and rise clear of the plate words, and
+    -- the right button column is centred on the right edge (Shared/PhoneHudLayout, Shared/HudCalmRules). Client presentation only. false =
+    -- exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    HudCalmEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is
