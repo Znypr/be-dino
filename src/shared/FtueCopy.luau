@@ -42,9 +42,11 @@ Copy.sanctuaryTip2 = "Tap HOME to save your eggs, then open them."
 
 -- BD-1163 (docs/225) starter run: the first run of a brand-new player. Short, obvious words (docs/72); the number comes from the rule, never typed by hand.
 function Copy.starterCardTitle(eggs: number): string
-    return string.format("You found %s!", plural(math.max(1, math.floor(eggs)), "egg", "eggs"))
+    return string.format("%s found!", plural(math.max(1, math.floor(eggs)), "egg", "eggs"))
 end
-Copy.starterCardButton = "Take them home!"
+-- BD-1384 (owner playtest 2026-12-10: "idk what home is"): the card names the same place as the HUD Home tile and the Welcome card: HOME.
+Copy.starterCardButton = "Go HOME!"
+Copy.starterCardLine = "Tap HOME to open them!"
 Copy.starterCardHeading = "Great job!"
 Copy.starterRunAgain = "Run again to find new dinos!"
 Copy.starterTrailHint = "Follow the shiny food!" -- BD-1175: one toast when the starter's own food trail appears (docs/225 section 7)

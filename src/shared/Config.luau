@@ -77,7 +77,10 @@ return table.freeze({
         FoodRadiusFactor = 1.25,
         Phone = {radius = 190, budget = 1400},
         Tablet = {radius = 280, budget = 2400},
-        Desktop = {radius = 440, budget = 5000},
+        -- BD-1386 (owner playtest 2026-12-10, "trees appearing out of nowhere"): desktop clear fog ends at 1400 studs (WeatherLooks.ClearFog), so
+        -- props parented out at 440 popped in plain view. Studio numbers: 3115 props, ~1 part each, well under the 5000 budget, so desktop keeps
+        -- them to 900 (the part budget still caps it, nearest first). Phone and tablet unchanged until their frame numbers are measured.
+        Desktop = {radius = 900, budget = 5000},
         -- BD-475 (docs/142): colossal ancient trees ONLY (a colossal layer prop whose BD-474 mesh ids are pasted; with empty ids nothing reads this).
         -- radius = studs the colossal trees stay parented: DEFAULT = the normal radius above (today's behaviour), clamped to [normal, ceiling].
         -- docs/139 Q12: raise it (phone ceiling 420) ONLY after the BD-085 phone numbers pass; until then they fade out by distance instead of popping.
@@ -88,7 +91,7 @@ return table.freeze({
             Fade = .2,
             Phone = {lod0 = 110, lod0Max = 1, triBudget = 12000, ceiling = 420, radius = 190},
             Tablet = {lod0 = 150, lod0Max = 2, triBudget = 24000, ceiling = 560, radius = 280},
-            Desktop = {lod0 = 220, lod0Max = 4, triBudget = 48000, ceiling = 800, radius = 440},
+            Desktop = {lod0 = 220, lod0Max = 4, triBudget = 48000, ceiling = 1000, radius = 900}, -- BD-1386: follows the desktop radius
         },
     },
     FoodKitVisualCap = 12, -- PROVISIONAL max native egg/amber kit models (about 115 parts each); other pickups keep the light ball
@@ -429,6 +432,10 @@ return table.freeze({
     -- the right button column is centred on the right edge (Shared/PhoneHudLayout, Shared/HudCalmRules). Client presentation only. false =
     -- exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     HudCalmEnabled = false,
+    -- BD-1389 (owner playtest 2026-12-10: "remove visually only the leaping and chomping, the bare game should be in itself fun"; "remove the
+    -- admin button for now"): true = the LEAP and CHOMP buttons and the Admin button are not shown; leap, bite and admin keep working
+    -- underneath. Client presentation only. false = unchanged. ON in the playtest profile only.
+    CoreFocusEnabled = false,
     -- BD-1217 (docs/242 benchmark gap 2): true = the low-poly dinos (LowPolyDinos) walk, run, idle and hop with AUTHORED cycle clips
     -- (Shared/LowPolyGait, keys in tools/blender/dino_clips.py) instead of the sine poses, still driven by the real speed and the humanoid
     -- state, plus follow-through (tail and head lag in turns, jumps and landings), and the hidden avatar's default R15 Animate script is

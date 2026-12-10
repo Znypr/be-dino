@@ -37,6 +37,12 @@ local store = M.toStore(s)
 assert(store.v == 1 and store.sound.master == 0.3 and store.effects == "lite" and store.weather == "off" and store.calm == true and store.jumpSize == "big")
 assert(M.equal(M.fromStore(store), s), "roundtrip keeps every value")
 assert(M.equal(M.fromStore(M.toStore(M.fromStore(store))), s), "roundtrip is idempotent")
+-- BD-1391 music: default 0.7, not stored while default (old profiles keep their shape), stored and read back once changed
+assert(d.music == 0.7, "music default")
+assert(store.sound.music == nil, "music at its default is not written")
+local m = M.normalize({sound = {music = 0.34}})
+assert(m.music == 0.3 and M.toStore(m).sound.music == 0.3 and M.fromStore(M.toStore(m)).music == 0.3, "music snaps, saves and loads")
+assert(M.normalize({sound = {music = "loud"}}).music == 0.7, "bad music falls back")
 -- runtime value + listeners
 local seen = 0
 M.onChange(function() seen += 1 end)

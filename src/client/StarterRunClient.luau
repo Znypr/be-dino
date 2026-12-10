@@ -4,7 +4,7 @@
 -- The SERVER decides who is a starter (owner-only value StarterRun = 1 while the save has no settled run), starts the run by itself and
 -- gives the eggs; this file only shows things:
 --   * no "Welcome" lecture at join for a starter (it stays under Settings > Help > How to play);
---   * the happy card "You found 3 eggs!" with ONE button, "Take them home!", when StarterRunEggs eggs are caught. The button asks the
+--   * the happy card "3 eggs found!" (happy sound, line "Tap HOME to open them!") with ONE button, "Go HOME!", when StarterRunEggs eggs are caught. The button asks the
 --     server to end the run through the existing RequestEndRun remote (no "Go home?" confirm); the X still closes the card, so a child
 --     who wants to keep playing is never trapped;
 --   * Run Complete of the starter run: OPEN EGGS is the only big button;
@@ -21,6 +21,7 @@ local Rules = require(Shared.FtueRules)
 local Copy = require(Shared.FtueCopy)
 local Theme = require(Shared.UITheme)
 local PrivateState = require(script.Parent.PrivateState)
+local Sfx = require(Shared:WaitForChild("Sfx"))
 
 local Starter = {}
 local player = Players.LocalPlayer
@@ -61,6 +62,7 @@ local function checkCard()
     if Rules.starterCardNow({starter = latched and PrivateState.num("StarterRun") == 1, runState = character:GetAttribute("RunState"),
         eggs = character:GetAttribute("CatchScore"), shown = cardShown[character] == true, cardEggs = Config.StarterRunEggs}) then
         cardShown[character] = true -- once per run
+        Sfx.playAlias(Rules.CardSoundAlias) -- BD-1384: the card pops up with a happy sound (a registered cue; honours SOUND OFF)
         d.open("starter")
     end
 end
@@ -131,6 +133,7 @@ function Starter.render()
     local character = player.Character
     local eggs = if character then character:GetAttribute("CatchScore") else nil
     d.label(body, Copy.starterCardTitle(if typeof(eggs) == "number" and eggs >= 1 then eggs else Config.StarterRunEggs), 62, artSize + 4, 700, 56, 40, C.gold)
+    d.label(body, Copy.starterCardLine, 62, artSize + 62, 700, 40, 30, C.text) -- BD-1384: one line that says where the eggs go
     local go = d.button(body, Copy.starterCardButton, 212, visibleH - 72, 400, 68, C.accent, function()
         local current = player.Character
         d.close()

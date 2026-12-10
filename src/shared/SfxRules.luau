@@ -65,7 +65,9 @@ function R.deduped(name: string, last: number?, now: number): boolean
 end
 
 -- Aliases reuse REGISTERED cues (no new asset): a soft crystal reward tick behind a cooldown.
-R.Aliases = {crystal_reward = {cue = "pickup_hi", volume = .6, cooldown = 1.5}, egg_found = {cue = "pickup_hi", volume = .45, cooldown = 2}} -- egg_found: BD-367 soft "you found an egg" tick
+R.Aliases = {crystal_reward = {cue = "pickup_hi", volume = .6, cooldown = 1.5}, egg_found = {cue = "pickup_hi", volume = .45, cooldown = 2},
+    -- BD-1384 (owner playtest 2026-12-10: "no sound effect"): a clearly audible happy chime for EVERY egg (registered level_up cue, never a new upload) and for the starter card (hatch_rare)
+    egg_found_clear = {cue = "level_up", volume = 1.6, cooldown = .3}, starter_card = {cue = "hatch_rare", volume = 1, cooldown = 1}} -- egg_found: BD-367 soft "you found an egg" tick
 
 -- Pitch jitter +-4%, deterministic per cue name and repeat count; reveal stings keep their pitch (rarity escalation).
 R.Jitter = .04

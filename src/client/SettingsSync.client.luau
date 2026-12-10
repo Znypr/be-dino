@@ -24,6 +24,7 @@ local function apply(s: Model.Settings)
     Mixer.set("master", s.master)
     Mixer.set("sfx", s.sfx)
     Mixer.set("ambience", s.ambience)
+    Mixer.set("music", s.music) -- BD-1391
 end
 
 Model.onChange(function(s)
