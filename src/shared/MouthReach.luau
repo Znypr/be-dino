@@ -34,8 +34,12 @@ MouthReach.RadiusFactor = 1 -- share of the half head (it grows with the scale) 
 local function finite(v: any, fallback: number): number
     return if typeof(v) == "number" and v == v and v > -1e9 and v < 1e9 then v else fallback
 end
+-- BD-1419: with Config.SmallSpawnEnabled a player's drawn scale starts at Config.SmallSpawnScale (0.6), so the floor follows it and the
+-- mouth zone shrinks with the body. Flag off: floor 1, exactly as before (only players call this module).
+local smallSpawn = (Config :: any).SmallSpawnEnabled == true and typeof((Config :: any).SmallSpawnScale) == "number"
+MouthReach.MinScale = if smallSpawn then math.clamp((Config :: any).SmallSpawnScale, 0.1, 1) else 1
 local function growthOf(scale: any): number
-    return math.clamp(finite(scale, 1), 1, 6)
+    return math.clamp(finite(scale, 1), MouthReach.MinScale, 6)
 end
 
 -- The measured row of a species, nil for an unknown one.

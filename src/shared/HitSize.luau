@@ -19,6 +19,11 @@ HitSize.MinRadius = 1 -- the NPC service clamped to [1, 14] before; players to [
 HitSize.MaxRadius = CombatConfig.BodyRadiusMax -- the hit cap of CombatRules.bodyRadius (14): a size can never open an infinite range
 HitSize.MinScale = 1 -- the growth scale never goes below 1 (VisualScale 1 to 4.8)
 HitSize.MaxScale = 6
+-- BD-1419: a PLAYER body can be drawn below 1 (small spawn, Config.SmallSpawnEnabled: 0.6 at spawn), so the player path
+-- (src/server/HitRadius.of without an explicit scale, reading VisualScale) passes this lower floor and the hit radius follows the real
+-- body. Wild dinos and NPC predators pass their own scale and keep MinScale 1. With the flag off a player's VisualScale is never below 1,
+-- so the floor changes nothing.
+HitSize.PlayerMinScale = 0.5
 
 local function finite(v: any, fallback: number): number
     return if typeof(v) == "number" and v == v and v > -1e9 and v < 1e9 then v else fallback
@@ -33,41 +38,43 @@ function HitSize.has(speciesId: any): boolean
     return rowOf(speciesId) ~= nil
 end
 
-local function scaleOf(scale: any): number
-    return math.clamp(finite(scale, 1), HitSize.MinScale, HitSize.MaxScale)
+-- minScale (optional) = the floor of the scale; only HitSize.PlayerMinScale is accepted (BD-1419), anything else = MinScale.
+local function scaleOf(scale: any, minScale: any): number
+    local floor = if minScale == HitSize.PlayerMinScale then HitSize.PlayerMinScale else HitSize.MinScale
+    return math.clamp(finite(scale, 1), floor, HitSize.MaxScale)
 end
 
 -- The body box (width, length) in studs at a growth scale: the measured low-poly box times the scale. nil for an unknown species.
-function HitSize.footprint(speciesId: any, scale: any): (number?, number?)
+function HitSize.footprint(speciesId: any, scale: any, minScale: any): (number?, number?)
     local row = rowOf(speciesId)
     if not row then return nil, nil end
-    local s = scaleOf(scale)
+    local s = scaleOf(scale, minScale)
     return row.width * s, row.length * s
 end
 
 -- The ScaleLadder-derived radius BEFORE the hit cap: max(width, length) / 2 x growth scale. nil for an unknown species.
-function HitSize.rawRadius(speciesId: any, scale: any): number?
-    local width, length = HitSize.footprint(speciesId, scale)
+function HitSize.rawRadius(speciesId: any, scale: any, minScale: any): number?
+    local width, length = HitSize.footprint(speciesId, scale, minScale)
     if not width or not length then return nil end
     return math.max(width, length) / 2
 end
 
 -- What the server uses: the raw radius inside [MinRadius, MaxRadius]. nil for an unknown species (the caller keeps its own fallback).
-function HitSize.radius(speciesId: any, scale: any): number?
-    local raw = HitSize.rawRadius(speciesId, scale)
+function HitSize.radius(speciesId: any, scale: any, minScale: any): number?
+    local raw = HitSize.rawRadius(speciesId, scale, minScale)
     if not raw then return nil end
     return math.clamp(raw, HitSize.MinRadius, HitSize.MaxRadius)
 end
 
 -- Unknown species with the low-poly sizes on: the same fallback CombatRules.bodyRadius uses (BodyRadiusPerScale x scale), so a species
 -- missing from the ladder never reads a legacy box.
-function HitSize.fallbackRadius(scale: any): number
-    return math.clamp(CombatConfig.BodyRadiusPerScale * scaleOf(scale), HitSize.MinRadius, HitSize.MaxRadius)
+function HitSize.fallbackRadius(scale: any, minScale: any): number
+    return math.clamp(CombatConfig.BodyRadiusPerScale * scaleOf(scale, minScale), HitSize.MinRadius, HitSize.MaxRadius)
 end
 
 -- radius, or the fallback for an unknown species. Never nil.
-function HitSize.radiusOrFallback(speciesId: any, scale: any): number
-    return HitSize.radius(speciesId, scale) or HitSize.fallbackRadius(scale)
+function HitSize.radiusOrFallback(speciesId: any, scale: any, minScale: any): number
+    return HitSize.radius(speciesId, scale, minScale) or HitSize.fallbackRadius(scale, minScale)
 end
 
 -- ---------------------------------------------------------------- BD-245 PROPOSAL (docs/115 s HZ, owner decides): hit ZONE shape

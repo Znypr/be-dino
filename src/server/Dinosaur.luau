@@ -49,6 +49,7 @@ local function desiredScale(character: Model): number
     return HubScale.scale({
         caveHub = Config.CaveHub == true, inHub = inHub, score = character:GetAttribute("GrowthScore"),
         big = character:GetAttribute("BigDinosaur") == true, bigMultiplier = Config.BigScaleMultiplier,
+        smallSpawn = (Config :: any).SmallSpawnEnabled == true, spawnScale = (Config :: any).SmallSpawnScale, -- BD-1419
     })
 end
 
