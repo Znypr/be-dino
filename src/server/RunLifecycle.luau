@@ -350,6 +350,7 @@ function RunLifecycle.requestStart(player: Player): boolean
     -- BD-210: never drop a dinosaur onto the island before the terrain exists on the server and, unless the
     -- client is unusually slow, before this client reports the terrain under the spawn as loaded.
     if not RunLifecycle.worldReady(player) then
+        player:SetAttribute("LastRunStartStatus", "") -- BD-1441: clear first so every early tap shows the note again (same value = no change event)
         player:SetAttribute("LastRunStartStatus", "WorldLoading")
         return false
     end
