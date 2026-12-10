@@ -2220,5 +2220,35 @@
     "sha256": "b4b0402d240a987f5104febffafba9d1953efba255f7265105af8f3928b6d03f",
     "moderation": "Approved",
     "uploaded": "2026-12-03T21:38:10Z"
+  },
+  {
+    "assetId": "119734351958287",
+    "assetType": "Model",
+    "displayName": "volcano_crystals_v2",
+    "file": "volcano_crystals_v2.fbx",
+    "bytes": 913260,
+    "sha256": "ca58485a2b2522801de575c47a6f588691cb905448ea7ef7b79a6285490e44c6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:31Z"
+  },
+  {
+    "assetId": "104595982603890",
+    "assetType": "Model",
+    "displayName": "volcano_charred_tree_v2",
+    "file": "volcano_charred_tree_v2.fbx",
+    "bytes": 727372,
+    "sha256": "a3ef605608ec2b8a86c9f6fcb10ed45b84071ffd72491201193bd144f02317a7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:40Z"
+  },
+  {
+    "assetId": "110169860316149",
+    "assetType": "Model",
+    "displayName": "lagoon_arch_volcano",
+    "file": "lagoon_arch_volcano.fbx",
+    "bytes": 1081436,
+    "sha256": "9102a717af3f234119cd3e1454b10143ac67795f245e51a3341f7eaf705d5dbe",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:53Z"
   }
 ]
