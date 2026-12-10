@@ -64,16 +64,29 @@ Reading the table: every species starts between 0.9 and 2.1 x a player. The T-Re
 
 Growth scale = `min(4, sqrt(1 + growth/50))`, growth = food x 0.1 (CODE). Times to reach are docs/139 section 0 (a normal run is about 650 food; the owner kept this pacing, Q1).
 
-| Stage | Food | Growth scale | Compy | T-Rex | Roughly |
-|---|--:|--:|--:|--:|---|
-| spawn | 0 | 1.00 | 6.6 | 10.6 | start of every run |
-| run (HUD "GIANT" bar full at x1.48) | about 650 | 1.52 | 10.0 | 16.1 | a normal 5-minute run |
-| mid | 1,500 | 2.0 | 13.2 | 21.2 | about 11 minutes |
-| long | 4,000 | 3.0 | 19.8 | 31.9 | about 31 minutes |
-| max | 7,500 (cap) | 4.0 | 26.4 | 42.5 | about 58 minutes |
-| BIG max | 7,500 | 4.8 | 31.7 | 51.0 | rare (3 % BIG) |
+| Stage | Food | Growth scale | Compy | T-Rex | Roughly | Small spawn: drawn scale, Compy / T-Rex (BD-1419) |
+|---|--:|--:|--:|--:|---|---|
+| spawn | 0 | 1.00 | 6.6 | 10.6 | start of every run. **OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"** | 0.60: 3.96 / 6.4 |
+| run (HUD "GIANT" bar full at x1.48) | about 650 | 1.52 | 10.0 | 16.1 | a normal 5-minute run | 1.19: 7.9 / 12.6 |
+| mid | 1,500 | 2.0 | 13.2 | 21.2 | about 11 minutes | 1.73: 11.4 / 18.4 |
+| long | 4,000 | 3.0 | 19.8 | 31.9 | about 31 minutes | 2.87: 18.9 / 30.5 |
+| max | 7,500 (cap) | 4.0 | 26.4 | 42.5 | about 58 minutes | 4.00: 26.4 / 42.5 (unchanged) |
+| BIG max | 7,500 | 4.8 | 31.7 | 51.0 | rare (3 % BIG) | 4.80: 31.7 / 51.0 (unchanged) |
 
 Size number follows the same factor: a Normal Compy is 65 at spawn, 99 at run size, 260 at max. In the hub every dino is exactly x1 (HubScaleRules).
+
+### 3.1 Small spawn (BD-1419, flag `Config.SmallSpawnEnabled`, default off, playtest on)
+
+**OWNER 2026-12-10:** "spawn size should be like 4 studs or so, so the dinos start smaller". **LEAD design** (this is CODE behind the flag): the growth scale s is unchanged; the DRAWN growth scale is `p + (s - 1) x (4 - p) / 3` with `p = Config.SmallSpawnScale = 0.6` (PROVISIONAL), in ONE pure function `HubScaleRules.drawnGrowthScale(score, smallSpawn, spawnScale)`. A fresh dino is 0.6 of the old spawn size (Compy 3.96 studs, about 0.8 x an R15; T-Rex 6.4); at s = 4 the result is exactly 4, so the max (x4), BIG max (x4.8), camera cap, vegetation and hub envelope of section 5 do not move. The drawn scale reaches 1 (the old spawn size) at growth 41.5 (about 415 food, a bit under 4 minutes of a normal run).
+
+- **Who follows it.** `Dinosaur.desiredScale` passes the flag to `HubScaleRules.scale`, so VisualScale (body, collider `MovementEnvelope.collider`, contact shadow, hit radius through `HitRadius.of` with the new `HitSize.PlayerMinScale` floor 0.5, camera via `CameraFit`) all follow it; `MouthReach` lowers its scale floor to `SmallSpawnScale` with the flag on. The catch-loop size number of the player (`WildCatchService`, `WildTagClient`) reads `drawnGrowthScale`, so number and body stay in step (finding 8 is not fully fixed: the wild side still has its own path).
+- **Cave hub.** Unchanged OWNER rule: exactly x1 in the hub, so a fresh dino is a bit bigger in the hub (1) than when it steps onto the island (0.6).
+- **Flag off.** `drawnGrowthScale` returns `growthScale` bit for bit; `verify_hub_scale.py` asserts it for 18 scores x BIG x hub states.
+- **HUD bar.** `HudRules.barFill` is a fraction of the growth scale; the remap is linear in s, so the bar fill is the same with or without the flag (no change needed).
+- **Camera (finding 7).** `CameraFraming.minZoom` keeps its floor of 1 on purpose: the minimum zoom stays 12 studs while the dino is under scale 1, so a fresh dino looks about 0.6 as tall on screen (about 15 to 34 % of the screen height instead of 26 to 56 %) and the world looks bigger, which is the point of "start smaller". Pulling the camera in to about 7 studs would put the lens in the ground cover (1.9 to 4.8 tall). From drawn scale 1 the camera grows with the body as before. Studio check still open (BD-1405).
+- **Catch balance (changes with the flag on; kept behind the same flag).** A fresh Normal Compy is 39 instead of 65 (T-Rex 63 instead of 105). It can catch a Tiny tier-1 dino (33) at once, but a Small tier-1 (46, needs 50) only after about 160 food (about a minute and a quarter), a Normal tier-1 (65, needs 72) after about 540 food (about 4 minutes; flag off it needs about 105 food). In the start meadow (45 % Tiny, 45 % Small, 10 % Normal; tier weights 70/20/7/2.3/0.6) about a third of the spawns are green at the very start instead of almost 9 in 10 (arithmetic from WildCatchRules, not measured in play).
+- **Wild dinos are unchanged** (size words multiply today's spawn size). With the flag on, a wild "Normal" Compy (6.6 studs, 65) is bigger than a fresh player Compy who is also called Normal (3.96, 39): the word "Normal" no longer means "your size at spawn". Not changed; see the owner question in section 9.
+- **Not covered.** `CombatStats` clamps its combat scale to at least 1 (`CombatConfig.MinScale`), so a 0.6 dino fights like a 1 (all fresh players are equal, so fair); `ContactShadowRules` keeps its 4-stud minimum disc width (a bit wider than a 2.1-stud body); the `ScaleLadder.Dino.stages` table and docs/114 s8.1 list the flag-off numbers.
 
 ## 4. What the size words multiply
 
@@ -144,11 +157,13 @@ Rules (docs/72, docs/160): short, obvious words, whole numbers, text at least 14
 | BD-1404 | Fix stale size text | P3 | HudRules comments, docs/139 numbers, docs/261 section 2.2 largest drawn size (finding 10) |
 | BD-1405 | Studio check: Tiny/Small phone legibility and camera | P2 | Tiny and Small equipped dino on an 844 x 390 phone view, hit radius and tag at x0.5; decide on camera floor (findings 7, 12) |
 | BD-1406 | Owner decision: bulk species number | P3 | keep BD-232 bulk for fly/water/armored in tag numbers, or use length for Mosasaurus-like swimmers (finding 9); ask the owner |
+| BD-1419 | Small spawn (OWNER 2026-12-10 "like 4 studs") | P1 | built behind `SmallSpawnEnabled` (playtest on), section 3.1; Studio and phone look still open |
 
 ## 9. Owner questions
 
 1. **Cap total drawn scale at 4.8 (recommended), or let Gigantic and Jurassic dinos grow past it?** Past it means 85-stud dinos, new camera, vegetation and phone work.
 2. **Is "Jurassic" (x2) and "Gigantic" (x1.5) the right top end?** Both are PROVISIONAL; a wild Jurassic T-Rex is 210 and needs a Normal Compy at growth about 3 (about 30 minutes) to catch.
+3. **(BD-1419) Should wild dinos start smaller too?** With small spawn on, a wild "Normal" Compy is 6.6 studs while your fresh Compy is about 4 and is also called Normal. Keep the words as they are (recommended for now: the first catches are Tiny ones), or scale the wild sizes down by 0.6 as well.
 
 ## 10. What is not verified
 

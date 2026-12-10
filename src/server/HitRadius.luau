@@ -33,9 +33,14 @@ end
 
 -- speciesId / scale default to the character attributes SpeciesId and VisualScale (written by DinosaurVisual.render on the server).
 -- A wild predator passes its own species and drawn scale. Callers keep their own clamp (CombatRules.bodyRadius, the NPC [1, 14]).
+-- BD-1419: without an explicit scale (a player character) the floor is HitSize.PlayerMinScale, so a small-spawn body (0.6) keeps its
+-- real hit size; a player's VisualScale is never below 1 with Config.SmallSpawnEnabled off, so nothing changes then.
 function HitRadius.of(model: Instance, speciesId: string?, scale: number?): number
     if lowPolyOn() then
-        return HitSize.radiusOrFallback(speciesId or model:GetAttribute("SpeciesId"), scale or model:GetAttribute("VisualScale"))
+        if scale == nil then
+            return HitSize.radiusOrFallback(speciesId or model:GetAttribute("SpeciesId"), model:GetAttribute("VisualScale"), HitSize.PlayerMinScale)
+        end
+        return HitSize.radiusOrFallback(speciesId or model:GetAttribute("SpeciesId"), scale)
     end
     return legacyMeasured(model)
 end
