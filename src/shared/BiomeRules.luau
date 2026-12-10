@@ -196,9 +196,12 @@ BiomeRules.Landmarks = {
     jungle = {
         landmark_v3_lagoon_arch = {flat = true, color = {84, 112, 108}, material = "Slate"},
     },
-    -- dark basalt arch; the tree is an ashier, greyer canopy
+    -- the tree is an ashier, greyer canopy. BD-1390 (owner volcano picture 2026-12-10 "doesn't look like one game"): the flat basalt 58,52,54
+    -- read as one smooth purple-black blob under the red sky. A tint cannot help (a MeshPart's Color does not tint its TextureID: Studio
+    -- 2026-12-11 showed the meadow red rock and green top unchanged), so the arch stays flat but in a warm, lighter rock brown on Slate,
+    -- whose surface detail and shading show (docs/evidence/2026-12-11-style-audit). Interim until the Blender basalt arch variant lands.
     volcano = {
-        landmark_v3_lagoon_arch = {flat = true, color = {58, 52, 54}, material = "Basalt"},
+        landmark_v3_lagoon_arch = {flat = true, color = {130, 86, 74}, material = "Slate"},
         landmark_v3_giant_tree = {flat = false, color = {172, 162, 156}, material = ""},
     },
 }
