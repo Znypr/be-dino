@@ -232,6 +232,17 @@ function R.flush(state: State, userId: number, now: number): {text: string, info
     return {text = open.text, info = open.info}
 end
 
+-- BD-1421 (docs/261 s3.2): the wild rare-spawn news shares the server-wide cap (GlobalMax per GlobalWindow) with the hatch news.
+-- Returns true and counts the line when there is room, false when the cap is full (the line is dropped).
+function R.takeGlobal(state: State, now: number): boolean
+    local keep = {}
+    for _, t in state.sent do if now - t < R.GlobalWindow then table.insert(keep, t) end end
+    state.sent = keep
+    if #keep >= R.GlobalMax then state.stats.dropped += 1 return false end
+    table.insert(state.sent, now)
+    return true
+end
+
 function R.forget(state: State, userId: number)
     state.pending[userId] = nil
     state.quietUntil[userId] = nil

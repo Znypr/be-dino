@@ -31,6 +31,18 @@ local ARROW_MARGIN = 56
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
+-- BD-1421 (docs/261 slice 2, Config.WildRareSpawnsEnabled): a rarity line under the size words in the rarity colour (Common shows none),
+-- a soft vertical beam in the rarity colour over an announced dino (everyone, from anywhere) and over an Epic (within 120 studs), plus
+-- a rare edge arrow to the announced dino. PLACEHOLDER look: a plain Roblox Beam in the Theme rarity colour and the same arrow glyph;
+-- static (no flashing, nothing moves, so Reduce Motion needs nothing else). The catcher's beam pause (5 min) is the server's
+-- WildBeamPauseUntil player attribute. Off = none of this is created.
+local rareOn = (Config :: any).WildRareSpawnsEnabled == true
+local RareRules: any = if rareOn then require(Shared:WaitForChild("WildRareRules")) else nil
+local function rarityColour(rarity: any): Color3
+    local rank = if rareOn and typeof(rarity) == "string" then RareRules.ColourRank[rarity] else nil
+    return (if rank then Theme.RarityColors[rank] else nil) or C.text
+end
+
 local function toasts(): any?
     local module = script.Parent:FindFirstChild("Toasts")
     if not module then return nil end
@@ -68,10 +80,41 @@ count.TextColor3, count.TextStrokeColor3, count.TextStrokeTransparency = C.text,
 count.BackgroundTransparency, count.Size = 1, UDim2.fromScale(1, 1)
 count.Parent = plate
 plate.Parent = gui
+local rareArrow: TextLabel? = nil -- BD-1421: the rare edge arrow (rarity colour), only with the flag on
+if rareOn then
+    local a = Instance.new("TextLabel")
+    a.Name, a.Text, a.TextSize, a.Font = "RareArrow", "▲", 44, Enum.Font.GothamBold
+    a.TextStrokeColor3, a.TextStrokeTransparency = C.outline, 0.1
+    a.BackgroundTransparency, a.Size, a.AnchorPoint, a.Visible = 1, UDim2.fromOffset(52, 52), Vector2.new(.5, .5), false
+    a.Parent = gui
+    rareArrow = a
+end
 gui.Parent = playerGui
 
+-- BD-1421: one beam = an anchored, invisible local part with two attachments 300 studs apart (client only, never replicated).
+type BeamRig = {part: Part, beam: Beam}
+local function newBeam(name: string): BeamRig
+    local part = Instance.new("Part")
+    part.Name, part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = name, true, false, false, false
+    part.Transparency, part.Size = 1, Vector3.new(0.2, 0.2, 0.2)
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a1.Position = Vector3.new(0, 300, 0)
+    a0.Parent, a1.Parent = part, part
+    local beam = Instance.new("Beam")
+    beam.Attachment0, beam.Attachment1 = a0, a1
+    beam.FaceCamera, beam.Segments, beam.LightEmission, beam.LightInfluence = true, 1, 0.6, 0
+    beam.Width0, beam.Width1 = 2.5, 1.5
+    beam.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1)}) -- soft, fades upward
+    beam.Enabled = false
+    beam.Parent = part
+    part.Parent = workspace.CurrentCamera or workspace
+    return {part = part, beam = beam}
+end
+local rareBeam: BeamRig? = if rareOn then newBeam("WildRareBeam") else nil
+local epicBeams: {[Model]: BeamRig} = {}
+
 -- ---------------------------------------------------------------- tags
-type Tag = {board: BillboardGui, label: TextLabel}
+type Tag = {board: BillboardGui, label: TextLabel, rarity: TextLabel?}
 local tags: {[Model]: Tag} = {}
 
 local function tagFor(model: Model): Tag?
@@ -90,12 +133,26 @@ local function tagFor(model: Model): Tag?
     label.Name, label.BackgroundTransparency, label.Size, label.Font, label.TextSize = "Words", 1, UDim2.fromScale(1, 1), Enum.Font.FredokaOne, TAG_PX
     label.TextStrokeColor3, label.TextStrokeTransparency = C.outline, 0
     label.Parent = board
+    local rarityLabel: TextLabel? = nil
+    local line = if rareOn then RareRules.tagLine(model:GetAttribute("WildRarity")) else ""
+    if line ~= "" then -- BD-1421: the rarity word under the size words, in the rarity colour
+        board.Size = UDim2.fromOffset(150, 62)
+        label.Size = UDim2.new(1, 0, 0, 40)
+        local r = Instance.new("TextLabel")
+        r.Name, r.BackgroundTransparency, r.Position, r.Size = "Rarity", 1, UDim2.fromOffset(0, 40), UDim2.new(1, 0, 0, 22)
+        r.Font, r.TextSize, r.Text, r.TextColor3 = Enum.Font.FredokaOne, 18, line, rarityColour(model:GetAttribute("WildRarity"))
+        r.TextStrokeColor3, r.TextStrokeTransparency = C.outline, 0
+        r.Parent = board
+        rarityLabel = r
+    end
     board.Parent = gui
-    local tag = {board = board, label = label}
+    local tag = {board = board, label = label, rarity = rarityLabel}
     tags[model] = tag
     model.Destroying:Once(function()
         tags[model] = nil
         board:Destroy()
+        local rig = epicBeams[model]
+        if rig then epicBeams[model] = nil rig.part:Destroy() end
     end)
     return tag
 end
@@ -103,6 +160,9 @@ end
 local function hideAll()
     for _, tag in tags do tag.board.Enabled = false end
     arrow.Visible, homeWord.Visible, plate.Visible = false, false, false
+    if rareArrow then rareArrow.Visible = false end
+    if rareBeam then rareBeam.beam.Enabled = false end
+    for _, rig in epicBeams do rig.beam.Enabled = false end
 end
 
 -- ---------------------------------------------------------------- notes from the server (toasts + sounds)
@@ -177,9 +237,47 @@ local function step()
                 end
             end
             if colour == "green" then table.insert(greens, {x = p.X, z = p.Z, y = p.Y, id = model}) end
+            if rareOn and model:GetAttribute("WildRarity") == "epic" then -- BD-1421: Epic = a local beam within 120 studs only
+                local rig = epicBeams[model]
+                local show = RareRules.beamVisible("epic", d, nil, nil)
+                if show and not rig then
+                    rig = newBeam("WildEpicBeam")
+                    rig.beam.Color = ColorSequence.new(rarityColour("epic"))
+                    epicBeams[model] = rig
+                end
+                if rig then
+                    rig.beam.Enabled = show
+                    if show then rig.part.CFrame = CFrame.new(p) end
+                end
+            end
         end
     end
     local target = Rules.finderTarget(n, me.X, me.Z, greens, {x = home.X, z = home.Z})
+    if rareOn and RareRules.starterGoHome(character:GetAttribute("WildStarter"), n) then -- BD-1421 gap 8: first catch, then HOME
+        target = {kind = "home", x = home.X, z = home.Z}
+    end
+    if rareOn and rareBeam and rareArrow then -- BD-1421: the announced dino's beam and edge arrow, from the folder attributes
+        local spot = if folder then folder:GetAttribute("WildRareSpot") else nil
+        local rarity = if folder then folder:GetAttribute("WildRareRarity") else nil
+        local now = workspace:GetServerTimeNow()
+        local pause = player:GetAttribute("WildBeamPauseUntil")
+        local show = typeof(spot) == "Vector3" and RareRules.isAnnounced(rarity) and RareRules.beamVisible(rarity, nil, now, pause)
+        rareBeam.beam.Enabled = show
+        rareArrow.Visible = false
+        local cam = workspace.CurrentCamera
+        if show and cam then
+            local colour = rarityColour(rarity)
+            rareBeam.beam.Color = ColorSequence.new(colour)
+            rareBeam.part.CFrame = CFrame.new(spot)
+            local view = cam:WorldToViewportPoint(spot + Vector3.new(0, 3, 0))
+            local size = cam.ViewportSize
+            local a = Guide.edgeArrow(view.X, view.Y, view.Z, size.X, size.Y, ARROW_MARGIN + 40)
+            if a.visible then
+                rareArrow.Visible, rareArrow.TextColor3 = true, colour
+                rareArrow.Position, rareArrow.Rotation = UDim2.fromOffset(a.x, a.y), a.angle
+            end
+        end
+    end
     local due, inside = Rules.cueDue(if target and target.kind == "dino" then target.distance else nil, cueInside)
     cueInside = inside
     if due and os.clock() - lastCue >= W.CueGapSeconds then

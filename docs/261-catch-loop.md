@@ -1,6 +1,9 @@
 # 261 Catch loop: hunt wild dinos, catch the smaller ones, bring them home (owner pick 2026-12-10)
 
 Written 2026-12-10. **Status: spec only, nothing built.** No game code, no Studio, no profile change; the default build is unchanged.
+Built since: slice 1 (BD-1395, `WildCatchEnabled`); slice 2 (BD-1421, `WildRareSpawnsEnabled`, `Shared/WildRareRules`, `tools/verify_wild_rare.py`;
+LEAD picks inside it: one announced dino alive at a time (a second announced roll becomes Epic), the number band beats the "Epic and up at
+least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet).
 Labels as in the handbook: **OWNER** (owner said it), **LEAD** (lead/designer proposal, owner may overrule), **CODE** (what the source does
 today), **PROVISIONAL** (number not final).
 

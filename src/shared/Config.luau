@@ -453,6 +453,15 @@ return table.freeze({
     -- false = nothing is created and settlement is exactly as before. Pinned off in the default profile, ON in the playtest profile
     -- (docs/157). Free, no Robux.
     WildCatchEnabled = false,
+    -- BD-1421 (docs/261 slice 2, owner 2026-12-10 "rarities like Steal an Egg, rare spawns announced in chat"; needs WildCatchEnabled):
+    -- true = every wild spawn rolls a rarity (Common 70 / Uncommon 20 / Rare 7 / Epic 2.3 / Legendary 0.6 / Mythic 0.08 / Secret 0.02 %,
+    -- PROVISIONAL) shown as a second tag line in the rarity colour; a Legendary, Mythic or Secret spawn is announced to the server in ONE
+    -- chat line through the rare-news path ("Legendary T-Rex has spawned!"), gets a beam and an edge arrow for everyone, appears at
+    -- least 90 studs from every player with a number between half and 0.9 x the median player, runs away after 3 minutes, and the first
+    -- catch wins (server claimedBy, once); the catcher sees no beam for 5 minutes. A brand-new save's starter run (StarterRunEnabled)
+    -- meets 2-3 Small wild dinos within 25 studs and the arrow points home after the first catch. Shared/WildRareRules.
+    -- false = exactly slice 1. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildRareSpawnsEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,
