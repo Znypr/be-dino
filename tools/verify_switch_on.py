@@ -41,6 +41,7 @@ EXCLUDED = {
     "HatchV2Preview": "Studio-only preview toggle with placeholders",
     "DuplicateSettlementProbe": "historical settlement probe",
     "AutoOpenRequiresPass": "a tuning switch, not a feature",
+    "CrystalPensEnabled": "BD-1430 slice 1 is a stand-in: the owner's Steal-an-Egg reference replaces its pad, heaps and plots (docs/266 s4, BD-1438); rehearse it with slice 1b, verify_pens covers the slice 1 rules",
 }
 
 errors: list[str] = []

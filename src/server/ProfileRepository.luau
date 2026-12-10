@@ -1221,5 +1221,7 @@ require(script.Parent.ProfileCodes)(ProfileRepository, shared)
 require(script.Parent.ProfileIndexZones)(ProfileRepository, shared)
 -- BD-1173: the daily free egg with a free streak freeze (inert while Config.DailyEggEnabled is false)
 require(script.Parent.ProfileDailyEgg)(ProfileRepository, shared)
+-- BD-1430: the crystal pens, additive fields pens + penClaimAt (inert while Config.CrystalPensEnabled is false)
+require(script.Parent.ProfilePens)(ProfileRepository, shared)
 
 return ProfileRepository

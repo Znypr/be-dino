@@ -25,7 +25,8 @@ function RunComplete.build(d: any)
     local rows = Copy.runCompleteRows({
         eggs = d.num("LastRunCatchScore"), crystals = d.num("LastRunCrystals"), nests = d.num("LastRunNestCount"),
         nestCrystals = d.num("LastRunNestCrystals"), growth = d.num("LastRunGrowthScore"), killEggs = d.num("LastRunKillEggs"),
-    })
+        noCrystals = Config.CrystalPensEnabled == true, -- BD-1430: eggs and catches only
+    } :: any)
     local color = {eggs = C.blue, crystals = C.gold, nests = C.accent, nestCrystals = C.gold, growth = C.accent, hunting = C.accent}
     local y = 20 + oops
     for _, row in rows do
