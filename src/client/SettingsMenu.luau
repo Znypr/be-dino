@@ -82,9 +82,19 @@ local function choice(body: Instance, ctx: Context, row: number, text: string, o
     end
 end
 
+-- BD-1391 (owner playtest 2026-12-10: "no way to change music in settings"): a Music row under Weather while the music beds play
+-- (Config.AudioPolishEnabled); without the beds there is no music, so the row stays away and the tab is unchanged.
+local function soundKeys(): {string}
+    local keys = table.clone(Mixer.Order)
+    if (require(Shared:WaitForChild("Config")) :: any).AudioPolishEnabled == true then table.insert(keys, "music") end
+    return keys
+end
+
 local function drawSound(body: Instance, ctx: Context)
     local Volume = require(script.Parent.VolumeSliders)
-    for i, key in Mixer.Order do
+    local keys = soundKeys()
+    local extra = #keys - #Mixer.Order
+    for i, key in keys do
         local change = function() Model.set(key, Mixer.get(key)) end
         if T then
             Volume.row(body, key, Kit.PanelPad, rowY(i - 1) + (BTN - 40) // 2, T.width - 2 * Kit.PanelPad, 25, change, {labelW = T.labelW, valueW = Kit.Settings.valueW, textSize = Kit.Type.heading})
@@ -93,21 +103,21 @@ local function drawSound(body: Instance, ctx: Context)
         end
     end
     local on = Theme.HatchSoundEnabled ~= false
-    toggle(body, ctx, 3, "Hatch sound", on, function() Theme.HatchSoundEnabled = Theme.HatchSoundEnabled == false ctx.open("settings") end)
+    toggle(body, ctx, 3 + extra, "Hatch sound", on, function() Theme.HatchSoundEnabled = Theme.HatchSoundEnabled == false ctx.open("settings") end)
     local function reset()
         Mixer.reset()
-        for _, key in Mixer.Order do Model.set(key, Mixer.get(key)) end
+        for _, key in keys do Model.set(key, Mixer.get(key)) end
         ctx.open("settings")
     end
     if T then
-        ctx.button(body, "RESET SOUND", T.controlX + Kit.Settings.toggleW + Kit.Gutter, rowY(3), Kit.Settings.resetW, BTN, C.card, reset).Name = "Button_ResetSound"
+        ctx.button(body, "RESET SOUND", T.controlX + Kit.Settings.toggleW + Kit.Gutter, rowY(3 + extra), Kit.Settings.resetW, BTN, C.card, reset).Name = "Button_ResetSound"
         -- SOUND LAB is a test page: Studio and admins only (a player never sees it)
         if soundLabAllowed() then
-            ctx.button(body, "SOUND LAB", T.controlX, rowY(4), Kit.Settings.resetW, BTN, C.card, function() labOpen = true ctx.open("settings") end).Name = "Button_SoundLab"
+            ctx.button(body, "SOUND LAB", T.controlX, rowY(4 + extra), Kit.Settings.resetW, BTN, C.card, function() labOpen = true ctx.open("settings") end).Name = "Button_SoundLab"
         end
     else
-        ctx.button(body, "SOUND LAB", 0, TOP + 4 * ROW, 250, BTN, C.blue, function() labOpen = true ctx.open("settings") end).Name = "Button_SoundLab"
-        ctx.button(body, "RESET SOUND", 620, TOP + 3 * ROW, 204, BTN, C.card, reset)
+        ctx.button(body, "SOUND LAB", 0, TOP + (4 + extra) * ROW, 250, BTN, C.blue, function() labOpen = true ctx.open("settings") end).Name = "Button_SoundLab"
+        ctx.button(body, "RESET SOUND", 620, TOP + (3 + extra) * ROW, 204, BTN, C.card, reset)
     end
 end
 
@@ -173,7 +183,7 @@ function Menu.build(body: Instance, ctx: Context): string
         Layout = require(Shared:WaitForChild("ToyboxLayout"))
         Kit = Layout.Kit
         local compact = require(script.Parent:WaitForChild("ModalCompact"))
-        local rows = if currentTab == "sound" then (if soundLabAllowed() then 5 else 4) elseif currentTab == "look" then 5 elseif currentTab == "controls" then 6 else 1
+        local rows = if currentTab == "sound" then (if soundLabAllowed() then 5 else 4) + #soundKeys() - #Mixer.Order elseif currentTab == "look" then 5 elseif currentTab == "controls" then 6 else 1
         local bodyW = if (require(Shared:WaitForChild("Config")) :: any).MenusCohesionEnabled == true then compact.usableWidth() else compact.bodyWidth() -- BD-1241: clear of the scroll bar on a compact canvas
         T = Kit.settingsLayout(compact.bodyScale(), bodyW, compact.bodyHeight(), rows)
         BTN = T.big
