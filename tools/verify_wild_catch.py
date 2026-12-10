@@ -260,7 +260,7 @@ assert(R.caughtText("small", "Raptor") == "Caught a Small Raptor!", "caught toas
 assert(R.Notes.full == "Bag full! Go HOME" and R.Notes.too_big == "Too big! Grow first", "notes")
 assert(R.countText(3) == "DINOS 3/5" and R.countText(9) == "DINOS 5/5", "DINOS n/5")
 assert(R.speciesName("tyrannosaurus", NAMES) == "T-Rex" and R.speciesName("zzz", NAMES) == "Dino", "names")
--- BD-1424: Run Complete names the kept dinos, at most 3 then "+N more"
+-- BD-1426: Run Complete names the kept dinos, at most 3 then "+N more"
 assert(R.runNames({{speciesId = "tyrannosaurus", sizeTag = "tiny"}}, NAMES) == "Tiny T-Rex", "one name")
 assert(R.runNames({}, NAMES) == "" and R.runNames(nil, NAMES) == "", "no catches = empty")
 local five = {}

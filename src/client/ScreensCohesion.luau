@@ -103,7 +103,7 @@ function S.drawResults(d: any): GuiObject
         eggs = d.num("LastRunCatchScore"), crystals = d.num("LastRunCrystals"), nests = d.num("LastRunNestCount"),
         nestCrystals = d.num("LastRunNestCrystals"), growth = d.num("LastRunGrowthScore"), killEggs = d.num("LastRunKillEggs"),
     })
-    -- BD-1424 (lead smoke 2026-12-10): with the catch loop the card names the dinos kept this run, first, so a kid sees the catch paid off
+    -- BD-1426 (lead smoke 2026-12-10): with the catch loop the card names the dinos kept this run, first, so a kid sees the catch paid off
     local caught = if Config.WildCatchEnabled == true then math.floor(d.num("LastRunWildCatches")) else 0
     local caughtNames = if caught > 0 then (d.str and d.str("LastRunWildNames", "") or "") else ""
     if caught > 0 then table.insert(rows, 1, {Copy.runCompleteDinosLabel, tostring(caught)}) end

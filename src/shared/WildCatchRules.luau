@@ -334,7 +334,7 @@ function R.caughtText(word: any, speciesName: any): string
     return "Caught a " .. (R.WordNames[word] or "Normal") .. " " .. tostring(speciesName) .. "!"
 end
 
--- BD-1424 (lead smoke 2026-12-10: Run Complete said nothing about catches): the kept dinos as one short kid line, at most 3 names
+-- BD-1426 (lead smoke 2026-12-10: Run Complete said nothing about catches): the kept dinos as one short kid line, at most 3 names
 -- then "+N more" ("Tiny Raptor, Small Compy +2 more"). list = settlement entries {speciesId, sizeTag}.
 function R.runNames(list: any, names: any): string
     if typeof(list) ~= "table" then return "" end

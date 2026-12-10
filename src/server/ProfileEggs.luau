@@ -170,7 +170,7 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
             return kept, W.runNames(kept, Config.SpeciesDisplayNames)
         end)
         if okList and typeof(list) == "table" then catches = list end
-        if okList and typeof(names) == "string" then catchNames = names end -- BD-1424: the kept dinos' names for Run Complete
+        if okList and typeof(names) == "string" then catchNames = names end -- BD-1426: the kept dinos' names for Run Complete
     end
     local skipWrite = priorState == "Loaded" and eggCount == 0 and outcome.crystals == 0 and nestsEarned == 0 and (outcome.accountXP or 0) == 0
         and (eggEvents == nil or #eggEvents == 0) and not settlementAdvancesState(cached, os.time()) and #catches == 0
@@ -332,7 +332,7 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
         PrivateState.set(player, "LastRunNestCount", committedOutcome.nestCount or 0)
         PrivateState.set(player, "LastRunNestFull", committedOutcome.nestFull == true)
         PrivateState.set(player, "LastRunNestCrystals", committedOutcome.nestCrystals or 0)
-        if (Config :: any).WildCatchEnabled == true then -- BD-1424: Run Complete shows "Dinos caught" and the names (a replayed duplicate shows the count only)
+        if (Config :: any).WildCatchEnabled == true then -- BD-1426: Run Complete shows "Dinos caught" and the names (a replayed duplicate shows the count only)
             PrivateState.set(player, "LastRunWildCatches", committedOutcome.wildCatches or 0)
             PrivateState.set(player, "LastRunWildNames", if duplicate then "" else catchNames)
         end
