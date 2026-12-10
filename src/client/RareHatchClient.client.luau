@@ -201,6 +201,9 @@ remote.OnClientEvent:Connect(function(data)
     if type(data) ~= "table" or type(data.text) ~= "string" then return end
     if #data.text > 80 then return end
     if data.k == "me" then celebrate(data)
+    elseif data.k == "spawn" then
+        -- BD-1421 (docs/261 s3.2): a wild rare spawn / catch / run-away: one chat line only (no banner), only while the flag is on
+        if (Config :: any).WildRareSpawnsEnabled == true then require(script.Parent:WaitForChild("HatchNewsChat")).postSpawn(data) end
     elseif data.k == "all" and Config.RareHatchNewsEnabled == true then
         -- BD-1227: the two lines with the hatcher's display name (a payload that fails the name check falls back to the no-name lines, then the strip), plus one plain chat line
         if not FindBanner.show(gui, data, Settings.get().calm, true) then banner(data.text, false) end

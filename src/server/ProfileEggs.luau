@@ -264,6 +264,11 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
             -- sidecar is on, one identity with origin {kind = "catch", runId, n} and its additive size word (sizeTag). Nothing stored is rewritten.
             local credited = 0
             for _, c in catches do
+                -- BD-1421 (docs/261 slice 2): a caught Secret spawn gets its collection entry lazily, exactly like a first secret hatch (applyHatch)
+                if profileValue.collection[c.speciesId] == nil and (Config :: any).WildRareSpawnsEnabled == true and Config.SecretSpeciesEnabled == true
+                    and secretSpecies().isSecret(c.speciesId) then
+                    profileValue.collection[c.speciesId] = secretSpecies().newEntry()
+                end
                 local entry = profileValue.collection[c.speciesId]
                 if typeof(entry) == "table" and typeof(entry.base) == "number" then
                     entry.base += 1

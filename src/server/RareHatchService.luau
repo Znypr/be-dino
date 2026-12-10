@@ -95,4 +95,24 @@ function Service.record(player: Player, outcome: any)
     if not ok then warn("[Be Dino] rare hatch announce failed: " .. tostring(err)) end
 end
 
+-- BD-1421 (docs/261 s3.2, Config.WildRareSpawnsEnabled): a wild rare spawn, its catch or its run-away goes to EVERY player as one
+-- {k = "spawn"} message (the client posts one TextChatService system line, HatchNewsChat.postSpawn). The words are built from checked
+-- fields on both ends (WildRareRules.lineFromPayload); the server-wide cap is the one the hatch news uses (RareHatch.takeGlobal).
+-- Called only by WildCatchService; flag off = never called.
+function Service.spawnNews(data: any): boolean
+    if (Config :: any).WildRareSpawnsEnabled ~= true or type(data) ~= "table" then return false end
+    local ok, sent = pcall(function()
+        local line = require(ReplicatedStorage.Shared.WildRareRules).lineFromPayload(data)
+        if line == nil or not Rare.takeGlobal(state, os.clock()) then return false end
+        local event = getRemote()
+        for _, other in Players:GetPlayers() do -- everyone, the catcher too (one line each, after the shared cap above)
+            event:FireClient(other, {k = "spawn", kind = data.kind, rarity = data.rarity, species = data.species, colour = data.colour,
+                name = data.name, text = line})
+        end
+        return true
+    end)
+    if not ok then warn("[Be Dino] wild rare news failed: " .. tostring(sent)) return false end
+    return sent == true
+end
+
 return Service

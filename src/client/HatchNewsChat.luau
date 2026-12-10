@@ -25,4 +25,20 @@ function Chat.post(data: any)
     end)
 end
 
+-- BD-1421 (docs/261 s3.2, Config.WildRareSpawnsEnabled): a wild rare spawn line ("Legendary T-Rex has spawned!", "Mia caught the
+-- Legendary T-Rex!", "The Legendary T-Rex ran away!"). The server decided and rate-limited it (RareHatchService.spawnNews); the words
+-- are rebuilt here from the checked fields (WildRareRules.lineFromPayload), never taken from free text.
+function Chat.postSpawn(data: any)
+    local line = require(Shared:WaitForChild("WildRareRules")).lineFromPayload(data)
+    if line == nil then return end
+    pcall(function()
+        if TextChatService.ChatVersion ~= Enum.ChatVersion.TextChatService then return end
+        local channels = TextChatService:FindFirstChild("TextChannels")
+        local general = if channels then channels:FindFirstChild("RBXGeneral") else nil
+        if general and general:IsA("TextChannel") then
+            general:DisplaySystemMessage(string.format('<font color="%s">%s</font>', Chat.Color, line))
+        end
+    end)
+end
+
 return Chat
