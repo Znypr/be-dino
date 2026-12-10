@@ -16,6 +16,7 @@ Rules.Res = 4 -- voxel size (the terrain resolution setting; asserted equal by t
 Rules.XMin, Rules.XMax = -148, 148
 Rules.YMin, Rules.YMax = -8, 84
 Rules.ZMin, Rules.ZMax = 452, 708
+if Layout.homesOn() then Rules.ZMax = Layout.Homes.terrainZMax end -- BD-1437: the homes room behind the hub (only with the crystal pens on, CaveHubLayout.homesOn)
 Rules.ChunkSlices = 8 -- x slices per WriteVoxels call
 Rules.YieldSlices = 2 -- x slices computed between two task.wait() calls
 Rules.RoofThickness = 10

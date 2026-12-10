@@ -7,8 +7,10 @@
 --   * walking onto the collect pad asks ProfilePens.collectPens; the heap pieces lift and vanish, a soft chime plays at the pad, and the
 --     crystal counter rises (the JuicePass fly-to-counter shows it on the client);
 --   * every RefreshSeconds a plot whose stored pens are not the best dinos any more asks refreshPens (auto-fill, docs/266 s4).
--- Placeholder art (LEAD, slice 1): the pen corners are the island's small mossy boulders and the pad a slate disc; a Blender pen/fence kit is a
--- follow-up row. Players without a free plot keep earning (the stored clock) and collect on the shared pad by the Heart.
+-- BD-1437: the pens stand in the homes room behind the hub (CaveHubLayout.Homes, OWNER "Yes, room A"): one 44 x 32 pen per player with the
+-- Blender kit fence (BD-1438, Shared/PenKitArt), a grass floor, the kit sign board behind the pen ("<name>'s pen", "+N / min", away line) and
+-- the PENS arch at the tunnel. The pad and the heaps are the slice 1 economy until BD-1442. Players without a free pen keep earning (the stored
+-- clock) and collect on the shared pad by the Heart.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -18,6 +20,9 @@ local PenService = {}
 PenService.RefreshSeconds = 20
 PenService.HeapSeconds = 1
 PenService.PadGap = 8 -- seconds between two collects of one player (Studio 2026-12-10: Touched repeats while standing on the pad)
+PenService.GrassColor = Color3.fromRGB(128, 184, 88) -- pen floor (lead 2026-12-10: bright soft grass, closer to the reference, not neon)
+PenService.SignScale = 1.6 -- the pen sign board, x the kit board (lead: name about 2x at the frame-01 distance)
+PenService.DinoSize = 9 -- studs, longest side of a pen dino (real sizes by size word are BD-1443)
 
 function PenService.start(repository: any)
     if Config.CrystalPensEnabled ~= true or Config.CaveHub ~= true then return nil end
@@ -84,7 +89,7 @@ function PenService.start(repository: any)
         local m = model :: Model
         local _, size = m:GetBoundingBox()
         local longest = math.max(size.X, size.Y, size.Z, 0.1)
-        m:ScaleTo(math.clamp(5.5 / longest, 0.05, 4)) -- fits a 7 stud pen
+        m:ScaleTo(math.clamp(PenService.DinoSize / longest, 0.05, 6))
         local _, sized = m:GetBoundingBox()
         m:PivotTo(cf * CFrame.new(0, sized.Y / 2, 0))
         local pivot, box = m:GetBoundingBox()
@@ -97,8 +102,51 @@ function PenService.start(repository: any)
         return m
     end
 
+    -- BD-1438/1437: the Blender pen kit (Shared/PenKitArt), loaded once by model id (the owner's own uploads). A piece that fails to load is
+    -- simply left out (the pen still works); nothing here is code-drawn art.
+    local Kit = require(ReplicatedStorage.Shared.PenKitArt)
+    local InsertService = game:GetService("InsertService")
+    local kit: {[string]: MeshPart} = {}
+    for key, piece in Kit.Pieces do
+        local ok, asset = pcall(InsertService.LoadAsset, InsertService, piece.model)
+        if ok and asset then
+            local mesh = asset:FindFirstChildWhichIsA("MeshPart", true)
+            if mesh then
+                mesh.Parent = nil
+                mesh.Anchored, mesh.CanTouch, mesh.CanQuery, mesh.CastShadow = true, false, false, true
+                kit[key] = mesh
+            end
+            asset:Destroy()
+        else
+            warn("[Be Dino] pen kit piece " .. key .. " not loaded: " .. tostring(asset))
+        end
+    end
+    local function kitPart(key: string, cf: CFrame, size: Vector3?, collide: boolean, parent: Instance): MeshPart?
+        local template = kit[key]
+        if not template then return nil end
+        local part = template:Clone()
+        if size then part.Size = size end
+        part.CFrame, part.CanCollide = cf, collide
+        part.Name = "PenKit_" .. key
+        part.Parent = parent
+        return part
+    end
+    -- Sign text on the kit board (both faces): the name big, "+N / min" big and green, the away line small (lead 2026-12-10: readable at the
+    -- reference frame-01 distance).
+    local SignText = {name = Color3.new(1, 1, 1), rate = Color3.fromRGB(116, 236, 84), away = Color3.fromRGB(255, 246, 226), stroke = Color3.fromRGB(58, 34, 18)}
+    local function signLabel(parent: Instance, text: string, y: number, h: number, color: Color3, stroke: number): TextLabel
+        local t = Instance.new("TextLabel")
+        t.BackgroundTransparency, t.Size, t.Position = 1, UDim2.fromScale(0.9, h), UDim2.fromScale(0.05, y)
+        t.Font, t.TextScaled, t.Text, t.TextColor3 = Enum.Font.FredokaOne, true, text, color
+        local s = Instance.new("UIStroke")
+        s.Thickness, s.Color = stroke, SignText.stroke
+        s.Parent = t
+        t.Parent = parent
+        return t
+    end
+
     type Pen = {cf: CFrame, holder: Folder, heap: Folder, step: number, id: string?, rateText: TextLabel}
-    type Plot = {index: number, model: Model, pad: BasePart, pens: {Pen}, sign: TextLabel, owner: Player?, chime: Sound?, base: CFrame}
+    type Plot = {index: number, model: Model, pad: BasePart, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, owner: Player?, chime: Sound?, base: CFrame}
     local plots: {Plot} = {}
     local byPlayer: {[Player]: Plot} = {}
     local sharedPad: BasePart? = nil
@@ -124,6 +172,57 @@ function PenService.start(repository: any)
         model:SetAttribute("PlotIndex", index)
         local cx, cz = spot.x, Layout.CenterZ + spot.dz
         local base = CFrame.new(cx, floorAt(cx, cz), cz) * CFrame.Angles(0, spot.yaw, 0)
+        local P = R.Pen
+        -- the grass floor of the pen (lead 2026-12-10: bright soft grass, not neon; the cave grade warms it). A plain engine-material slab, not
+        -- terrain: terrain Grass is recoloured per island biome (BiomeService), the pen floor must not change with the weather.
+        local grass = Instance.new("Part")
+        grass.Name, grass.Size = "PenGrass", Vector3.new(P.halfX * 2, 0.4, P.halfZ * 2)
+        grass.CFrame = base * CFrame.new(0, 0.12, 0)
+        grass.Material, grass.Color = Enum.Material.Grass, PenService.GrassColor
+        grass.Anchored, grass.CanCollide, grass.CanTouch, grass.CanQuery, grass.CastShadow = true, false, false, false, false
+        grass.Parent = model
+        -- the fence: a post at every node, two rails between posts; the gate is a P.gate wide gap in the middle of the local -Z side
+        local fence = Instance.new("Folder")
+        fence.Name = "Fence"
+        fence.Parent = model
+        local hx, hz, g = P.halfX, P.halfZ, P.gate / 2
+        local sides = {{-hx, -hz, -g, -hz}, {g, -hz, hx, -hz}, {hx, -hz, hx, hz}, {hx, hz, -hx, hz}, {-hx, hz, -hx, -hz}}
+        local railSize = kit.rails and kit.rails.Size or Vector3.new(6.08, 2.13, 0.46)
+        for _, s in sides do
+            local ax, az, bx, bz = s[1], s[2], s[3], s[4]
+            local len = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
+            local n = math.max(1, math.ceil(len / P.postEvery))
+            local dir = Vector3.new(bx - ax, 0, bz - az).Unit
+            for k = 0, n do
+                local at = base * CFrame.new(ax + (bx - ax) * k / n, 0, az + (bz - az) * k / n)
+                kitPart("post", at * CFrame.new(0, Kit.Pieces.post.centreY, 0), nil, true, fence)
+                if k < n then
+                    local span = len / n
+                    local mid = at * CFrame.new(dir * span / 2 + Vector3.new(0, Kit.Pieces.rails.centreY, 0))
+                    local look = CFrame.lookAt(mid.Position, mid.Position + base:VectorToWorldSpace(dir)) * CFrame.Angles(0, math.rad(90), 0)
+                    kitPart("rails", look, Vector3.new(railSize.X * span / Kit.Pieces.rails.span, railSize.Y, railSize.Z), true, fence)
+                end
+            end
+        end
+        -- the sign behind the pen, facing the walkway across it: two poles and the kit board, 1.6x the kit size (lead: text readable at the
+        -- reference frame-01 distance), the text on both faces
+        local boardSize = (kit.board and kit.board.Size or Vector3.new(12, 4.5, 0.4)) * Vector3.new(PenService.SignScale, PenService.SignScale, 1)
+        for _, sx in {-1, 1} do
+            local poleX = sx * (boardSize.X / 2 - 0.9)
+            kitPart("signPost", base * CFrame.new(poleX, P.signPostHeight / 2, P.signZ), Vector3.new(1.02, P.signPostHeight, 1.02), true, model)
+        end
+        local board = kitPart("board", base * CFrame.new(0, P.signY, P.signZ - 0.25), boardSize, false, model)
+        local signName, signRate = {}, {}
+        if board then
+            for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do
+                local gui = Instance.new("SurfaceGui")
+                gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 30, 0.25
+                gui.Parent = board
+                table.insert(signName, signLabel(gui, "", 0.1, 0.42, SignText.name, 5))
+                table.insert(signRate, signLabel(gui, "", 0.52, 0.28, SignText.rate, 4))
+                signLabel(gui, "Earns while you're away (up to 4 h)", 0.8, 0.12, SignText.away, 2)
+            end
+        end
         local pens: {Pen} = {}
         for i, o in R.PenOffsets do
             local px, pz = (base * CFrame.new(o[1], 0, o[2])).Position.X, (base * CFrame.new(o[1], 0, o[2])).Position.Z
@@ -131,9 +230,6 @@ function PenService.start(repository: any)
             local holder = Instance.new("Folder")
             holder.Name = "Pen" .. i
             holder.Parent = model
-            for _, c in {{-3.4, -3.4}, {3.4, -3.4}, {-3.4, 3.4}, {3.4, 3.4}} do
-                clonePiece("world_boulder_mossy_s", 0.7, cf * CFrame.new(c[1], 0, c[2]) * CFrame.Angles(0, c[1] * c[2], 0), holder)
-            end
             local heap = Instance.new("Folder")
             heap.Name = "Heap"
             heap.Parent = holder
@@ -161,12 +257,31 @@ function PenService.start(repository: any)
         chime.Name, chime.SoundId, chime.Volume, chime.RollOffMaxDistance = "Chime", Sfx.Sounds.pickup_hi.id, 0.45, 60
         Mixer.attach(chime, "sfx")
         chime.Parent = pad
-        local signAnchor = anchorPart(model, "PlotSign", base * CFrame.new(0, 11, 0), Vector3.one)
-        local sign = label(signAnchor, "Owner", "", UDim2.fromOffset(220, 56), 0, 90, 24)
-        sign.TextWrapped = true
         model.Parent = folder
-        return {index = index, model = model, pad = pad, pens = pens, sign = sign, owner = nil, chime = chime, base = base}
+        return {index = index, model = model, pad = pad, pens = pens, signName = signName, signRate = signRate, owner = nil, chime = chime, base = base}
     end
+
+    -- BD-1437: the PENS arch at the hub end of the homes tunnel (kit arch + a kit board reading PENS), facing the hub. One sign, no floating label.
+    pcall(function()
+        local H = Layout.Homes
+        local t = H.tunnel
+        local x, z = H.arch.x, Layout.CenterZ + H.arch.dz
+        local dir = Vector3.new(t[2][1] - t[1][1], 0, t[2][2] - t[1][2]).Unit
+        local at = CFrame.lookAt(Vector3.new(x, floorAt(x, z), z), Vector3.new(x, floorAt(x, z), z) + dir)
+        local arch = Instance.new("Model")
+        arch.Name = "PensArch"
+        kitPart("arch", at * CFrame.new(0, Kit.Pieces.arch.centreY, 0), nil, true, arch)
+        local board = kitPart("board", at * CFrame.new(0, 12.3, 0), Vector3.new(9, 3.375, 0.3), false, arch)
+        if board then
+            for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do
+                local gui = Instance.new("SurfaceGui")
+                gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 30, 0.25
+                gui.Parent = board
+                signLabel(gui, "PENS", 0.12, 0.76, SignText.name, 5)
+            end
+        end
+        arch.Parent = folder
+    end)
 
     for i, spot in R.PlotSpots do
         local reach = math.max(R.PlotHalf.x, -R.PlotHalf.zMin, R.PlotHalf.zMax) -- any yaw
@@ -190,32 +305,6 @@ function PenService.start(repository: any)
             task.wait(0.5)
         end
         if not props then return end
-        -- The same pen look at every spot, from cave meshes that are already placed (no code-drawn art): a moss bed in each pen, a flat stepping stone
-        -- under the collect pad (the slate disc then only marks the touch area), a stone sign behind the plot. Missing template = the plain fallback stays.
-        local function template(name: string): MeshPart?
-            local found = props:FindFirstChild(name)
-            return if found and found:IsA("MeshPart") then found else nil
-        end
-        local function place(name: string, width: number, cf: CFrame, parent: Instance): MeshPart?
-            local t = template(name)
-            if not t then return nil end
-            local m = t:Clone()
-            m:ClearAllChildren()
-            m.Size = t.Size * (width / math.max(t.Size.X, t.Size.Z))
-            m.CFrame = cf * CFrame.new(0, m.Size.Y / 2 - 0.15, 0)
-            m.Transparency, m.Anchored, m.CanCollide, m.CanTouch, m.CanQuery = 0, true, false, false, false
-            m.Name = "Pen_" .. name
-            m.Parent = parent
-            return m
-        end
-        for _, plot in plots do
-            pcall(function()
-                for _, pen in plot.pens do place("cave_moss_patch", 6.2, pen.cf, pen.holder) end
-                local padCf = CFrame.new(plot.pad.Position.X, plot.pad.Position.Y - 0.6, plot.pad.Position.Z)
-                if place("cave_stepping_stone", 6.4, padCf, plot.model) then plot.pad.Transparency = 0.55 end
-                place("hub_sign_stone", 4.5, plot.base * CFrame.new(0, 0, 12) * CFrame.Angles(0, math.pi, 0), plot.model)
-            end)
-        end
         for i, plot in plots do
             local spot = R.PlotSpots[plot.index]
             local base = CFrame.new(spot.x, Layout.FloorY, Layout.CenterZ + spot.dz) * CFrame.Angles(0, spot.yaw, 0)
@@ -238,7 +327,8 @@ function PenService.start(repository: any)
     local function showPlot(plot: Plot)
         local player = plot.owner
         if not player then
-            plot.sign.Text = ""
+            for _, t in plot.signName do t.Text = "" end
+            for _, t in plot.signRate do t.Text = "" end
             for _, pen in plot.pens do
                 for _, child in pen.holder:GetChildren() do if child.Name == "PenDino" then child:Destroy() end end
                 pen.id, pen.rateText.Text = nil, ""
@@ -248,7 +338,8 @@ function PenService.start(repository: any)
         end
         local view = repository.penView(player)
         if not view then return end
-        plot.sign.Text = string.format("%s's home\n%s", player.DisplayName, R.rateText(view.rate))
+        for _, t in plot.signName do t.Text = player.DisplayName .. "'s pen" end
+        for _, t in plot.signRate do t.Text = R.rateText(view.rate) end
         for i, pen in plot.pens do
             local dino = view.dinos[i]
             local id = if dino then dino.id else nil

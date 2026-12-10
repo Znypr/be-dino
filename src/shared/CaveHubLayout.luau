@@ -74,6 +74,32 @@ local LINKS = {
     {"settings", "fusion", {{-28, 68}}},
     {"heart", "fusion", {{-6, 26}}},
 }
+-- BD-1437 (docs/266 s4; OWNER 2026-12-10 "pens should not be on main island", "Yes, room A"): the homes room behind the hub, ONLY while
+-- Config.CrystalPensEnabled (and CaveHub) are on. Two overlapping ovals behind the Hall of Fame, joined to the hub's south-east nook by one
+-- winding tunnel. The room is part of the cave field, so the terrain shell, the cave look (CaveLightingRules.insideAt reads floorNorm) and the
+-- floor heights include it with no other change. Off (the default, and every offline check that does not ask for it) = not one number differs.
+-- The flag is read once, lazily, through a protected require of the sibling Config (offline wrappers without `script` see "off"); a check can set
+-- CaveHubLayout.HomesRoom = true before the first get().
+CaveHubLayout.HomesRoom = nil :: boolean?
+CaveHubLayout.Homes = {
+    rooms = {{"homes_w", -40, 190, 62, 58, 40}, {"homes_e", 40, 190, 62, 58, 40}, {"homes_c", 0, 196, 46, 56, 42}}, -- {id, x, dz, rx, rz, ceiling height}; the middle one fills the notch between the two ovals
+    tunnel = {{78, 100}, {88, 140}, {64, 194}}, -- from the south-east nook, through the rock, into the walkway between the pen rows
+    floor = {minX = -96, maxX = 96, minZ = 140, maxZ = 240}, -- flat floor (no hills) under the pens and the walkway
+    lamps = {{-76, 194}, {76, 172}, {0, 170}, {0, 218}}, -- warm fills over the room (owner "homes", CaveLightingRules)
+    arch = {x = 81, dz = 112}, -- the PENS arch at the hub end of the tunnel (PenService places the kit arch here, facing the hub)
+    terrainZMax = 848, -- CaveTerrainRules extends its region to here (the room's back wall + rock)
+}
+function CaveHubLayout.homesOn(): boolean
+    if CaveHubLayout.HomesRoom == nil then
+        local ok, on = pcall(function(): boolean
+            local cfg = require((script :: any).Parent.Config) :: any
+            return cfg.CrystalPensEnabled == true and cfg.CaveHub == true
+        end)
+        CaveHubLayout.HomesRoom = ok and on == true
+    end
+    return CaveHubLayout.HomesRoom == true
+end
+
 -- The 13 wall-lantern niche spots (local x, dz): the middle waypoint of every tunnel link plus 3 around the far side of the Heart. The lights (below) and
 -- the dressing pass read this one list, so the moss and glow accents always sit at the lamps.
 local HEART_LAMPS = {{-23, 8}, {10, -23}, {22, -8}}
@@ -109,6 +135,7 @@ local function caveField(x: number, dz: number): (number, number)
         hsum += w * h
     end
     for _, r in ROOMS do take(ellipseSd(x, dz, r), r[6]) end
+    if CaveHubLayout.homesOn() then for _, r in CaveHubLayout.Homes.rooms do take(ellipseSd(x, dz, r), r[6]) end end
     for _, t in built.tunnels do
         local px, pz = x - t.ax, dz - t.az
         local vx, vz = t.bx - t.ax, t.bz - t.az
@@ -365,6 +392,18 @@ local function buildPaths(stations: {any}): ({any}, {any}, {[string]: any})
             tunnels[#tunnels + 1] = {ax = a.x, az = a.z, bx = b.x, bz = b.z, r = CaveHubLayout.TunnelRadius, h = 30}
         end
     end
+    if CaveHubLayout.homesOn() then -- BD-1437: the homes tunnel (laid-stone path + tunnel capsule per leg, like a link; not a station edge)
+        local wps = CaveHubLayout.Homes.tunnel
+        for i = 1, #wps - 1 do
+            local a, b = wps[i], wps[i + 1]
+            local ia, ib = "homes_" .. (i - 1), "homes_" .. i
+            nodes[ia] = nodes[ia] or {x = a[1], z = a[2], r = 0}
+            nodes[ib] = {x = b[1], z = b[2], r = 0}
+            paths[#paths + 1] = {id = "homes_tunnel_" .. i, kind = "tunnel", width = CaveHubLayout.PathHalf * 2, half = CaveHubLayout.PathHalf,
+                a = ia, b = ib, ax = a[1], az = a[2], bx = b[1], bz = b[2]}
+            tunnels[#tunnels + 1] = {ax = a[1], az = a[2], bx = b[1], bz = b[2], r = CaveHubLayout.TunnelRadius, h = 30}
+        end
+    end
     -- the stub from the gate pad to the mouth in the north wall (flat floor under the arch); not a graph edge
     local g = nodes.gate
     paths[#paths + 1] = {id = "gate_mouth", kind = "mouth", width = 8, half = 4, ax = g.x, az = g.z - g.r, bx = g.x, bz = g.z - 22}
@@ -379,6 +418,11 @@ local function flatDistanceLocal(x: number, dz: number): number
     end
     for _, p in built.paths do
         best = math.min(best, segDist(x, dz, p.ax, p.az, p.bx, p.bz) - p.half)
+    end
+    if CaveHubLayout.homesOn() then -- BD-1437: the homes room floor is flat (pens and walkway)
+        local f = CaveHubLayout.Homes.floor
+        local ox, oz = math.max(f.minX - x, x - f.maxX, 0), math.max(f.minZ - dz, dz - f.maxZ, 0)
+        best = math.min(best, math.sqrt(ox * ox + oz * oz) - (if ox == 0 and oz == 0 then 1 else 0))
     end
     return best
 end
@@ -927,6 +971,10 @@ function CaveHubLayout.get(): any
     end
     -- wall lantern niches: a warm light on the winding path in every tunnel link (the middle waypoint) and 3 around the far side of the Heart
     for i, wp in lampSpots() do lights[#lights + 1] = {owner = if i <= #LINKS then "tunnel" else "heartwall", x = wp[1], z = wp[2]} end
+    if CaveHubLayout.homesOn() then -- BD-1437: the homes room's own fills; the cap grows by exactly these (30 stays the cap with the room off)
+        for _, wp in CaveHubLayout.Homes.lamps do lights[#lights + 1] = {owner = "homes", x = wp[1], z = wp[2]} end
+        CaveHubLayout.MaxLights = 30 + #CaveHubLayout.Homes.lamps
+    end
     built.lights = lights
     -- run-exit gate
     local g = station("gate")

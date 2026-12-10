@@ -14,26 +14,29 @@ R.StartPens = 4 -- docs/266 s4: start with 4 pens
 R.MaxPens = 12 -- docs/266 s4: up to 12 (spots 5-12 are slice 3)
 R.MaxAccrueSeconds = 4 * 3600 -- docs/266 s5.5 (LEAD, PROVISIONAL): pens keep earning up to 4 hours while nobody collects
 
--- Home plots in the cave hub (LEAD, PROVISIONAL slice 1): local cave coordinates (x, dz from CaveHubLayout.CenterZ), the only four 18 x 20 stud
--- floor patches clear of stations and colliders (scan 2026-12-10). One plot per player in join order; 2 x 2 pens (PenOffsets, plot-local
--- studs) and one collect pad (PadOffset) in front. SharedPad (by the Heart) serves players without a free plot.
+-- Home pens in the homes room behind the hub (BD-1437; OWNER 2026-12-10 "Yes, room A"; CaveHubLayout.Homes): local cave coordinates (x, dz from
+-- CaveHubLayout.CenterZ). One big pen per player in join order (Steal-an-Egg reference: one 44 x 32 fenced pen, the dinos inside), 2 x 2 with
+-- the walkway between the rows (dz 184..204). Pen-local: the gate (a 10 stud gap) is on the local -Z side, facing the walkway; the sign stands
+-- behind the pen on the local +Z side, facing the walkway across the pen. yaw follows CFrame.Angles(0, yaw, 0) (yaw 0 faces -Z).
+-- SharedPad (by the Heart) serves players without a free pen.
 R.PlotSpots = {
-    {x = -60, dz = -8, yaw = math.rad(90)}, -- west of the Heart
-    {x = 88, dz = 4, yaw = math.rad(-90)}, -- east nook
-    {x = -74, dz = 70, yaw = math.rad(150)}, -- by the Quiet Spot
-    {x = 24, dz = 76, yaw = math.rad(200)}, -- by Top Dinos
+    {x = -27, dz = 168, yaw = math.pi}, -- front row, west
+    {x = 27, dz = 168, yaw = math.pi}, -- front row, east
+    {x = -27, dz = 220, yaw = 0}, -- back row, west
+    {x = 27, dz = 220, yaw = 0}, -- back row, east
 }
+R.Pen = {halfX = 22, halfZ = 16, gate = 10, postEvery = 6, signZ = 17.4, signY = 12.6, signPostHeight = 16.6} -- pen-local studs
 -- OWNER 2026-12-10: "pens should not be on main island". The island play area is the square inside its boundary walls (Arena, +-418 studs);
 -- a pen box (centre, half sizes in world studs) may never overlap it. PenService skips any spot that fails this; verify_pens checks every spot.
 R.IslandHalf = 420
 function R.offIsland(cx: number, cz: number, halfX: number, halfZ: number): boolean
     return math.abs(cx) - halfX > R.IslandHalf or math.abs(cz) - halfZ > R.IslandHalf
 end
-R.PenOffsets = {{-4, -2}, {4, -2}, {-4, 6}, {4, 6}}
-R.PadOffset = {0, -8}
+R.PenOffsets = {{-11, -5}, {11, -5}, {-11, 7}, {11, 7}} -- where the 4 dinos stand inside the pen (pen-local)
+R.PadOffset = {0, -21} -- the collect pad just outside the gate, on the walkway (slice 1 economy; BD-1442 replaces it)
 R.SharedPad = {x = 0, dz = -26}
--- The plot box in plot-local studs (pens, corner rocks and the pad): non-collider dressing inside it is hidden while the flag is on.
-R.PlotHalf = {x = 9, zMin = -12, zMax = 13}
+-- The plot box in plot-local studs (fence, sign and the pad): non-collider dressing inside it is hidden while the flag is on.
+R.PlotHalf = {x = 23, zMin = -24, zMax = 19}
 function R.insidePlot(x: number, z: number): boolean
     return math.abs(x) <= R.PlotHalf.x and z >= R.PlotHalf.zMin and z <= R.PlotHalf.zMax
 end
