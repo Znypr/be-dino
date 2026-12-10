@@ -43,7 +43,8 @@ LEGACY = {
 }
 LEGACY_FALLBACK = (4.2, 5.6, 9.8)
 # Gameplay code must not measure a model: these are the ONLY files allowed to call GetExtentsSize / GetBoundingBox / GetBoundingBox-like.
-SERVER_MEASURERS = {"server/HitRadius.luau", "server/ImportedResources.luau"}
+SERVER_MEASURERS = {"server/HitRadius.luau", "server/ImportedResources.luau",
+                    "server/PenService.luau"}  # BD-1430: sizes a cosmetic pen dino to fit its pen; no hit or gameplay size
 SHARED_VISUAL_MEASURERS = {  # visual helpers (previews, particles, mesh scaling), not gameplay
     "shared/LowPolyDinos.luau", "shared/MutationEffects.luau", "shared/PotionArt.luau", "shared/PreviewCamera.luau",
     "shared/ResourceModels.luau", "shared/ShinyEffects.luau",

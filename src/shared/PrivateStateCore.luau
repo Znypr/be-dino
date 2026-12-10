@@ -46,6 +46,7 @@ local PUBLIC: {[string]: string} = {
     LastCrystalStatus = "status", LastEquipStatus = "status", LastExitStatus = "status", LastLeapStatus = "status",
     LastMutationSetupStatus = "status", LastNestClaimStatus = "status", LastRunStartStatus = "status",
     LastSettlementProbe = "status", MovementSecurityStatus = "status", LeapRejectCount = "status", FallRecoveries = "status", ArtPreviewStatus = "status", MovementRejectCount = "status",
+    LastPenCollect = "status", -- BD-1430: crystals paid by the last pen collect (a small test hook, only with Config.CrystalPensEnabled)
 }
 
 Core.Private = {} :: {[string]: boolean}

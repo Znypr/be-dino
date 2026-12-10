@@ -289,13 +289,12 @@ def guards(t):
     eggs = t['eggs']
     for needle, why in (
             ('    local pensEconomy = (Config :: any).CrystalPensEnabled == true\n    if pensEconomy then outcome.crystals = 0 end\n', 'run crystals off with the flag'),
-            ('if Config.FriendBonusEnabled == true and not pensEconomy then', 'friend crystals off with the flag'),
-            ('if Config.PlayAgainEnabled == true and not pensEconomy then\n        local askedOk', 'streak crystals off with the flag'),
+            ('        outcome.crystals += streakBonus\n    end\n    if pensEconomy then outcome.crystals, friendBonus, streakBonus = 0, 0, 0 end', 'friend and streak crystals off with the flag'),
             ('outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals', 'nest overflow crystals off with the flag')):
         if needle not in eggs:
             problems.append('ProfileEggs: ' + why)
-    if code_only(eggs).count('pensEconomy') != 5:
-        problems.append('ProfileEggs: pensEconomy used only by the four crystal lines')
+    if code_only(eggs).count('pensEconomy') != 4:
+        problems.append('ProfileEggs: pensEconomy used only by the three crystal lines')
     if 'if GameConfig.CrystalPensEnabled~=true then task.spawn(crystalSpawns,repository) end' not in t['progression']:
         problems.append('map crystals start only with the flag off')
     if 'CrystalPensEnabled == true then require(script.Parent.PenService).start(ProfileRepository) end' not in t['boot']:
@@ -347,7 +346,7 @@ MUTANTS = {
     'credit without clock': ('part', '                if nextClaim ~= claimAt then claimAt, changed = nextClaim, true end\n', '                changed = true\n'),
     'first open pays': ('part', '                claimAt = now\n                changed = true\n', '                claimAt = now\n                changed = true\n                shared.ProgressionRules.upgrade(profile).crystals += 100\n'),
     'run crystals kept': ('eggs', '    if pensEconomy then outcome.crystals = 0 end\n', ''),
-    'streak kept': ('eggs', 'if Config.PlayAgainEnabled == true and not pensEconomy then', 'if Config.PlayAgainEnabled == true then'),
+    'streak kept': ('eggs', '    if pensEconomy then outcome.crystals, friendBonus, streakBonus = 0, 0, 0 end', '    if pensEconomy then outcome.crystals, friendBonus = 0, 0 end'),
     'overflow kept': ('eggs', 'outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals', 'outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals'),
     'map crystals kept': ('progression', 'if GameConfig.CrystalPensEnabled~=true then task.spawn(crystalSpawns,repository) end', 'task.spawn(crystalSpawns,repository)'),
     'Run Complete still shows crystals': ('runcomplete', 'noCrystals = Config.CrystalPensEnabled == true', 'noCrystals = false'),

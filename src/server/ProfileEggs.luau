@@ -125,17 +125,18 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
     -- BD-1228 (docs/242 gap 17, PROVISIONAL): the friend bonus joins the BASE run crystals the same way (before the streak, before the transaction, run id =
     -- exactly-once). The server decides from who is in this server now; protected, a failure means no bonus. Flag off = nothing here runs.
     local friendBonus = 0
-    if Config.FriendBonusEnabled == true and not pensEconomy then
+    if Config.FriendBonusEnabled == true then
         local askedOk, asked = pcall(function() return require(script.Parent.FriendBonusService).bonusFor(player, outcome.crystals) end)
         if askedOk and typeof(asked) == "number" and asked >= 0 and asked == asked then friendBonus = math.floor(asked) end
         outcome.crystals += friendBonus
     end
     local streakBonus = 0
-    if Config.PlayAgainEnabled == true and not pensEconomy then
+    if Config.PlayAgainEnabled == true then
         local askedOk, asked = pcall(function() return runStreak().bonusFor(player, runId, catchScore, runSeconds) end)
         if askedOk and typeof(asked) == "number" and asked >= 0 and asked == asked then streakBonus = math.floor(asked) end
         outcome.crystals += streakBonus
     end
+    if pensEconomy then outcome.crystals, friendBonus, streakBonus = 0, 0, 0 end -- BD-1430: no friend or streak crystals either
     local eggCount = outcome.eggCount
     -- BD-1163 (docs/225): the starter run (a save with zero settled runs, only while Config.StarterRunEnabled) settles at least StarterRunMinEggs eggs
     -- when it caught one or more. Crystals, XP and nests stay those of the real catches. Decided from the cached save here and checked again against

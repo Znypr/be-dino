@@ -32,6 +32,7 @@ OTHER_RECEIVERS = {
     "entry.model", "mesh", "visual", "p", "state.character", "shell", "l", "image", "e", "disc", "attacker.character",
     "winner.character", "t.part", "holder", "beam", "prompt", # BD-1017: a ProximityPrompt (CaveShowOff BubbleStation), a world instance not a player
     "collider",  # BD-1321: a kit trunk collider box (Arena.kitProp) tagged for BiomeService, a world instance not a player
+    "pad", "plot.model",  # BD-1430: a pen collect pad and a home plot model (PenService), world instances not players
     "made",  # BD-1315: a kit prop model (Arena.biomeKit) tagged for the client biome-kit swap, a world instance not a player
 }
 PUBLIC_BYTES_LIMIT = 2048

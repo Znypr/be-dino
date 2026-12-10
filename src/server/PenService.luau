@@ -27,6 +27,7 @@ function PenService.start(repository: any)
     local LowPoly = require(ReplicatedStorage.Shared.LowPolyDinos)
     local TextStyle = require(ReplicatedStorage.Shared.TextStyle)
     local Sfx = require(ReplicatedStorage.Shared.Sfx)
+    local Mixer = require(ReplicatedStorage.Shared.AudioMixer)
 
     local folder = Instance.new("Folder")
     folder.Name = "BeDinoPens"
@@ -158,6 +159,7 @@ function PenService.start(repository: any)
         label(pad, "Collect", "Collect", UDim2.fromOffset(120, 32), 2.5, 50, 22)
         local chime = Instance.new("Sound")
         chime.Name, chime.SoundId, chime.Volume, chime.RollOffMaxDistance = "Chime", Sfx.Sounds.pickup_hi.id, 0.45, 60
+        Mixer.attach(chime, "sfx")
         chime.Parent = pad
         local signAnchor = anchorPart(model, "PlotSign", base * CFrame.new(0, 11, 0), Vector3.one)
         local sign = label(signAnchor, "Owner", "", UDim2.fromOffset(220, 56), 0, 90, 24)
@@ -325,6 +327,7 @@ function PenService.start(repository: any)
         pad.Anchored, pad.CanCollide, pad.CanTouch, pad.CanQuery = true, false, true, false
         local chime = Instance.new("Sound")
         chime.Name, chime.SoundId, chime.Volume, chime.RollOffMaxDistance = "Chime", Sfx.Sounds.pickup_hi.id, 0.45, 60
+        Mixer.attach(chime, "sfx")
         chime.Parent = pad
         label(pad, "Collect", "Collect", UDim2.fromOffset(120, 32), 2.5, 50, 22)
         pad.Parent = folder
