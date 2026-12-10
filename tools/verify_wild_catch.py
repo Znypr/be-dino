@@ -473,6 +473,7 @@ def static_checks():
                    'Rules.farStep(', 'Rules.fleeStep(', 'character:SetAttribute("WildCatchCount", #list)',
                    # BD-1420 (owner "Shrink them too"): wild body AND number use the small-spawn factor, off = 1
                    'local scale = (Rules.Multiplier[word] or 1) * wildSpawnScale()', 'word, wildSpawnScale()))',
+                   'radius = math.clamp(wildRadius(model, species, scale), 0.8, 14)', 'return HitRadius.of(model, species, 1) * scale',
                    'if (Config :: any).SmallSpawnEnabled ~= true then return 1 end'):
         if needle not in service:
             errors.append('WildCatchService.luau is missing ' + needle)

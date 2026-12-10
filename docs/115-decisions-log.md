@@ -886,6 +886,7 @@ Owner answers to the reference sheets in `docs/evidence/2026-11-14-owner-questio
 ## BD-1420: wild dinos shrink with the small spawn (2026-12-10, OWNER decision)
 
 - **OWNER (2026-12-10):** "Shrink them too" (answer to docs/263 s9 Q3). With `Config.SmallSpawnEnabled` every wild dino is drawn and numbered at `SmallSpawnScale` (0.6) x its word: a wild Normal Compy is 3.96 studs and number 39, equal to a fresh Compy, so the catch odds at spawn are the flag-off ones again. Flag off: unchanged. Code: `WildCatchService` `wildSpawnScale()`; `verify_wild_catch.py` checks the wiring.
+- **LEAD (2026-12-11, BD-1439, bug fix):** a wild dino drawn below scale 1 (Tiny/Small words, the 0.6 shrink) now gets the hit radius of the body it shows (`wildRadius`: radius at scale 1 x drawn scale, low-poly on). Before, HitSize floored the scale at 1, so a Tiny raptor (drawn 0.3, radius 3.87 instead of 1.16) touched a fresh player 5.8 studs away (seen in a Studio bump test). Flag off and scale >= 1: unchanged.
 
 ## BD-1427: no fighting and no HP in the playtest (2026-12-10, OWNER decision)
 
