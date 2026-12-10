@@ -8,6 +8,8 @@ Owner 2026-11-14: "always cross reference the game ui, assets, behavior, retenti
 
 **HUD bars research (2026-12-10): [260](260-hud-bars-research.md)** (where top games show HP and growth, bar vs counter, one thing in the top middle, hatch rarity words; BD-1392).
 
+**Name tags and modifier labels (2026-12-10): [264](264-name-tags-and-modifier-labels.md)** (Ride a Dino / Steal an Egg tag stacks, Adopt Me badge order, PS99 name prefixes; one tag model for wild dinos, cards, hatch and fusion; BD-1398).
+
 Reference set (look at their current versions before a review): Grow a Garden, Pet Simulator 99, Adopt Me!, Steal a Brainrot, Bee Swarm Simulator, Fisch. Outside data: GameAnalytics' 2025 Roblox benchmark report (return frequency up ~33% year on year, driven by re-entry design and offline progress; games with 0-6 minute sessions fall under 10% Day-1 retention, hits sit at 19+ minutes; checklist: quests, streaks, offline progression, co-play). Grow a Garden's crops grow while the player is offline, which is its main reason to come back.
 
 ## 1. Retention and return (biggest gap)
