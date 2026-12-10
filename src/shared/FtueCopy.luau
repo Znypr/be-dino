@@ -21,6 +21,8 @@ function Copy.homeConfirmTotals(eggs: number, growth: number): string
 end
 
 Copy.runCompleteEggsLabel = "Eggs found"
+Copy.runCompleteDinosLabel = "Dinos caught" -- BD-1424: the catch loop's Run Complete row (only with Config.WildCatchEnabled)
+Copy.newDinosHomeLine = "Your new dinos are at HOME!" -- BD-1424: replaces "Eat more food to find eggs!" when dinos were kept and no egg waits
 
 -- BD-448: Run Complete rows from LastRun* state, one fact per row, no duplicates. Pure: {{kind, text}}.
 -- kinds: eggs, hunting (only when > 0), crystals, nests, nestCrystals, growth (growth is hidden at 0).

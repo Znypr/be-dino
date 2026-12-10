@@ -9,6 +9,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Layout = require(Shared.ToyboxLayout)
 local Rects = require(Shared.ScreensCohesionLayout)
 local Copy = require(Shared.FtueCopy)
+local Config = require(Shared.Config) :: any
 local AssetSlots = require(Shared.AssetSlots) :: any
 local UIIconAssets = require(Shared.UIIconAssets) :: any
 local ModalCompact = require(script.Parent.ModalCompact)
@@ -102,18 +103,24 @@ function S.drawResults(d: any): GuiObject
         eggs = d.num("LastRunCatchScore"), crystals = d.num("LastRunCrystals"), nests = d.num("LastRunNestCount"),
         nestCrystals = d.num("LastRunNestCrystals"), growth = d.num("LastRunGrowthScore"), killEggs = d.num("LastRunKillEggs"),
     })
+    -- BD-1424 (lead smoke 2026-12-10): with the catch loop the card names the dinos kept this run, first, so a kid sees the catch paid off
+    local caught = if Config.WildCatchEnabled == true then math.floor(d.num("LastRunWildCatches")) else 0
+    local caughtNames = if caught > 0 then (d.str and d.str("LastRunWildNames", "") or "") else ""
+    if caught > 0 then table.insert(rows, 1, {Copy.runCompleteDinosLabel, tostring(caught)}) end
     table.insert(rows, {"Level", tostring(math.floor(d.num("AccountLevel")))})
     if d.streak then table.insert(rows, {"Streak", string.match(d.streak, "%d+") or ""}) end
     local cheer = Rects.tip(lay.left, factRows(facts, top, inner, lay.left.h, rows) + Kit.Gutter)
-    if cheer then -- the free room: the trophy and one cheer (style tile v2 board 6 "Great run!")
+    if cheer then -- the free room: the trophy and one cheer (style tile v2 board 6 "Great run!"); with catches the cheer names them
         picture(facts, "trophy", cheer.picture)
-        Layout.text(facts, if (d.oops or 0) > 0 then Copy.runCheerDefeat else Copy.runCheer, size(cheer.line), pos(cheer.line), Kit.Type.heading, "value", Enum.TextXAlignment.Center).Name = "Cheer"
+        local cheerText = if caughtNames ~= "" then caughtNames elseif (d.oops or 0) > 0 then Copy.runCheerDefeat else Copy.runCheer
+        Layout.text(facts, cheerText, size(cheer.line), pos(cheer.line), Kit.Type.heading, "value", Enum.TextXAlignment.Center).Name = "Cheer"
     end
     local eggs = Layout.panel(parent, "Eggs", size(lay.right), pos(lay.right))
     local waiting = if d.hasEggs then math.max(1, d.eggsWaiting or 0) else 0
     local inside = Rects.eggsPanel(lay.right, if waiting > 0 then waiting else 1)
-    for _, r in inside.pictures do picture(eggs, if waiting > 0 then "egg_green_spotted" else "golden_drumstick_icon", r) end
-    local line = Layout.text(eggs, Copy.eggsReadyLine(waiting), size(inside.line), pos(inside.line), Kit.Type.heading, "value", Enum.TextXAlignment.Center)
+    local dinosHome = waiting == 0 and caught > 0 -- no eggs, new dinos: the happy HOME line instead of "eat more food"
+    for _, r in inside.pictures do picture(eggs, if waiting > 0 then "egg_green_spotted" elseif dinosHome then "home" else "golden_drumstick_icon", r) end
+    local line = Layout.text(eggs, if dinosHome then Copy.newDinosHomeLine else Copy.eggsReadyLine(waiting), size(inside.line), pos(inside.line), Kit.Type.heading, "value", Enum.TextXAlignment.Center)
     line.Name = "EggsLine"
     buttons(parent, lay.buttons, list)
     return facts
