@@ -53,6 +53,13 @@ function WildCatchService.start()
     local HitRadius = require(script.Parent.HitRadius)
     local PrivateState = require(script.Parent.PrivateState)
     local W = Rules.Config
+    -- BD-1420 (OWNER 2026-12-10 "Shrink them too"): with Config.SmallSpawnEnabled a wild dino is drawn AND numbered at
+    -- SmallSpawnScale (0.6) of today's size, the same factor as a fresh player dino, so a wild Normal Compy matches a fresh Compy.
+    local function wildSpawnScale(): number
+        if (Config :: any).SmallSpawnEnabled ~= true then return 1 end
+        local s = (Config :: any).SmallSpawnScale
+        return if typeof(s) == "number" and s > 0 and s <= 1 then s else 1
+    end
 
     local terrain = Npc.newTerrain({half = Config.ArenaHalfWidth, seed = Config.WorldArtSeed})
     local rng = Random.new()
@@ -100,7 +107,7 @@ function WildCatchService.start()
     local function build(species: string, word: string, number: number, x: number, z: number): boolean
         local hit = workspace:Raycast(Vector3.new(x, Config.TerrainTop + 200, z), Vector3.new(0, -(Config.TerrainTop + 400), 0), groundParams)
         if not hit then return false end
-        local scale = Rules.Multiplier[word] or 1
+        local scale = (Rules.Multiplier[word] or 1) * wildSpawnScale() -- BD-1420: wild dinos shrink with the small spawn
         serial += 1
         local model = Instance.new("Model")
         model.Name = "WildDino" .. serial
@@ -308,7 +315,7 @@ function WildCatchService.start()
                 if pool and #pool > 0 then
                     local species = pool[rng:NextInteger(1, #pool)]
                     local word = Rules.rollWord(biomeAt(x, z), tier, rng:NextNumber())
-                    local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, 1))
+                    local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, wildSpawnScale()))
                     build(species, word, number, x, z)
                 end
                 return
