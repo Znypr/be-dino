@@ -123,6 +123,11 @@ return table.freeze({
     -- dark card, key square, small object line, big action verb), key E (gamepad X), no hold; the custom HubPromptBubble is not shown. Open/close logic is
     -- unchanged. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     NativePromptsEnabled = false,
+    -- BD-1394 (owner playtest 2026-12-10: "menus are also overlapping with bars", the Dino Index under the hatch's purple bar): true = one screen at a time
+    -- (Shared/MenuManagerRules): nothing opens over the hatch (a tapped menu is refused, a run summary waits until the hatch ends), the hatch stage and its
+    -- purple bar only stay while the hatch screen is the screen, the HUD hides while a menu is open, the Settings tile wears the gear, the right tiles are
+    -- readable (icon >= 64 px) and the Goals panel stops left of the right tiles. false = exactly as before. Pinned off in the default profile, ON in playtest.
+    MenuManagerEnabled = false,
     -- BD-1121 (docs/202 R6): true = the short announcement other players see for a rare hatch (BD-428) is two lines with NO panel: a huge outlined title "RARE FIND!"
     -- and one sentence with the rarity word in its colour ("A Legendary Compy was found!"), no player name, fade in and out (none with Reduce Motion). The server
     -- decides and rate-limits exactly as before (RareHatch.luau); only the look and the words change. false = the dark strip with "Sam hatched a Legendary Compy!"
