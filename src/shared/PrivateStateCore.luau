@@ -45,6 +45,7 @@ local PUBLIC: {[string]: string} = {
     LastCrystalStatus = "status", LastEquipStatus = "status", LastExitStatus = "status", LastLeapStatus = "status",
     LastMutationSetupStatus = "status", LastNestClaimStatus = "status", LastRunStartStatus = "status",
     LastSettlementProbe = "status", MovementSecurityStatus = "status", LeapRejectCount = "status", FallRecoveries = "status", ArtPreviewStatus = "status", MovementRejectCount = "status",
+    WildBeamPauseUntil = "status", -- BD-1421: server time until which the last rare catcher sees no rare beam (a tiny number)
 }
 
 Core.Private = {} :: {[string]: boolean}

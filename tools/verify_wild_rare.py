@@ -306,7 +306,7 @@ def static_checks():
                    'if rareOn and w.announced then', 'if Rare.expired(w.spawnedAt, now) then',
                    'Rare.farFromAll(x, z, playerPts)', 'not Npc.inSafeZone(x, z)',
                    'Rare.bandWord(base * scale, Rare.median(numbers), Rules.Words, Rules.Multiplier)',
-                   'p.player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow()))',
+                   'player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow()))',
                    'require(script.Parent.RareHatchService).spawnNews(',
                    'if (Config :: any).WildCatchEnabled ~= true or (Config :: any).WildRareSpawnsEnabled ~= true or starterHook == nil then return 0 end'):
         if needle not in service:

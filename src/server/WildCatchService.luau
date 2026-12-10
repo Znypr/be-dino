@@ -276,7 +276,8 @@ function WildCatchService.start()
                             w.caught = true
                             if rareOn and w.announced then
                                 news("caught", w, p.player) -- "Mia caught the Legendary T-Rex!"
-                                p.player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow())) -- no beam for 5 min
+                                local player = p.player :: Player
+                                player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow())) -- no beam for 5 min
                             end
                             table.insert(list, {speciesId = w.species, sizeTag = w.word, n = #list + 1})
                             carried[p.runId], carriedAt[p.runId] = list, os.clock()
