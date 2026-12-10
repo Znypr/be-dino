@@ -43,11 +43,7 @@ Everything above is switched by one flag, `CrystalPensEnabled` (default off; pla
 - **A sign over the pen** reads "<name>'s pen", the total "+94 / min", and "Earns while you're away (up to 4 h)".
 - **Pen spots** = how many dinos fit. Start with 4; buy more with crystals (s6), up to 12. When it is full, "Your pen is full!" shows in red.
 - **Filling:** new players' pens fill themselves with their best dinos (highest income first). "My Dinos" gets a **Put in pen / Take out** button. A dino can be in the pen AND be the one you play: owning it is enough (LEAD: simpler for kids, no "my best dino can't work" trade-off).
-- **Where (OWNER picks from Studio mocks):** one full pen per player does not fit at the 4 free cave-hub spots. There are two options:
-  - **A:** a homes terrace or cave room off the hub, with 4 pens in a row (BD-1437, Steal-an-Egg style bases);
-  - **B:** 4 pens in a calm meadow ring on the island near spawn, with no wild spawns inside.
-
-  Slice 1's 4 compact plots in the hub are a stand-in until the pick.
+- **Where: the homes room behind the cave hub (OWNER 2026-12-10: "pens should not be on main island").** It is a cave room reached by a tunnel from the hub with a "Pens" sign, with the pens in a row (BD-1437, Steal-an-Egg style bases). Mocks: `docs/evidence/2026-12-10-crystal-pens/12-14` (option A). The meadow ring on the island (option B, pictures 10-11) is dropped. Code rule: `PenRules.offIsland` refuses any pen box that overlaps the island square (+-420 studs). PenService skips such a spot, and `tools/verify_pens.py` checks every spot. Slice 1's 4 compact plots in the hub are a stand-in until the room is built.
 
 ## 5. How much a dino earns (PROVISIONAL, all in `PenRules`, one table)
 ### 5.1 Base income per minute by rarity

@@ -109,6 +109,10 @@ local b = R.best({{id = "b", income = 5}, {id = "a", income = 5}, {id = "c", inc
 check(#b == 4 and b[1] == "c" and b[2] == "a" and b[3] == "b" and b[4] == "e", "best: income first, ties by id")
 check(#R.storedIds({"a", "a", 3, "b"}) == 2 and #R.storedIds("x") == 0, "stored ids cleaned")
 check(R.StartPens == 4 and R.MaxPens == 12 and #R.PlotSpots >= 1 and #R.PenOffsets == R.StartPens, "4 pens per plot")
+-- OWNER 2026-12-10: "pens should not be on main island" (hub centre z = 580, guarded in the source checks)
+check(R.offIsland(0, 30, 20, 15) == false and R.offIsland(300, -300, 20, 15) == false and R.offIsland(410, 0, 20, 15) == false, "an island pen box is refused")
+check(R.offIsland(0, 750, 20, 15) == true and R.offIsland(-500, 0, 20, 15) == true, "a homes-room pen box is allowed")
+for i, s in R.PlotSpots do check(R.offIsland(s.x, 580 + s.dz, 13, 13), "plot spot " .. i .. " is off the island") end
 
 -- the repository part
 local cfg = require("Config")
@@ -301,6 +305,12 @@ def guards(t):
         problems.append('PenService is required only with the flag')
     if 'if Config.CrystalPensEnabled ~= true or Config.CaveHub ~= true then return nil end' not in t['service']:
         problems.append('PenService.start returns at once with the flag off')
+    service = code_only(t['service'])
+    gate = service.find('if not R.offIsland(spot.x, Layout.CenterZ + spot.dz, reach, reach) then')
+    if gate < 0 or gate > service.find('pcall(buildPlot, i, spot)'):
+        problems.append('PenService skips any plot spot on the island before it builds (owner 2026-12-10)')
+    if 'CaveHubLayout.CenterZ = 580' not in (ROOT / 'src/shared/CaveHubLayout.luau').read_text(encoding='utf-8'):
+        problems.append('the off-island check above assumes the hub centre z = 580')
     if 'require(script.Parent.ProfilePens)(ProfileRepository, shared)' not in t['repo']:
         problems.append('the repository part must be loaded')
     for fn in ('function ProfileRepository.collectPens', 'function ProfileRepository.refreshPens', 'function ProfileRepository.penView',
@@ -328,7 +338,8 @@ def guards(t):
 
 MUTANTS = {
     'rarity table off': ('rules', 'R.BaseIncome = {1, 2, 5, 12, 30, 75, 150}', 'R.BaseIncome = {1, 2, 5, 12, 30, 70, 150}'),
-    'size word off': ('rules', 'small = 3,', 'small = 2,'),
+    'pens allowed on the island': ('rules', 'return math.abs(cx) - halfX > R.IslandHalf or math.abs(cz) - halfZ > R.IslandHalf', 'return true'),
+    'size word off':('rules', 'small = 3,', 'small = 2,'),
     'shiny ignored': ('rules', 'if dino.shiny == true then num *= R.ShinyMul[1] den *= R.ShinyMul[2] end', ''),
     'mutation ignored': ('rules', 'if type(dino.mutationId) == "string" and dino.mutationId ~= "" then', 'if false then'),
     'diamond off': ('rules', 'diamond = {3, 1}', 'diamond = {2, 1}'),

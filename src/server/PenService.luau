@@ -169,6 +169,11 @@ function PenService.start(repository: any)
     end
 
     for i, spot in R.PlotSpots do
+        local reach = math.max(R.PlotHalf.x, -R.PlotHalf.zMin, R.PlotHalf.zMax) -- any yaw
+        if not R.offIsland(spot.x, Layout.CenterZ + spot.dz, reach, reach) then
+            warn("[Be Dino] pen plot " .. i .. " skipped: pens never sit on the island (owner 2026-12-10)")
+            continue
+        end
         local ok, plot = pcall(buildPlot, i, spot)
         if ok then table.insert(plots, plot) else warn("[Be Dino] pen plot " .. i .. " not built: " .. tostring(plot)) end
     end

@@ -23,6 +23,12 @@ R.PlotSpots = {
     {x = -74, dz = 70, yaw = math.rad(150)}, -- by the Quiet Spot
     {x = 24, dz = 76, yaw = math.rad(200)}, -- by Top Dinos
 }
+-- OWNER 2026-12-10: "pens should not be on main island". The island play area is the square inside its boundary walls (Arena, +-418 studs);
+-- a pen box (centre, half sizes in world studs) may never overlap it. PenService skips any spot that fails this; verify_pens checks every spot.
+R.IslandHalf = 420
+function R.offIsland(cx: number, cz: number, halfX: number, halfZ: number): boolean
+    return math.abs(cx) - halfX > R.IslandHalf or math.abs(cz) - halfZ > R.IslandHalf
+end
 R.PenOffsets = {{-4, -2}, {4, -2}, {-4, 6}, {4, 6}}
 R.PadOffset = {0, -8}
 R.SharedPad = {x = 0, dz = -26}
