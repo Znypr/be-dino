@@ -163,7 +163,7 @@ Rules (docs/72, docs/160): short, obvious words, whole numbers, text at least 14
 
 1. **Cap total drawn scale at 4.8 (recommended), or let Gigantic and Jurassic dinos grow past it?** Past it means 85-stud dinos, new camera, vegetation and phone work.
 2. **Is "Jurassic" (x2) and "Gigantic" (x1.5) the right top end?** Both are PROVISIONAL; a wild Jurassic T-Rex is 210 and needs a Normal Compy at growth about 3 (about 30 minutes) to catch.
-3. **(BD-1419) Should wild dinos start smaller too?** With small spawn on, a wild "Normal" Compy is 6.6 studs while your fresh Compy is about 4 and is also called Normal. Keep the words as they are (recommended for now: the first catches are Tiny ones), or scale the wild sizes down by 0.6 as well.
+3. **(BD-1419) Should wild dinos start smaller too?** With small spawn on, a wild "Normal" Compy is 6.6 studs while your fresh Compy is about 4 and is also called Normal. Keep the words as they are (recommended for now: the first catches are Tiny ones), or scale the wild sizes down by 0.6 as well. **ANSWERED (OWNER 2026-12-10, "Shrink them too", BD-1420):** with `SmallSpawnEnabled` every wild dino is drawn AND numbered at `SmallSpawnScale` (0.6), so a wild Normal Compy is 3.96 studs and number 39, the same as a fresh Compy; catch odds at spawn return to the flag-off ones.
 
 ## 10. What is not verified
 

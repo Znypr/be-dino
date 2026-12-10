@@ -458,7 +458,10 @@ def static_checks():
     if first != 'if (Config :: any).WildCatchEnabled ~= true then return end':
         errors.append('WildCatchService.start must return at once while the flag is off (first line)')
     for needle in ('Rules.bump(p.number, w.number, #list, 0)', 'w.caught = true', 'SetNetworkOwner(nil)', 'Rules.spawnAllowed(x, z, wildPts, playerPts)',
-                   'Rules.farStep(', 'Rules.fleeStep(', 'character:SetAttribute("WildCatchCount", #list)'):
+                   'Rules.farStep(', 'Rules.fleeStep(', 'character:SetAttribute("WildCatchCount", #list)',
+                   # BD-1420 (owner "Shrink them too"): wild body AND number use the small-spawn factor, off = 1
+                   'local scale = (Rules.Multiplier[word] or 1) * wildSpawnScale()', 'word, wildSpawnScale()))',
+                   'if (Config :: any).SmallSpawnEnabled ~= true then return 1 end'):
         if needle not in service:
             errors.append('WildCatchService.luau is missing ' + needle)
     if 'OnServerEvent' in service or 'RemoteEvent' in service or 'RemoteFunction' in service:
