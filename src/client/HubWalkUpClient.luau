@@ -24,7 +24,10 @@ function Client.attach(ctx: any, isBusy: () -> boolean): any?
     if Config.CaveHub ~= true then return nil end
     local player = Players.LocalPlayer
     local state = Rules.newState()
-    local bubbleOn = Config.ShopPromptBubbleEnabled == true
+    -- BD-1400: NativePromptsEnabled = Roblox's own prompt look (Style Default); it wins over the bubble and the round button.
+    local nativeOn = Config.NativePromptsEnabled == true
+    local bubbleOn = Config.ShopPromptBubbleEnabled == true and not nativeOn
+    local keyOn = bubbleOn or nativeOn -- E (gamepad X) instead of G (L1)
 
     local function atHome(): boolean -- a dino at home (not in a run) and no hub trip running
         local character = player.Character
@@ -57,9 +60,10 @@ function Client.attach(ctx: any, isBusy: () -> boolean): any?
         anchor.Position = Vector3.new(s.signX, Layout.FloorY + Rules.PromptHeight, s.signZ + Layout.CenterZ)
         local prompt = Instance.new("ProximityPrompt")
         prompt.Name, prompt.ActionText, prompt.ObjectText = "Open", "Open " .. s.sign, ""
-        prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode[if bubbleOn then Rules.keyFor(true) else Rules.PromptKey], Enum.KeyCode[Rules.gamepadFor(bubbleOn)]
+        if nativeOn then prompt.ActionText, prompt.ObjectText = SignCopy.nativeAction(s.id), SignCopy.nativeObject(s.id) end
+        prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode[Rules.keyFor(keyOn)], Enum.KeyCode[Rules.gamepadFor(keyOn)]
         prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, Rules.PromptDistance, false
-        prompt.Style = Enum.ProximityPromptStyle.Custom
+        prompt.Style = if nativeOn then Enum.ProximityPromptStyle.Default else Enum.ProximityPromptStyle.Custom
         prompt:SetAttribute("HubWalkUp", true)
         if bubbleOn and SignCopy.bubbleLine(s.id) ~= nil then prompt:SetAttribute("BubbleStation", s.id) end -- the bubble reads its words by station id
         prompt.Triggered:Connect(function()
@@ -74,6 +78,10 @@ function Client.attach(ctx: any, isBusy: () -> boolean): any?
     end
     folder.Parent = workspace
 
+    if nativeOn then
+        -- Roblox draws the card itself: no bubble, no round button, no extra input binding. Press -> Triggered (above).
+        return {note = function(station: string) Rules.note(state, station, os.clock()) end}
+    end
     if bubbleOn then
         -- The prompt face is the message bubble. It also draws the Heart "Show off" prompt (CaveShowOff sets the same attribute).
         local bubble = require(script.Parent:WaitForChild("HubPromptBubble")).attach({

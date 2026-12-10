@@ -38,7 +38,32 @@ Copy.BubbleLines = table.freeze({
     index = "Meet all your dinos!",
     heart = "Let everyone see you!",
 })
-Copy.GuideToast = "Follow the glow" -- shown when "Teleport to shops" is off and a rail button starts the moss trail (15 chars: a toast, not a sign)
+-- BD-1400 (owner 2026-12-10, behind Config.NativePromptsEnabled): the words of Roblox's own prompt card. ObjectText = the small grey stall name, ActionText = the
+-- big kid verb. Same child-copy rules (short, no numbers, no jargon); at most NativeMax characters each.
+Copy.NativeMax = 14
+Copy.NativeActions = table.freeze({
+    nests = "Hatch",
+    potions = "Open",
+    fusion = "Fuse",
+    style = "Shop",
+    index = "Open",
+    heart = "Show off",
+})
+Copy.NativeObjects = table.freeze({
+    nests = "Egg Nests",
+    potions = "Potion Stall",
+    fusion = "Fuse Stall",
+    style = "Style Shop",
+    index = "Dino Book",
+    heart = "The Heart",
+})
+function Copy.nativeAction(station: any): string
+    return if typeof(station) == "string" and Copy.NativeActions[station] ~= nil then Copy.NativeActions[station] else "Open"
+end
+function Copy.nativeObject(station: any): string
+    return if typeof(station) == "string" and Copy.NativeObjects[station] ~= nil then Copy.NativeObjects[station] else ""
+end
+Copy.GuideToast ="Follow the glow" -- shown when "Teleport to shops" is off and a rail button starts the moss trail (15 chars: a toast, not a sign)
 -- Words a sign or toast must never contain (jargon / system words).
 Copy.Forbidden = table.freeze({"station", "teleport", "menu", "server", "tier", "xp", "dna", "ui", "hud", "gui", "ack", "error"})
 
