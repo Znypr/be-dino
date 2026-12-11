@@ -80,14 +80,15 @@ local function penState(profile: any)
     for i, id in ids do dinos[i] = owned[id] or false end
     local candidates = {}
     for id, d in owned do table.insert(candidates, {id = id, income = R.income(d)}) end
-    local best = R.best(candidates, R.StartPens)
+    local spots = R.spots(profile.penSpots)
+    local best = R.best(candidates, spots)
     local bestDinos = {}
     for i, id in best do bestDinos[i] = owned[id] end
     local live = {}
     for _, d in dinos do if d then table.insert(live, d) end end
     local ownedCount = 0
     for _ in owned do ownedCount += 1 end
-    return {ids = ids, dinos = dinos, rate = R.rate(live), best = best, bestDinos = bestDinos, bestRate = R.rate(bestDinos), full = ownedCount > R.StartPens}
+    return {ids = ids, dinos = dinos, rate = R.rate(live), best = best, bestDinos = bestDinos, bestRate = R.rate(bestDinos), full = ownedCount > spots, spots = spots}
 end
 
 -- What the plot shows, from the cached profile (no store request): {ids, dinos, rate, claimAt, heap, perPen}; nil while off or not loaded.
@@ -104,7 +105,12 @@ function ProfileRepository.penView(player: Player): any?
     for i, d in s.dinos do perPen[i] = if d then R.earned(R.income(d), seconds) else 0 end
     local incomes = {}
     for i, d in s.dinos do incomes[i] = if d then R.income(d) else 0 end
-    return {ids = s.ids, dinos = s.dinos, incomes = incomes, rate = s.rate, claimAt = claimAt, heap = R.earned(s.rate, seconds), perPen = perPen, full = s.full}
+    -- slice 3 (docs/266 s6.1 B): the next spot's price and whether the cached crystals afford it (the sign line and the prompt; the buy
+    -- itself re-checks the stored crystals)
+    local price = R.nextSpotPrice(s.spots)
+    local crystals = if type(profile.progression) == "table" and type(profile.progression.crystals) == "number" then profile.progression.crystals else 0
+    return {ids = s.ids, dinos = s.dinos, incomes = incomes, rate = s.rate, claimAt = claimAt, heap = R.earned(s.rate, seconds), perPen = perPen, full = s.full,
+        spots = s.spots, nextPrice = price, canBuy = price ~= nil and crystals >= price}
 end
 
 -- One pen transaction. collect = true pays the heap to the crystal counter; both kinds also fill the pens with the best dinos (auto-fill,
@@ -184,6 +190,61 @@ function ProfileRepository.collectPens(player: Player): (boolean, string, number
 end
 
 -- Open the pens (first time) and fill them with the best dinos; pays nothing. Writes only when something changes.
+-- Slice 3 (docs/266 s6 / s6.1 B, LEAD 2026-12-11): buy the next pen spot with crystals, in ONE lease-checked transaction on the STORED profile:
+-- the stored crystals must cover the stored next price, the price is taken and penSpots rises by one, then the pens refill with the best dinos
+-- keeping the heap (PenRules.rebase). `spot` is the spot number the player saw (stored spots + 1): a double press, a replay or a second
+-- server sees the moved count and buys nothing twice. Returns ok, status: "bought", "insufficient_crystals", "max_spots", "stale", or the
+-- usual "disabled" / "profile_not_loaded" / "invalid_profile" / "lease_lost" / "save_failed".
+function ProfileRepository.buyPenSpot(player: Player, spot: number): (boolean, string)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled" end
+    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded" end
+    if type(spot) ~= "number" or spot ~= spot then return false, "stale" end
+    local R = rules()
+    local now = os.time()
+    local status, leaseLost = "save_failed", false
+    local ok, updated = retry("penSpot", function()
+        return store:UpdateAsync(keyFor(player), function(profile)
+            status, leaseLost = "save_failed", false
+            if not isValidProfile(profile) then status = "invalid_profile" return nil end
+            if not ownSession(profile) then leaseLost = true return nil end
+            local spots = R.spots(profile.penSpots)
+            local price = R.nextSpotPrice(spots)
+            if price == nil then status = "max_spots" return nil end
+            if spot ~= spots + 1 then status = "stale" return nil end
+            local progress = shared.ProgressionRules.upgrade(profile)
+            if type(progress.crystals) ~= "number" or progress.crystals < price then status = "insufficient_crystals" return nil end
+            local before = penState(profile)
+            progress.crystals -= price
+            profile.penSpots = spots + 1
+            local claimAt = if type(profile.penClaimAt) == "number" and profile.penClaimAt == profile.penClaimAt then profile.penClaimAt else now
+            local after = penState(profile)
+            if not R.sameIds(before.ids, after.best) and #after.best > 0 then
+                local rebased = R.rebase(claimAt, now, before.rate, after.bestRate)
+                if rebased ~= nil then claimAt = rebased profile.pens = table.clone(after.best) end
+            end
+            profile.penClaimAt = claimAt
+            status = "bought"
+            profile.revision += 1
+            profile.session.expiresAt = now + Config.ProfileLeaseSeconds
+            return profile
+        end)
+    end)
+    if leaseLost then handleLeaseLost(player) return false, "lease_lost" end
+    if status ~= "bought" then
+        if not ok and status == "save_failed" then player:SetAttribute("ProfileState", "SaveFailed") end
+        return false, status
+    end
+    if not ok then
+        player:SetAttribute("ProfileState", "SaveFailed")
+        return false, "save_failed"
+    end
+    if updated ~= nil then
+        adopt(player, updated)
+        if profiles[player] then syncAttributes(player, profiles[player]) end
+    end
+    return true, "bought"
+end
+
 -- Returns ok, status, gift (the one-time starter gift paid in this transaction, docs/266 s6.1 A).
 function ProfileRepository.refreshPens(player: Player): (boolean, string, number)
     if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end

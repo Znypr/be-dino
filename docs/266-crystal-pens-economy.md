@@ -78,10 +78,10 @@ Pens keep earning while you are away, **up to 4 hours** of income (LEAD, PROVISI
 - Prices stay as they are until the playtest numbers say otherwise (s8 slice 5).
 
 ## 6. Spending (the sinks)
-Existing shop lines stay: trails (speed), auras (growth), potions, the condition shop, the random egg (150), fast travel. New: **pen spots** 5th 250, 6th 600, 7th 1,200, 8th 2,500, 9th 5,000, 10th 9,000, 11th 15,000, 12th 25,000 (PROVISIONAL). No Robux in this spec: crystal packs stay off sale; any paid pen or income boost is a later owner decision behind its own off flag.
+Existing shop lines stay: trails (speed), auras (growth), potions, the condition shop, the random egg (150), fast travel. New: **pen spots** 5th 100, 6th 400 (LEAD 2026-12-11, s6.1 B), 7th 1,200, 8th 2,500, 9th 5,000, 10th 9,000, 11th 15,000, 12th 25,000 (PROVISIONAL). No Robux in this spec: crystal packs stay off sale; any paid pen or income boost is a later owner decision behind its own off flag.
 
 ### 6.1 Balance proposal (2026-12-11)
-**LEAD 2026-12-11: A and B approved as proposed.** Built: A and B part 1 (BD-1450); slice 3 (buy spots, 5th 100 / 6th 400, green "More room: N" only when affordable) next.
+**LEAD 2026-12-11: A and B approved as proposed.** Built: A and B part 1 (BD-1450); slice 3 (buy spots, 5th 100 / 6th 400, green "More room: N" and the "More room" E prompt at the gate only when affordable) built in BD-1469.
 Measured in Studio on the playtest build (docs/evidence/2026-12-11-pens-on): a brand-new player's first visit home has the Compy plus 5 Tiny / Small catches, the pen earns **+4 / min**, and the sign says red "Your pen is full!" (6 dinos, 4 spots). The session-1 smoke gives +6-8 / min after the first hatch. At 4 / min the first aura (Meadow Glow, 60) takes 15 min and the first potion (20) 5 min: too slow for s5.6 ("first buy within about 3 minutes").
 
 **A. First buy within 3 minutes: a one-time pen starter gift (recommended).**

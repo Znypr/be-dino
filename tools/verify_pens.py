@@ -108,7 +108,7 @@ check(R.rebase(1000, 1777, 4, 0) == 1000, "no dinos left: clock kept")
 local b = R.best({{id = "b", income = 5}, {id = "a", income = 5}, {id = "c", income = 30}, {id = "d", income = 1}, {id = "e", income = 2}}, 4)
 check(#b == 4 and b[1] == "c" and b[2] == "a" and b[3] == "b" and b[4] == "e", "best: income first, ties by id")
 check(#R.storedIds({"a", "a", 3, "b"}) == 2 and #R.storedIds("x") == 0, "stored ids cleaned")
-check(R.StartPens == 4 and R.MaxPens == 12 and #R.PlotSpots >= 1 and #R.PenOffsets == R.StartPens, "4 pens per plot")
+check(R.StartPens == 4 and R.MaxPens == 12 and #R.PlotSpots >= 1 and #R.PenOffsets == R.MaxPens, "4 start pens, a place for each of 12")
 -- OWNER 2026-12-10: "pens should not be on main island" (hub centre z = 580, guarded in the source checks)
 check(R.offIsland(0, 30, 20, 15) == false and R.offIsland(300, -300, 20, 15) == false and R.offIsland(410, 0, 20, 15) == false, "an island pen box is refused")
 check(R.offIsland(0, 750, 20, 15) == true and R.offIsland(-500, 0, 20, 15) == true, "a homes-room pen box is allowed")
@@ -274,6 +274,61 @@ ok, st, gift = Repo.refreshPens(player)
 check(ok and gift == GIFT and store.data.penStarterPaid == true and store.data.progression.crystals == 5 + GIFT, "an old pens save gets the gift once")
 ok, st, gift = Repo.refreshPens(player)
 check(ok and gift == 0 and store.data.progression.crystals == 5 + GIFT, "and never again")
+-- slice 3 (docs/266 s6 / s6.1 B, LEAD 2026-12-11): buy pen spots with crystals, exactly once, on the stored profile
+check(R.SpotPrices[5] == 100 and R.SpotPrices[6] == 400 and R.SpotPrices[7] == 1200 and R.SpotPrices[12] == 25000 and R.nextSpotPrice(12) == nil, "spot prices 100 / 400 / 1,200 ... 25,000")
+check(R.spots(nil) == 4 and R.spots("x") == 4 and R.spots(2) == 4 and R.spots(99) == 12 and R.spots(0 / 0) == 4 and R.spots(6) == 6, "stored spots cleaned")
+check(#R.PenOffsets == R.MaxPens, "a place for every spot")
+fresh()
+NOW = 200000
+Repo.refreshPens(player) -- opens, 4 pens, the gift
+local spotRate = Repo.penView(player).rate
+store.data.progression.crystals = 99
+profiles[player] = store.data
+v = Repo.penView(player)
+check(v.spots == 4 and v.nextPrice == 100 and v.canBuy == false, "99 crystals: the 5th spot (100) is not affordable, no line")
+writes = store.writes
+ok, st = Repo.buyPenSpot(player, 5)
+check(ok == false and st == "insufficient_crystals" and store.writes == writes and store.data.penSpots == nil, "too few crystals: nothing bought or written")
+store.data.progression.crystals = 150
+profiles[player] = store.data
+check(Repo.penView(player).canBuy == true, "150 crystals: affordable")
+NOW += 600
+local heapBefore = Repo.penView(player).heap
+ok, st = Repo.buyPenSpot(player, 6)
+check(ok == false and st == "stale" and store.data.progression.crystals == 150, "a spot number the player did not see: nothing")
+ok, st = Repo.buyPenSpot(player, 5)
+check(ok and st == "bought" and store.data.progression.crystals == 50 and store.data.penSpots == 5 and #store.data.pens == 5, "buy: 100 taken, 5 spots, the 5th best dino goes in")
+local after = Repo.penView(player)
+check(after.rate == spotRate + 1 and after.heap >= heapBefore and after.heap <= heapBefore + 2, "buy keeps the heap, the rate grows")
+ok, st = Repo.buyPenSpot(player, 5)
+check(ok == false and st == "stale" and store.data.progression.crystals == 50 and store.data.penSpots == 5, "a double press buys nothing twice")
+profiles[player] = copy(store.data) profiles[player].penSpots = 4 profiles[player].progression.crystals = 999999 -- a stale cache from another server
+ok, st = Repo.buyPenSpot(player, 5)
+check(ok == false and st == "stale" and store.data.progression.crystals == 50, "a stale cache never buys: the stored count and crystals rule")
+profiles[player] = store.data
+ok, st = Repo.buyPenSpot(player, 6)
+check(ok == false and st == "insufficient_crystals" and Repo.penView(player).nextPrice == 400 and Repo.penView(player).canBuy == false, "6th spot costs 400")
+LEASE = false
+store.data.progression.crystals = 1000000
+writes = store.writes
+ok, st = Repo.buyPenSpot(player, 6)
+check(ok == false and st == "lease_lost" and store.writes == writes, "lease lost: nothing bought")
+LEASE = true
+for n = 6, 12 do
+    local c0 = store.data.progression.crystals
+    ok, st = Repo.buyPenSpot(player, n)
+    check(ok and store.data.penSpots == n and store.data.progression.crystals == c0 - R.SpotPrices[n], "spot " .. n)
+end
+check(#store.data.pens == 6, "12 spots, 6 dinos: every dino in a pen")
+ok, st = Repo.buyPenSpot(player, 13)
+check(ok == false and st == "max_spots" and Repo.penView(player).nextPrice == nil and Repo.penView(player).canBuy == false, "12 spots is the most")
+store.data.penSpots = "lots"
+profiles[player] = store.data
+check(Repo.penView(player).spots == 4, "an odd stored count reads as 4")
+cfg.CrystalPensEnabled = false
+ok, st = Repo.buyPenSpot(player, 5)
+check(ok == false and st == "disabled", "flag off: no buying")
+cfg.CrystalPensEnabled = true
 if #fails > 0 then print("FAIL " .. table.concat(fails, "; ")) else print("OK") end
 '''
 
@@ -343,7 +398,7 @@ def guards(t):
     if 'require(script.Parent.ProfilePens)(ProfileRepository, shared)' not in t['repo']:
         problems.append('the repository part must be loaded')
     for fn in ('function ProfileRepository.collectPens', 'function ProfileRepository.refreshPens', 'function ProfileRepository.penView',
-               'function ProfileRepository.pensStale', 'local function penTransaction'):
+               'function ProfileRepository.pensStale', 'local function penTransaction', 'function ProfileRepository.buyPenSpot'):
         if 'if Config.CrystalPensEnabled ~= true then' not in t['part'].split(fn, 1)[-1].split('\n')[1]:
             problems.append(fn + ' must test the flag first')
     if t['copy'].count('if (s :: any).noCrystals ~= true then table.insert(rows') != 2:
@@ -354,8 +409,8 @@ def guards(t):
         rel = path.relative_to(ROOT).as_posix()
         if rel == FILES['part']:
             continue
-        if re.search(r'\.(pens|penClaimAt|penStarterPaid)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
-            problems.append('pens / penClaimAt / penStarterPaid are written only by ProfilePens: ' + rel)
+        if re.search(r'\.(pens|penClaimAt|penStarterPaid|penSpots)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
+            problems.append('pens / penClaimAt / penStarterPaid / penSpots are written only by ProfilePens: ' + rel)
     # BD-1442 (OWNER 2026-12-10 "income comes in by itself"): no collect pad, no heaps; the server pays through the one exactly-once
     # transaction (collectPens) on its own minute and on arrival, nothing else ever adds pen crystals
     for gone in ('CollectPad', 'Touched', 'heapShow', 'SharedCollectPad'):
@@ -368,9 +423,18 @@ def guards(t):
     # docs/266 s6.1 (LEAD 2026-12-11): the starter gift is told privately from every pen transaction; no red "full" line
     if 'PrivateState.set(player, "PenStarterGift", gift)' not in service or service.count('gifted(') != 4:
         problems.append('s6.1 A: the starter gift from refresh, tick refresh and collect is told privately (PenStarterGift)')
+    fx = (ROOT / 'src/client/PenIncomeFx.client.luau').read_text(encoding='utf-8')
+    # slice 3: only the owner buys, through the one transaction, for the spot they saw; the prompt and the green line only when affordable
+    for need in ('if plot.owner ~= player or os.clock() < (lastBuy[player] or 0) + 1 then return end', 'repository.buyPenSpot(player, view.spots + 1)',
+                 'plot.buy.Enabled = view.canBuy == true', 'setAway(plot, if view.canBuy then R.moreRoomText(view.nextPrice) else nil)'):
+        if need not in service:
+            problems.append('slice 3: pen spot buying: ' + need)
+    if service.count('repository.buyPenSpot(') != 1:
+        problems.append('slice 3: one buy path')
+    if 'if prompt.Enabled and plot:GetAttribute("OwnerUserId") ~= player.UserId then prompt.Enabled = false end' not in fx:
+        problems.append('slice 3: other players never see the owner\'s buy prompt')
     if 'pen is full' in service or 'view.full' in service:
         problems.append('s6.1 B: no red "Your pen is full!" line before pen spots can be bought')
-    fx = (ROOT / 'src/client/PenIncomeFx.client.luau').read_text(encoding='utf-8')
     if 'while not nearOwnPen() do task.wait(0.5) end' not in fx or 'R.starterGiftText(amount)' not in fx:
         problems.append('s6.1 A: the client tells the gift at the player\'s own pen')
     if 'crystals' in code_only(t['service']).replace('PenWelcomeCrystals', ''):
@@ -425,6 +489,19 @@ MUTANTS = {
     'old save never stale for the gift': ('part', '    if profile.penStarterPaid ~= true and #penState(profile).best > 0 then return true end', ''),
     'gift untold': ('service', '        if type(gift) == "number" and gift > 0 then PrivateState.set(player, "PenStarterGift", gift) end', ''),
     'red full line back': ('service', '        setAway(plot, nil)', '        setAway(plot, if view.full then "Your pen is full!" else nil)'),
+    'spot 5 price': ('rules', '[5] = 100,', '[5] = 250,'),
+    'spot 6 price': ('rules', '[6] = 400,', '[6] = 600,'),
+    'buy without crystals check': ('part', '            if type(progress.crystals) ~= "number" or progress.crystals < price then status = "insufficient_crystals" return nil end\n', ''),
+    'buy without stale check': ('part', '            if spot ~= spots + 1 then status = "stale" return nil end\n', ''),
+    'buy for free': ('part', '            progress.crystals -= price\n', ''),
+    'spots not stored': ('part', '            profile.penSpots = spots + 1\n', ''),
+    'buy from the cache': ('part', '            local spots = R.spots(profile.penSpots)\n            local price', '            local spots = R.spots((profiles[player] or profile).penSpots)\n            local price'),
+    'buy without lease': ('part', '            if not ownSession(profile) then leaseLost = true return nil end\n            local spots', '            local spots'),
+    'buy forgets the heap': ('part', '                if rebased ~= nil then claimAt = rebased profile.pens', '                if rebased ~= nil then claimAt = now profile.pens'),
+    'line when poor': ('part', 'canBuy = price ~= nil and crystals >= price}', 'canBuy = price ~= nil}'),
+    'spots ignored': ('part', '    local best = R.best(candidates, spots)', '    local best = R.best(candidates, R.StartPens)'),
+    'anyone buys': ('service', 'if plot.owner ~= player or os.clock()', 'if os.clock()'),
+    'prompt always on': ('service', 'plot.buy.Enabled = view.canBuy == true', 'plot.buy.Enabled = true'),
     'run crystals kept': ('eggs', '    if pensEconomy then outcome.crystals = 0 end\n', ''),
     'streak kept': ('eggs', '    if pensEconomy then outcome.crystals, friendBonus, streakBonus = 0, 0, 0 end', '    if pensEconomy then outcome.crystals, friendBonus = 0, 0 end'),
     'overflow kept': ('eggs', 'outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals', 'outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals'),
