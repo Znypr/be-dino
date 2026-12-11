@@ -35,6 +35,10 @@ local biomeOn=Biome.enabled(require(Shared.Config))
 -- BD-1342 (docs/253 base slice): with Config.BiomeIdentityEnabled the arrival card's line is the biome's own title line (Shared/BiomeRules:
 -- "The lake is frozen.", later the rule hint) instead of "New biome!". Off: identity is nil and the card is exactly as before.
 local identity=if require(Shared.BiomeRules).enabled(require(Shared.Config)) then require(Shared.BiomeRules) else nil
+-- BD-1473 (Config.RunHudV3Enabled): biome news only on the island in a run (LEAD 2026-12-11): the run HUD's biome strip names the new biome,
+-- "Storm incoming" shows only in a run, the "<biome> time" card never (Shared/RunHudRules.biomeCardShown); off = as before
+local stripInRun=(require(Shared.Config)::any).RunHudV3Enabled==true and (require(Shared.Config)::any).PhoneHudZonesEnabled==true
+local RunHudRules=require(Shared.RunHudRules)
 
 local folder=Instance.new("Folder") folder.Name="LocalWeatherFX" folder.Parent=workspace
 -- BD-1319: with the biome looks on, a soft fog-coloured band at the fog distance hides the crisp sky line (classic fog never touches the sky)
@@ -157,9 +161,10 @@ RunService.Heartbeat:Connect(function(dt)
         local key=bs.phase..":"..bs.arriving
         if key~=biomePhaseKey then
             local was=biomePhaseKey biomePhaseKey=key
-            if was~="" and bs.phase=="warning" then
+            local inRun=c~=nil and c:GetAttribute("RunState")=="Active"
+            if was~="" and bs.phase=="warning" and (not stripInRun or RunHudRules.biomeCardShown(inRun,"warning")) then
                 showTitle(Biome.StormFor[bs.arriving],"Storm incoming",hall,"Next: "..Biome.Names[bs.arriving])
-            elseif was~="" and bs.phase=="calm" and string.sub(was,1,5)=="storm" then
+            elseif was~="" and bs.phase=="calm" and string.sub(was,1,5)=="storm" and (not stripInRun or RunHudRules.biomeCardShown(inRun,"arrival")) then -- BD-1473: the run HUD's biome strip says it
                 showTitle(Biome.StormFor[bs.id],Biome.Names[bs.id].." time",hall,if identity then identity.hint(bs.id,require(Shared.Config)) else "New biome!",identity~=nil)
             end
         end

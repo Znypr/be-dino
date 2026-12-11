@@ -239,9 +239,10 @@ local function counter(name: string, iconId: string, fill: Color3, italic: boole
 end
 local crystalsRow, crystalsText, crystalsPop = counter("Crystals", "amber", Color3.fromHex("#FFDC32"), true)
 local eggsRow, eggsText, eggsPop = counter("Eggs", "egg", Color3.new(1, 1, 1))
--- BD-1467 run HUD v3 (Config.RunHudV3Enabled, OWNER 2026-12-11 "Yes, build it", build/hud-mock): the size number is a third counter one row above
--- CRYSTALS (the EGGS look; icon = the uploaded notify_level star-with-up-arrow until the dedicated size icon BD-1446); client/RunHud owns its
--- value, pops, the dino card, the event line, the first-run cue and the DINOS chip move. Flag off: none of this exists.
+-- BD-1473 run HUD v2 (Config.RunHudV3Enabled; OWNER 2026-12-11 rejected the BD-1467 card HUD, "copy ride a dino / steal an egg"): in a run the
+-- counters become Ride a Dino's stat stack: each row a dark see-through plate with the icon and a big outlined number, the size number (icon =
+-- the uploaded notify_level star until the size icon BD-1446) on top, crystals, EGGS only while you carry eggs. client/RunHud owns the size
+-- value and its "+N", the catch hotbar, the biome strip, the big banner, the tips and the first-run cue. Flag off: none of this exists.
 local runHud = (Config :: any).RunHudV3Enabled == true
 local RunHud: any = if runHud then require(script.Parent:WaitForChild("RunHud")) else nil
 local sizeRow: Frame?, sizeText: TextLabel? = nil, nil
@@ -249,6 +250,13 @@ if runHud then
     local row, number = counter("SizeCounter", "egg", Color3.new(1, 1, 1), false, (Slots.Images :: any).notify_level)
     row.Visible = false -- a run only
     sizeRow, sizeText = row, number
+    for _, r in {crystalsRow, eggsRow, row} do -- the plate behind a row: black, see-through, small corners (shown in a run only)
+        local plateFrame = box(r, "Plate", 4)
+        plateFrame.BackgroundTransparency, plateFrame.BackgroundColor3, plateFrame.Visible = 0.35, Color3.fromRGB(20, 22, 28), false
+        local corner = Instance.new("UICorner") corner.CornerRadius = UDim.new(0, 8) corner.Parent = plateFrame
+        local rim = Instance.new("UIStroke") rim.Color, rim.Transparency, rim.Thickness, rim.ApplyStrokeMode = Color3.new(0, 0, 0), 0.55, 2, Enum.ApplyStrokeMode.Border
+        rim.Parent = plateFrame
+    end
 end
 
 -- ===== Potion timers (BD-1268) =====
@@ -526,7 +534,7 @@ local function layout()
     local thumb = thumbRect()
     lastThumb = if thumb then string.format("%d,%d,%d,%d", thumb.x, thumb.y, thumb.w, thumb.h) else ""
     local lay = L.compute({W = size.X, H = size.Y, touch = touchMode(), jump = jump, tiles = #visibleTiles, chomp = chomp ~= nil, timers = 3,
-        runHud = runHud, thumb = thumb, -- BD-1467 / BD-1447
+        runHud = runHud and inRun, thumb = thumb, slots = if RunHud then RunHud.slots else nil, -- BD-1473 (in a run only) / BD-1447
         calm = (Config :: any).HudCalmEnabled == true, -- BD-1385: banner on the screen, right tiles centred
         minTile = if (Config :: any).MenuManagerEnabled == true then require(Shared.MenuManagerRules).readableTile() else nil, -- BD-1394: readable tile icons
         inset = if gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y, star = Star ~= nil})
@@ -616,13 +624,17 @@ local function layout()
     end
     -- counters
     local rows = {{crystalsRow, crystalsText, lay.crystals}, {eggsRow, eggsText, lay.eggs}}
-    if sizeRow and lay.sizeCounter then table.insert(rows, {sizeRow, sizeText, lay.sizeCounter}) end -- BD-1467: the size number, EGGS' look
+    if sizeRow and lay.sizeCounter then table.insert(rows, {sizeRow, sizeText, lay.sizeCounter}) end -- the size number, EGGS' look
     for _, c in rows do
         local row, number, r = c[1] :: Frame, c[2] :: TextLabel, c[3]
         place(row, r)
-        inner(row:FindFirstChild("Icon") :: Frame, {x = 0, y = (r.h - r.icon) / 2, w = r.icon, h = r.icon})
-        inner(number, {x = r.icon + 0.8 * u, y = 0, w = r.w - r.icon - 0.8 * u, h = r.h})
-        number.TextSize = if number == crystalsText then math.floor(T.counter * 1.24 + 0.5) else T.counter -- v8: the crystal value never looks lighter than EGGS
+        local plateFrame = row:FindFirstChild("Plate") :: Frame?
+        if plateFrame then plateFrame.Visible, plateFrame.Size = lay.run2 == true, UDim2.fromScale(1, 1) end
+        local pad = if lay.run2 then r.pad else 0 -- BD-1473: icon and number inside the plate
+        inner(row:FindFirstChild("Icon") :: Frame, {x = pad, y = (r.h - r.icon) / 2, w = r.icon, h = r.icon})
+        inner(number, {x = pad + r.icon + 0.8 * u, y = 0, w = r.w - pad - r.icon - 0.8 * u, h = r.h})
+        -- v8: the crystal value never looks lighter than EGGS (BD-1473 run rows: one size, like Ride a Dino's stack)
+        number.TextSize = if number == crystalsText and not lay.run2 then math.floor(T.counter * 1.24 + 0.5) else T.counter
         local line = number:FindFirstChildOfClass("UIStroke")
         if line then line.Thickness = math.max(3, math.floor(0.62 * u + 0.5)) end -- 4.5 px at 720 p
     end
@@ -804,7 +816,8 @@ task.spawn(function()
         end
         -- BD-1467 (run HUD v3): in a run the top middle is the event line only: no banner, no SIZE plate, no hint, no GROWN! call-out
         local v3Run = runHud and running
-        banner.Visible = not v3Run
+        -- BD-1473 (LEAD 2026-12-11): with the flag, biome news only on the island in a run: the old banner never shows a biome line
+        banner.Visible = if runHud then RunHud.oldBannerShown(running, biomeOn and (id == "clear" or id == "")) else true
         -- SIZE plate (run only), growth and health
         plate.Visible = running and not v3Run
         local growth = if character then character:GetAttribute("GrowthScore") else 0
@@ -839,7 +852,8 @@ task.spawn(function()
         -- eggs
         local eggs = if character then character:GetAttribute("CatchScore") else 0
         local eggCount = if typeof(eggs) == "number" then eggs else 0
-        eggsText.Text = HudRules.eggsText(eggs)
+        eggsText.Text = if v3Run then L.counterText(eggCount) else HudRules.eggsText(eggs)
+        if runHud then eggsRow.Visible = not v3Run or RunHud.eggsShown(eggCount, running) end -- BD-1473: EGGS only while you carry eggs
         if lastEggs ~= nil and eggCount > lastEggs and running then pop(eggsPop) end
         lastEggs = eggCount
         -- potions

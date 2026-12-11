@@ -265,12 +265,6 @@
    "contains": "local capsule = Instance.new(\"UICorner\") capsule.CornerRadius = UDim.new(0.5, 0) capsule.Parent = strip",
    "kind": "bar",
    "why": "BD-1271 v5 (ChatGPT spec, owner OK 2026-11-21): the top-centre event banner is a see-through cyan capsule with round ends, a banner strip, not a tag"
-  },
-  {
-   "file": "src/client/RunHud.luau",
-   "contains": "local corner = Instance.new(\"UICorner\") corner.CornerRadius = UDim.new(0.5, 0) corner.Parent = box",
-   "kind": "bar",
-   "why": "BD-1467 (OWNER 2026-12-11 mock): the run HUD event line is the same see-through cyan capsule strip as the event banner it replaces in a run, not a tag"
   }
  ]
 }

@@ -1,56 +1,20 @@
 --!strict
--- BD-1467 run HUD v3 (Config.RunHudV3Enabled; OWNER 2026-12-11 "Yes, build it" for the run HUD mock build/hud-mock, lead answers in docs/115):
--- the pure words and decisions of the run HUD. No Roblox services, no Instances: tools/verify_run_hud.py runs it (and its mutants) in the pinned
--- Luau runner. client/RunHud draws it; Shared/PhoneHudLayout places it.
---   * the dino card: the kit card in the dino's RARITY colour, the name, word chips that apply (size word, Shiny, the mutation as a coloured chip);
---   * the size number: THE shared number (WildCatchRules.playerNumber, BD-1452), so it always equals the tags and the catch step; "+N" when it
---     rises (bites closer than MergeSeconds add up), "BIG!" (the size step word + "!") when a new growth step is reached or the size word grows;
---   * the event line: rare spawn news and weather news, one line, EventSeconds long;
+-- BD-1473 run HUD v2 (Config.RunHudV3Enabled; OWNER 2026-12-11 rejected the BD-1467 card HUD: "really ugly and bad hud, just learn from ride a
+-- dino or steal an egg, and see exactly what they do, copy that here"). Layout and behaviour of two top Roblox games (layout reference only,
+-- none of their art), with our kit art. The pure words and decisions; no Roblox services, no Instances: tools/verify_run_hud.py runs it (and
+-- its mutants) in the pinned Luau runner. client/RunHud draws it; Shared/PhoneHudLayout places it.
+--   * the stat stack: your size number (THE shared number, WildCatchRules.playerNumber, BD-1452) with a "+N" pop when it rises, crystals,
+--     and EGGS only while you carry eggs;
+--   * the catch hotbar: one slot per carried catch (WildCatchRules.Config.CarryMax = 5), filled in catch order from the server's catch notes;
+--     a short name ("Pachyc." style) and the species rarity colour; it IS the catch progress (no DINOS n/5 text);
+--   * the biome strip when a run starts and when the island biome changes in a run (BiomeRotation names);
+--   * the big banner for big moments: a new growth step ("BIG!") and a Rare-or-better catch ("EPIC!");
+--   * tips as plain outlined words: rare spawn news;
 --   * the first-run world cue "Catch dinos smaller than you!" over the nearest smaller wild dino, first run only, nothing stored.
 local Wild = require(script.Parent.WildCatchRules)
 local Star = require(script.Parent.GrowthStarRules)
 
 local R = {}
-
--- ---------------------------------------------------------------- the card
--- Kit card slot per species rarity rank (Config.SpeciesRarities 1..5; AssetSlots toybox_card_<rarity>, the uploaded kit cards, docs/77).
-R.CardSlots = {"toybox_card_common", "toybox_card_uncommon", "toybox_card_rare", "toybox_card_epic", "toybox_card_legendary"}
-function R.cardSlot(rank: any): string
-    local i = if typeof(rank) == "number" and rank == rank then math.clamp(math.floor(rank), 1, #R.CardSlots) else 1
-    return R.CardSlots[i]
-end
-
--- The size word chip: words above Normal shout in capitals on green (the mock's "BIG"), Normal and smaller are grey title case ("Normal").
-function R.wordChip(word: any): {text: string, colour: string}
-    local w = if Wild.validWord(word) then word else "normal"
-    if Wild.WordRank[w] > Wild.WordRank.normal then return {text = string.upper(Wild.WordNames[w]), colour = "green"} end
-    return {text = Wild.WordNames[w], colour = "grey"}
-end
-
--- The mutation chip: the kit button nearest the mutation's own colour (MutationLook.badge), white words (the mock's red "Ember").
-R.MutationButton = {ember = "red", bloodmoon = "red", charged = "gold", seismic = "gold", frost = "blue", dewdrop = "green", aurora = "purple"}
-R.ShinyChip = {text = "Shiny", colour = "gold"}
-
--- s = {word, shiny, mutation (id or ""), mutationName}. Only the chips that apply, in this order: size word, Shiny, mutation.
-function R.chips(s: any): {{text: string, colour: string}}
-    local t = if typeof(s) == "table" then s else {}
-    local out = {R.wordChip(t.word)}
-    if t.shiny == true then table.insert(out, R.ShinyChip) end
-    local id = t.mutation
-    if typeof(id) == "string" and id ~= "" and R.MutationButton[id] then
-        local name = if typeof(t.mutationName) == "string" and t.mutationName ~= "" then t.mutationName else id
-        table.insert(out, {text = name, colour = R.MutationButton[id]})
-    end
-    return out
-end
-
--- The name on the card: the display name, else the id with a capital.
-function R.name(speciesId: any, names: any): string
-    local id = if typeof(speciesId) == "string" and speciesId ~= "" then speciesId else "compy"
-    local n = if typeof(names) == "table" then names[id] else nil
-    if typeof(n) == "string" and n ~= "" then return n end
-    return string.upper(string.sub(id, 1, 1)) .. string.sub(id, 2)
-end
 
 -- ---------------------------------------------------------------- the size number
 -- THE number (BD-1452): word = WildCatchRules.playerWord(BigDinosaur, SizeTag); cfg = Config; hub = HubScaleRules.
@@ -59,14 +23,70 @@ function R.number(speciesId: any, big: any, sizeTag: any, growth: any, cfg: any,
 end
 
 R.MergeSeconds = 0.45 -- rises closer than this become one "+N"
-R.PopSeconds = 1.2 -- the "+N" and "BIG!" pops stay this long, then fade
+R.PopSeconds = 1.2 -- the "+N" pop stays this long, then fades
 function R.plusText(gained: any): string?
     if typeof(gained) ~= "number" or gained ~= gained or gained < 1 or gained == math.huge then return nil end
     return "+" .. tostring(math.floor(gained))
 end
 
--- The "BIG!" pop: the new growth step's word ("BIGGER!", "BIG!", "HUGE!", "GIANT!") when a rise inside a run crosses a step (GrowthStarRules),
--- else the size word when it grows ("BIG!", "GIGANTIC!"), else nil. Never on the first reading or outside a run.
+-- The EGGS row shows only while you carry eggs (Ride a Dino shows only what you have).
+function R.eggsShown(eggs: any, running: boolean): boolean
+    return running and typeof(eggs) == "number" and eggs == eggs and eggs >= 1
+end
+
+-- ---------------------------------------------------------------- the catch hotbar
+R.Slots = Wild.Config.CarryMax -- one slot per carried catch
+-- A server catch note ("caught|small|raptor", WildCatchService) -> {word, species}; anything else nil.
+function R.parseCatch(note: any): {word: string, species: string}?
+    if typeof(note) ~= "string" then return nil end
+    local kind, word, species = string.match(note, "^(%a+)|(%a+)|([%w_]+)$")
+    if kind ~= "caught" or not Wild.validWord(word) then return nil end
+    return {word = word :: string, species = species :: string}
+end
+-- The slots after a change. slots = the current list ({species, word} per filled slot, catch order), count = the character's WildCatchCount,
+-- caught = the newest parsed catch (nil = none). A smaller count (HOME banked them, a new run) drops the tail; a catch fills the next slot;
+-- a count above what the notes told fills unknown slots (species nil) so the bar never shows fewer than the bag holds. Never more than Slots.
+function R.fill(slots: any, count: any, caught: any): {{species: string?, word: string?}}
+    local n = if typeof(count) == "number" and count == count then math.clamp(math.floor(count), 0, R.Slots) else 0
+    local out = {}
+    for i, s in (if typeof(slots) == "table" then slots else {}) do
+        if i > n then break end
+        table.insert(out, s)
+    end
+    while #out < n do table.insert(out, {species = nil, word = nil}) end
+    R.place(out, caught)
+    return out
+end
+-- A catch goes into the first slot the count opened without a name (the count and the note may arrive in either order); false = no open
+-- slot yet (client/RunHud keeps the note and tries again when the count rises).
+function R.place(slots: {{species: string?, word: string?}}, caught: any): boolean
+    if typeof(caught) ~= "table" or typeof(caught.species) ~= "string" then return false end
+    for i, s in slots do
+        if s.species == nil then
+            slots[i] = {species = caught.species, word = caught.word}
+            return true
+        end
+    end
+    return false
+end
+-- The slot's name: the display name cut to fit, Ride a Dino style ("Pachycephalosaurus" -> "Pachyc."). maxChars counts the dot.
+function R.slotName(name: any, maxChars: any): string
+    local text = if typeof(name) == "string" then name else ""
+    local m = if typeof(maxChars) == "number" and maxChars == maxChars then math.max(2, math.floor(maxChars)) else 6
+    if #text <= m then return text end
+    return string.sub(text, 1, m - 1) .. "."
+end
+-- The slot border = the species rarity (Config.SpeciesRarities 1..5); unknown = Common.
+function R.slotRank(rank: any): number
+    return if typeof(rank) == "number" and rank == rank then math.clamp(math.floor(rank), 1, 5) else 1
+end
+
+-- ---------------------------------------------------------------- the big banner
+R.BigSeconds = 1.6 -- the angled banner pops, holds, then fades
+R.BigTilt = -4 -- degrees (Ride a Dino's banner leans up to the right)
+R.RareCatchRank = 3 -- a Rare (3) or better catch gets the banner
+R.RankWords = {"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"}
+-- A new growth step in a run ("BIG!", "HUGE!", the step words), else the size word growing ("GIGANTIC!"); never on the first reading.
 function R.bigPop(before: any, after: any, wordBefore: any, wordAfter: any, running: boolean): string?
     if not running then return nil end
     local step = Star.grown(before, after, true)
@@ -76,22 +96,46 @@ function R.bigPop(before: any, after: any, wordBefore: any, wordAfter: any, runn
     end
     return nil
 end
-
--- ---------------------------------------------------------------- the event line
-R.EventSeconds = 4
--- Weather news when an event starts (clear -> an event): "Rain is here!"; nil otherwise (between events the top middle stays empty).
-function R.weatherLine(before: any, now: any, name: any): string?
-    if now == nil or now == "" or now == "clear" or now == before then return nil end
-    local what = if typeof(name) == "string" and name ~= "" then name else tostring(now)
-    return what .. " is here!"
+-- A catch of rank >= RareCatchRank: its rarity word ("EPIC!"); otherwise nil (the slot pop says it).
+function R.catchBanner(rank: any): string?
+    if typeof(rank) ~= "number" or rank ~= rank then return nil end
+    local r = math.clamp(math.floor(rank), 1, #R.RankWords)
+    if r < R.RareCatchRank then return nil end
+    return R.RankWords[r] .. "!"
 end
+
+-- ---------------------------------------------------------------- the biome strip
+R.StripSeconds = 3 -- shown, then fades
+-- The biome to announce: on entering a run (wasRunning false -> running) and when the island biome changes in a run; else nil.
+-- before/now = BiomeRotation biome ids; names = BiomeRotation.Names.
+function R.biomeStrip(wasRunning: boolean, running: boolean, before: any, now: any, names: any): string?
+    if not running or typeof(now) ~= "string" then return nil end
+    if wasRunning and now == before then return nil end
+    local name = if typeof(names) == "table" then names[now] else nil
+    return if typeof(name) == "string" and name ~= "" then name else nil
+end
+-- The strip's icon: an uploaded weather icon (UIIconAssets) per biome until dedicated biome icons exist.
+R.BiomeIcons = {meadow = "weather", jungle = "rain", desert = "quake", tundra = "blizzard", volcano = "volcano"}
+-- LEAD 2026-12-11 (BD-1473 gate): biome news shows ONLY on the island in a run, never in the hub or the cave homes room (the old top
+-- banner's "Desert Canyon! Frozen Tundra in 3 min" covered the pen sign there). With the flag on:
+--   * the old top banner: never in a run (the strip and the big banner speak there); at home only for weather events, never a biome line;
+--   * the WeatherVisuals biome cards: "Storm incoming" only in a run; the "<biome> time" arrival card never (the strip says it).
+function R.oldBannerShown(running: boolean, biomeLine: boolean): boolean
+    if running then return false end
+    return not biomeLine
+end
+function R.biomeCardShown(running: boolean, kind: string): boolean
+    return running and kind == "warning"
+end
+
+-- ---------------------------------------------------------------- tips
+R.TipSeconds = 4 -- rare spawn news (weather news stays the WeatherVisuals title card: one announcement per event)
 
 -- ---------------------------------------------------------------- the first-run world cue
 R.CueText = "Catch dinos smaller than you!"
-R.CueRange = 60 -- studs (the tags show within 60 studs: WildCatchRules.Config.FinderRange)
+R.CueRange = 60 -- studs (the tags show within 60 studs: WildCatchRules.Config.TagRange)
 R.CueSeconds = 25 -- shown at most this long (run time), then done for the session
 -- s = {starter (PrivateState StarterRun == 1), runState, caught (WildCatchCount), shown (seconds already shown), menuOpen, done}
--- First run only: the starter run of a brand-new save (read from the save, nothing new stored); gone after the first catch or CueSeconds.
 function R.cueOn(s: any): boolean
     if typeof(s) ~= "table" or s.done == true or s.menuOpen == true then return false end
     if s.starter ~= true or s.runState ~= "Active" then return false end

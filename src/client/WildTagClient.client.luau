@@ -26,6 +26,8 @@ local W = Rules.Config
 local C = Theme.Colors
 local COLOURS = {green = C.accent, white = C.text, red = C.red}
 local TAG_PX = 24 -- tag words (handbook text floor is 14 px)
+-- BD-1473 (Config.RunHudV3Enabled): the run HUD's catch hotbar shows the carried catches, so the DINOS n/5 plate stays hidden; off = as before
+local hotbarOn = (Config :: any).RunHudV3Enabled == true and (Config :: any).PhoneHudZonesEnabled == true
 local ARROW_MARGIN = 56
 
 local player = Players.LocalPlayer
@@ -267,7 +269,7 @@ local function step()
     readNotes(character)
     local carriedNow = character:GetAttribute("WildCatchCount")
     local n = if typeof(carriedNow) == "number" then carriedNow else 0
-    plate.Visible = true
+    plate.Visible = not hotbarOn -- BD-1473: with the run HUD v2 the catch hotbar (client/RunHud) is the count
     if n ~= lastCount then
         count.Text = Rules.countText(n)
         if n > lastCount and Theme.MotionEnabled then
