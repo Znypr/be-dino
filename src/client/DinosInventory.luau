@@ -109,7 +109,7 @@ end
 local function showTip(e: any, card: GuiObject)
     local p, panel = parts.layout, parts.panel :: Frame?
     if not (p and panel) then return end
-    if st.tip == e.key then hideTip() return end
+    if st.tip == e.key then return end -- a hover already opened it (a tap after the hover must not close it)
     hideTip()
     st.tip = e.key
     local info = Rules.tooltip(e, RarityWord.Names, pensOn)
@@ -315,6 +315,16 @@ local function draw()
     end)
     local dinos = K.Tab(g, "DinosTab", Rules.DinosTab, true, p.text.button)
     place(dinos, p.tabs[2])
+    -- Steal an Egg's side tabs: the word on top, the picture under it
+    for _, item in {{eggs, Icons.egg_green, p.tabs[1]}, {dinos, Icons.dinos, p.tabs[2]}} do
+        local tab, r = item[1] :: TextButton, item[3]
+        local word = tab:FindFirstChild("Word") :: TextLabel?
+        local wordH = lineH(p.text.button) + 4
+        if word then word.Size = UDim2.new(1, 0, 0, wordH) end
+        local pic = K.Icon(tab, "Icon", item[2], tab.ZIndex + 2)
+        local side = math.max(0, math.min(r.w - 12, r.h - wordH - 8))
+        if pic then pic.Position, pic.Size = UDim2.fromOffset(math.floor((r.w - side) / 2), wordH), UDim2.fromOffset(side, side) end
+    end
     fillGrid()
 end
 
@@ -325,7 +335,8 @@ local function ensureGui(): ScreenGui?
     if not (found and found:IsA("ScreenGui")) then return nil end
     beDino = found
     local made = Instance.new("ScreenGui")
-    made.Name, made.ResetOnSpawn, made.DisplayOrder, made.Enabled, made.IgnoreGuiInset = "DinosInventoryGui", false, 7, false, found.IgnoreGuiInset
+    made.Name, made.ResetOnSpawn, made.DisplayOrder, made.Enabled, made.IgnoreGuiInset = "DinosInventoryGui", false, 41, false, found.IgnoreGuiInset
+    -- DisplayOrder 41: above the playtest "Tell us!" chip (PlaytestFeedback, 40), which sat on the header on a phone (Studio gate)
     made.Parent = playerGui
     gui = made
     made:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() if st.open then draw() end end)

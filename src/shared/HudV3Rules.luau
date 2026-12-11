@@ -219,6 +219,12 @@ function R.layout(lay: any, p: any): any
     if not inRun then
         local chip = lay.testChip
         chip.x, chip.y = W - mr - chip.w, u
+        -- the Codes chip joins the chip row (Tell us, Admin) when the old rule left it out: GiftsPanel's fallback spot lands mid-screen
+        if lay.chips.codes == nil then
+            local a = lay.chips.admin
+            local codes = rect(a.x + a.w + math.max(4, u), a.y, 96, a.h)
+            if codes.x + codes.w <= chip.x - u then lay.chips.codes = codes end
+        end
     end
     return lay
 end
@@ -306,11 +312,8 @@ R.PlusRoutes = {
 function R.plusRoute(stat: any): any?
     return R.PlusRoutes[stat]
 end
--- The crystals page while paid packs are off: the ways to earn, never a price.
-function R.earnCard(pensOn: boolean): (string, string)
-    if pensOn then return "Earn crystals!", "Dinos in your pen earn crystals." end
-    return "Earn crystals!", "Play runs to earn crystals."
-end
+-- The crystals page while paid packs are off: the ways to earn, never a price (ShopCardState.earnCard: the Shop draws it).
+R.earnCard = require(script.Parent.ShopCardState).earnCard
 
 -- ================================================================ the Music switch
 -- on = the music level is above 0. A tap: on -> 0, off -> the last level you had (default 0.7).

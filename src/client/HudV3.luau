@@ -192,7 +192,7 @@ function M.layout(newLay: any, running: boolean)
     place(ui.plusCrystals, h3.plusCrystals)
     for _, b in {ui.plusSize, ui.plusCrystals} do
         local w = b:FindFirstChild("Word") :: TextLabel?
-        if w then K.size(w, t.plus) end
+        if w then K.size(w, math.max(t.plus, math.floor(h3.plusSize.h * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
     end
     -- hub only: the Music switch, the hotbar; the PAW square is placed by PhoneHud as a right tile (M.placePaw)
     place(ui.music, if inRun then OFF else h3.toggle)

@@ -250,7 +250,7 @@ def module(name, body):
 
 def script(rules=None, tokens=None):
     parts = []
-    for name in ('WildCatchRules', 'PenRules', 'PhoneHudLayout'):
+    for name in ('WildCatchRules', 'PenRules', 'PhoneHudLayout', 'ShopCardState'):
         parts.append(module(name, read('src/shared/%s.luau' % name)))
     parts.append(module('UiTokens', tokens if tokens is not None else read('src/shared/UiTokens.luau')))
     parts.append(module('HudV3Rules', rules if rules is not None else read('src/shared/HudV3Rules.luau')))
@@ -320,7 +320,7 @@ SOURCE_GUARDS += [
     ('src/client/DinoIndexPanels.luau', 'Panels.loadAll = loadAll', 'the inventory shares the My dinos copy list'),
     ('src/client/DinoIndexPanels.luau', 'if (Config :: any).HudV3InventoryEnabled == true and Panels.openInventory then', 'ONE inventory: the Index species page points to the Dinos panel'),
     ('src/client/ShopScreens.luau', 'function Shop.openPage(', 'ShopScreens opens a shop page for the +'),
-    ('src/client/ShopScreens.luau', 'require(Shared.HudV3Rules).earnCard(', 'the crystals page shows the ways to earn while packs are off'),
+    ('src/client/ShopScreens.luau', 'cardRules.earnCard(', 'the crystals page shows the ways to earn while packs are off'),
 ]
 
 

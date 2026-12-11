@@ -35,6 +35,11 @@ end
 -- (and every R$ button) exists only in the "packs" view.
 State.PacksView, State.SoonView = "packs", "comingSoon"
 State.SoonTitle, State.SoonLine = "Coming soon!", "Crystal packs are on the way."
+-- BD-1479 (HudV3InventoryEnabled): the HUD crystals "+" lands on this page; while packs are off it says how to EARN crystals (never a price).
+function State.earnCard(pensOn: boolean): (string, string)
+    if pensOn then return "Earn crystals!", "Dinos in your pen earn crystals." end
+    return "Earn crystals!", "Play runs to earn crystals."
+end
 function State.packsView(enabled: any): string
     return if enabled == true then State.PacksView else State.SoonView
 end

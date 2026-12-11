@@ -260,7 +260,7 @@ function Shop.render(name: string)
                 soon.Name="CrystalsComingSoon"
                 art(soon,"amber",224,14,92)
                 local soonTitle,soonLine=cardRules.SoonTitle,cardRules.SoonLine
-                if (Config :: any).HudV3InventoryEnabled==true then soonTitle,soonLine=require(Shared.HudV3Rules).earnCard((Config :: any).CrystalPensEnabled==true) end -- BD-1479: the "+" lands here: ways to earn
+                if (Config :: any).HudV3InventoryEnabled==true then soonTitle,soonLine=cardRules.earnCard((Config :: any).CrystalPensEnabled==true) end -- BD-1479: the "+" lands here: ways to earn
                 label(soon,soonTitle,0,110,540,46,36,C.gold)
                 label(soon,soonLine,0,156,540,32,22)
                 return
