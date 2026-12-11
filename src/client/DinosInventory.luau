@@ -39,6 +39,7 @@ M.MaxCards = 60 -- live 3D portraits are not free: search and the Size filter re
 -- ================================================================ the data (shared with the hub hotbar)
 local entries: {any} = {}
 local listeners: {(entries: {any}) -> ()} = {}
+local lastSig: string? = nil
 local function deps(): any
     return {request = MyDinos.equipRequest, shiny = MyDinos.shinyOf, mutation = MyDinos.mutationOf,
         rarities = (Config :: any).SpeciesRarities, names = (Config :: any).SpeciesDisplayNames}
@@ -46,7 +47,12 @@ end
 function M.refresh()
     Panels.loadAll(PrivateState.num("ProfileRevision"), function(ok: boolean)
         if not ok then return end
-        entries = Rules.entries(Panels.cachedDinos(), deps())
+        local fresh = Rules.entries(Panels.cachedDinos(), deps())
+        local sig = {}
+        for _, e in fresh do table.insert(sig, e.key .. "#" .. e.count .. "#" .. tostring(e.favorited)) end
+        local key = table.concat(sig, ",")
+        if key == lastSig then return end -- the same list (a reload with no change must not redraw: an open tooltip stays)
+        lastSig, entries = key, fresh
         for _, fn in listeners do task.spawn(fn, entries) end
     end)
 end
