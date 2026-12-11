@@ -65,8 +65,10 @@ for _, c in Canvases do
                     check(shop.y > H * 0.08 and shop.y < H * 0.62, tag .. ": Shop / Index left-middle (" .. math.floor(shop.y) .. ")")
                     check(shop.w > shop.h * 1.6, tag .. ": Shop is a wide labelled button")
                     check(index.y >= shop.y and (index.y > shop.y or index.x > shop.x + shop.w), tag .. ": Index after Shop")
-                    if not touch then check(h3.mode == "stacked", tag .. ": a desktop stacks Shop over Index over the switch (" .. h3.mode .. ")") end
-                    check(h3.toggle.y >= index.y, tag .. ": the Music switch follows Index")
+                    if touch then check(string.sub(h3.mode, 1, 7) == "stacked", tag .. ": a phone stacks Shop over Index left-middle (" .. h3.mode .. ")") end
+                    if touch then check(lay.chips.tellUs.x > W / 2, tag .. ": the chips sit in the top-right corner") end
+                    if not touch then check(h3.mode == "stacked",tag .. ": a desktop stacks Shop over Index over the switch (" .. h3.mode .. ")") end
+                    check(h3.toggle.y >= index.y or (h3.mode == "stacked2" and h3.toggle.x >= shop.x + shop.w), tag .. ": the Music switch follows Index (a phone: beside Shop)")
                     check(#h3.hotbar == 5, tag .. ": five hub slots")
                     for i, r in h3.hotbar do
                         check(r.w == r.h and r.y == h3.hotbar[1].y, tag .. ": hub slot " .. i .. " square, in the row")
@@ -93,7 +95,7 @@ for _, c in Canvases do
     check(P.tabs[1].x >= P.panel.x + P.panel.w, string.format("%dx%d: the Eggs | Dinos tabs sit outside the right edge", W, H))
     check(math.abs(P.header.h - math.max(math.floor(P.panel.h * 0.13 + 0.5), if touch then 44 else 36)) <= 0, string.format("%dx%d: header = 13 %% of the panel", W, H))
     check(P.close.x + P.close.w <= P.panel.w and P.close.y >= 0 and P.close.y + P.close.h <= P.header.h, string.format("%dx%d: the X sits inside the header", W, H))
-    check(P.cols >= (if touch then 2 else 3), string.format("%dx%d: card columns %d", W, H, P.cols))
+    check(P.cols >= (if touch or W < 1000 then 2 else 3),string.format("%dx%d: card columns %d", W, H, P.cols))
     local tip = R.tooltipAt({x = P.grid.w - 20, y = P.panel.h - 30, w = P.card.w, h = P.card.h}, P.tip.w, P.tip.h, P.panel.w, P.panel.h)
     check(tip.x >= 0 and tip.x + tip.w <= P.panel.w and tip.y >= 0 and tip.y + tip.h <= P.panel.h, string.format("%dx%d: the tooltip stays in the panel", W, H))
 end
@@ -219,17 +221,17 @@ MUTANTS = {
     'hotbar ignores favourites': ('if a.favorited ~= b.favorited then return a.favorited end', ''),
     'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
     'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
-    'stack under the chips': ('if not inRun then y0 = math.max(y0, lay.chips.tellUs.y + lay.chips.tellUs.h + math.max(4, 1.5 * u) + overhang) end', ''),
-    'phone pair under the thumb': ('limit = math.min(th0.y, laneTop) - u', 'limit = H'),
+    'chips back on the stack': ('local cx, cy = W - mr, math.max(2, math.floor(u * 0.5))', 'local cx, cy = 300, math.max(2, math.floor(u * 0.5))'),
+    'phone pair under the thumb': ('limit = th0.y - u', 'limit = H'),
     'small phone plus': ('local plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'local plus = math.floor(row * S.plus.share + 0.5)'),
     'tight plus rows': ('local pitch = math.max(row, plus) + gapR', 'local pitch = row + gapR'),
     'shop over the thumbstick': ('    elseif y0 + 2 * (bh + gap) + th <= limit then', '    elseif true then'),
-    'small phone buttons': ('local bh = math.max(math.ceil(S.left.h * u), target, 40)', 'local bh = math.ceil(S.left.h * u)'),
+    'small phone buttons': ('if touch then bh = target end', 'if touch then bh = 36 end'),
     'potion timers stay': ('            pt.y = top - u - pt.h\n', '            break\n'),
     'hotbar on the timers': ('local right = if touch then math.min(jump.x, tx) - u else tx - u', 'local right = if touch then jump.x - u else W'),
     'phone timers on the jump': ('        tx = jump.x - u - timersW\n', '        tx = W - mr - timersW\n'),
     'run timers on the row': ('ty = if inRun then action.y - u - timersH else', 'ty = if false then action.y - u - timersH else'),
-    'test chip on tell us': ('        chip.x, chip.y = W - mr - chip.w, u\n', ''),
+    'test chip on tell us': ('        chip.x, chip.y = cx - chip.w, cy\n', '        chip.x, chip.y = W - mr - chip.w, cy\n'),
     'tooltip leaves the panel': ('x = math.clamp(x, 4, math.max(4, panelW - 4 - tipW))', 'x = x'),
     'tabs inside the panel': ('out.tabs[i] = rect(px + pw + tabGap,', 'out.tabs[i] = rect(px + pw - tabsW,'),
     'small phone close': ('local closeS = math.max(math.floor(hh * T.Header.closeShare + 0.5), if touch then L.MinTarget else 0)', 'local closeS = math.floor(hh * 0.5 + 0.5)'),

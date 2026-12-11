@@ -48,6 +48,8 @@ local FALLBACK_POS, FALLBACK_SIZE = UDim2.new(0, 18, 1, -138), UDim2.fromOffset(
 local open = make("TextButton", gui, "TellUsButton", FALLBACK_SIZE, FALLBACK_POS)
 style(open, "Tell us!", if (Config :: any).MenusCohesionEnabled == true then Color3.fromRGB(128, 142, 158) else Color3.fromRGB(194, 86, 255), 24) -- BD-1237 (docs/240 R3): grey with the flag, purple is a rarity colour
 if (Config :: any).MenusCohesionEnabled == true then open.TextStrokeTransparency, open.TextStrokeColor3 = 0, Color3.fromRGB(13, 15, 20) end -- R2: white with an ink outline on colour
+-- BD-1479 (HUD v3): a small kit chip in the top corner (docs/267 outline + gradient), not the flat grey pill
+if (Config :: any).HudV3InventoryEnabled == true and (Config :: any).RunHudV3Enabled == true then require(Shared:WaitForChild("UiKit")).chip(open, "Tell us!", 16) end
 local uiRoot: Instance? = nil
 local function pin()
     local phone = if uiRoot then uiRoot:GetAttribute("PhoneHudFeedbackRect") else nil -- BD-1258: the phone HUD's spot under DINOS wins (flag on only)

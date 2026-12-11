@@ -28,7 +28,7 @@ end
 -- a stat row; the timers 6 % icons at the bottom right. gap = a third of a button (docs/267 s5).
 R.Spec = {
     left = {top = 0.40, w = 26, h = 9, cap = 3.6, icon = 0.72},
-    toggle = {share = 0.5, minH = 28, sw = 1.8, cap = 2.4},
+    toggle = {share = 0.5, minH = 32, sw = 1.8, cap = 2.4},
     plus = {share = 0.8, gap = 0.8, cap = 3.4},
     timers = {icon = 6, cap = 3.4, chars = 8, rows = 2, bottom = 3.3},
     hotbar = {key = 2.6},
@@ -56,15 +56,41 @@ function R.layout(lay: any, p: any): any
     lay.hud3 = h3
     local t = lay.text
 
+    -- the hub's chips (Tell us!, Codes, Admin, the Studio test chip): small kit chips in one row in the top-right corner (LEAD review of #813)
+    if not inRun then
+        local ch = if touch then L.MinTarget else 30
+        local cg = math.max(4, math.floor(u + 0.5))
+        local cx, cy = W - mr, math.max(2, math.floor(u * 0.5))
+        local function chipAt(r: any, w: number)
+            cx -= w
+            r.x, r.y, r.w, r.h = cx, cy, w, ch
+            cx -= cg
+        end
+        chipAt(lay.chips.tellUs, 88)
+        lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
+        chipAt(lay.chips.codes, 76)
+        chipAt(lay.chips.admin, 80)
+        local chip = lay.testChip
+        chip.x, chip.y = cx - chip.w, cy
+        h3.chipBottom = cy + ch
+    end
+    -- a phone hub: the stat rows at the reference's proportion (Ride a Dino: about 6.5 % of the screen height), the "+" keeps its 44 px tap
+    if touch and not inRun then
+        for _, r in {lay.sizeCounter, lay.crystals, lay.eggs} do
+            r.h, r.w, r.icon = math.floor(r.h * 0.8 + 0.5), math.floor(r.w * 0.8 + 0.5), math.floor(r.icon * 0.8 + 0.5)
+            r.pad = math.max(2, math.floor((r.pad or 4) * 0.8 + 0.5))
+        end
+        t.counter = math.max(floor, math.floor(t.counter * 0.8 + 0.5))
+    end
     -- the stat stack: HUD v2's plates; each row's "+" square on its right (44 px on touch, so the rows open up to the "+" pitch)
     local row = lay.crystals.h
     local plus = math.max(math.floor(row * S.plus.share + 0.5), target)
-    local gapR = math.max(2, math.floor(1.2 * u + 0.5))
+    local gapR = if touch and not inRun then 2 else math.max(2, math.floor(1.2 * u + 0.5)) -- a phone hub: tight rows, Shop / Index fit stacked
     local pitch = math.max(row, plus) + gapR
     local overhang = math.max(0, math.ceil((plus - row) / 2)) -- a 44 px "+" reaches above / below its row
     if touch then
         local y0 = lay.sizeCounter.y + overhang
-        if not inRun then y0 = math.max(y0, lay.chips.tellUs.y + lay.chips.tellUs.h + math.max(4, 1.5 * u) + overhang) end -- clear of the Tell us chip
+        if not inRun then y0 = math.max(2, math.floor(u * 0.5)) + overhang end -- the chips moved to the top-right corner: the stack starts at the top
         lay.sizeCounter.y, lay.crystals.y = y0, y0 + pitch
         lay.eggs.y = lay.crystals.y + row + overhang + gapR -- EGGS has no "+": it sits right under the crystals "+"
     else
@@ -73,6 +99,7 @@ function R.layout(lay: any, p: any): any
     local gp = math.max(3, math.floor(S.plus.gap * u + 0.5))
     local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - plus) / 2), plus, plus) end
     h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
+    h3.plusVisual = if touch then math.min(plus, math.max(row, 24)) else plus -- the drawn square; the tap area stays the 44 px "+" rect
     t.plus = math.max(floor, L.textSize(S.plus.cap, H, touch))
     local stackRight = h3.plusSize.x + plus
     local rowsShown = if inRun then {lay.sizeCounter, lay.crystals, lay.eggs} else {lay.sizeCounter, lay.crystals}
@@ -82,11 +109,14 @@ function R.layout(lay: any, p: any): any
     h3.stackRight, h3.stackTop, h3.stackBottom = stackRight, stackTop, stackBottom
 
     -- the left pair: Shop over Index (icon + bold word), then the Music switch and the gear
-    t.leftWord = math.max(floor, L.textSize(S.left.cap, H, touch))
+    -- a phone: smaller (the text floor, the 44 px tap height) and tighter, so the pair stays stacked left-middle (LEAD review of #813)
+    t.leftWord = if touch then floor else math.max(floor, L.textSize(S.left.cap, H, touch))
     local bh = math.max(math.ceil(S.left.h * u), target, 40)
+    if touch then bh = target end
     local icon = math.floor(bh * S.left.icon + 0.5)
-    local bw = math.max(math.ceil(S.left.w * u), math.ceil(icon + 5 * 0.6 * t.leftWord + 0.75 * bh))
-    local gap = math.max(4, math.floor(bh / 3))
+    local bw = if touch then math.ceil(icon + 5 * 0.6 * t.leftWord + 0.6 * bh)
+        else math.max(math.ceil(S.left.w * u), math.ceil(icon + 5 * 0.6 * t.leftWord + 0.75 * bh))
+    local gap = if touch then 6 else math.max(4, math.floor(bh / 3))
     t.toggle = math.max(floor, L.textSize(S.toggle.cap, H, touch))
     local th = math.max(math.ceil(bh * S.toggle.share), S.toggle.minH, target)
     local sh = math.max(math.min(th, math.ceil(bh * 0.45)), 18) -- the visible switch; the row keeps the 44 px tap height on touch
@@ -97,10 +127,8 @@ function R.layout(lay: any, p: any): any
         y0 = stackBottom + gap
         local th0 = lay.thumbZone or (function() local g = L.thumbGuess(W, H) return rect(g.x - 2 * u, g.y - 2 * u, g.w + 4 * u, g.h + 4 * u) end)()
         h3.thumbZone = th0
-        -- and above the toast lane over the hotbar (it reaches into the left half on a phone)
-        local slotGuess = lay.hotbar[1].w
-        local laneTop = H - L.Spec.run.bottom * u - slotGuess - L.Spec.toast.gap * u - lay.lane.h
-        limit = math.min(th0.y, laneTop) - u
+        -- (the toast lane is narrowed below to start right of the whole left group, so it never limits the column)
+        limit = th0.y - u
     else
         y0 = math.max(S.left.top * Hs - inset, lay.chips.tellUs.y + lay.chips.tellUs.h + u)
         limit = stackTop - u
@@ -114,16 +142,16 @@ function R.layout(lay: any, p: any): any
         shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
         toggle = rect(m, index.y + bh + gap, tw, th)
         mode = "stacked"
+    elseif touch and y0 + 2 * bh + gap <= limit then
+        -- a phone: Shop over Index left-middle, the Music switch and the gear beside Shop (LEAD review of #813: stacked, no top block;
+        -- beside Index they would narrow the toast lane over the hotbar)
+        shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
+        toggle = rect(m + bw + gap, shop.y + math.floor((bh - th) / 2), tw, th)
+        mode = "stacked2"
     elseif y0 + bh + gap + th <= limit then
         shop, index = rect(m, y0, bw, bh), rect(m + bw + gap, y0, bw, bh)
         toggle = rect(m, y0 + bh + gap, tw, th)
         mode = "pair"
-    elseif touch and stackTop + bh + gap + th <= limit and stackRight + gap + 2 * bw + gap <= math.min(W * 0.75, (lay.tiles[1] or {x = W}).x - u) then
-        -- a short phone: the pair sits beside the stack, the switch under it
-        local x0 = stackRight + gap
-        shop, index = rect(x0, stackTop, bw, bh), rect(x0 + bw + gap, stackTop, bw, bh)
-        toggle = rect(x0, stackTop + bh + gap, tw, th)
-        mode = "beside"
     else
         shop, index = rect(m, y0, bw, bh), rect(m + bw + gap, y0, bw, bh)
         toggle = rect(index.x + bw + gap, y0 + math.floor((bh - th) / 2), tw, th)
@@ -197,7 +225,13 @@ function R.layout(lay: any, p: any): any
 
     -- the toast lane above the row, as wide as the room between the stack and the timers
     local rightEdge = math.min(tx, if pt.h > 0 then pt.x else tx)
-    local laneHalf = math.min(rightEdge - u - W / 2, W / 2 - stackRight - u)
+    local leftEdge = stackRight
+    if not inRun then
+        for _, r in {lay.left[1], lay.left[2], h3.toggle, h3.gear} do
+            if r.x >= 0 and r.y + r.h > rowRect.y - L.Spec.toast.gap * u - lay.lane.h then leftEdge = math.max(leftEdge, r.x + r.w) end
+        end
+    end
+    local laneHalf = math.min(rightEdge - u - W / 2, W / 2 - leftEdge - u)
     local laneW = math.max(0, math.min(L.Spec.toast.w * u, W * L.Spec.toast.share, 2 * laneHalf))
     lay.lane.w, lay.lane.x = laneW, (W - laneW) / 2
     lay.lane.y = rowRect.y - L.Spec.toast.gap * u - lay.lane.h
@@ -213,17 +247,6 @@ function R.layout(lay: any, p: any): any
                 r.w = math.max(0, 2 * (pt.x - u - W / 2))
                 r.x = (W - r.w) / 2
             end
-        end
-    end
-    -- the Studio-only test chip: top right in the hub (the Tell us chip owns the top left)
-    if not inRun then
-        local chip = lay.testChip
-        chip.x, chip.y = W - mr - chip.w, u
-        -- the Codes chip joins the chip row (Tell us, Admin) when the old rule left it out: GiftsPanel's fallback spot lands mid-screen
-        if lay.chips.codes == nil then
-            local a = lay.chips.admin
-            local codes = rect(a.x + a.w + math.max(4, u), a.y, 96, a.h)
-            if codes.x + codes.w <= chip.x - u then lay.chips.codes = codes end
         end
     end
     return lay
@@ -499,11 +522,13 @@ end
 function R.panel(W: number, H: number, touch: boolean): any
     local T = Tok
     local floor = if touch then L.PhoneFloor else L.MinText
-    local tabsW = math.max(math.floor(math.min(W, H * 1.8) * 0.09 + 0.5), if touch then L.MinTarget + 12 else 64)
+    -- desktop: about 40 % of the screen wide and 55 % high (Ride a Dino 01, LEAD review of #813), small side tabs
+    local tabsW = if touch then math.max(math.floor(math.min(W, H * 1.8) * 0.09 + 0.5), L.MinTarget + 12)
+        else math.max(math.floor(math.min(W, H * 1.8) * 0.055 + 0.5), 60)
     local tabGap = 6
-    local pw = if touch then math.min(W - 16 - tabsW - tabGap, 720) else math.min(math.floor(W * 0.56 + 0.5), 760)
+    local pw = if touch then math.min(W - 16 - tabsW - tabGap, 720) else math.min(math.floor(W * 0.40 + 0.5), 640)
     pw = math.max(pw, 360)
-    local ph = if touch then H - 12 else math.max(math.min(math.floor(H * 0.72 + 0.5), 520), 280)
+    local ph = if touch then H - 12 else math.max(math.min(math.floor(H * 0.55 + 0.5), 440), 280)
     local px = math.floor((W - (pw + tabGap + tabsW)) / 2 + 0.5)
     local py = math.floor((H - ph) / 2 + 0.5)
     local out: any = {panel = rect(px, py, pw, ph), touch = touch}
@@ -513,7 +538,7 @@ function R.panel(W: number, H: number, touch: boolean): any
     local iconS = math.floor(hh * 0.78 + 0.5)
     out.icon = rect(math.floor(pw * 0.03 + 0.5), math.floor((hh - iconS) / 2), iconS, iconS)
     out.text = {title = math.max(floor, math.floor(hh * T.Header.titleShare + 0.5)), count = math.max(floor, math.floor(hh * 0.34 + 0.5)),
-        body = math.max(floor, 16), small = floor, rarity = math.max(floor, 24), name = math.max(floor, 18), income = math.max(floor, 17), button = math.max(floor, 18)}
+        body = math.max(floor, 16), small = floor, rarity = math.max(floor, 30), name = math.max(floor, 18), income = math.max(floor, 20), button = math.max(floor, 18)} -- the tooltip's rarity word big (RaD "Mythic")
     out.title = rect(out.icon.x + iconS + math.floor(iconS / 2), 0, math.ceil(5 * 0.62 * out.text.title), hh)
     local closeS = math.max(math.floor(hh * T.Header.closeShare + 0.5), if touch then L.MinTarget else 0)
     closeS = math.min(closeS, hh)
@@ -557,7 +582,7 @@ function R.panel(W: number, H: number, touch: boolean): any
     cw = math.floor((out.grid.w - 10 - (cols - 1) * cg) / cols) -- 10 px for the scroll bar
     out.cols, out.cardGap, out.card = cols, cg, {w = cw, h = math.floor(cw * T.Card.ratio + 0.5)}
     out.tabs = {}
-    local tabH = math.max(math.floor(ph * 0.24 + 0.5), L.MinTarget)
+    local tabH = math.max(math.floor(ph * (if touch then 0.24 else 0.2) + 0.5), L.MinTarget)
     for i = 1, 2 do out.tabs[i] = rect(px + pw + tabGap, py + hh + (i - 1) * (tabH + tabGap), tabsW, tabH) end
     -- the tooltip card (Ride a Dino 01): about two cards wide
     out.tip = {w = math.max(math.floor(cw * 1.6 + 0.5), 170), h = 0}

@@ -93,6 +93,14 @@ function K.reskin(o: GuiObject, role: string)
     end
     K.surface(o, role)
 end
+-- An older text button (Tell us!, Codes) as a kit chip: its own text and stroke hidden, the kit surface, the word as kit text.
+function K.chip(b: TextButton, words: string, size: number, role: string?)
+    b.TextTransparency, b.TextStrokeTransparency, b.AutoButtonColor = 1, 1, false
+    K.reskin(b, role or "neutral")
+    local w = b:FindFirstChild("Word") :: TextLabel? or K.Text(b, "Word", words, size, "body", b.ZIndex + 2)
+    w.Text, w.Size = words, UDim2.fromScale(1, 1)
+    K.size(w, size)
+end
 -- A role change (a sort button picked / not picked) keeps the outline and the corner.
 function K.recolour(o: GuiObject, role: string)
     local r = T.Roles[role] or T.Roles.neutral
@@ -115,6 +123,28 @@ function K.Button(parent: Instance, name: string, role: string, text: string?, s
     end
     b.Parent = parent
     return b
+end
+-- A tap area bigger than its drawing (a phone's 44 px "+" around a smaller square): a see-through button with the kit face "Face" centred
+-- in it; K.face(b, side) sizes the drawn square.
+function K.HitButton(parent: Instance, name: string, role: string, text: string?, size: number?): TextButton
+    local b = Instance.new("TextButton")
+    b.Name, b.Text, b.AutoButtonColor, b.BackgroundTransparency, b.BorderSizePixel = name, "", false, 1, 0
+    b.ZIndex = if parent:IsA("GuiObject") then parent.ZIndex + 1 else 5
+    local face = Instance.new("Frame")
+    face.Name, face.AnchorPoint, face.Position, face.Size, face.ZIndex = "Face", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), b.ZIndex
+    face.Active = false
+    K.surface(face, role)
+    if text then
+        local w = K.Text(face, "Word", text, size or 18, "body", face.ZIndex + 2)
+        w.Size, w.TextXAlignment = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
+    end
+    face.Parent = b
+    b.Parent = parent
+    return b
+end
+function K.face(b: GuiObject, side: number)
+    local face = b:FindFirstChild("Face") :: Frame?
+    if face then face.Size = UDim2.fromOffset(side, side) end
 end
 function K.CloseButton(parent: Instance, size: number?): TextButton
     local b = K.Button(parent, "Close", "close", "X", size or 22)
@@ -290,7 +320,7 @@ end
 function K.KeyHint(parent: GuiObject, key: string, size: number): Frame
     local f = Instance.new("Frame")
     f.Name, f.BorderSizePixel, f.BackgroundColor3, f.ZIndex = "KeyHint", 0, c3(T.Card.body), parent.ZIndex + 4
-    f.Size, f.AnchorPoint, f.Position = UDim2.fromOffset(size + 6, size + 6), Vector2.new(0.5, 0.5), UDim2.fromOffset(2, 2)
+    f.Size, f.AnchorPoint, f.Position = UDim2.fromOffset(size + 6, size + 6), Vector2.new(0, 0), UDim2.fromOffset(3, 3) -- on the button's own corner (RaD's Q)
     stroke(f, T.Outline.button, 2, Enum.ApplyStrokeMode.Border)
     corner(f)
     local t = K.Text(f, "Key", key, size, "title", f.ZIndex + 1)

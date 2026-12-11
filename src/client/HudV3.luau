@@ -101,8 +101,8 @@ end
 
 -- ================================================================ build
 local function build(root: GuiObject)
-    ui.plusSize = K.Button(root, "PlusSize", "primary", K.PlusWord, 22)
-    ui.plusCrystals = K.Button(root, "PlusCrystals", "primary", K.PlusWord, 22)
+    ui.plusSize = K.HitButton(root, "PlusSize", "primary", K.PlusWord, 22)
+    ui.plusCrystals = K.HitButton(root, "PlusCrystals", "primary", K.PlusWord, 22)
     ui.plusSize.Activated:Connect(function() plus("size") end)
     ui.plusCrystals.Activated:Connect(function() plus("crystals") end)
     -- the Music switch: the word and the switch on one dark button (the whole row is the tap target)
@@ -191,8 +191,9 @@ function M.layout(newLay: any, running: boolean)
     place(ui.plusSize, h3.plusSize)
     place(ui.plusCrystals, h3.plusCrystals)
     for _, b in {ui.plusSize, ui.plusCrystals} do
-        local w = b:FindFirstChild("Word") :: TextLabel?
-        if w then K.size(w, math.max(t.plus, math.floor(h3.plusSize.h * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
+        K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+        local w = b:FindFirstChild("Word", true) :: TextLabel?
+        if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
     end
     -- hub only: the Music switch, the hotbar; the PAW square is placed by PhoneHud as a right tile (M.placePaw)
     place(ui.music, if inRun then OFF else h3.toggle)

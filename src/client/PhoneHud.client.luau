@@ -678,7 +678,7 @@ local function layout()
         if not inRun and gear.button.Visible then
             local g = lay.hud3.gear
             put(gear, g)
-            local iconS = g.h * 0.76
+            local iconS = g.h * 0.9 -- a clear gear on a small square (LEAD review of #813)
             inner(gear.holder :: Frame, {x = (g.w - iconS) / 2, y = (g.h - iconS) / 2, w = iconS, h = iconS})
         end
     end
