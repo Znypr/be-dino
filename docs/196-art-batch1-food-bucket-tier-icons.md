@@ -1,6 +1,6 @@
 # 196 Art batch 1: food, paint bucket and tier icon candidates (2026-10-18)
 
-Status: **candidates only. Nothing is uploaded, nothing is bound, nothing is in the game.** The owner picks, then the lead uploads (needs the Decal-to-image-id step, [docs/120](120-pending-owner-uploads-checklist.md)). Task row: BD-1094. Related: BD-1078 (paint bucket), [docs/catalog/Home.md](catalog/Home.md) (Missing list), [docs/109](109-owner-art-prompt-pack.md) C2.
+Status: **candidates only. Nothing is uploaded, nothing is bound, nothing is in the game.** The owner picks, then the lead uploads (needs the Decal-to-image-id step, [docs/120](120-pending-owner-uploads-checklist.md)). Task row: [BD-1094](kanban/rows/BD-1094.md). Related: [BD-1078](kanban/rows/BD-1078.md) (paint bucket), [docs/catalog/Home.md](catalog/Home.md) (Missing list), [docs/109](109-owner-art-prompt-pack.md) C2.
 
 ## What was made
 Three ChatGPT image sheets, made with the owner's ChatGPT account in his browser (Claude in Chrome), in the style of his class icon sheet (chunky, round, soft matte, thick dark outline, no text). Each sheet came out as a clean grid on the first try; nothing was regenerated.
@@ -38,5 +38,5 @@ The 44 cut pictures (transparent PNG, 512 px) are in `resources/archive/ui/v2/ca
 - Rainbow sheen texture is not in this batch (it needs a Blender render).
 - Not checked in Studio or on a phone; 64 px readability was only checked on the contact sheet.
 - Ruler ids on the labelled sheets (A1, B3 ...) are the sheet cells; the file ids above are per item.
-- Next: the owner picks; the lead uploads as an Image through Studio (docs/120), binds `food-*`, `paint_bucket` and `tier_emerald`, and adds one docs/77 line per chosen picture. No asset id exists yet.
+- Next: the owner picks; the lead uploads as an Image through Studio (docs/120), binds `food-*`, `paint_bucket` and `tier_emerald`, and adds one [docs/77](77-asset-registry.md) line per chosen picture. No asset id exists yet.
 - Side effect to know: while starting the first chat, one click landed on a suggestion chip and started a chat titled "Assemble Appeal Evidence" in the owner's ChatGPT history (a Roblox appeal draft). Nothing was sent anywhere; the owner may delete that chat.

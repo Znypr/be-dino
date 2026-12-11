@@ -9,7 +9,7 @@ Status: **HISTORICAL, superseded 2026-10-16 by [docs/119](119-catch-rate-15-per-
 | --- | --- | --- | --- |
 | `Config.FoodCatchRate` | 40/500 | **4/500** | owner decision |
 | `Config.RunEggMaxPerRun` | 500 | **50** (= 6,250 food) | a 5,000-food run (40 eggs) is not truncated |
-| `Config.SpeciesRunBoost` | {1, 1.9, 4.7, 4.5, 4} | **{1, 1, 1.1, 1.1, 1.1}** | docs/88: rares must not get easier; adjacent tier ratios stay 0.33 / 0.15 / 0.22 / 0.14 |
+| `Config.SpeciesRunBoost` | {1, 1.9, 4.7, 4.5, 4} | **{1, 1, 1.1, 1.1, 1.1}** | [docs/88](88-exponential-rarity.md): rares must not get easier; adjacent tier ratios stay 0.33 / 0.15 / 0.22 / 0.14 |
 | `Config.EggRarityBoostMaxEggs` | 400 | **40** | full boost at 5,000 food |
 | `NestLuckTiers[1].rarityBoostEggs` | 200 | **40** | stays at full boost (now a mild effect by design) |
 | `Config.NestMinCatches` / `NestEggsPerExtraNest` | 8 / 100 | **1 / 10** | same nest counts per run as before (4 eggs -> 1 nest, 40 eggs -> 3 = cap) |
@@ -30,5 +30,5 @@ Previous 40/500 rate for comparison: 500 food gave 2.1 Rare+ eggs (now 0.16); 5,
 ## Honest caveats
 * **SUPERSEDED / historical (2026-10-15):** the owner reviewed the ladder; the current one is 6 Base (same species, any pattern) / 3 Gold / 2 Emerald ([AGENTS.md](../AGENTS.md) line 44, [docs/90](90-fusion-ladder-v2.md), [docs/155](155-fusion-ladder-source-vs-docs-audit.md)). The next bullet is the 2026-10-14 state: **Fusion pacing is now 10x slower** (Gold = 15 Base of the same species + pattern). `tools/simulate_fusion_ladder.py` defaults were updated to 4 / 40 eggs per run; the ladder or egg sources need an owner review.
 * Rare chance per egg is at most about 10% higher than the base odds at full boost. A smaller boost cannot make a short run "meaningful" without making rares easier; the owner decides if a different feel is wanted (docs/88 open questions).
-* The old docs/09 sample of 213/133/45/9 for a big run is no longer reachable with 40 eggs; the 40-egg mix is about 29 / 10 / 1.4 / 0.3 / 0.04.
+* The old [docs/09](09-reward-economy.md) sample of 213/133/45/9 for a big run is no longer reachable with 40 eggs; the 40-egg mix is about 29 / 10 / 1.4 / 0.3 / 0.04.
 * The Eggs screen batch sizes and the Studio/phone feel are not verified.

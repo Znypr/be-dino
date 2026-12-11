@@ -1,6 +1,6 @@
 # Build 012: security and multiplayer regression test
 
-Build 012 begins BD-018. It keeps the accepted player-facing UI and adds a temporary security harness.
+Build 012 begins [BD-018](kanban/rows/BD-0018.md). It keeps the accepted player-facing UI and adds a temporary security harness.
 
 ## Hardening change
 
@@ -28,4 +28,4 @@ Use the existing private test experience or another private copy with Studio API
 7. Let A collect one food, then eat B. A gains exactly one Catch Score and +25 Growth from predation; B gets one run ending/summary and one respawn.
 8. After B's spawn protection ends, have B start END RUN while A tries to eat B during the 3-second channel. Only one terminal outcome may win: B gets one summary and one respawn, with no duplicate reward/settlement. Stop the test and start again once to confirm committed inventory still loads.
 
-If all eight pass, the main BD-018 gameplay/security regression is accepted. BD-019 still requires real-device/load and published-asset validation.
+If all eight pass, the main BD-018 gameplay/security regression is accepted. [BD-019](kanban/rows/BD-0019.md) still requires real-device/load and published-asset validation.

@@ -39,7 +39,7 @@ Priority: **P1** = the owner named it or a player sees it in the first minute; *
 | BGSI | Top-centre: the quest card. Left-middle: 2 resource bars (bubbles, coins). Bottom-centre: a height bar. Nothing else on a fresh profile (`bgsi-phone-03-hud-onboarding.png`). |
 | **Be Dino** | Top-centre: POTIONS, the shield badge, the health bar, the SIZE bar and the hint line, all stacked **over the dino**. Top-right: two wide cream plates (crystals, weather) with one short line each. Top-left: EGGS. Bottom-centre: HOME, and Admin (owner only). Right: LEAP and CHOMP (`bedino-02`, `bedino-04`). |
 | **Gap** | Every top game gives each corner one job and keeps the middle third free. We put five things in the top centre over the character, and the right-hand plates are mostly empty space. |
-| **Fix** | **BD-1258 (P1)**: zones with numbers (the row has the full list). |
+| **Fix** | **[BD-1258](kanban/rows/BD-1258.md) (P1)**: zones with numbers (the row has the full list). |
 
 ### 2.2 Button sizes and spacing (px at 1440 height)
 
@@ -50,7 +50,7 @@ Priority: **P1** = the owner named it or a player sees it in the first minute; *
 | GAG | Rail buttons 335 x 145, 18 px apart. Hotbar slots 260 x 210. |
 | **Be Dino** | LEAP and CHOMP 360 x 150 (fine). HOME 450 x 150. The POTIONS row is a 140 px icon plus a word with no plate. The weather and crystal plates are 740 x 160 and 600 x 120 for one short value. |
 | **Gap** | Our sizes are fine. The waste is plates far wider than their text. |
-| **Fix** | BD-1258 (zones), BD-1259 (plates shrink to their text). |
+| **Fix** | BD-1258 (zones), [BD-1259](kanban/rows/BD-1259.md) (plates shrink to their text). |
 
 ### 2.3 Font sizes and outlines (cap height at 1440 px)
 
@@ -82,7 +82,7 @@ Priority: **P1** = the owner named it or a player sees it in the first minute; *
 | SAB | A compact modal (37 % wide), blurred world, tabs in the header; "Someone is stealing your X" as outlined text above the hotbar (`sab-phone-03`, `04`). |
 | **Be Dino** | The toast is a cream card at y 80, which lies **on the SIZE bar and the health bar** (`bedino-04`). ToastSlot's keepClear list does not contain the SIZE bar, the hint, the POTIONS row or the shield. |
 | **Gap** | Nobody puts a toast card over their HUD. They use one outlined line in a free lane. |
-| **Fix** | **BD-1260 (P1)**: one bottom-centre lane above HOME, outlined text and no card, every HUD rect in keepClear. |
+| **Fix** | **[BD-1260](kanban/rows/BD-1260.md) (P1)**: one bottom-centre lane above HOME, outlined text and no card, every HUD rect in keepClear. |
 
 ### 2.5 World labels
 
@@ -93,7 +93,7 @@ Priority: **P1** = the owner named it or a player sees it in the first minute; *
 | GAG | Plant names with mutation lists **overlap the money corner** (`gag-phone-03`). |
 | **Be Dino** | "+3 Crystals" is **cut off at the right edge** (`bedino-03`). |
 | **Gap** | Overlaps happen in the top games too, but a cut-off word looks broken. |
-| **Fix** | **BD-1262 (P2)**: number plus icon only, outlined, clamped inside the safe area and off the HUD rects. |
+| **Fix** | **[BD-1262](kanban/rows/BD-1262.md) (P2)**: number plus icon only, outlined, clamped inside the safe area and off the HUD rects. |
 
 ### 2.6 Character shadow
 
@@ -102,7 +102,7 @@ Priority: **P1** = the owner named it or a player sees it in the first minute; *
 | GAG, SAE, PS99, SAB | No blob: only the engine sun shadow, soft at phone quality (`gag-phone-04-shop-shadows.png`: the stall and the avatar cast plain sun shadows). |
 | **Be Dino** | ContactShadow stacks three translucent discs (1.00 / .72 / .46), which read as a dark disc with hard rings (`bedino-02`, `04`, owner: "really low quality"). |
 | **Studio test** 2026-11-17 | Raptor stand-ins on grass. A = today's discs: visible rings (`docs/evidence/review-2026-10-17/590`). B = no blob: no contact shadow in the test. C = **one** part with a Top Decal using the built-in `rbxasset://textures/glow.png`, tinted (12, 20, 16), Transparency 0.25: a smooth falloff with no ring (`591`, left). D = the same at 0.10: too dark (`591`, right). Engine shadows with ShadowSoftness 0.2 showed no visible sun shadow for the stand-ins in the edit capture (`592`), so engine-only cannot replace the blob here. |
-| **Fix** | **BD-1261 (P1)**: option C. One part instead of three, which is also cheaper on the phone. The texture is part of every Roblox client, so no upload and no new art. A custom Blender blob can come later if the owner wants one. |
+| **Fix** | **[BD-1261](kanban/rows/BD-1261.md) (P1)**: option C. One part instead of three, which is also cheaper on the phone. The texture is part of every Roblox client, so no upload and no new art. A custom Blender blob can come later if the owner wants one. |
 
 ### 2.7 Camera distance
 
@@ -130,11 +130,11 @@ The top games leave the middle third of the screen (x 33-67 %, y 25-80 %) free o
 | SAE, SAB | No custom loading screen (`sae-phone-01`, `sab-phone-01`) |
 | **Be Dino** | Logo, mascot, a progress plate and a tip plate. Good, but the logo's first letter reads oddly at 1440 px and the two plates touch (`bedino-01`) |
 
-**Fix: BD-1264 (P3).**
+**Fix: [BD-1264](kanban/rows/BD-1264.md) (P3).**
 
 ### 2.10 Low-poly dino up close
 
-The faceted green dino looks rough at phone distance (`bedino-02`, `03`). This is already the biggest look gap in [242](242-full-benchmark-2026-11-16.md) row 7 and is owned by BD-1216 (V3 dinos). No new row.
+The faceted green dino looks rough at phone distance (`bedino-02`, `03`). This is already the biggest look gap in [242](242-full-benchmark-2026-11-16.md) row 7 and is owned by [BD-1216](kanban/rows/BD-1216.md) (V3 dinos). No new row.
 
 ### 2.11 Settings (owner asked for a full UI read)
 
@@ -190,7 +190,7 @@ Everything has a thick black outline. Titles are 4.5 % h, labels 3.1 to 3.8 % h,
 | Weather chip (top-right) | A cream plate 740 px wide, "Next: 1 min" at 33 px | The timer style, bottom-right, "in 1 min" |
 | HUD buttons (HOME, rail) | HOME bottom-centre; the rail inside the menus | Left rail word buttons (Home, Shop, Dinos, Eggs, Potions) in the standard size |
 
-**Featured tab idea (Crystal Shop):** the first side tab and the page the shop opens on. One big card for this week's new thing (a new aura, trail or egg), with its odds row in kid words for eggs, a crystal price, and "3 days left" in the timer style. Under it, "-- NEW --" with 2 more cards. Rules: crystals only, no crossed-out "worth" prices, no countdown pressure beyond the plain "days left", and it rotates from content we already have (no Robux line). The row is BD-1270.
+**Featured tab idea (Crystal Shop):** the first side tab and the page the shop opens on. One big card for this week's new thing (a new aura, trail or egg), with its odds row in kid words for eggs, a crystal price, and "3 days left" in the timer style. Under it, "-- NEW --" with 2 more cards. Rules: crystals only, no crossed-out "worth" prices, no countdown pressure beyond the plain "days left", and it rotates from content we already have (no Robux line). The row is [BD-1270](kanban/rows/BD-1270.md).
 
 ### 2.13 More owner references from the same game: HUD, item cards, stations, Fusion, Index, backpack (OWNER TARGET)
 
@@ -200,17 +200,17 @@ The owner sent ten more phone screenshots of Steal an Egg (local only, `be-dino-
 
 | Piece | Theirs | Our rule |
 | --- | --- | --- |
-| Event banner | Top-centre, right next to the Roblox bar. An icon, one line ("Skyfall is happening in Stormlands!", about 2.5 % h), and a timer line under it ("Ends In: 4:26", about 1.7 % h), on a faint see-through strip, not a plate | **Our weather card becomes this** (BD-1271): icon plus "Rain is here!" at 3 % h, timer line "3 min left" at 2.8 % h (their timer is too small for our 40 px floor), faint strip at 35 % opacity, no plate. Kid words only: "3 min left", never "2:59" or "4m 26s" |
-| Left | EXACTLY two big rectangular word buttons (green Shop, cyan Index), stacked, plus one small toggle with a label | Two word buttons: **Shop** and **Dinos** (BD-1269). Everything else goes in the right column |
+| Event banner | Top-centre, right next to the Roblox bar. An icon, one line ("Skyfall is happening in Stormlands!", about 2.5 % h), and a timer line under it ("Ends In: 4:26", about 1.7 % h), on a faint see-through strip, not a plate | **Our weather card becomes this** ([BD-1271](kanban/rows/BD-1271.md)): icon plus "Rain is here!" at 3 % h, timer line "3 min left" at 2.8 % h (their timer is too small for our 40 px floor), faint strip at 35 % opacity, no plate. Kid words only: "3 min left", never "2:59" or "4m 26s" |
+| Left | EXACTLY two big rectangular word buttons (green Shop, cyan Index), stacked, plus one small toggle with a label | Two word buttons: **Shop** and **Dinos** ([BD-1269](kanban/rows/BD-1269.md)). Everything else goes in the right column |
 | Right | A column of small square colour tiles (egg, paw, orb), 8.3 % h each | Right column squares: Eggs, Fusion, Potions, then the gear (BD-1258) |
-| Bottom-left | Two lines, each an icon plus a huge italic outlined number (speed, money) | Crystals and eggs (BD-1268) |
+| Bottom-left | Two lines, each an icon plus a huge italic outlined number (speed, money) | Crystals and eggs ([BD-1268](kanban/rows/BD-1268.md)) |
 | Bottom-right | Timers in the same style ("Skyfall ends in 4m 26s", "in 4m 16s") | Weather "3 min left" and potion timers in the same style, kid words (BD-1268) |
 | Bottom-centre | A 2-slot hotbar of dark see-through squares | LEAP and CHOMP as 2 dark see-through squares (BD-1258) |
 | Middle | Empty | Empty (BD-1258) |
 
 **World stations (refs 3, 5, 6).**
 
-| Piece | Theirs | Our rule (BD-1272) |
+| Piece | Theirs | Our rule ([BD-1272](kanban/rows/BD-1272.md)) |
 | --- | --- | --- |
 | Station word | ONE big floating word per station in its own colour with a thick dark outline, no plate: red "SELL", yellow "CRYSTAL EGG", yellow "TRAILS SHOP" (about 7 % h tall at mid distance) | One word per plaza station in its own colour: EGGS yellow, POTIONS green, SHOP blue, DINOS orange, FUSION cyan. A 3D SurfaceGui sign or a BillboardGui with a size in studs, so it shrinks with distance |
 | Progress under the word | "Fuse Machine" in cyan, then "0/3" under it | "FUSION" plus "2/6"; nests "1/5 ready"; Index "12/22" |
@@ -221,16 +221,16 @@ The owner sent ten more phone screenshots of Steal an Egg (local only, `be-dino-
 
 **Item card window (ref 4, "Trail Shop") = the template for the Potion Shop, Crystal Shop items, Eggs and auras/trails.**
 
-| Piece | Theirs | Our rule (BD-1266, added) |
+| Piece | Theirs | Our rule ([BD-1266](kanban/rows/BD-1266.md), added) |
 | --- | --- | --- |
 | Window | Centred, 43 % w x 56 % h. Striped title bar in that shop's colour (purple), title on the left, red X | Item windows 43 % w (the 58 % window of s2.12 is for long shops with sections). Title bar in the shop's colour |
 | Background | The world is blurred while it is open | A BlurEffect (Size 12) on the camera while any window is open, removed on close |
 | HUD | Stays visible around the window (counters, side buttons, event banner) | The window never covers the HUD corners; the HUD stays |
-| Cards | 3 tall cards in a row, 44 % h tall, each ONE solid saturated colour by rarity (gold Legendary, red Mythic, purple Cosmic with a galaxy texture). Name bold and outlined, rarity word small under it. A big 3D render fills the card. A dark strip with the effect, the number in green ("x4 Speed"). A full-width green "Equip" button | Card colour = our rarity colour from docs/114 s5: Common #808E9E, Uncommon #5DED1F, Rare #2ECEFF, Epic #C256FF, Legendary #FFD22B, Mythic #F73930 (Mythic may carry a texture made in Blender). The render is a ViewportFrame of the real model, or a Blender render; never code-drawn. Effect strip: "Speed +20%" with the number green, 3.1 % h. Button full width, 5 % h: "Buy" with the crystal price, or "Equip" / "Use" when owned |
+| Cards | 3 tall cards in a row, 44 % h tall, each ONE solid saturated colour by rarity (gold Legendary, red Mythic, purple Cosmic with a galaxy texture). Name bold and outlined, rarity word small under it. A big 3D render fills the card. A dark strip with the effect, the number in green ("x4 Speed"). A full-width green "Equip" button | Card colour = our rarity colour from [docs/114](114-handbook.md) s5: Common #808E9E, Uncommon #5DED1F, Rare #2ECEFF, Epic #C256FF, Legendary #FFD22B, Mythic #F73930 (Mythic may carry a texture made in Blender). The render is a ViewportFrame of the real model, or a Blender render; never code-drawn. Effect strip: "Speed +20%" with the number green, 3.1 % h. Button full width, 5 % h: "Buy" with the crystal price, or "Equip" / "Use" when owned |
 
 **Fusion screen (ref 7, "Fuse Machine") = the template for our Fusion (6 of a dino make a Gold one).** Ours fails R8 in the cohesion matrix today (`docs/evidence/2026-11-16-screens-cohesion/cohesion-matrix.md`).
 
-| Piece | Theirs | Our rule (BD-1273) |
+| Piece | Theirs | Our rule ([BD-1273](kanban/rows/BD-1273.md)) |
 | --- | --- | --- |
 | Frame | The same striped frame and red X, 35 % w x 62 % h | The standard frame, Fusion colour (cyan) |
 | Rule text | Two lines. Big: "Bring 3 same Pets to Fuse", the number in red. Green italic: "Better pets give more Luck" | "Bring 6 of the same dino", the 6 in red; green line: "Get a GOLD dino!" |
@@ -241,18 +241,18 @@ The owner sent ten more phone screenshots of Steal an Egg (local only, `be-dino-
 
 **Index (refs 8 and 9, "Pet Index") = the template for our Dino Index.**
 
-| Piece | Theirs | Our rule (BD-1274) |
+| Piece | Theirs | Our rule ([BD-1274](kanban/rows/BD-1274.md)) |
 | --- | --- | --- |
 | Frame | Cyan striped title bar, red X, 49 % w x 60 % h. Tabs OUTSIDE on the right as big coloured buttons ("World" blue, "Limited" gold, 7 % h tall) | The standard frame. Outside tabs on the right: **Dinos**, Patterns, Colours. The active tab is bright, the others darker |
 | Pages | One zone per page with a tall zone picture card on the left ("Desert"); on the Limited tab, one page per egg with its own painted card ("Crystal Egg") | One page per World V3 zone (meadow, forest, pine, beach, volcano) or per egg type, with a painted zone or egg card on the left (Blender or owner art) |
-| Grid | 4 x 2 square tiles, each coloured by rarity. Unfound: a black silhouette with "???". Found: the real render and the name | 4 x 2 tiles in our rarity colours; unfound = silhouette + "???" (BD-1230 has the silhouettes); found = ViewportFrame render + name |
+| Grid | 4 x 2 square tiles, each coloured by rarity. Unfound: a black silhouette with "???". Found: the real render and the name | 4 x 2 tiles in our rarity colours; unfound = silhouette + "???" ([BD-1230](kanban/rows/BD-1230.md) has the silhouettes); found = ViewportFrame render + name |
 | Progress | A per-page bar under the grid ("2/8") and an overall bar with a book icon ("Unlocked: 52/134") | "2/8" per page, "Found 12/22" overall with the book icon |
 | Side panel | The selected pet as a big render, name, rarity, income ("$1/s" in green). Under it a Rewards box with icons and amounts and a button. Unfound selection: silhouette on a rarity-coloured background, "???" for the name and income | Selected dino: render, name, rarity, "Growth +15%" in green; unfound = silhouette on its rarity colour with "???" |
 | Claim states | "CLAIM!" bright when ready, "CLAIMED!" greyed when done | BD-1230 milestone crystals: "CLAIM!" bright green when ready, "CLAIMED!" grey when done, the reward icons with amounts above the button |
 
 **Backpack (ref 10) = the template for our dino collection on Home.**
 
-| Piece | Theirs | Our rule (BD-1275) |
+| Piece | Theirs | Our rule ([BD-1275](kanban/rows/BD-1275.md)) |
 | --- | --- | --- |
 | Panel | A see-through dark panel right above the hotbar, 37 % w x 43 % h, not a framed window: the world stays visible | The same position and size, but more solid: background at 15 % transparency, not about 50 % |
 | Tabs | A vertical tab column on the left with icon plus word (Pets / Eggs / Gear); the active tab has a white outline | Dinos / Eggs / Potions, the active one outlined white |
@@ -265,7 +265,7 @@ The owner sent ten more phone screenshots of Steal an Egg (local only, `be-dino-
 
 **Settings (ref 12) = the template for our Settings.**
 
-| Piece | Theirs | Our rule (BD-1277) |
+| Piece | Theirs | Our rule ([BD-1277](kanban/rows/BD-1277.md)) |
 | --- | --- | --- |
 | Frame | Grey-white striped title bar and red X, 34 % w x 68 % h | The standard frame in grey |
 | Rows | Full-width dark rows about 10 % h tall: a big bold title with a small subtitle ("Music / Background Music!", the subtitle about 1.6 % h) and ONE control on the right | Rows 10 % h, title 3.2 % h, subtitle 2.8 % h (raised to our floor) |
@@ -274,7 +274,7 @@ The owner sent ten more phone screenshots of Steal an Egg (local only, `be-dino-
 
 ### 2.14 Be Dino phone UI kit (the one spec all the rows build on)
 
-Everything is a **Scale value**: "% h" is the share of the screen height (the phone canvas is about 480 design px tall, so 1 % h ≈ 4.8 design px ≈ 14 px at 1440). Widths of windows are a share of the screen width ("% w"). The kit lives in Toybox (`ToyboxKit`, `ToyboxSkin`, `ToyboxLayout`) and `ChipStyle` (`Chip.apply`). The handbook floors still apply: text ≥ 14 design px, targets ≥ 44 design px, contrast ≥ 4.5:1, kid words (docs/72).
+Everything is a **Scale value**: "% h" is the share of the screen height (the phone canvas is about 480 design px tall, so 1 % h ≈ 4.8 design px ≈ 14 px at 1440). Widths of windows are a share of the screen width ("% w"). The kit lives in Toybox (`ToyboxKit`, `ToyboxSkin`, `ToyboxLayout`) and `ChipStyle` (`Chip.apply`). The handbook floors still apply: text ≥ 14 design px, targets ≥ 44 design px, contrast ≥ 4.5:1, kid words ([docs/72](72-ui-copy-and-asset-standards.md)).
 
 **1. Text.** Font FredokaOne. Every word over the world or on a coloured plate has a black UIStroke (2.5 design px for words, 3 for counters).
 
@@ -334,7 +334,7 @@ Rarity colours (docs/114 s5): Common #808E9E, Uncommon #5DED1F, Rare #2ECEFF, Ep
 | 4 | BD-1259 | P1 | Text floor 40 px (TextSize 19), counters 50 px, outlines on every HUD word |
 | 5 | BD-1260 | P1 | One toast lane bottom-centre above HOME, outlined line, no card, every HUD rect kept clear |
 | 6 | BD-1261 | P1 | Soft blob shadow: one glow.png decal instead of three discs (Studio-tested) |
-| 7 | BD-1267 | P1 | Side category tabs outside the window: 3D icon + outlined word, no plate |
+| 7 | [BD-1267](kanban/rows/BD-1267.md) | P1 | Side category tabs outside the window: 3D icon + outlined word, no plate |
 | 8 | BD-1269 | P1 | Left rail word buttons in the owner standard size (Shop-button look) |
 | 9 | BD-1271 | P1 | Weather card becomes the top-centre event banner (icon, one line, short timer, faint strip) |
 | 10 | BD-1272 | P1 | Station words + ground rings + plain ProximityPrompt + progress fraction |
@@ -344,7 +344,7 @@ Rarity colours (docs/114 s5): Common #808E9E, Uncommon #5DED1F, Rare #2ECEFF, Ep
 | 14 | BD-1270 | P2 | Crystal Shop "Featured" tab, crystals only |
 | 15 | BD-1275 | P2 | My dinos panel above the bottom bar (tabs, count, search, 5-column renders, more solid) |
 | 16 | BD-1277 | P2 | Settings in the owner standard: rows with title + subtitle, yellow sliders, ON/OFF blocks, Reduce Motion and Show other dinos |
-| 17 | BD-1263 | P2 | `tools/phone_capture.py`: adb burst, tap and sheet with the Roblox-in-front and lock-screen guard |
+| 17 | [BD-1263](kanban/rows/BD-1263.md) | P2 | `tools/phone_capture.py`: adb burst, tap and sheet with the Roblox-in-front and lock-screen guard |
 | 18 | BD-1264 | P3 | Loading screen polish (logo letter, plate gap, number on the bar) |
 
 ## 4. Rules learned for phone captures

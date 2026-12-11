@@ -1,7 +1,7 @@
 # BD-057 Phase 1: safe server-authoritative identity fusion
 
 Implemented 2026-10-13 on `claude/be-dino-development`, based on `50116b8`
-(BD-060 merge). Task status lives only in [Kanban](07-kanban.md). Owner intent is
+([BD-060](kanban/rows/BD-0060.md) merge). Task status lives only in [Kanban](07-kanban.md). Owner intent is
 [the fusion specification](46-pattern-fusion-dino-identity-and-cosmetic-progression.md);
 
 > **2026-10-15: the ladder is now 6 / 3 / 2 with an any-pattern Gold ([90](90-fusion-ladder-v2.md)); counts below are history.**
@@ -14,7 +14,7 @@ fusion, not a Fusion Menu, not trait odds and not a production migration. It pas
 one unpublished Studio memory-profile check (below) and has never run against a
 persistent profile or DataStore.
 
-> **Update 2026-10-13 (BD-064):** this document describes the Phase 1 state. Since then a
+> **Update 2026-10-13 ([BD-064](kanban/rows/BD-0064.md)):** this document describes the Phase 1 state. Since then a
 > provisional odds roller, persistent-identity flag and the `FusionAction` remote were added;
 > see [53](53-bd064-fusion-server.md) and [52](52-fusion-remote-contract.md). Statements below
 > about "no remote", "no odds" and "not persisted" are historical to Phase 1.
@@ -54,7 +54,7 @@ pattern are fused into **one NEW Gold** individual with its own server-allocated
 - `src/server/ProfileRepository.luau`: `setFusionTestRoller`, `quoteFusion`,
   `fuseDinosaurs`. All return `fusion_disabled` unless the session is an unpublished,
   memory-only Studio profile **and** `Config.IdentityFusionPreviewEnabled` is true.
-  There is no remote and no client flow (BD-065).
+  There is no remote and no client flow ([BD-065](kanban/rows/BD-0065.md)).
 - `src/shared/Config.luau`: `IdentityFusionPreviewEnabled = false`.
 
 Unchanged: production identity migration (still hard-gated off), Build 020 legacy
@@ -162,4 +162,4 @@ unpublished-only gate were exercised.
   inside the 3,000-identity / single-value sidecar, so compaction or sharding is still
   required before persistent rollout (as for BD-060).
 - Persistent enablement still requires the BD-060 rollout gates, cosmetic purchase
-  migration (BD-059) and Studio/DataStore acceptance of this transaction.
+  migration ([BD-059](kanban/rows/BD-0059.md)) and Studio/DataStore acceptance of this transaction.

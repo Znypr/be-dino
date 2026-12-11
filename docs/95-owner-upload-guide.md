@@ -3,7 +3,7 @@
 Everything below exists in the repo and works with fallbacks until it is uploaded. Uploading never breaks the game. Do these in Studio (Asset Manager) with the same account as before. After each group, tell the lead (chat) and, for images, paste the Roblox asset ids.
 
 ## A. Models: Bulk Import
-> **Update 2026-10-15:** the owner judged the rocks, plants, trees and landmarks below too low quality (code-built). Import ONLY the 16 food models for now. The rest are placeholders until replaced by generated or hand-modelled assets (BD-206).
+> **Update 2026-10-15:** the owner judged the rocks, plants, trees and landmarks below too low quality (code-built). Import ONLY the 16 food models for now. The rest are placeholders until replaced by generated or hand-modelled assets ([BD-206](kanban/rows/BD-0206.md)).
 
 ### Original list (54 FBX)
 Folder: `assets/blender/world/fbx_v2/`
@@ -22,4 +22,4 @@ Folder: `resources/effects/fx-v2/`: glowPlate, ringSoft, ringShock, starFour, ri
 
 ## D. Still needed from art / sound (not in the repo yet)
 - UI icons via ChatGPT or Blender: trail icons (10), aura icons (3+), potion icons (12), crystal pack icons, rarity badges (6 tiers), original-egg button icon, mutation icons, fusion tier badges, paint bucket, undiscovered silhouettes.
-- Sounds (weather beds and cues, softer run-end and spawn sounds): briefs in docs/85-weather-audio-briefs.md. Style rule: docs/87 (calm, soft, bubbly, quiet).
+- Sounds (weather beds and cues, softer run-end and spawn sounds): briefs in docs/85-weather-audio-briefs.md. Style rule: [docs/87](87-vision-and-feel-guide.md) (calm, soft, bubbly, quiet).

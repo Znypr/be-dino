@@ -1,6 +1,6 @@
 # Latest Studio mesh access verification
 
-2026-10-08, BD-043. Owner accepts the current hatching effects for now.
+2026-10-08, [BD-043](kanban/rows/BD-0043.md). Owner accepts the current hatching effects for now.
 
 In user-selected BeDino-Latest.rbxlx (GameId/PlaceId 0), all six imported
 species load their mesh and texture dependencies successfully: Compy, Raptor,

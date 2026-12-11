@@ -5,7 +5,7 @@ Why: [221](221-po-plan-team-and-research-2026-11-10.md) section 3 row 8 and the 
 
 Labels: the behaviour below is **CURRENT BUILD BEHAVIOR of the playtest profile only**. The default build is unchanged (flag off). The idea is the lead's reading of the research, **not an owner decision**; the words are PROVISIONAL.
 
-Part B of BD-1170 (goals for today / this week / the big dream) is **not built**; see section 7.
+Part B of [BD-1170](kanban/rows/BD-1170.md) (goals for today / this week / the big dream) is **not built**; see section 7.
 
 ## 1. What the player sees (flag on)
 
@@ -54,7 +54,7 @@ When the quiet list arrives while a revealed dinosaur is still on screen, the li
 
 ## 4. The fast reveal ([BD-1164](07-kanban.md)): decision
 
-BD-1164 (commons in about 0.5 s) is **not merged** at the time of this change (`HatchFastCommonsEnabled` does not exist in the tree), so this was decided on paper:
+[BD-1164](kanban/rows/BD-1164.md) (commons in about 0.5 s) is **not merged** at the time of this change (`HatchFastCommonsEnabled` does not exist in the tree), so this was decided on paper:
 
 **LEAD decision:** the line shows on **every** revealed duplicate, fast path included, and is not moved to the summary. Reasons: (1) it is at most 16 characters in the same place every time, and in a fast batch the number itself going up egg after egg ("3 of 6", "4 of 6", "5 of 6") is the feeling we want; (2) hiding it on commons would hide it exactly where duplicates happen (commons are most of the eggs); (3) it has no animation of its own beyond a 0.3 s fade, so it adds nothing to the reveal time. Not picked: summary only (the batch summary has no per-species rows today; it would need a new screen section) and full-show eggs only (rare eggs are rarely duplicates).
 **Open for BD-1164:** when the fast path lands, the fade delay (0.7 s with motion, 0.3 s without) must be shortened for fast eggs or the line appears after the egg is gone; a per-species line in the batch summary ("Compy: Ready for Gold!") is the natural follow-up.
@@ -78,6 +78,6 @@ BD-1164 (commons in about 0.5 s) is **not merged** at the time of this change (`
 
 The other half of BD-1170. Notes for whoever builds it:
 
-- Objectives already exist ([66](66-intake-mini-objectives.md), BD-075 to BD-078) and the goal line picks one. Part B is a **view**, not a new system: three rows, **Today** (one objective or "hatch 3 eggs"), **This week** (the nearest Gold from this document's `Dup.speciesSteps`, or the next Index milestone), **Big dream** (first Diamond, or the full Index).
+- Objectives already exist ([66](66-intake-mini-objectives.md), [BD-075](kanban/rows/BD-0075.md) to [BD-078](kanban/rows/BD-0078.md)) and the goal line picks one. Part B is a **view**, not a new system: three rows, **Today** (one objective or "hatch 3 eggs"), **This week** (the nearest Gold from this document's `Dup.speciesSteps`, or the next Index milestone), **Big dream** (first Diamond, or the full Index).
 - Reuse `DupProgress` for the fusion rows so every screen shows the same number.
 - It needs a spec first (which three goals, where they live: the Goals panel or the Index), then the build; no reward may be added without an owner decision.

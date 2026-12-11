@@ -1,11 +1,11 @@
 # 261 Catch loop: hunt wild dinos, catch the smaller ones, bring them home (owner pick 2026-12-10)
 
 Written 2026-12-10. **Status: spec only, nothing built.** No game code, no Studio, no profile change; the default build is unchanged.
-Built since: slice 1 (BD-1395, `WildCatchEnabled`); slice 2 (BD-1421, `WildRareSpawnsEnabled`, `Shared/WildRareRules`, `tools/verify_wild_rare.py`;
+Built since: slice 1 ([BD-1395](kanban/rows/BD-1395.md), `WildCatchEnabled`); slice 2 ([BD-1421](kanban/rows/BD-1421.md), `WildRareSpawnsEnabled`, `Shared/WildRareRules`, `tools/verify_wild_rare.py`;
 LEAD picks inside it: one announced dino alive at a time (a second announced roll becomes Epic), the number band beats the "Epic and up at
 least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet);
-slice 3 (BD-1448, `WildCatchEquipSizeEnabled`, `tools/verify_wild_equip.py`, see the Slice 3 paragraph for what changed);
-slice 5a (BD-1465, `WildCatchTraitsEnabled`, `tools/verify_wild_traits.py`, see the Slice 5a paragraph).
+slice 3 ([BD-1448](kanban/rows/BD-1448.md), `WildCatchEquipSizeEnabled`, `tools/verify_wild_equip.py`, see the Slice 3 paragraph for what changed);
+slice 5a ([BD-1465](kanban/rows/BD-1465.md), `WildCatchTraitsEnabled`, `tools/verify_wild_traits.py`, see the Slice 5a paragraph).
 Labels as in the handbook: **OWNER** (owner said it), **LEAD** (lead/designer proposal, owner may overrule), **CODE** (what the source does
 today), **PROVISIONAL** (number not final).
 
@@ -52,10 +52,10 @@ step above tier 5), as **10 x the target height, rounded to the nearest 5** so k
 | 3 Rare | 7.99 | **80** | Triceratops, Brachiosaurus, Baryonyx, Ichthyosaurus, Plesiosaurus |
 | 4 Epic | 8.78 | **90** | Ankylosaurus, Elasmosaurus, Quetzalcoatlus, Therizinosaurus |
 | 5 Legendary | 9.66 | **95** | Spinosaurus, Mosasaurus |
-| King (BD-992) | 10.63 | **105** | T-Rex (still the biggest base, owner "T-Rex must be the biggest") |
+| King ([BD-992](kanban/rows/BD-0992.md)) | 10.63 | **105** | T-Rex (still the biggest base, owner "T-Rex must be the biggest") |
 
 One table in code (`WildCatchRules.BaseNumber`, derived from `ScaleLadder.Sizing` + the tier, checked by the verifier so it never drifts).
-Fly, Water and Armored species use the same tier number (their bodies are already sized by bulk to the same tier level, BD-232).
+Fly, Water and Armored species use the same tier number (their bodies are already sized by bulk to the same tier level, [BD-232](kanban/rows/BD-0232.md)).
 
 ### 2.2 Size words are multipliers
 
@@ -74,7 +74,7 @@ Fly, Water and Armored species use the same tier number (their bodies are alread
   about **330 food = x1.29** (Compy 65 -> 84), about 650 food (a normal 5-minute run, ScaleLadder stage "run") = x1.52.
 - **Body follows the number:** drawn scale = word multiplier x growth scale on top of the species' own measured model (ScaleLadder rows,
   unchanged). So the body and the number always grow together, and at the same word the T-Rex is still the biggest. A Jurassic T-Rex is
-  10.63 x 2 = 21.3 studs, below today's largest drawn size (Compy x4 x BIG 1.2 = 31.7 studs), so docs/139 vegetation scale and the camera
+  10.63 x 2 = 21.3 studs, below today's largest drawn size (Compy x4 x BIG 1.2 = 31.7 studs), so [docs/139](139-giant-dino-vegetation-scale.md) vegetation scale and the camera
   rules already cover it.
 - The existing BIG trait (x1.2) is exactly the Big word: hatched BIG copies are Big; wild dinos never roll BIG (the word replaces it).
 
@@ -124,7 +124,7 @@ Per spawn, server side, seeded like NpcPredatorRules (deterministic in tests):
 ### 3.1 Rarity per spawn (owner addition 2026-12-10)
 
 Names and colours are the existing rarity table (`Theme.RarityColors`: Common, Uncommon, Rare, Epic, Legendary, Mythic); Secret reuses
-the secret-species look (docs/149). Weights per spawn, PROVISIONAL, flatter than the docs/88 hatch ladder because a spawn is seen, not owned:
+the secret-species look ([docs/149](149-secret-species.md)). Weights per spawn, PROVISIONAL, flatter than the [docs/88](88-exponential-rarity.md) hatch ladder because a spawn is seen, not owned:
 
 | Rarity | Weight % | Species pool | Announced | Approx. one per ... (about 20 spawns a minute on a full server) |
 |---|---:|---|---|---|
@@ -141,12 +141,12 @@ word (2.4), and for Legendary and up the server announcement, the beam and the r
 
 ### 3.2 Announced spawns (Legendary, Mythic, Secret)
 
-- **Chat line**, reusing the BD-1227 rare-hatch news path (`RareHatchService` decides on the server, client `HatchNewsChat` posts one
+- **Chat line**, reusing the [BD-1227](kanban/rows/BD-1227.md) rare-hatch news path (`RareHatchService` decides on the server, client `HatchNewsChat` posts one
   TextChatService system line; `RareHatch.GlobalMax = 4` per 10 s server cap reused): "**Legendary Red T-Rex has spawned!**" (rarity word,
-  colour name, species name). LEAD: unlike hatch news (docs/115 SS9 hides a secret's name), a secret SPAWN names the species, as in
+  colour name, species name). LEAD: unlike hatch news ([docs/115](115-decisions-log.md) SS9 hides a secret's name), a secret SPAWN names the species, as in
   the owner's own example, because players need to know what to look for. Second line when it is caught: "**Sam caught the Legendary T-Rex!**".
 - **World marker**: a soft vertical beam in the rarity colour over the dino, visible from anywhere, plus a small arrow at the screen edge
-  (reuse the glow-guide arrow, BD-396). Calm: no flashing, Reduce Motion = static beam.
+  (reuse the glow-guide arrow, [BD-396](kanban/rows/BD-0396.md)). Calm: no flashing, Reduce Motion = static beam.
 - **Despawn**: 3 minutes (PROVISIONAL `WildRareLifetime = 180`); the dino fades out like a defeated NPC (`FadeSeconds`, CODE) and one quiet line
   "The Legendary T-Rex ran away!".
 - **First to catch wins, ties impossible**: catches are decided only in the server catch step; each spawn record has a `claimedBy` field
@@ -180,9 +180,9 @@ inside the run), so the size number stays the thing that matters.
 - Two ways to play, as the owner described: (a) **big runs**: a Normal Compy (65) eats for about 2.5 minutes, reaches 84, and can then
   catch Normal Raptors (65) and Small Triceratops (56); (b) **small increments**: catch the biggest green dino, go home, equip it (a Big
   Raptor 78 is +20 % on the next start), repeat. Path (b) climbs without much eating; path (a) can skip ahead.
-- The HUD SIZE plate (GrowthStarEnabled, CODE) shows your number big ("SIZE 84") with your word under it; a "+N" pops as you eat (BD-1231
+- The HUD SIZE plate (GrowthStarEnabled, CODE) shows your number big ("SIZE 84") with your word under it; a "+N" pops as you eat ([BD-1231](kanban/rows/BD-1231.md)
   growth pop, CODE). One HUD ladder only: with the catch loop on, the plate shows the number instead of BIGGER/BIG/HUGE/GIANT (slice 6).
-  BD-1467 (`RunHudV3Enabled`, OWNER 2026-12-11 "Yes, build it"): the SIZE plate and the grow hint leave the run HUD; your number
+  [BD-1467](kanban/rows/BD-1467.md) (`RunHudV3Enabled`, OWNER 2026-12-11 "Yes, build it"): the SIZE plate and the grow hint leave the run HUD; your number
   (`WildCatchRules.playerNumber`) sits bottom-left one row above CRYSTALS with a "+N" pop and a "BIG!" pop on a new step, and a dino card
   top-left shows your portrait, name and word chips. See [115](115-decisions-log.md).
   BD-1473 (same flag; OWNER 2026-12-11 rejected that card HUD: copy the layout of the top dino/egg games, our own art only): the card is
@@ -190,7 +190,7 @@ inside the run), so the size number stays the thing that matters.
   in a 5-slot hotbar bottom centre (portrait, short name, rarity border) instead of DINOS n/5, an angled banner says BIG! or RARE!/EPIC!/
   LEGENDARY! for a Rare+ catch, and a biome strip names the biome on run start and after each biome storm.
 - Single balance knob: an optional catch-mode food boost `WildCatchFoodBoost = 1.0` (slice 7 retunes from telemetry if runs drift past 3 minutes).
-- Eggs from food (owner decision BD-418, `FoodCatchRate = 12/500`) stay in slices 1-6 (section 5.7).
+- Eggs from food (owner decision [BD-418](kanban/rows/BD-0418.md), `FoodCatchRate = 12/500`) stay in slices 1-6 (section 5.7).
 
 ## 5. Rules and risks
 
@@ -205,14 +205,14 @@ inside the run), so the size number stays the thing that matters.
 - **Budget (explicit numbers, lead gap 13, all PROVISIONAL):** at most 16 wild dinos per server (`WildMax`); at most 6 within 120 studs
   of any one player (`WildNearCap`, the phone cap: the spawner never adds a 7th near you); a wild dino more than 200 studs from every
   player for 20 s despawns (`WildDespawnFar`, announced rare spawns excepted until their 3-minute lifetime ends); beyond 160 studs a wild
-  dino sleeps (`SleepRange`, CODE). Low-poly model + shell tint (NpcLowPoly, no EditableImage). 16 is above the docs/101 s13 NPC budget of 8,
+  dino sleeps (`SleepRange`, CODE). Low-poly model + shell tint (NpcLowPoly, no EditableImage). 16 is above the [docs/101](101-hp-combat-classes-animations.md) s13 NPC budget of 8,
   so slice 1 records a phone number in `tools/qa/phone_budgets.json` before the flag goes to real players. Water species spawn only beside pools (slice 5).
 
 ### 5.2 Catching
 - Server catch step every 0.1 s (`PredationTickSeconds`, CODE): planar distance <= your hit radius + its hit radius (`HitRadius`, the one
   hit-size rule, CODE), vertical within 7 studs, you in an active run, your shown number > its shown number (owner 2026-12-10, no margin, no grey), carry not full. Exactly once per wild dino.
 - Feedback: the dino pops in a puff of soft sparkles (existing fx), toast "Caught a Small Raptor!", the existing `pickup_hi` cue (no new
-  sound, max 2 cues, docs/114 s7), DINOS count pops (HudRules pop). Too big: "Too big! Grow first" with the `ui_click` cue, at most once per 3 s.
+  sound, max 2 cues, [docs/114](114-handbook.md) s7), DINOS count pops (HudRules pop). Too big: "Too big! Grow first" with the `ui_click` cue, at most once per 3 s.
 - **Carry bag 5** (PROVISIONAL `WildCarryMax`): when full, toast "Bag full! Go HOME" and the finder arrow turns to point home (section 8
   gaps 1 and 4). This is the trip length.
 
@@ -220,7 +220,7 @@ inside the run), so the size number stays the thing that matters.
 - HOME (`ManualExit`) banks every carried catch in the same exactly-once settlement transaction as run eggs (`settledRuns`, CODE).
 - **OWNER D1 2026-12-10: defeat = drop-and-grab.** The carried catches fall out as wild dinos at the spot for 30 s (PROVISIONAL) with
   their own word and number, and anyone, you included after respawn, can catch them by the normal number rule; after 30 s they fade.
-  Soft copy "Your dinos ran back to the wild!". Built in slice 5; until then (slices 1-4) defeat simply loses them. BD-422 "eggs caught
+  Soft copy "Your dinos ran back to the wild!". Built in slice 5; until then (slices 1-4) defeat simply loses them. [BD-422](kanban/rows/BD-0422.md) "eggs caught
   are ALWAYS kept, also when eaten" stays true for run EGGS; only carried wild catches drop.
 - Respawn after defeat: you keep your equipped dino and its number, and get the existing spawn protection (`Config.SpawnProtectionSeconds = 5`,
   CODE, reused through `RunLifecycle.isProtected`; the lead's "3 s" is shorter than what exists, so the existing 5 s stays unless retuned in slice 7).
@@ -242,7 +242,7 @@ inside the run), so the size number stays the thing that matters.
   only shows a read-only count attribute `WildCatchCount`.
 
 ### 5.5 Flags and money
-- `Config.WildCatchEnabled = false` in source and the default profile, **true in the playtest profile** (docs/157 standing rule), added to
+- `Config.WildCatchEnabled = false` in source and the default profile, **true in the playtest profile** ([docs/157](157-playtest-profile-newest-features.md) standing rule), added to
   `release_profiles.py`, the rehearsal list and `verify_switch_on.py`. Later slices get their own flags only where they can be judged alone
   (`WildCatchRareNewsEnabled`, `WildCatchEquipSizeEnabled`).
 - **No Robux anywhere in this loop**: no paid catch, no paid lure, no paid carry space, no paid size; spawns are not a paid random item
@@ -278,7 +278,7 @@ number = your species base x Normal (or Big with the BIG trait) x growth (equip 
 comes within 40 studs (gap 1); smaller dinos flee in the minimal form (+10 % of your speed for 3 s, then tire, 5.1); bump = caught (toast,
 `pickup_hi`, DINOS n/5); bag full = toast "Bag full! Go HOME" and the arrow points home (gap 4); HOME settles the catches as collection
 entries + identities with `origin.kind = "catch"`; defeat simply loses them in this slice (OWNER D1 drop-and-grab comes in slice 5).
-Files: new `src/shared/WildCatchRules.luau` (base numbers, word multipliers, sizeNumber, canCatch = shown number strictly bigger (BD-1428), tag colour, flee timer, biome word roll, bag, tag range), new
+Files: new `src/shared/WildCatchRules.luau` (base numbers, word multipliers, sizeNumber, canCatch = shown number strictly bigger ([BD-1428](kanban/rows/BD-1428.md)), tag colour, flee timer, biome word roll, bag, tag range), new
 `src/server/WildCatchService.luau` (spawn via NpcPredatorRules helpers, near cap, far despawn, flee, catch step), new
 `src/client/WildTagClient.client.luau` (tags, finder arrow, cue), `src/client/PhoneHud` count plate, `src/server/RunLifecycle.luau`
 (snapshot), `src/server/ProfileRepository.luau` + `DinosaurIdentity.luau` (credit), `src/shared/EggTraits.luau` (optional sizeTag),
@@ -312,7 +312,7 @@ starts the next run at 78 and drawn x1.2 (verifier + Studio side-by-side picture
 - Save: additive field `equippedSizeTag` (a word or absent). The equip remote takes an optional 5th argument (the word); the server
   accepts it only with the flag on, together with the "plain" key, when the identity sidecar still holds a CAUGHT plain copy of that species
   with exactly that word (`WildCatchRules.ownsCaughtWord`, checked again inside the transaction). Every other equip removes the field; a pick
-  during a run is kept for the next spawn like any other (BD-613). Old profiles (no field) play exactly today's word (Normal, BIG = Big).
+  during a run is kept for the next spawn like any other ([BD-613](kanban/rows/BD-0613.md)). Old profiles (no field) play exactly today's word (Normal, BIG = Big).
 - In play: player attribute `EquippedSizeTag` (classified public "render") and character attribute `SizeTag` = `WildCatchRules.playerWord(big,
   word)`, set where `BigDinosaur` is set at every spawn, so a respawn keeps the dino and its word. `WildCatchService` and `WildTagClient`
   read it: number = base x word x growth (Big Raptor 78 at growth 1).
@@ -323,13 +323,13 @@ starts the next run at 78 and drawn x1.2 (verifier + Studio side-by-side picture
   "Size" row, EQUIP sends its word, the EQUIPPED tag follows the word, and a "Size" filter lists the owned words (`FusionSelection` field `sizeTag`).
 - With `SmallSpawnEnabled` (playtest) a fresh dino is drawn at 0.6 growth, so the shown start number is 0.6 x the table (Big Raptor 47,
   Normal 39); the order and every catch comparison stay the same.
-- BD-1452 (Studio QA follow-up): one number helper `WildCatchRules.playerNumber(species, word, growthScore, Config, HubScaleRules)` is used
+- [BD-1452](kanban/rows/BD-1452.md) (Studio QA follow-up): one number helper `WildCatchRules.playerNumber(species, word, growthScore, Config, HubScaleRules)` is used
   by the catch step, the tags and the My Dinos card, so they cannot drift; the card pill and the "Size" row show the number a run REALLY
   starts at (`startLabel`, growth 0: "Big 47" in the playtest, "Big 78" without small spawn). ONE "Size" filter (Tiny / Small / Normal /
   Big, owned words only, `FusionSelection.sizeWord`): a caught copy's word, an egg copy with the BIG trait = Big, else Normal; the separate
-  BIG chip is gone. The picked copy card has its gold ring again (Toybox card stroke is a Border stroke; it was Contextual since BD-1189).
+  BIG chip is gone. The picked copy card has its gold ring again (Toybox card stroke is a Border stroke; it was Contextual since [BD-1189](kanban/rows/BD-1189.md)).
 
-**Slice 4: home zoo (gap 6).** **REPLACED 2026-12-10 (OWNER):** crystals now come only from dinos in pens at home, not from runs; see [266](266-crystal-pens-economy.md) (BD-1429..1434). The text below is history. Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
+**Slice 4: home zoo (gap 6).** **REPLACED 2026-12-10 (OWNER):** crystals now come only from dinos in pens at home, not from runs; see [266](266-crystal-pens-economy.md) ([BD-1429](kanban/rows/BD-1429.md)..1434). The text below is history. Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
 server-side placement, at most 8 shown, rarest first); rarer ones earn a small crystal trickle while you are online (OWNER D4 yes; no
 Robux, PROVISIONAL Epic 1 / Legendary 3 / Mythic 6 / Secret 10 crystals per 10 min, capped per hour, credited by the server on its own clock).
 Files: new `src/server/HomeZooService.luau`, new `src/shared/HomeZooRules.luau`, `src/server/ProfileRepository.luau` (crystal credit,
@@ -340,13 +340,13 @@ hourly cap, nothing is paid while offline, exactly-once crediting across reconne
 species as spawn favourites (gap 9: `BiomeRotation.Featured`, `BiomeFeaturedEnabled`; with `BiomeRotationEnabled` the table keys on the
 current rotation biome meadow/jungle/desert/tundra/volcano instead of the BiomeMap region); weather events double the Rare-and-up weights
 while they last; bigger wild dinos chase and bite via NpcPredatorRules + CombatRules, the old predator list folds in, Home blocked by a
-chaser; OWNER D1 drop-and-grab (gap 5); the hidden LEAP (CoreFocusEnabled hides the button, BD-1389) returns as "Pounce": a short lunge that
+chaser; OWNER D1 drop-and-grab (gap 5); the hidden LEAP (CoreFocusEnabled hides the button, [BD-1389](kanban/rows/BD-1389.md)) returns as "Pounce": a short lunge that
 catches on landing (gap 3). Files: `WildCatchRules.luau`, `NpcPredatorRules.luau` (chase by number), `WildCatchService.luau`,
 `NpcPredatorService.luau`, `RunLifecycle.luau`, `src/server/LeapService.luau`, client leap button copy.
 **Done when:** verifier covers chase/ignore by number, per-biome odds within 1 % over 100k rolls, the weather boost, dropped dinos
 grabbable for exactly 30 s; `verify_npc_predators.py` still passes; Studio pictures of an Ember tag, a chase and a pounce.
 
-**Split 2026-12-11 (LEAD, BD-1464):** the owner paused fighting and HP (BD-1427, "no fighting or hp ... decide later"), so slice 5 is
+**Split 2026-12-11 (LEAD, [BD-1464](kanban/rows/BD-1464.md)):** the owner paused fighting and HP ([BD-1427](kanban/rows/BD-1427.md), "no fighting or hp ... decide later"), so slice 5 is
 split. Everything that hurts, chases or drops is 5b and waits for the owner's fighting decision; 5a is the safe half.
 
 **Slice 5a: wild traits, featured spawns, weather boost** (flag `WildCatchTraitsEnabled`, off by default, ON in the playtest profile).
@@ -354,8 +354,8 @@ split. Everything that hurts, chases or drops is 5b and waits for the owner's fi
    (OWNER D3: a real fusion stage); the active weather's mutation at its own `chance` plus the biome mutation at 3 % (volcanic Ember,
    conifer Frost, marsh Dewdrop, badlands Seismic); colour and pattern genes rolled like an egg's. All PROVISIONAL.
 2. **The tag shows the trait** as the small second line (icon + one word, highest first: Diamond > Emerald > Gold > Shiny > mutation;
-   one word only, kid text docs/72). The wild body uses the existing looks (`MutationLook`, `LowPolyTier`, shiny sparkle); a wild Gold
-   dino uses the baked gold textures when `GoldBakedTexturesEnabled` is on (BD-1424), else today's gold look (LEAD 2026-12-11).
+   one word only, kid text [docs/72](72-ui-copy-and-asset-standards.md)). The wild body uses the existing looks (`MutationLook`, `LowPolyTier`, shiny sparkle); a wild Gold
+   dino uses the baked gold textures when `GoldBakedTexturesEnabled` is on ([BD-1424](kanban/rows/BD-1424.md)), else today's gold look (LEAD 2026-12-11).
 3. **The caught copy keeps its traits:** settlement credits a stage catch to `collection[species].gold/emerald/diamond` (the existing
    fusion counters) and the identity record stores shiny / mutation / genes as additive fields; plain catches stay exactly as slice 1.
    Nothing stored is rewritten; flag off = slice 1 settlement byte for byte.
@@ -408,7 +408,7 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
 3 dinos home" in ObjectiveConfig), leaderboards "Best catch today" and "Rare catches" (gap 10: existing `Leaderboards.luau` /
 `LeaderboardWrites` + leaderstats), tag plate art drafted as a reviewed art task (no code-drawn final art, docs/72).
 **Done when:** owner OKs the tag/plate mock first (small-slice rule 2026-11-18), phone + desktop pictures, text >= 14 px, targets >= 44 px,
-leaderboard writes inside the existing write budget (BD-362).
+leaderboard writes inside the existing write budget ([BD-362](kanban/rows/BD-0362.md)).
 
 **Slice 7: storage, duplicates, balance.** Dino-home cap + "Let go" for crystals, duplicates also go to the existing Fusion Menu (gap 11);
 telemetry on run length / catches per run / start-number climb per run; retune the Gigantic/Jurassic multipliers, `WildCatchFoodBoost`,

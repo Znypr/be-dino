@@ -2,7 +2,7 @@
 
 Status: **Review / test**. Code and offline tests done. **Not seen in Studio, not seen on a phone.** Label: CURRENT BUILD BEHAVIOR of the playtest profile only; `Config.ToyboxUIEnabled` stays false by default, so the default build is unchanged.
 
-Why: findings P-d0e74b, P-6bd182, P-33416f, P-1b265a (Potion Shop), P-54d840 (Settings) and P-476117 (HUD buttons) of the polish loop (docs/234), on the layout rules of docs/232 (bright cream panels, 12 px gutter, one button height, dark ink without outline on cream).
+Why: findings P-d0e74b, P-6bd182, P-33416f, P-1b265a (Potion Shop), P-54d840 (Settings) and P-476117 (HUD buttons) of the polish loop ([docs/234](234-polish-loop.md)), on the layout rules of [docs/232](232-toybox-layout-rules.md) (bright cream panels, 12 px gutter, one button height, dark ink without outline on cream).
 
 ## 1. Potion Shop (`src/client/PotionToyboxPage.luau`, rects `Kit.potionLayout`)
 
@@ -20,7 +20,7 @@ Why: findings P-d0e74b, P-6bd182, P-33416f, P-1b265a (Potion Shop), P-54d840 (Se
 
 ## 3. HUD (`src/client/HudToybox.luau`, `Kit.Hud`)
 
-- LEAP, CHOMP and the weather pill: the same 60 px height and 14 px corners, an icon on the left (40 px), ONE word (LEAP, or its countdown while it recharges; CHOMP), the key hint ("E", "F") as a small round cream badge in the top-right corner (desktop only), the weather pill a flat cream chip with dark ink. HOME is grey while in a run (red is for the X only). No button is moved or resized, so TouchLayout and the BD-1193 rail fix keep their numbers; 60 px at the smallest column scale (0.75) is 45 px on screen.
+- LEAP, CHOMP and the weather pill: the same 60 px height and 14 px corners, an icon on the left (40 px), ONE word (LEAP, or its countdown while it recharges; CHOMP), the key hint ("E", "F") as a small round cream badge in the top-right corner (desktop only), the weather pill a flat cream chip with dark ink. HOME is grey while in a run (red is for the X only). No button is moved or resized, so TouchLayout and the [BD-1193](kanban/rows/BD-1193.md) rail fix keep their numbers; 60 px at the smallest column scale (0.75) is 45 px on screen.
 
 ## 4. Tests
 

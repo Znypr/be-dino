@@ -31,9 +31,9 @@ Why 70%: the standard "Back" ease-out (Roblox `Enum.EasingStyle.Back`, constant 
 ## 3. What is NOT wired (numbers and tests only)
 
 - **Card stagger:** no screen calls `UIMotion.card` yet. The shop and Index cards appear as before.
-- **News line:** there is no top-centre news line in the game yet; `newsPush` / `newsText` are ready for it (BD-1180, HUD tiles).
+- **News line:** there is no top-centre news line in the game yet; `newsPush` / `newsText` are ready for it ([BD-1180](kanban/rows/BD-1180.md), HUD tiles).
 - **Reward fly-to-wallet, wallet bump, count-up:** not wired. The wallet lives in Bootstrap, which has 12 bytes left under its size ceiling; the flying crystal also needs a picture and a look in Studio. Today's wallet number already counts up in 0.28 s; that is unchanged.
-- **Legendary shimmer:** not wired. The shine itself is UI art (docs/72: no code-drawn final art), so it waits for the kit (BD-1177).
+- **Legendary shimmer:** not wired. The shine itself is UI art ([docs/72](72-ui-copy-and-asset-standards.md): no code-drawn final art), so it waits for the kit ([BD-1177](kanban/rows/BD-1177.md)).
 
 ## 4. Flag, files, tests
 
@@ -45,7 +45,7 @@ Why 70%: the standard "Back" ease-out (Roblox `Enum.EasingStyle.Back`, constant 
 
 ## 5. Not verified, and open points
 
-- **Nothing was watched.** Whether the 70% -> 103% pop feels calm (docs/87) or too bouncy, whether 5 px reads as a press without the 3D button art of BD-1177, and whether the pop is visible at all at 80 ms: the owner judges in Studio.
+- **Nothing was watched.** Whether the 70% -> 103% pop feels calm ([docs/87](87-vision-and-feel-guide.md)) or too bouncy, whether 5 px reads as a press without the 3D button art of BD-1177, and whether the pop is visible at all at 80 ms: the owner judges in Studio.
 - **Phone:** on a phone the window fills the screen, so the 103% peak pushes its edge about 3% off screen for a moment. Not looked at.
 - **"Close 0.15 s fade":** the window is not a `CanvasGroup`, so the panel itself cannot fade; only the scrim fades, with the same small shrink and slide as before. A real fade means making the panel a `CanvasGroup`, which changes how it is drawn and needs a Studio and phone look first.
 - **Buttons inside a list or grid layout** ignore their position, so they do not sink; they still pop on release.

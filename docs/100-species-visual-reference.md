@@ -1,8 +1,8 @@
 # 100 Species visual reference (for the low-poly mesh generator)
 
-Purpose: what each creature really looks like, so generated models are recognisable. Style follows [docs/87](87-vision-and-feel-guide.md). Classes follow BD-231/232 and later owner decisions: Elasmosaurus counts as a normal ground dino, Kentrosaurus is ground, armored = Ankylosaurus, Sauropelta, Styracosaurus.
+Purpose: what each creature really looks like, so generated models are recognisable. Style follows [docs/87](87-vision-and-feel-guide.md). Classes follow [BD-231](kanban/rows/BD-0231.md)/232 and later owner decisions: Elasmosaurus counts as a normal ground dino, Kentrosaurus is ground, armored = Ankylosaurus, Sauropelta, Styracosaurus.
 
-> Sources: written from established palaeontology reference knowledge (Wikipedia/museum-level descriptions); the live Chrome browsing step was not used in this run, so sizes are approximate. Colours are mostly unknown for real animals; hints are educated guesses. Prompts are under 400 characters. Penguin class is a suggestion (not decided). Secret birds are paused (BD-232).
+> Sources: written from established palaeontology reference knowledge (Wikipedia/museum-level descriptions); the live Chrome browsing step was not used in this run, so sizes are approximate. Colours are mostly unknown for real animals; hints are educated guesses. Prompts are under 400 characters. Penguin class is a suggestion (not decided). Secret birds are paused ([BD-232](kanban/rows/BD-0232.md)).
 
 ## Species list check
 Shipped ids (Config.SpeciesOrder, 22): all are in the requested list. Requested but NOT shipped yet: Kentrosaurus, Sauropelta, Styracosaurus, Liopleurodon, Archelon, and the secret birds Chicken, Pigeon, Duck, Dodo, Penguin (Chickosaurus is the chicken). Shipped but missing from the list: none.

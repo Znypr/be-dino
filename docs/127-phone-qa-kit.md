@@ -16,11 +16,11 @@ Access (owner-only, default off): `Config.QaOverlayEnabled = false` and `QaOverl
 
 ## 2. Owner runbook (about 45 minutes)
 
-1. On your PC: in `src/shared/Config.luau` set `QaOverlayEnabled = true` and `QaOverlayUserIds = {<your UserId>}`. Run `python tools/build.py`, open the generated place, publish it to your **private** playtest experience (see the BD-004 playtest profile). Do **not** commit or push the change; `git checkout src/shared/Config.luau` afterwards.
+1. On your PC: in `src/shared/Config.luau` set `QaOverlayEnabled = true` and `QaOverlayUserIds = {<your UserId>}`. Run `python tools/build.py`, open the generated place, publish it to your **private** playtest experience (see the [BD-004](kanban/rows/BD-0004.md) playtest profile). Do **not** commit or push the change; `git checkout src/shared/Config.luau` afterwards.
 2. Phone: join the private place. Note device model, Android version, RAM, graphics quality (Settings) in a text file.
 3. Top right shows the overlay. Tap **Next step** until the step name matches where you are, then **Mark**. It says "Marked!" and the server writes the line.
 4. Get the log: Studio "Server" output cannot see a published server; use the Creator Hub > Analytics > Logs / the in-experience **Developer Console** (F9 on desktop, Settings > Developer Console on phone) Server log tab, copy the `[BD-QA]` lines into `phone.log`. (In Studio, Test > Start with a local server the lines appear in Output.)
-5. `python tools/qa/phone_report.py phone.log --md` and paste the table into this doc (section 6) and the BD-085 / BD-322 rows. Add screenshots of the Developer Console Memory tab and MicroProfiler per [107](107-offline-mobile-budget.md) section 5.
+5. `python tools/qa/phone_report.py phone.log --md` and paste the table into this doc (section 6) and the [BD-085](kanban/rows/BD-0085.md) / [BD-322](kanban/rows/BD-0322.md) rows. Add screenshots of the Developer Console Memory tab and MicroProfiler per [107](107-offline-mobile-budget.md) section 5.
 
 The overlay's own cost: one workspace scan every 5 s (yielding) and a 0.5 s text refresh. Expect a tiny hitch on the scan. Particles are a **proxy**: Roblox has no live particle count, so it shows enabled emitters and the sum of their `Rate` (rate x lifetime 0.5-1 s is about the live count). EditableImage values come from `LowPolyImagesMiB` / `LowPolyImagesLive` (workspace attributes, docs/107); hatch v2 bakes are not in that attribute.
 
@@ -38,8 +38,8 @@ Use a Phone-class viewport (short side under 600 px, 844x390 is the reference). 
 | 6 | `goals_panel` | Hub | Open the **Goals** panel, mark with it open | fps, layout fits (section 4) |
 | 7 | `peaceful_button` | Before a run | Look at the **Peaceful** button, tap it twice (ON/OFF), mark | target size (section 4) |
 | 8 | `settings` | Hub | Open **Settings**, toggle Effects Full / Lite / Off, mark once at Full and once at Off | particles/s drop, fps gain |
-| 9 | `sound_lab` | Settings (Sound Lab page, BD-343) | Open it if the build has it; else skip and write "not in build" | target size (section 4) |
-| 10 | `class_picker` | Class picker line (BD-246/BD-247), only when `CombatEnabled` is on in a Studio build | Open and mark; else skip and write "not in build" | target size (section 4) |
+| 9 | `sound_lab` | Settings (Sound Lab page, [BD-343](kanban/rows/BD-0343.md)) | Open it if the build has it; else skip and write "not in build" | target size (section 4) |
+| 10 | `class_picker` | Class picker line ([BD-246](kanban/rows/BD-0246.md)/BD-247), only when `CombatEnabled` is on in a Studio build | Open and mark; else skip and write "not in build" | target size (section 4) |
 | 11 | `shops` | Hub | Open Crystal Shop and Potion Shop, mark in each | fps, EditableImage MiB (previews) |
 | 12 | `end` | Hub | Wait 10 min of normal play, mark | memory growth since step 1 (leak check) |
 
@@ -50,7 +50,7 @@ Extra counts from [107](107-offline-mobile-budget.md) section 5: repeat step 2 w
 Tick on the phone (844x390 or smaller); a failed line becomes a bug on the matching BD row.
 
 - [ ] **Peaceful button** (`PeacefulToggle`, hub and Settings): the whole button is at least 44 px tall and wide when measured on screen (not the design size); its helper line reads at 14 px or more; two taps toggle ON/OFF without hitting a neighbour.
-- [ ] **Goals panel** (BD-427): the open/close control and each line are at least 44 px; no line is cut at the right edge; the panel does not cover LEAP, the weather timer or the run HUD; scrolls if taller than the screen.
+- [ ] **Goals panel** ([BD-427](kanban/rows/BD-0427.md)): the open/close control and each line are at least 44 px; no line is cut at the right edge; the panel does not cover LEAP, the weather timer or the run HUD; scrolls if taller than the screen.
 - [ ] **Sound Lab** (BD-343): every play / pick button at least 44 px with 8 px between them; labels 14 px or more; it can be closed with one tap.
 - [ ] **Class picker line** (BD-246): each class choice at least 44 px; the selected state is readable without colour alone; it does not overlap the Peaceful button.
 - [ ] **QA overlay itself**: Mark, Next step and Hide are 48 / 48 / 44 px (checked by `verify_qa_kit.py`), the readout is 14 px.

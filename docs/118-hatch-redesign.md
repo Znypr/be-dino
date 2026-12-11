@@ -1,10 +1,10 @@
 # 114 Hatch redesign: paint-bucket egg reveal v2 (BD-397, 2026-10-16)
 
-**Status: Phase 1 (this design) and Phase 2 (code behind `Config.HatchV2 = false`) delivered on branch `claude/hatch-redesign`; Review / test.** The shipped v1 sequence ([docs/86](86-hatch-sequence.md)) is unchanged while the flag is off. Owner brief: BD-397 in [the Kanban](07-kanban.md). Feel rules: [docs/87](87-vision-and-feel-guide.md). Art rules: [AGENTS.md](../AGENTS.md), [docs/72](72-ui-copy-and-asset-standards.md), prompt style [docs/109](109-owner-art-prompt-pack.md). Image budget: [docs/105](105-lowpoly-patterns-and-tiers.md) s3 (80 MiB per client, bytes not count). Studio evidence: [evidence/2026-10-16-hatch-v2/](evidence/2026-10-16-hatch-v2/README.md).
+**Status: Phase 1 (this design) and Phase 2 (code behind `Config.HatchV2 = false`) delivered on branch `claude/hatch-redesign`; Review / test.** The shipped v1 sequence ([docs/86](86-hatch-sequence.md)) is unchanged while the flag is off. Owner brief: [BD-397](kanban/rows/BD-0397.md) in [the Kanban](07-kanban.md). Feel rules: [docs/87](87-vision-and-feel-guide.md). Art rules: [AGENTS.md](../AGENTS.md), [docs/72](72-ui-copy-and-asset-standards.md), prompt style [docs/109](109-owner-art-prompt-pack.md). Image budget: [docs/105](105-lowpoly-patterns-and-tiers.md) s3 (80 MiB per client, bytes not count). Studio evidence: [evidence/2026-10-16-hatch-v2/](evidence/2026-10-16-hatch-v2/README.md).
 
 ## 1. What the owner saw and what changes
 
-Today (v1, Build 020 + BD-171): a flat Blender egg picture with crack strips, a UI-shape grey bucket, a stroke ring and a few dots as the "splash", the colour applied as an `ImageColor3` tint. It reads as code-drawn.
+Today (v1, Build 020 + [BD-171](kanban/rows/BD-0171.md)): a flat Blender egg picture with crack strips, a UI-shape grey bucket, a stroke ring and a few dots as the "splash", the colour applied as an `ImageColor3` tint. It reads as code-drawn.
 
 v2 (this document): a real **3D egg mesh in a ViewportFrame**, two **3D buckets** that fly in, tip and pour a **thick liquid arc**, a **splash crown** and **drip streaks**, and the paint **landing on the egg's own texture**: the base colour floods the egg from the impact points with drips running down; the accent colour then lands **only on the gene pattern** (spots, stripes, scales), so the player watches the pattern being painted; wet gloss dries to the matte final look; then the condition overlay (cracks, dirt, stars) fades in, the egg rattles, cracks and bursts, and the v1 reveal (dino, name, odds, chips, ribbons) follows unchanged. No ellipses, no primitives, no code-drawn final art: the egg and bucket are generated meshes, the splash sprites are the existing white-on-alpha fx3 sheets tinted at runtime, the paint coats are baked texture pixels.
 
@@ -12,7 +12,7 @@ v2 (this document): a real **3D egg mesh in a ViewportFrame**, two **3D buckets*
 
 | Beat | From | To | What happens | Sound (existing cues only) |
 |---|---|---|---|---|
-| Settle | 0.00 | 0.40 | Plain cream 3D egg on the stage, slow sway (`Plan.sway`), condition chip already shown (BD-223). While the server answer is pending the clock holds here and the egg keeps swaying (BD-170). | - |
+| Settle | 0.00 | 0.40 | Plain cream 3D egg on the stage, slow sway (`Plan.sway`), condition chip already shown (BD-223). While the server answer is pending the clock holds here and the egg keeps swaying ([BD-170](kanban/rows/BD-0170.md)). | - |
 | Bucket 1 arrives | 0.40 | 0.85 | Left bucket flies in from off-screen left with a soft back-out overshoot (`Plan.bucketPose`), hovers 265 px left of the egg over its chip. | `pickup_lo` (swoosh) at 0.40 |
 | Bucket 1 tips | 0.90 | 1.20 | Tilts 72 deg toward the egg about its lip; the liquid arc grows from the lip (`Plan.stream`, `Plan.streamBlobs`: quadratic arc that sags with gravity, 12 blobs on desktop). | - |
 | **Impact 1** | 1.20 | | Chip 1 pops (colour name + rarity badge, e.g. "Blue - COMMON"). Splash crown (`Plan.crown`: 14 droplets up and out, gravity, never below 140 px), a soft puddle bloom at the impact, egg squash 1.11 / 0.89 settling in ~0.5 s (`Plan.squash`), wet gloss rises to 0.28 (`Plan.gloss`). | `pickup` |

@@ -55,7 +55,7 @@ false failures; mesh previews likewise now preload MeshPart instances rather
 than bare strings, retaining native fallback without discarding valid meshes.
 
 Concurrent shared UI-motion and premium egg composition changes are preserved,
-including their separate normal/cracks layers. Full BD-035 pattern/condition/
+including their separate normal/cracks layers. Full [BD-035](kanban/rows/BD-0035.md) pattern/condition/
 mutation art is not certified by these two egg images or neutral dinosaur maps.
 
 ## Actual Studio Evidence

@@ -1,6 +1,6 @@
 # 220 Short timer words, potion drain bars and the big Index count bar (BD-1124, R11 and R12 of docs/202)
 
-Written 2026-10-19. Label: **CURRENT BUILD behind a flag**, proved **offline only** (pure words and static wiring, no Studio, no phone). Source: [docs/202](202-ui-standards-from-steal-an-egg-and-ride-a-dino.md) R11 ("timers become icon + number chips bottom right; growth and potion timers get a drain bar with the time in it") and R12 ("big count bar 'Found 1/22'"). The Studio look is the new row BD-1161. The default build is unchanged. (Doc 219 is the session handoff note outside the repo.)
+Written 2026-10-19. Label: **CURRENT BUILD behind a flag**, proved **offline only** (pure words and static wiring, no Studio, no phone). Source: [docs/202](202-ui-standards-from-steal-an-egg-and-ride-a-dino.md) R11 ("timers become icon + number chips bottom right; growth and potion timers get a drain bar with the time in it") and R12 ("big count bar 'Found 1/22'"). The Studio look is the new row [BD-1161](kanban/rows/BD-1161.md). The default build is unchanged. (Doc 219 is the session handoff note outside the repo.)
 
 ## 1. What a player sees (flag on = the playtest build)
 
@@ -16,7 +16,7 @@ The bottom-right HUD stack was already bottom right (the `timers` frame of `Touc
 | Dino Index bar | 34 px bar, "Collected 1 of 22  (4%)" in 20 px | **44 px bar (as tall as the buttons beside it), "Found 1/22" in 24 px**; the milestone marks move down with it |
 | Floating "+N" on pickups | already exists (the pickup pop in Bootstrap) | unchanged |
 
-Time words stay the docs/72 ones ("5 min", "40 s", "2 h"), from `UIFormat.duration`. The secrets line ("2 / 7 secrets found") and the Eggs screen "Ready in 3 h" are unchanged.
+Time words stay the [docs/72](72-ui-copy-and-asset-standards.md) ones ("5 min", "40 s", "2 h"), from `UIFormat.duration`. The secrets line ("2 / 7 secrets found") and the Eggs screen "Ready in 3 h" are unchanged.
 
 ## 2. Where it lives
 

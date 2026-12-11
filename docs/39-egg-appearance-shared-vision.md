@@ -4,7 +4,7 @@
 
 **Updated:** 2026-10-08. Owner decisions from the Blender egg design review.
 **Scope:** the combined visual contract for eggs, genetics, conditions and event mutations.
-This supplements [artwork production](32-artwork-guide-and-todo.md), [event mechanics](35-event-mutations-and-visual-upgrade.md) and [progression/genetics](36-crystal-shops-egg-genetics-and-progression.md). It supersedes their older conflicting egg-art instructions. It does not change gameplay code, approve public drop odds or certify runtime integration. Track delivery under BD-035, BD-040 and BD-041 in [Kanban](07-kanban.md).
+This supplements [artwork production](32-artwork-guide-and-todo.md), [event mechanics](35-event-mutations-and-visual-upgrade.md) and [progression/genetics](36-crystal-shops-egg-genetics-and-progression.md). It supersedes their older conflicting egg-art instructions. It does not change gameplay code, approve public drop odds or certify runtime integration. Track delivery under [BD-035](kanban/rows/BD-0035.md), [BD-040](kanban/rows/BD-0040.md) and [BD-041](kanban/rows/BD-0041.md) in [Kanban](07-kanban.md).
 
 ## One collectible identity, several independent traits
 

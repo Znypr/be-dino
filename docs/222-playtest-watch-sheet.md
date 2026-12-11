@@ -36,7 +36,7 @@ Bad signs: stops before 1:00 or 3:00 (Roblox counts these as bounces), reads a t
 
 ## 5. The game's own numbers
 
-The playtest build records the same moments by itself (BD-1166, [122](122-session-telemetry.md)): first bite, first run end, first hatch, first shop and Index open, the screen when leaving, under 60 s / 180 s, days since the last visit, friends in the server. Before closing the test server, copy the server log (F9, "Server Logs", [167](167-reference-and-playtest-tools.md) section 6) into a text file, then:
+The playtest build records the same moments by itself ([BD-1166](kanban/rows/BD-1166.md), [122](122-session-telemetry.md)): first bite, first run end, first hatch, first shop and Index open, the screen when leaving, under 60 s / 180 s, days since the last visit, friends in the server. Before closing the test server, copy the server log (F9, "Server Logs", [167](167-reference-and-playtest-tools.md) section 6) into a text file, then:
 
 ```bash
 python tools/playtest_report.py server-log.txt --out docs/evidence/playtest-1-report.md

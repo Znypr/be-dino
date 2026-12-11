@@ -6,7 +6,7 @@ captures:
 - all 86 placed world models (`world_pairs.luau`), each scaled to the same size;
 - the UI kit pieces: shop kit 2, the proposed hatch kit and the older Toybox kit.
 
-The same pictures are in the Be Dino Desk (docs/247), where the owner rates each item. Owner taste and approved board designs win over
+The same pictures are in the Be Dino Desk ([docs/247](247-be-dino-desk.md)), where the owner rates each item. Owner taste and approved board designs win over
 this critique. Where they clash, the clash is listed at the end.
 
 ## Scores
@@ -125,11 +125,11 @@ Its suggested order:
 
 ## Lead notes (clashes and what happens next)
 
-- **Correction (same day):** the dark patches on Brachiosaurus and Dimorphodon were a capture artifact, not paint. The magenta background part-keyed saturated purple and turned it brown; the BD-1291 session found it. Re-shot on a green background, both are clean, and the desk shows the clean pictures. So item 7 (Brachiosaurus repaint) and the smudge in item 2 are void. Dimorphodon's head and wing notes still stand. Purple and pink subjects are now captured on green.
+- **Correction (same day):** the dark patches on Brachiosaurus and Dimorphodon were a capture artifact, not paint. The magenta background part-keyed saturated purple and turned it brown; the [BD-1291](kanban/rows/BD-1291.md) session found it. Re-shot on a green background, both are clean, and the desk shows the clean pictures. So item 7 (Brachiosaurus repaint) and the smudge in item 2 are void. Dimorphodon's head and wing notes still stand. Purple and pink subjects are now captured on green.
 
 - **Clash:** the owner asked on 2026-11-22 for rounder buttons and cards, and the hatch mock now uses the new rounded hatch buttons and cards (`btn-green`, `btn-purple`, `card-blue`, `card-grey`). ChatGPT says to drop them for kit 2. The owner decides by rating both in the desk (Text and buttons > Buttons; UI kit tab). Until then the hatch mock keeps the rounded ones.
 - The creature findings went to the dino upgrade session (BD-1291). Its owner-approved cut already covers Pachycephalosaurus and the 3 paint fixes; Dimorphodon, Foxosaurus, Brachiosaurus and Eaglesaurus are its extra input.
 - Queued as rows:
-  - BD-1293: world rebuild pass on the worst 6 world models;
-  - BD-1294: UI kit consolidation, waiting on the owner's button/card rating;
-  - BD-1295: the P0 gaps (egg families, hatch stage, terrain kit).
+  - [BD-1293](kanban/rows/BD-1293.md): world rebuild pass on the worst 6 world models;
+  - [BD-1294](kanban/rows/BD-1294.md): UI kit consolidation, waiting on the owner's button/card rating;
+  - [BD-1295](kanban/rows/BD-1295.md): the P0 gaps (egg families, hatch stage, terrain kit).

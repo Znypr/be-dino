@@ -1,6 +1,6 @@
 # 109 Owner art prompt pack (one current checklist, 2026-10-16)
 
-The ONE deduplicated list of every art item the owner still has to make or upload, with a ready-to-paste ChatGPT prompt where ChatGPT is the maker. It consolidates docs/77 (registry), 83 (asset list), 87 (feel), 92 (mutation brief), 93 (FX direction), 95 (upload guide) and the Kanban rows BD-048, 094, 101, 113, 178, 186-190, 208, 248, 318 (the old "BD-218" label has no row; BD-318 replaces it). Status lives only in [the Kanban](07-kanban.md) (this pack is tracked by BD-336). Rules: [docs/72](72-ui-copy-and-asset-standards.md) (no code-drawn final art), [AGENTS.md](../AGENTS.md). Never invent asset IDs; every uploaded asset gets a [docs/77](77-asset-registry.md) line.
+The ONE deduplicated list of every art item the owner still has to make or upload, with a ready-to-paste ChatGPT prompt where ChatGPT is the maker. It consolidates docs/77 (registry), 83 (asset list), 87 (feel), 92 (mutation brief), 93 (FX direction), 95 (upload guide) and the Kanban rows [BD-048](kanban/rows/BD-0048.md), 094, 101, 113, 178, 186-190, 208, 248, 318 (the old "BD-218" label has no row; [BD-318](kanban/rows/BD-0318.md) replaces it). Status lives only in [the Kanban](07-kanban.md) (this pack is tracked by [BD-336](kanban/rows/BD-0336.md)). Rules: [docs/72](72-ui-copy-and-asset-standards.md) (no code-drawn final art), [AGENTS.md](../AGENTS.md). Never invent asset IDs; every uploaded asset gets a [docs/77](77-asset-registry.md) line.
 
 ## 0. Shared style block (paste at the start of EVERY prompt)
 
@@ -16,11 +16,11 @@ Always ask ChatGPT for a **transparent PNG**. If it returns a black or white bac
 
 ## 1. Upload order (tell the lead after each group)
 
-1. **Group A (files exist, upload only):** Eggs page art (A1, A2). Blocks BD-208 and the Eggs-page look.
-2. **Group B:** trail ribbon texture (B1) and 10 trail icons (B2). Blocks BD-178 / BD-143 trail shop.
+1. **Group A (files exist, upload only):** Eggs page art (A1, A2). Blocks [BD-208](kanban/rows/BD-0208.md) and the Eggs-page look.
+2. **Group B:** trail ribbon texture (B1) and 10 trail icons (B2). Blocks [BD-178](kanban/rows/BD-0178.md) / [BD-143](kanban/rows/BD-0143.md) trail shop.
 3. **Group C:** mutation badges (C1) and paint bucket (C2). Hatch reveal polish.
 4. **Group D (P1 polish):** rarity and fusion tier badges, notification icons, toast plate, aura icon, nest check.
-5. **Group E (P2):** combat HUD art (BD-248), crystal pack art, Fame Wall and cave sign art, remaining FX v2 textures, potion rarity frames.
+5. **Group E (P2):** combat HUD art ([BD-248](kanban/rows/BD-0248.md)), crystal pack art, Fame Wall and cave sign art, remaining FX v2 textures, potion rarity frames.
 
 Roblox upload (all groups): Studio, View > Asset Manager > Bulk Import, owner account, as before. Upload as **Image** (not Decal). Paste back `name: rbxassetid://...` lines.
 
@@ -81,12 +81,12 @@ Roblox upload (all groups): Studio, View > Asset Manager > Bulk Import, owner ac
 - After upload: lead gets the 10 `trail_<id>: id` lines, bind agent edits the table and adds docs/77 lines `trail_icon_<id>`, runs the shop verifiers, Studio screenshot of the Trail tab at 64 px and on a phone.
 
 ### C1. Seven mutation badge icons (BD-190, docs/92 batch 5)
-- What: small round badges: Dewdrop = drop, Charged = bolt, Frost = snowflake, Seismic = pebble, Ember = flame, Aurora = wavy ribbon, Blood Moon = crescent moon. Base colours from `src/shared/MutationLook.luau` (docs/92): #78E2BE, #FFE278, #A0E8FF, #E2BE82, #FF8C5A, #8CFADC, #FF7896.
+- What: small round badges: Dewdrop = drop, Charged = bolt, Frost = snowflake, Seismic = pebble, Ember = flame, Aurora = wavy ribbon, Blood Moon = crescent moon. Base colours from `src/shared/MutationLook.luau` ([docs/92](92-mutation-fx-brief.md)): #78E2BE, #FFE278, #A0E8FF, #E2BE82, #FF8C5A, #8CFADC, #FF7896.
 - Used: Eggs cards, My dinos, hatch badge (replace the plain colour dot).
 - Format: **1024 x 1024 coloured PNG** (a 128 px export is fine too), one object each, readable at 64 px and 32 px.
 - Files (`resources/ui/v2/icons/`): `mutation-dewdrop-v1.png`, `mutation-charged-v1.png`, `mutation-frost-v1.png`, `mutation-seismic-v1.png`, `mutation-ember-v1.png`, `mutation-aurora-v1.png`, `mutation-bloodmoon-v1.png`.
 - Prompt: shared style block + ICON block + "Subject: a small round coin-shaped badge with a [drop / lightning bolt / snowflake / pebble / flame / wavy ribbon / crescent moon] symbol in the middle, badge base colour [HEX], cream rim. Same badge shape and size on all seven."
-- Bind: CODE (BD-190): keys `mutation_<id>` in `UIIconAssets`, a badge-icon field read by the three badge sites.
+- Bind: CODE ([BD-190](kanban/rows/BD-0190.md)): keys `mutation_<id>` in `UIIconAssets`, a badge-icon field read by the three badge sites.
 - After upload: ids pasted, seven docs/77 lines (`mutation_badge_*`), BD-190 wiring agent, phone screenshot of an Eggs card with a mutation.
 
 ### C2. Paint bucket (BD-171, docs/83 item 31)
@@ -106,10 +106,10 @@ Roblox upload (all groups): Studio, View > Asset Manager > Bulk Import, owner ac
 - Format: 1024 coloured PNG, transparent, no text.
 - Files: `resources/ui/v2/icons/rarity-{common,uncommon,rare,epic,legendary,mythic}-v1.png`, `tier-{gold,emerald,diamond}-v1.png`.
 - Prompt: shared + ICON block + "Subject: a small faceted gem badge in a rounded shield shape, colour [grey / green / blue / purple / gold / rainbow pearl]; fancier frame and a bit more sparkle for higher rarity; same shape and angle on all six." Tier: "a round medal with a [gold / emerald-green / clear diamond-blue] gem in the middle".
-- Bind: CODE/TABLE (BD-113): keys `rarity_<class>`, `tier_<name>`.
+- Bind: CODE/TABLE ([BD-113](kanban/rows/BD-0113.md)): keys `rarity_<class>`, `tier_<name>`.
 
 ### D2. Notification icons and toast plate (docs/83 items 15-20)
-- What: crystal gem, level star, task star, mutation egg, warning triangle, plus a 9-slice toast plate (the toast has an empty icon box today, BD-304).
+- What: crystal gem, level star, task star, mutation egg, warning triangle, plus a 9-slice toast plate (the toast has an empty icon box today, [BD-304](kanban/rows/BD-0304.md)).
 - Format: icons 1024 RGBA (readable at 32 px); `toast-body-v1.png` **512 x 128**, white-to-light-grey rounded panel (radius about 40 px), darker 6 px rim, 9-slice centre 48 px in from each edge, no icon or text.
 - Files (`resources/ui/v2/icons/`): `notify-crystal-v1.png`, `notify-level-v1.png`, `notify-star-v1.png`, `notify-mutation-egg-v1.png`, `notify-warning-v1.png`, `toast-body-v1.png`.
 - Prompts: shared + ICON block + subjects "a faceted AMBER / golden-yellow gem, never blue (corrected 2026-10-17 per handbook s5.3; it said \"a faceted blue gem\" before)" / "a rounded gold star with a white up-chevron" / "a simple chunky five-point gold star" / "an ivory egg with a swirling coloured flame band" / "a rounded orange-red triangle with a white bar and dot". Plate: shared + "a flat empty rounded-rectangle UI panel, 512 x 128, white to light grey with a darker rim, transparent outside".
@@ -117,17 +117,17 @@ Roblox upload (all groups): Studio, View > Asset Manager > Bulk Import, owner ac
 
 ### D3. Aura icons and potion frames (BD-101)
 - Aura icons: owner images exist for Meadow Glow and Tidal Halo (`resources/archive/ui/v2/items/aura-meadow-v1.png`, `aura-tidal-v1.png`, upload pending). Royal Nova is missing: file `resources/ui/v2/items/aura-royal-v1.png`; prompt: shared + ICON block + "a glowing purple and gold ring with a small crown of light above it, matching the Meadow and Tidal aura icons". Bind: TABLE/AUTO (`aura_<id>`).
-- Potion icons: the 12 bottles exist in `resources/ui/v2/items/` with `potion_icon_*` registry lines. BD-101 closes when `PotionArt.luau` code bottles are no longer shown; verify each line is "in game".
+- Potion icons: the 12 bottles exist in `resources/ui/v2/items/` with `potion_icon_*` registry lines. [BD-101](kanban/rows/BD-0101.md) closes when `PotionArt.luau` code bottles are no longer shown; verify each line is "in game".
 - Potion rarity frames (5, P2): `resources/ui/v2/components/frame-{common,uncommon,rare,epic,legendary}-v1.png`, 512 x 512, 9-slice. Prompt: shared + "an empty rounded square card frame, thick outline, [grey / green / blue / purple / gold] candy-metal rim, small gems in the top corners, transparent centre and outside".
 
 ### D4. Egg nest icons (BD-094)
-`egg_nest` (127462994652706) and `egg_nest_single` are uploaded and bound (docs/77 "in game"). BD-094 only needs a Studio check and a status move to Review. No new art. Optional P2 "bonus nest" badge: "an egg nest with a small gold plus badge".
+`egg_nest` (127462994652706) and `egg_nest_single` are uploaded and bound (docs/77 "in game"). [BD-094](kanban/rows/BD-0094.md) only needs a Studio check and a status move to Review. No new art. Optional P2 "bonus nest" badge: "an egg nest with a small gold plus badge".
 
 ## 5. Priority 2: after the playtest
 
 ### E1. Combat HUD art (BD-248; `grep PLACEHOLDER src/client/CombatHud.luau`)
-- What: heart (HP), three class badges (docs/101 s10), Bite button, hit bubble. PLACEHOLDER shapes and text today.
-- Format: 1024 coloured transparent PNG; Bite button 512 x 256 in a calm teal-orange, not alarm red (docs/87).
+- What: heart (HP), three class badges ([docs/101](101-hp-combat-classes-animations.md) s10), Bite button, hit bubble. PLACEHOLDER shapes and text today.
+- Format: 1024 coloured transparent PNG; Bite button 512 x 256 in a calm teal-orange, not alarm red ([docs/87](87-vision-and-feel-guide.md)).
 - Files: `resources/ui/v2/icons/hud-heart-v1.png`, `hud-class-{1,2,3}-v1.png`, `hud-bite-v1.png`, `hud-hit-bubble-v1.png`.
 - Prompt: shared + ICON block + "Subject: a chubby friendly pink-red heart / a round badge showing a dinosaur footprint, a claw, a shield (three class badges) / a chunky round bite button with a friendly dino mouth outline, no teeth, calm teal-orange / a soft white speech bubble with a small star".
 - Bind: CODE (BD-248).
@@ -144,7 +144,7 @@ Roblox upload (all groups): Studio, View > Asset Manager > Bulk Import, owner ac
 
 ### E4. FX v2 leftovers (white on alpha)
 - Rendered, upload only (docs/77 `fx_*`, `resources/effects/fx-v2/`): glowPlate, ringSoft, ringShock, speedLine, crystalSheet (512, 4x4: snow crystals, pebbles, droplets). `starFour` is already served by the fx3 sparkle sheet; `ribbonSoft` is B1. All AUTO: set `Requested.<key>.id` in `EffectAssets.luau`.
-- Not rendered yet (BD-186..189): droplet and crescent glow variants, dense smoke and breath variants, thick seismic ring, mutation motif sheets (Aurora is the only coloured one: green, blue, violet, magenta).
+- Not rendered yet ([BD-186](kanban/rows/BD-0186.md)..189): droplet and crescent glow variants, dense smoke and breath variants, thick seismic ring, mutation motif sheets (Aurora is the only coloured one: green, blue, violet, magenta).
 - Flipbook rule (TX1 does NOT shrink flipbooks, audit C-41): **4 x 4 cells of 256 px = 1024 px sheet** (as fx-v3), 16 frames, first frame top-left, 15 % cell margin, faded borders, real alpha, under 400 KB.
 - Prompt: shared + FX block + "a 4 x 4 grid sheet (16 equal cells) of [motif] animation frames, each centred in its own cell with margin, growing then shrinking". Motifs: droplets and bubbles (Dewdrop), soft zigzag sparks (Charged), six-point snow crystals (Frost), round pebbles and dust (Seismic), embers and flame wisps (Ember), ribbon wisps (Aurora), crimson motes and crescent shimmer (Blood Moon).
 
@@ -175,9 +175,9 @@ Sound is not art: briefs are in docs/85 and docs/87.
 
 ## 9. BD-077: the 4 objective icons (brief ready, art pending: owner or Blender, 2026-10-17)
 
-Source: [66](66-intake-mini-objectives.md) section 9 names the four new icons of the objectives panel: **chevron toggle, tutorial arrow, crystal and star** (crystal and star are shared with the notification toasts of [65](65-intake-notifications.md), so they are made ONCE). Nothing is drawn in code: [72](72-ui-copy-and-asset-standards.md) and [AGENTS.md](../AGENTS.md) say final icons come from Blender or from the owner with ChatGPT. Status lives only in the Kanban (BD-077; the wiring is BD-561). **Never invent asset ids.**
+Source: [66](66-intake-mini-objectives.md) section 9 names the four new icons of the objectives panel: **chevron toggle, tutorial arrow, crystal and star** (crystal and star are shared with the notification toasts of [65](65-intake-notifications.md), so they are made ONCE). Nothing is drawn in code: [72](72-ui-copy-and-asset-standards.md) and [AGENTS.md](../AGENTS.md) say final icons come from Blender or from the owner with ChatGPT. Status lives only in the Kanban ([BD-077](kanban/rows/BD-0077.md); the wiring is [BD-561](kanban/rows/BD-0561.md)). **Never invent asset ids.**
 
-**Today** (`src/client/ObjectivesPanel.luau`, BD-075): the panel draws the registered `trophy` icon and plain text only. It has no icon-id slot of its own; it has no chevron, arrow, gem or star. With the four ids empty the panel must stay exactly as it is now (trophy, text, chip).
+**Today** (`src/client/ObjectivesPanel.luau`, [BD-075](kanban/rows/BD-0075.md)): the panel draws the registered `trophy` icon and plain text only. It has no icon-id slot of its own; it has no chevron, arrow, gem or star. With the four ids empty the panel must stay exactly as it is now (trophy, text, chip).
 
 ### 9.1 What the owner makes (4 files, 512 x 512 transparent PNG each)
 
@@ -257,4 +257,4 @@ If icons 3 and 4 are already made for the toasts (D2 above, [83](83-playtest-ass
 1. Save the four files at the paths in 9.1; send them to the lead (or run the Blender session). Check them with the 24 / 32 / 44 px test of 9.2.
 2. Lead: upload (Studio, Asset Manager, Bulk Import, owner account, as **Image**), then `python tools/bind_assets.py ids.txt`; the four [77](77-asset-registry.md) "planned" lines become "uploaded, bound".
 3. BD-561 wires the panel (can be built and merged before the art exists, because empty ids change nothing).
-4. Studio screenshot of the folded pill and the open panel at desktop and 836 x 390 (BD-078); move BD-077 to Review / test only with that picture.
+4. Studio screenshot of the folded pill and the open panel at desktop and 836 x 390 ([BD-078](kanban/rows/BD-0078.md)); move BD-077 to Review / test only with that picture.

@@ -1,6 +1,6 @@
 # 74 - Procedural dino action motion (BD-079)
 
-Authored creatures only have looping Idle/Move bone clips. BD-079 adds whole-model, client-only, visual-only procedural motion that works for every species (packaged, authored and fallback visuals). No new Blender clips; real clips can replace these later. Server authority is untouched.
+Authored creatures only have looping Idle/Move bone clips. [BD-079](kanban/rows/BD-0079.md) adds whole-model, client-only, visual-only procedural motion that works for every species (packaged, authored and fallback visuals). No new Blender clips; real clips can replace these later. Server authority is untouched.
 
 Files: `src/shared/DinoMotion.luau` (pure curves, unit tested), `src/client/DinoMotion.client.luau` (runtime), `tools/verify_dino_motion.py` (CI).
 

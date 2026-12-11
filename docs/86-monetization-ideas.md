@@ -8,7 +8,7 @@ The playtest keeps all Robux features off (`Config.PaidRandomItemsEnabled = fals
 - **The free game is complete.** Everything paid can also be reached by playing; paid just reaches it sooner or looks nicer.
 - **Never sell randomness for Robux** until odds disclosure and the platform's paid-random-item rules are met. Our odds screens exist, but the flag stays off.
 - **No pressure.** No countdown "last chance" offers, no "buy now or lose it", no streak punishments. Passes are permanent, not seasonal.
-- **Plain copy** (docs/72): "Auto-open: skip Common eggs", price in R$ shown once, no jargon.
+- **Plain copy** ([docs/72](72-ui-copy-and-asset-standards.md)): "Auto-open: skip Common eggs", price in R$ shown once, no jargon.
 - **Everyone benefits when possible.** Shared-world perks (weather) help the whole server, which fits the friends-playtest vision.
 
 ## Four kinds of products

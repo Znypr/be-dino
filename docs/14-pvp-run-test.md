@@ -33,4 +33,4 @@ Use the new `build/BeDino-Prototype.rbxlx`. First press F5 for the single-player
 Optional stronger concurrency check: run 3 clients, make two attackers eligible for the same victim and approach together. Exactly one attacker should receive the catch/growth award.
 
 ## Report back
-For each failed row, send the test number, what happened, and any red Output error. If all 1-9 pass, BD-009 can move from `Review / test` to `Done` for desktop multiplayer; touch/device acceptance remains tracked separately.
+For each failed row, send the test number, what happened, and any red Output error. If all 1-9 pass, [BD-009](kanban/rows/BD-0009.md) can move from `Review / test` to `Done` for desktop multiplayer; touch/device acceptance remains tracked separately.

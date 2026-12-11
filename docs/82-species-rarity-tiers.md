@@ -1,13 +1,13 @@
-> **Updated 2026-10-18 (BD-1032, owner intake of the same day, [186](186-pattern-colour-indexes-and-slower-species.md) section 3):** the base weights below (72 / 24 / 3.2 / 0.7 / 0.1) and the run boost are **SUPERSEDED**. CURRENT BUILD (PROVISIONAL): Common 91 / Uncommon 8.5 / Rare 0.42 / Epic 0.07 / Legendary 0.01 per egg (Compy 40% of Common), `SpeciesRunBoost = {1, 1, 2, 2, 2}` starting only above 15 eggs (`EggRarityBoostFreeEggs`) and full at 120 eggs (`EggRarityBoostMaxEggs`): a normal run is not lifted, a 120-egg run and a nest lift Rare, Epic and Legendary 2x. `RunRewardConfigVersion` is 4 for new rewards; banked eggs keep the species committed at settlement (rolled once at settlement, never rerolled). At 3 eggs a minute the first Rare or better takes about 46 minutes (median), see `python tools/simulate_species_timing.py`. The docs/88 ladder rule (each tier 4 to 6 times rarer) is deliberately broken at the top by the owner: conflict C-54 in [116](116-handbook-conflicts.md). Live odds table: [85](85-drop-odds.md). The older notes below stay as history.
+> **Updated 2026-10-18 ([BD-1032](kanban/rows/BD-1032.md), owner intake of the same day, [186](186-pattern-colour-indexes-and-slower-species.md) section 3):** the base weights below (72 / 24 / 3.2 / 0.7 / 0.1) and the run boost are **SUPERSEDED**. CURRENT BUILD (PROVISIONAL): Common 91 / Uncommon 8.5 / Rare 0.42 / Epic 0.07 / Legendary 0.01 per egg (Compy 40% of Common), `SpeciesRunBoost = {1, 1, 2, 2, 2}` starting only above 15 eggs (`EggRarityBoostFreeEggs`) and full at 120 eggs (`EggRarityBoostMaxEggs`): a normal run is not lifted, a 120-egg run and a nest lift Rare, Epic and Legendary 2x. `RunRewardConfigVersion` is 4 for new rewards; banked eggs keep the species committed at settlement (rolled once at settlement, never rerolled). At 3 eggs a minute the first Rare or better takes about 46 minutes (median), see `python tools/simulate_species_timing.py`. The [docs/88](88-exponential-rarity.md) ladder rule (each tier 4 to 6 times rarer) is deliberately broken at the top by the owner: conflict C-54 in [116](116-handbook-conflicts.md). Live odds table: [85](85-drop-odds.md). The older notes below stay as history.
 
-> **Updated 2026-10-15 (BD-165):** the boost below was re-tuned for 4 / 40 eggs per run: `SpeciesRunBoost = {1,1,1.1,1.1,1.1}`, full at 40 eggs, nest luck `rarityBoostEggs = 40`. The 40 / 400-egg rows and the owner example mixes are history; see [docs/89](89-catch-rate-4.md).
+> **Updated 2026-10-15 ([BD-165](kanban/rows/BD-0165.md)):** the boost below was re-tuned for 4 / 40 eggs per run: `SpeciesRunBoost = {1,1,1.1,1.1,1.1}`, full at 40 eggs, nest luck `rarityBoostEggs = 40`. The 40 / 400-egg rows and the owner example mixes are history; see [docs/89](89-catch-rate-4.md).
 
 # 82 Five species rarity tiers (BD-044 taxonomy), 2026-10-14
 
 Status: **Review / test**. Code, offline tests and simulation are done; Studio and phone checks are pending.
 
 ## What changed
-The game had 3 species tiers (Common, Rare, Legendary). The owner's reward examples (docs/09)
+The game had 3 species tiers (Common, Rare, Legendary). The owner's reward examples ([docs/09](09-reward-economy.md))
 need 5. Species are now **Common, Uncommon, Rare, Epic, Legendary** (`Config.SpeciesRarityNames`).
 
 ### Tier mapping (lead decision, PROVISIONAL)

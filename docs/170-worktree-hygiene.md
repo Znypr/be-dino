@@ -1,6 +1,6 @@
 # 170 Worktree hygiene: one folder, remove yours, weekly clean
 
-Written 2026-10-18 (BD-660). Status: tool and rule are new (Review / test). Tool: `tools/worktree_hygiene.py`. Tests: `tests/test_worktree_hygiene.py`. Evidence: [audit of this PC](evidence/2026-10-18-worktree-hygiene/audit.md).
+Written 2026-10-18 ([BD-660](kanban/rows/BD-0660.md)). Status: tool and rule are new (Review / test). Tool: `tools/worktree_hygiene.py`. Tests: `tests/test_worktree_hygiene.py`. Evidence: [audit of this PC](evidence/2026-10-18-worktree-hygiene/audit.md).
 
 ## 1. What happened
 
