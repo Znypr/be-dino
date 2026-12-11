@@ -60,6 +60,11 @@ check(R.hatchStageOn(false, true, "collection", true) == true and R.hatchStageOn
 -- the HUD and z-order
 check(R.menuOpen(true, false) and R.menuOpen(false, true) and not R.menuOpen(false, false), "a menu is the cover or Fusion")
 check(R.hudHidden(true, true) and not R.hudHidden(true, false) and not R.hudHidden(false, true), "the HUD hides only with the flag and a menu")
+-- BD-1462 (Studio QA 2026-12-11): the run's DINOS n/5 catch counter (WildCatchHud, DisplayOrder 30, above BeDinoUI) hides with a menu
+check(R.hidesWithMenu("WildCatchHud", 30, 0), "the DINOS n/5 catch counter hides with a menu (it covered menu titles and the GOLD tab)")
+check(R.hidesWithMenu("SomeHud", 0, 0) and R.hidesWithMenu("SomeHud", -1, 0), "a gui at or under BeDinoUI hides as before")
+check(not R.hidesWithMenu("GiftsGui", 6, 0) and not R.hidesWithMenu("Popup", 40, 0), "other guis above BeDinoUI are left alone")
+check(not R.hidesWithMenu("BeDinoFusionUI", 0, 0) and not R.hidesWithMenu("HatchStoryboardUI", -5, 0), "menus and the hatch stage never hide")
 check(R.HudMaxZ < R.MenuZ and R.hudUnderMenu(R.HudMaxZ) and not R.hudUnderMenu(R.MenuZ), "HUD under the menu cover")
 for _, z in HudZ do check(R.hudUnderMenu(z, MenuZ), "a HUD piece at ZIndex " .. z .. " draws over the menu cover " .. MenuZ) end
 check(R.MenuZ == MenuZ, "MenuManagerRules.MenuZ matches Bootstrap's ModalScrim ZIndex")
@@ -210,6 +215,9 @@ MUTANTS = {
     'the pushed dino does not move': ('    return {height = math.max(height * 0.5, height - p / R.DinoFill), down = p / 2}', '    return {height = height, down = 0}'),
     'NEXT over PLAY AGAIN / HOME': ('    return not (enabled and endsShown)', '    return true'),
     'NEXT hides with the flag off': ('    return not (enabled and endsShown)', '    return not endsShown'),
+    'the catch counter stays over the menu': ('R.AboveHudGuis = {WildCatchHud = true}', 'R.AboveHudGuis = {}'),
+    'every gui above BeDinoUI hides': ('    return displayOrder <= hudOrder or R.AboveHudGuis[guiName] == true', '    return true'),
+    'the menus hide each other': ('    if R.KeepGuis[guiName] then return false end\n', ''),
 }
 LAYOUT_MUTANTS = {
     'minTile is ignored': ('local specTile = math.max(S.tile.side * u, if touch then 0 else (p.minTile or 0))', 'local specTile = S.tile.side * u'),
@@ -238,6 +246,9 @@ def source_checks():
         'src/client/HubTravelClient.luau': 'if Config.MenuManagerEnabled == true and require(script.Parent:WaitForChild("MenuManager")).blocks(destination) then return true end if ctx == nil',
         'src/client/HatchStageWatch.client.luau': 'ManagerRules.hatchStageOn(Manage, shade.Visible, gui:GetAttribute("Screen") :: any, layerFx ~= nil)',
         'src/client/KitWindow.luau': 'MenuManagerEnabled == true then require(script.Parent.MenuManager).acquire(gui :: ScreenGui) else veil(gui :: ScreenGui)',
+        # BD-1462: the veil asks the rule (the HUD guis above BeDinoUI too)
+        'src/client/MenuManager.luau': 'other.Enabled and Rules.hidesWithMenu(other.Name, other.DisplayOrder, gui.DisplayOrder) then',
+        'src/client/WildTagClient.client.luau': 'gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder = "WildCatchHud", false, true, 30',
         'src/client/GoalsPanel.luau': 'MenuManagerEnabled == true then require(script.Parent:WaitForChild("MenuManager")) else nil',
         'src/client/PhoneHud.client.luau': 'minTile = if (Config :: any).MenuManagerEnabled == true then require(Shared.MenuManagerRules).readableTile() else nil',
         'src/client/MenuManagerWatch.client.luau': 'if (Config :: any).MenuManagerEnabled ~= true then return end',
