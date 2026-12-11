@@ -386,7 +386,8 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
   grouped bucket). Flag off = slice 1 byte for byte (verifier compares the stored collection and identities). My Dinos lists no size word
   for a caught stage copy (only plain copies equip by word).
 - NOT built here: the caught copy's mutation perks in a run and its shiny / genes in My Dinos cards (stored in `wildTraits`, not yet read);
-  "Caught a Gold Raptor!" toast wording.
+  "Caught a Gold Raptor!" toast wording. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
+  Shiny and event mutation from `wildTraits`; its Gold / Emerald / Diamond is the record's own stage.
 - Files: `src/shared/WildCatchRules.luau`, `src/shared/WildRareRules.luau` (optional weights), `src/server/WildCatchService.luau`,
   `src/client/WildTagClient.client.luau`, `src/server/ProfileEggs.luau`, `src/server/DinosaurIdentity.luau`, `src/server/ProfileFusion.luau`,
   `src/shared/Config.luau`, `tools/release_profiles.py`, `tools/release_playtest.py`, `tools/verify_wild_traits.py` (+ CI line),
