@@ -169,8 +169,13 @@ ObjectiveService.RareTier = 3
 -- caught during a weather event carries its weather id, a clear-weather egg "clear" (S5 "Catch an event egg"). `level` is the
 -- account level read from the committed profile (T7 uses a threshold). runSeconds rides along as the run length for later gating.
 -- All three events are id-keyed or threshold-merged, so a replayed settlement counts once.
-function ObjectiveService.recordRunSettled(player: any, runId: string, runSeconds: number?, eggs: {any}?, level: number?, catchScore: number?)
+-- BD-1477 (docs/261 slice 6): wildKept = the wild dinos banked by this settlement (outcome.wildCatches); with Config.CatchLoopSlice6Enabled
+-- they count for "Bring 3 dinos home" (T14), keyed "kept:<runId>" so a replay counts once.
+function ObjectiveService.recordRunSettled(player: any, runId: string, runSeconds: number?, eggs: {any}?, level: number?, catchScore: number?, wildKept: number?)
     if Config.ObjectivesEnabled ~= true then return end
+    if (Config :: any).CatchLoopSlice6Enabled == true and type(wildKept) == "number" and wildKept >= 1 and wildKept <= 100 and wildKept % 1 == 0 then
+        ObjectiveService.record(player, "wild_kept", wildKept, "kept:" .. runId)
+    end
     -- OB1 (docs/115): only a run that lasted RunMinSeconds and ate RunMinFood counts for T2/S3/D2. The food is what this server saw
     -- the player eat since their last settlement (or the committed catch score, whichever is larger: a catch implies food).
     local ate = math.max(runFood[player] or 0, if type(catchScore) == "number" and catchScore == catchScore then catchScore else 0)

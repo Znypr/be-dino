@@ -41,6 +41,12 @@ Scale (Seen in `ProgressionConfig`): a 40-egg run gives 30 Crystals, common poti
 
 Tutorial total 160 Crystals before BD-1041 (about 5 runs, one random egg): a gentle gift. **BD-1041 (2026-10-18) adds three collection goals right after T3 (50 Crystals, so 210 in all), see section 21.**
 
+**[BD-1477](kanban/rows/BD-1477.md) (2026-12-11, catch loop slice 6, [docs/261](261-catch-loop.md)):** two catch goals listed FIRST in the tutorial, only while `Config.WildCatchEnabled`
+and `Config.CatchLoopSlice6Enabled` are both on (flag off = the 23 rows above exactly, so they are kept out of the table):
+- T13 "Catch a dino": goal 1, 10 Crystals (like T1); event `wild_caught`, recorded by `WildCatchService` after the server catch step.
+- T14 "Bring 3 dinos home": goal 3, 20 Crystals (like T2); event `wild_kept` = the dinos banked by a run settlement (`recordRunSettled`, keyed `kept:<runId>`).
+With them the tutorial gift is 240 Crystals (PROVISIONAL). Proof: `tools/verify_catch_slice6.py`, hooks in `tools/verify_objective_hooks.py`.
+
 ## 6. Cadence and flow (Proposal)
 - Tutorial: 1 shown at a time, ordered, one-time. Short: 3 active, reset every 30 min. Daily: 3 active, reset at UTC midnight. After the tutorial at most 6 rows visible.
 - Short goals fit one run (about 5 min); Dailies need about 20-30 min. Expected income at 2 h of play: roughly 150 Daily + 100-200 Short, about one random egg per hour, under the run income so objectives never replace play.

@@ -494,6 +494,13 @@ return table.freeze({
     -- BiomeRotationEnabled); a weather event doubles the Rare-and-up spawn weights. Shared/WildCatchRules, tools/verify_wild_traits.py.
     -- false = exactly slice 3. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildCatchTraitsEnabled = false,
+    -- BD-1477 (docs/261 slice 6; needs WildCatchEnabled): true = Run Complete says "You kept 4 dinos!" with the kept names fitted to
+    -- the panel (>= 14 px), the tutorial goals start with "Catch a dino" and "Bring 3 dinos home" (ObjectiveConfig, PROVISIONAL 10 / 20
+    -- crystals), and the boards "Best catch today" (highest caught number banked today) and "Rare catches" (Rare-and-up dinos banked)
+    -- show in the cave + leaderstats; the board counts ride the run settlement (additive profile field catchBoard, no extra write) and
+    -- the OrderedDataStore writes go through the BD-362 LeaderboardWrites gate. Shared/WildCatchRules, tools/verify_catch_slice6.py.
+    -- false = exactly slice 5a. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    CatchLoopSlice6Enabled = false,
     -- BD-1473 run HUD v2 (OWNER 2026-12-11 rejected the BD-1467 card HUD and asked to copy the layout of the top dino/egg games; needs
     -- PhoneHudZonesEnabled): true = in a run a stat stack (size number from WildCatchRules.playerNumber with a "+N" pop, crystals, eggs
     -- only while carried) on dark see-through plates bottom-left (top-left on a phone), a 5-slot catch hotbar bottom centre (portrait,

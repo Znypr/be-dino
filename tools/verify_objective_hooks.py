@@ -45,6 +45,7 @@ FOOD = 'src/server/FoodService.luau'
 LEAP = 'src/server/LeapService.luau'
 FUSION = 'src/server/FusionService.luau'
 SERVICE = 'src/server/ObjectiveService.luau'
+WILD = 'src/server/WildCatchService.luau'  # BD-1477
 
 # One entry per hook site. `anchors` must appear in order, in the same function, BEFORE the hook: the commit (retry/UpdateAsync)
 # first, then adopt (the committed profile is the server's truth) or the equivalent accept step.
@@ -70,9 +71,13 @@ SITES = [
     dict(name='fusion commit', file=FUSION_PART, fn=r'^function ProfileRepository\.fuseDinosaurs\(', call=r'objectives\(\)\.recordFusionUse\(player\)',
          guard=r'Config\.ObjectivesEnabled == true and not duplicate', recorder='recordFusionUse',
          anchors=[r'retry\("identity fusion"', r'adopt\(player, updated\)']),
+    # BD-1477 (docs/261 slice 6): "Catch a dino" after the server catch step accepted the bump (w.caught, the dino is in the run's bag)
+    dict(name='wild catch', file=WILD, fn=r'^function WildCatchService\.start\(\)', call=r'require\(script\.Parent\.ObjectiveService\)\.record\(p\.player, "wild_caught", 1\)',
+         guard=r'if slice6On and Config\.ObjectivesEnabled == true then', kinds=['wild_caught'],
+         anchors=[r'if verdict == "caught" then', r'w\.caught = true', r'table\.insert\(list, kept\)', r'carried\[p\.runId\], carriedAt\[p\.runId\] = list']),
 ]
 # Files that may mention ObjectiveService at all (everything else, in particular src/client, must not).
-ALLOWED_FILES = {*REPO_FILES, FOOD, LEAP, FUSION, SERVICE, 'src/server/Bootstrap.server.luau', 'src/shared/ObjectiveConfig.luau', 'src/shared/ObjectiveRules.luau'}
+ALLOWED_FILES = {*REPO_FILES, FOOD, LEAP, FUSION, WILD, SERVICE, 'src/server/Bootstrap.server.luau', 'src/shared/ObjectiveConfig.luau', 'src/shared/ObjectiveRules.luau'}
 CLIENT_PANEL_FILES = {'src/client/ObjectivesPanel.luau'}
 # OB2 (docs/115): the ONE other client file that may use ObjectiveAction. It sends only {action = "seen", id = <menu id>}, and only
 # FusionMenu calls it (with "fusion_menu", behind the flag).
@@ -273,7 +278,7 @@ def static_report() -> tuple[list[str], list[str]]:
         if rel in ALLOWED_FILES and rel != SERVICE:
             count = len(re.findall(r'(objectives\(\)|ObjectiveService\))\.(record|recordRunSettled|recordHatched|recordFusionUse)\(', code))
             declared = per_file.get(rel, 0)
-            if (rel in REPO_FILES or rel in (FOOD, LEAP, FUSION)) and count != declared:
+            if (rel in REPO_FILES or rel in (FOOD, LEAP, FUSION, WILD)) and count != declared:
                 errors.append(f'{rel}: {count} objective calls but {declared} declared sites (undeclared hook?)')
         # lazy only: the require of the service must be indented (inside a function), never a top-level cost
         for lineno, line in enumerate(text.split('\n'), 1):
@@ -282,8 +287,8 @@ def static_report() -> tuple[list[str], list[str]]:
 
     # Objective -> hook table
     rows = catalogue()
-    if len(rows) != 23:
-        errors.append(f'catalogue parse found {len(rows)} objectives, expected 23')
+    if len(rows) != 25:  # 23 + the BD-1477 catch goals T13 / T14 (in the source; listed only while the catch loop slice 6 is on)
+        errors.append(f'catalogue parse found {len(rows)} objectives, expected 25')
     for oid, name, event in rows:
         hooks = produced.get(event, [])
         table.append(f'| {oid} | {name} | `{event}` | ' + ('; '.join(hooks) if hooks else 'NONE') + ' |')
