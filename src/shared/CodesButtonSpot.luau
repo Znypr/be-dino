@@ -28,8 +28,39 @@ local function clear(r: Rect, blockers: {Rect}, width: number, height: number): 
 end
 
 -- default: the old spot; blockers: HUD rectangles (canvas px); width / height: the canvas. Returns the spot and whether it is clear of every blocker.
-function Spot.place(default: Rect, blockers: {Rect}, width: number, height: number): (Rect, boolean)
+-- BD-1461: hard = the blockers without the soft ones (Spot.isSoftBlockerName); core = only the pieces the phone HUD really draws
+-- (Spot.isCoreBlockerName). When no spot is clear of every blocker, the first spot clear of the hard ones, then of the core ones, is used
+-- before the default (which sat on the right tiles).
+local search: (Rect, {Rect}, number, number) -> Rect?
+function Spot.place(default: Rect, blockers: {Rect}, width: number, height: number, hard: {Rect}?, core: {Rect}?): (Rect, boolean)
     if clear(default, blockers, width, height) then return default, true end
+    local found = search(default, blockers, width, height)
+    if found then return found, true end
+    for _, tier in {hard, core} do
+        if clear(default, tier, width, height) then return default, false end
+        local next = search(default, tier, width, height)
+        if next then return next, false end
+    end
+    return default, false
+end
+
+-- BD-1461 (848 x 423): the old HUD's TimersRect (448-658 x 76-218) is still published while the phone HUD draws its own timers
+-- (PhoneHud_timers), and it blocked the spot left of the tiles. Core = the phone HUD pieces and the two hub pills it draws.
+function Spot.isCoreBlockerName(name: any): boolean
+    if typeof(name) ~= "string" then return false end
+    if name == "GoalsFoldedRect" or name == "ObjectivesRect" then return true end
+    return string.sub(name, 1, 9) == "PhoneHud_" and name ~= "PhoneHud_codes"
+end
+
+-- BD-1461 (Studio QA 2026-12-11, 667 x 375 and 848 x 423 once the Tasks pill shows): the open Tasks list (ObjectivesOpenRect, 278-559 x 72-261
+-- at 667) is published all the time but drawn only while the list is tapped open; it blocked every spot left of the tiles, so Codes fell back
+-- to its default ON the Potions / Fusion tile (a tile tap opened Codes). A soft blocker is avoided when possible, never at a tile's cost.
+Spot.SoftBlockers = {ObjectivesOpenRect = true}
+function Spot.isSoftBlockerName(name: any): boolean
+    return typeof(name) == "string" and Spot.SoftBlockers[name] == true
+end
+
+search = function(default: Rect, blockers: {Rect}, width: number, height: number): Rect?
     local gap = Spot.Gap
     for _, b in blockers do
         if overlaps(default, b) then
@@ -39,11 +70,11 @@ function Spot.place(default: Rect, blockers: {Rect}, width: number, height: numb
                 {x = default.x, y = b.y + b.h + gap, w = default.w, h = default.h},
             }
             for _, c in candidates do
-                if clear(c, blockers, width, height) then return c, true end
+                if clear(c, blockers, width, height) then return c end
             end
         end
     end
-    return default, false
+    return nil
 end
 
 -- A Roblox Rect attribute (Min / Max) -> Rect, or nil.

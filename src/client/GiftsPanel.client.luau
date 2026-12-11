@@ -192,14 +192,18 @@ task.spawn(function()
                 return
             end
             open.Size = UDim2.fromOffset(110, 44)
-            local blockers = {}
+            local blockers, hard, core = {}, {}, {}
             for name, value in u:GetAttributes() do
                 if Spot.isBlockerName(name) then -- BD-1454: also the phone HUD's PhoneHud_<piece> rects (the right tiles, SHOP / DINOS)
                     local r = Spot.fromAttribute(value)
-                    if r then table.insert(blockers, r) end
+                    if r then
+                        table.insert(blockers, r)
+                        if not Spot.isSoftBlockerName(name) then table.insert(hard, r) end -- BD-1461: never on a tile to dodge the open Tasks list
+                        if Spot.isCoreBlockerName(name) then table.insert(core, r) end -- BD-1461: nor to dodge a stale desktop rect
+                    end
                 end
             end
-            local r = Spot.place({x = size.X - 128, y = 162, w = 110, h = 44}, blockers, size.X, size.Y)
+            local r = Spot.place({x = size.X - 128, y = 162, w = 110, h = 44}, blockers, size.X, size.Y, hard, core)
             open.Position = UDim2.fromOffset(r.x, r.y)
         end
         u.AttributeChanged:Connect(function(name: string) if Spot.isBlockerName(name) or name == "PhoneHudCodesSpot" then place() end end)
