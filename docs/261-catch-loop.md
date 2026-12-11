@@ -392,8 +392,8 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
   shiny / mutation / genes in the ADDITIVE field `wildTraits` (never in the record's own shiny / mutationId / genes, which must match the
   grouped bucket). Flag off = slice 1 byte for byte (verifier compares the stored collection and identities). My Dinos lists no size word
   for a caught stage copy (only plain copies equip by word).
-- NOT built here: the caught copy's mutation perks in a run (BD-1476, spec first); its genes on My Dinos cards (a caught copy still
-  shows the species' own colours). Shiny / mutation chips and the special toast: BD-1471 below. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
+- NOT built here: the caught copy's mutation perks in a run ([BD-1476](kanban/rows/BD-1476.md), spec first); its genes on My Dinos cards (a caught copy still
+  shows the species' own colours). Shiny / mutation chips and the special toast: [BD-1471](kanban/rows/BD-1471.md) below. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
   Shiny and event mutation from `wildTraits`; its Gold / Emerald / Diamond is the record's own stage.
 - Files: `src/shared/WildCatchRules.luau`, `src/shared/WildRareRules.luau` (optional weights), `src/server/WildCatchService.luau`,
   `src/client/WildTagClient.client.luau`, `src/server/ProfileEggs.luau`, `src/server/DinosaurIdentity.luau`, `src/server/ProfileFusion.luau`,

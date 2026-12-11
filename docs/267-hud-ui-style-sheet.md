@@ -1,0 +1,82 @@
+# 267 HUD and menu style sheet: measured from Steal an Egg and Ride a Dino (BD-1480)
+
+**OWNER 2026-12-11** (with crops of the Steal an Egg "Sell Pets" panel, the "in 2m 39s" timer and the egg/paw/rift button column): "our hud / ui elements should be closer to these references. disect deeply things like background, padding, outline, font, opacity, edges, shading, colors, etc."
+
+This page is the **rule** for every HUD piece and menu panel behind `RunHudV3Enabled` / `HudV3InventoryEnabled` (and every new one). Every number below was **measured** from the owner's crops (pixel scans; the reference frames are third-party and stay local only, `be-dino-reference-shots/steal-an-egg/20-24`, `ride-a-dino/01`, never committed). Sizes are given as a share of the measured element, so they scale to our canvases. Art: the **shapes are our own 9-slice kit pieces** ([230](230-toybox-ui-kit.md), [72](72-ui-copy-and-asset-standards.md)), with these colours and proportions. No logos, icons or names copied.
+
+Related: run HUD and catch loop [261](261-catch-loop.md), the HUD v2 decision in [115](115-decisions-log.md), mobile layout [244](244-mobile-benchmark-2026-11-17.md), handbook UI floors [114](114-handbook.md) s13.
+
+## 1. The look in one line
+Bright, flat, toy-like: **thick near-black outlines on everything**, a **vertical 2-tone gradient** (lighter top, darker bottom) inside every button, **white bold text with a thick dark outline**, and **dark slate panels with a faint grid texture**. No soft shadows, no glow, no glass blur, no rounded "pill" bubbles.
+
+## 2. Outline (the most important rule)
+| Element | Outline |
+|---|---|
+| Panel (whole window) | 3 px near-black `#191622` (about 0.7 % of panel height), corners square with a ~4 px radius |
+| Header bar | its own 2 px dark line `#2b1f25` top and bottom, inside the panel outline |
+| Buttons (all) | 2-3 px near-black brown `#1f1a01` / `#332a00`, then a 1 px darker inner ring of the button's own colour |
+| Cards | 1 px light grey `#5e5e5e` edge on a dark card (the only light outline: cards sit *in* the dark panel) |
+| Text | 2-3 px dark `#070706` UIStroke on white text (Thickness about 9-12 % of the text height), LineJoin Round |
+| Icons | the same 2 px dark outline as buttons (drawn in the art) |
+
+**Rule:** if it is a button, a panel, a header or an icon, it has a dark outline. Ours today often has none or a thin light one: that is the main "cheap" tell.
+
+## 3. Colours (measured)
+**Panel**
+- Body background `#2d2d36` to `#25263a` (dark slate, a touch of blue), **fully opaque**, with a faint grid/checker texture about 6 % lighter (`#3f4054`), squares about 1/12 of the panel width.
+- Header gradient lime: top `#c1d45c` / `#8cf42d`, bright mid `#7ffa11`, with **2-3 diagonal lighter stripes** (`#bbed4c` to `#5cff4f`) running across it. Header = **13 % of the panel height**.
+- Footer bar `#353736` with a 1 px light top edge `#8c8e8d`, about 12 % of the panel height.
+
+**Buttons** (vertical gradient, top lighter about +15 % value, bottom darker)
+| Role | Top | Bottom | Used for |
+|---|---|---|---|
+| Close X | `#f86770` | `#d41b1d` | red square, white X with dark outline, top-right of the header, inset 1 header-outline from the edge |
+| Primary / selected | `#6cf520` | `#34d333` (outline `#0a5e13`) | Value (selected), Select All, Buy with crystals |
+| Neutral / unselected | `#a29697` | `#7c777d` | Weight (unselected), Sell (disabled look) |
+| Egg | `#fc525b` | `#db272a` | right column |
+| Paw (inventory) | `#f4b77c` | `#e1782a` | right column |
+| Purple (special) | `#bf95e5` | `#a578e0` | right column 3rd button |
+| Paid (Robux) | pink `#e64ad2` family | | only where a paid line is ON (today: never) |
+
+**Money / income green** `#34bc2e` to `#58cd47` on a dark green pill `#122b11`. Income text "+N/min" green with a dark outline.
+
+## 4. Font
+- One heavy rounded display face for everything: **Fredoka One** (`Enum.Font.FredokaOne`) at bold weight. Titles, numbers, buttons, timers: same face.
+- **White fill + dark stroke** everywhere (section 2). Coloured fill only for rarity words (rarity colour + dark stroke) and income (green + dark stroke).
+- Titles: about **55 % of the header height**, left-aligned after an icon. Numbers on the HUD: about 70 % of their plate height (HUD v2 already does this).
+- Timers and HUD numbers can be **italic** (the timer "in 2m 39s" and SaE money are italic). Panel text is upright.
+
+## 5. Padding and spacing (as a share of the element)
+- Panel inner padding: about **3.5 %** of the panel width on all sides.
+- Header: icon starts at 3 % from the left; the title follows after half an icon width; the close X is square, **75 % of the header height**.
+- Left sort column: **22 %** of the body width; its buttons fill the column width minus padding, about 9 % of the body height each, **gap = 25 % of a button height**.
+- Card grid: 4 columns on desktop; **gap = 6 %** of a card width; card ratio about 1 : 1.05; picture fills the top 65 %; the green income line then a dark value pill at the bottom; weight in small grey text at the top-left.
+- Right button column: buttons are **square**, about 6.5 % of the screen height on desktop (42 px at 650 px); **gap = 1/3 of a button**; flush to the right edge with a gap of half a button.
+
+## 6. Opacity and depth
+- Panels, buttons and cards are **100 % opaque**. The only see-through things: the HUD stat plates and empty hotbar slots (dark, 0.25 transparency, HUD v2), and nothing else.
+- **No drop shadows, no blur, no glow.** Depth comes from the outline plus the 2-tone gradient only.
+- A thin inner highlight (1 px, about +20 % value) along the top edge of buttons is fine; that is the "toy plastic" shine.
+
+## 7. Edges and shapes
+- Rectangles with a small corner radius (about 8 % of the short side; **not** pills, **not** big rounded tiles).
+- The header is a separate bar on top of the body (not a tab), the same width as the panel.
+- The close X sits inside the header, not floating outside the panel.
+
+## 8. HUD pieces without a background
+- **Timers** (bottom right): **no plate at all**. An icon + white bold italic outlined text straight on the game view.
+- **Big banner text** (top centre): the same, no plate.
+- Everything that is a *button* gets the outlined gradient square; everything that is *information* is either outlined text on the view or a dark see-through plate (stats, hotbar).
+
+## 9. What to change in ours (check list for BD-1479 and every panel)
+1. Add the dark outline to every button, panel, header and icon.
+2. Replace flat fills with the 2-tone vertical gradient (UIGradient top to bottom, the colours above).
+3. Panel body: opaque slate `#2d2d36` with the faint grid texture (a tiled 9-slice art piece, Blender/owner-made per the art rule; a plain colour until it exists).
+4. Header bar: lime gradient with diagonal stripes for the Dinos/inventory panel. Other panels get their own colour on the same recipe (Shop = blue, Index = purple, Settings = grey).
+5. Text: Fredoka One, white, dark stroke about 10 % of the height, everywhere.
+6. Timers and banners: no plate.
+7. Right column: SaE squares (red egg, orange paw), 1/3-button gaps.
+8. Measure ours with the same pixel scan and put the numbers next to these in the PR (side-by-side plus a table: outline px, gradient top/bottom, text stroke, padding %).
+
+## 10. How these numbers were taken
+A small pixel sampler scanned rows and columns through each crop and logged every colour change (edges = outline widths, flat runs = fills, top-to-bottom runs = gradients). Re-run it on our own screenshots to compare: the same scan on both is the gate.
