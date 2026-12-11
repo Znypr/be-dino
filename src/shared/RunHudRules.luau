@@ -13,7 +13,7 @@ local Star = require(script.Parent.GrowthStarRules)
 local R = {}
 
 -- ---------------------------------------------------------------- the card
--- Kit card slot per species rarity rank (Config.SpeciesRarities 1..5; AssetSlots toybox_card_<rarity>, uploaded Toybox kit art, docs/77).
+-- Kit card slot per species rarity rank (Config.SpeciesRarities 1..5; AssetSlots toybox_card_<rarity>, the uploaded kit cards, docs/77).
 R.CardSlots = {"toybox_card_common", "toybox_card_uncommon", "toybox_card_rare", "toybox_card_epic", "toybox_card_legendary"}
 function R.cardSlot(rank: any): string
     local i = if typeof(rank) == "number" and rank == rank then math.clamp(math.floor(rank), 1, #R.CardSlots) else 1
