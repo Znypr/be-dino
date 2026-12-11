@@ -113,7 +113,8 @@ function ProfileRepository.listDinosaurs(player: Player, cursor: number?, limit:
             locked = d.locked == true, favorited = d.favorited == true, auraCount = auras, trailCount = trails,
             equippedAuraId = c.equippedAuraId or "", equippedTrailId = c.equippedTrailId or "",
             -- BD-1448: a caught copy's size word for My Dinos ("Big 78"), only with Config.WildCatchEquipSizeEnabled (absent otherwise)
-            sizeTag = if (Config :: any).WildCatchEquipSizeEnabled == true and type(d.sizeTag) == "string" then d.sizeTag else nil})
+            -- BD-1465: only a plain (base) caught copy can be equipped by its word (WildCatchRules.ownsCaughtWord); a caught Gold copy shows no word
+            sizeTag = if (Config :: any).WildCatchEquipSizeEnabled == true and type(d.sizeTag) == "string" and (d.stage == nil or d.stage == "base") then d.sizeTag else nil})
     end
     local nextCursor = if #entries > size then entries[size].sequence else nil
     return {dinosaurs = page, nextCursor = nextCursor}

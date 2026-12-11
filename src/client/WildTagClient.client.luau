@@ -43,6 +43,25 @@ local function rarityColour(rarity: any): Color3
     return (if rank then Theme.RarityColors[rank] else nil) or C.text
 end
 
+-- BD-1465 (docs/261 slice 5a, Config.WildCatchTraitsEnabled): the trait line under the tag (an existing uploaded icon + ONE word, highest
+-- first: Diamond > Emerald > Gold > Shiny > mutation, from the server's WildTrait attribute) and the wild body look through the existing
+-- systems: genes + LowPolyTier stage + baked MutationLook tint (LowPoly.tint, the same path as hatched dinos) and the shiny sparkle
+-- (CosmeticEffects). A wild Gold uses the Gold tier look; BD-1424 wires its baked gold textures into that tier path behind
+-- Config.GoldBakedTexturesEnabled, so this file needs no branch of its own (nil / off = today's gold look). Off = none of this exists.
+local traitsOn = (Config :: any).WildCatchTraitsEnabled == true
+local LowPoly: any = if traitsOn then require(Shared:WaitForChild("LowPolyDinos")) else nil
+local Effects: any = if traitsOn then require(Shared:WaitForChild("CosmeticEffects")) else nil
+local TierLook: any = if traitsOn then require(Shared:WaitForChild("LowPolyTier")) else nil
+local MutLook: any = if traitsOn then require(Shared:WaitForChild("MutationLook")) else nil
+local TRAIT_PX = 18 -- trait word (>= 14 px)
+local function traitColour(id: any): Color3
+    if id == "shiny" then return C.gold end
+    local tier = TierLook.get(id)
+    if tier then return Color3.fromRGB(tier.tint[1], tier.tint[2], tier.tint[3]) end
+    local m = MutLook.get(id)
+    return if m then MutLook.color(m.badge) else C.text
+end
+
 local function toasts(): any?
     local module = script.Parent:FindFirstChild("Toasts")
     if not module then return nil end
@@ -145,6 +164,28 @@ local function tagFor(model: Model): Tag?
         r.Parent = board
         rarityLabel = r
     end
+    local trait = if traitsOn then model:GetAttribute("WildTrait") else nil
+    if typeof(trait) == "string" and Rules.TraitNames[trait] then -- BD-1465: icon + one word, in the trait's own colour
+        local top = if rarityLabel then 62 else 40
+        board.Size = UDim2.fromOffset(150, top + 24)
+        label.Size = UDim2.new(1, 0, 0, 40)
+        local row = Instance.new("Frame")
+        row.Name, row.BackgroundTransparency, row.Position, row.Size = "Trait", 1, UDim2.fromOffset(0, top), UDim2.new(1, 0, 0, 24)
+        local layout = Instance.new("UIListLayout")
+        layout.FillDirection, layout.HorizontalAlignment, layout.VerticalAlignment = Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
+        layout.SortOrder, layout.Padding, layout.Parent = Enum.SortOrder.LayoutOrder, UDim.new(0, 4), row
+        local iconId = Theme.ImageIds[Rules.TraitIcons[trait]]
+        if typeof(iconId) == "string" and iconId ~= "" then
+            local icon = Instance.new("ImageLabel")
+            icon.Name, icon.BackgroundTransparency, icon.Size, icon.Image = "Icon", 1, UDim2.fromOffset(22, 22), iconId
+            icon.ScaleType, icon.LayoutOrder, icon.Parent = Enum.ScaleType.Fit, 1, row
+        end
+        local word = Instance.new("TextLabel")
+        word.Name, word.BackgroundTransparency, word.AutomaticSize, word.Size = "Word", 1, Enum.AutomaticSize.X, UDim2.fromOffset(0, 22)
+        word.Font, word.TextSize, word.Text, word.TextColor3 = Enum.Font.FredokaOne, TRAIT_PX, Rules.TraitNames[trait], traitColour(trait)
+        word.TextStrokeColor3, word.TextStrokeTransparency, word.LayoutOrder, word.Parent = C.outline, 0, 2, row
+        row.Parent = board
+    end
     board.Parent = gui
     local tag = {board = board, label = label, rarity = rarityLabel}
     tags[model] = tag
@@ -155,6 +196,27 @@ local function tagFor(model: Model): Tag?
         if rig then epicBeams[model] = nil rig.part:Destroy() end
     end)
     return tag
+end
+
+-- BD-1465: the wild body look, once per model (retried each step until the low-poly visual has streamed in). Client-local changes only.
+local looked: {[Model]: boolean} = setmetatable({}, {__mode = "k"}) :: any
+local function applyLook(model: Model)
+    if not traitsOn or looked[model] then return end
+    local root = model:FindFirstChild("HumanoidRootPart")
+    local visual = model:FindFirstChild("WildVisual")
+    if not root or not root:IsA("BasePart") or (model:GetAttribute("NpcLowPoly") == true and not visual) then return end
+    looked[model] = true
+    local stage = model:GetAttribute("WildStage")
+    local tier = TierLook.get(stage)
+    if visual and visual:GetAttribute("LowPoly") == true then
+        local raw = model:GetAttribute("WildGenes")
+        local okGenes, genes = pcall(function() return game:GetService("HttpService"):JSONDecode(if typeof(raw) == "string" then raw else "") end)
+        if tier then visual:SetAttribute("LPTier", tier.id) end
+        local mutation = model:GetAttribute("WildMutation")
+        if not tier and MutLook.get(mutation) then visual:SetAttribute("LPMutation", mutation) end -- baked into the genes bake (BD-518)
+        if okGenes and typeof(genes) == "table" then LowPoly.tint(visual, genes) elseif tier then LowPoly.applyTier(visual, tier.id) end
+    end
+    if model:GetAttribute("WildShiny") == true and Theme.MotionEnabled ~= false then Effects.create(root, nil, nil, nil, true) end -- the shiny sparkle
 end
 
 local function hideAll()
@@ -226,6 +288,7 @@ local function step()
             local p = wildRoot.Position
             local d = Rules.planar(me.X, me.Z, p.X, p.Z)
             local colour = Rules.tagColour(mine, theirs)
+            applyLook(model) -- BD-1465 (flag off: returns at once)
             local tag = tagFor(model)
             if tag then
                 local show = Rules.tagVisible(d, colour)

@@ -69,6 +69,19 @@ end
 local function watch(plot: Instance)
     if not plot:IsA("Model") or not string.find(plot.Name, "^HomePlot") then return end
     plot:GetAttributeChangedSignal("CreditTick"):Connect(function() popPlot(plot) end)
+    -- slice 3 (docs/266 s6.1 B): the "More room" prompt at a gate is only for that pen's owner; hide it here for everyone else (the server
+    -- also refuses anyone but the owner)
+    task.spawn(function()
+        local mark = plot:WaitForChild("HomeMark", 30)
+        local prompt = mark and mark:WaitForChild("BuyPenSpot", 30)
+        if not prompt or not prompt:IsA("ProximityPrompt") then return end
+        local function mine()
+            if prompt.Enabled and plot:GetAttribute("OwnerUserId") ~= player.UserId then prompt.Enabled = false end
+        end
+        prompt:GetPropertyChangedSignal("Enabled"):Connect(mine)
+        plot:GetAttributeChangedSignal("OwnerUserId"):Connect(mine)
+        mine()
+    end)
 end
 
 task.spawn(function()

@@ -12,6 +12,25 @@ local R = {}
 
 R.StartPens = 4 -- docs/266 s4: start with 4 pens
 R.MaxPens = 12 -- docs/266 s4: up to 12 (spots 5-12 are slice 3)
+-- docs/266 s6 / s6.1 B (LEAD 2026-12-11): the price of each extra pen spot in crystals (spot number -> price). Stored additive profile.penSpots
+-- (StartPens when missing); bought with crystals only, never Robux.
+R.SpotPrices = {[5] = 100, [6] = 400, [7] = 1200, [8] = 2500, [9] = 5000, [10] = 9000, [11] = 15000, [12] = 25000}
+-- The player's spots from the stored value (missing / odd shapes = StartPens; never below StartPens or above MaxPens).
+function R.spots(value: any): number
+    if type(value) ~= "number" or value ~= value then return R.StartPens end
+    return math.clamp(math.floor(value), R.StartPens, R.MaxPens)
+end
+-- The price of the next spot, nil at MaxPens.
+function R.nextSpotPrice(spots: number): number?
+    return R.SpotPrices[spots + 1]
+end
+function R.spotPriceText(price: number): string -- the prompt's object line
+    return string.format("%d crystals", math.max(0, math.floor(price)))
+end
+-- The sign's friendly line (docs/266 s6.1 B): shown only when the next spot is affordable, never red.
+function R.moreRoomText(price: number): string
+    return string.format("More room: %d crystals", math.max(0, math.floor(price)))
+end
 R.StarterGift = 50 -- docs/266 s6.1 A (LEAD 2026-12-11): paid ONCE per profile (stored penStarterPaid) by the first pen transaction with a dino in the pens
 R.MaxAccrueSeconds = 4 * 3600 -- docs/266 s5.5 (LEAD, PROVISIONAL): pens keep earning up to 4 hours while nobody collects
 
@@ -32,7 +51,8 @@ R.IslandHalf = 420
 function R.offIsland(cx: number, cz: number, halfX: number, halfZ: number): boolean
     return math.abs(cx) - halfX > R.IslandHalf or math.abs(cz) - halfZ > R.IslandHalf
 end
-R.PenOffsets = {{-11, -5}, {11, -5}, {-11, 7}, {11, 7}} -- where the 4 dinos stand inside the pen (pen-local)
+R.PenOffsets = {{-11, -5}, {11, -5}, {-11, 7}, {11, 7}, -- where the dinos start inside the pen (pen-local); the first 4 are the start pens,
+    {0, 1}, {-16, 1}, {16, 1}, {-5, -9}, {5, -9}, {-5, 11}, {5, 11}, {0, -1}} -- spots 5-12 (slice 3); the client roams them apart (BD-1443)
 R.HomeMarkOffset = {0, -21} -- BD-1442: the invisible "Your home!" mark just outside the gate, on the walkway (the collect pad is gone)
 R.CreditPopText = "+%d" -- the green pop over a dino as it earns (BD-1442)
 -- The plot box in plot-local studs (fence, sign and the gate mark): non-collider dressing inside it is hidden while the flag is on.

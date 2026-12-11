@@ -184,12 +184,23 @@ end
 -- BD-1395 (docs/261 s5.4): one caught wild dino. Call inside the same transaction as its grouped credit (collection[species].base += 1),
 -- before reconciliation; the record sits in the plain base bucket. origin = {kind = "catch", runId, n}; sizeTag = its size word
 -- (additive field, absent on every other dino = derived Normal / Big, docs/261 s2.5). No egg is stored.
-function Identity.catch(state, speciesId, origin, sizeTag)
+-- BD-1465 (docs/261 slice 5a, Config.WildCatchTraitsEnabled): traits = the checked carried entry ({stage, shiny, mutationId, genes}) or nil.
+-- A Gold / Emerald / Diamond catch sits in that plain stage bucket (the caller credited collection[species][stage]). Shiny / mutation /
+-- genes go into the ADDITIVE field wildTraits, never into the record's own shiny / mutationId / genes: those must match the grouped
+-- bucket (reconcile trait_mismatch / gene_mismatch), and the plain bucket holds none. traits nil = slice 1 byte for byte.
+function Identity.catch(state, speciesId, origin, sizeTag, traits)
     local id = state.ownerKey .. "/d:" .. tostring(state.nextId)
     state.nextId += 1
     assert(state.instances[id] == nil, "identity collision")
-    local instance = record(id, speciesId .. "/base", {speciesId = speciesId, stage = "base"}, origin)
+    local stage = if type(traits) == "table" and (traits.stage == "gold" or traits.stage == "emerald" or traits.stage == "diamond") then traits.stage else "base"
+    local instance = record(id, speciesId .. "/" .. stage, {speciesId = speciesId, stage = stage}, origin)
     instance.sizeTag = if type(sizeTag) == "string" then sizeTag else nil
+    if type(traits) == "table" then
+        local wild = {shiny = if traits.shiny == true then true else nil,
+            mutationId = if type(traits.mutationId) == "string" and traits.mutationId ~= "" then traits.mutationId else nil,
+            genes = if type(traits.genes) == "table" then copy(traits.genes) else nil}
+        if next(wild) ~= nil then instance.wildTraits = wild end
+    end
     state.instances[id] = instance
     return id
 end

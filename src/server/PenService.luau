@@ -165,7 +165,7 @@ function PenService.start(repository: any)
     end
 
     type Pen = {cf: CFrame, holder: Folder, id: string?}
-    type Plot = {index: number, model: Model, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, signAway: {TextLabel}, owner: Player?, base: CFrame}
+    type Plot = {index: number, model: Model, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, signAway: {TextLabel}, owner: Player?, base: CFrame, buy: ProximityPrompt}
     local plots: {Plot} = {}
     local byPlayer: {[Player]: Plot} = {}
     local AwayText = "Earns while you're away (up to 4 h)"
@@ -269,9 +269,15 @@ function PenService.start(repository: any)
         model:SetAttribute("PenHalf", Vector3.new(P.halfX - 3, 0, P.halfZ - 3))
         -- BD-1442: no collect pad. An invisible mark at the gate is what "Your home!" (client PointAtCue) points at.
         local markPos = (base * CFrame.new(R.HomeMarkOffset[1], 0, R.HomeMarkOffset[2])).Position
-        anchorPart(model, "HomeMark", CFrame.new(markPos.X, floorAt(markPos.X, markPos.Z) + 0.5, markPos.Z), Vector3.new(2, 1, 2))
+        local mark = anchorPart(model, "HomeMark", CFrame.new(markPos.X, floorAt(markPos.X, markPos.Z) + 0.5, markPos.Z), Vector3.new(2, 1, 2))
+        -- slice 3 (docs/266 s6.1 B, OWNER 2026-12-10 native prompts): the default E card at the gate buys the next spot. Enabled only while the
+        -- owner can afford it (the client hides other players' prompts, PenLabels); the server re-checks the owner and the stored crystals.
+        local buy = Instance.new("ProximityPrompt")
+        buy.Name, buy.ActionText, buy.ObjectText, buy.HoldDuration = "BuyPenSpot", "More room", "", 0.4
+        buy.MaxActivationDistance, buy.RequiresLineOfSight, buy.Enabled, buy.Style = 12, false, false, Enum.ProximityPromptStyle.Default
+        buy.Parent = mark
         model.Parent = folder
-        return {index = index, model = model, pens = pens, signName = signName, signRate = signRate, signAway = signAway, owner = nil, base = base}
+        return {index = index, model = model, pens = pens, signName = signName, signRate = signRate, signAway = signAway, owner = nil, base = base, buy = buy}
     end
 
     -- BD-1437: the PENS arch at the hub end of the homes tunnel (kit arch + a kit board reading PENS), facing the hub. One sign, no floating label.
@@ -342,7 +348,8 @@ function PenService.start(repository: any)
         if not player then
             for _, t in plot.signName do t.Text = "Free pen" end -- gate on #770: an empty pen still reads as a pen, never a blank board
             for _, t in plot.signRate do t.Text = "" end
-            setAway(plot, false)
+            setAway(plot, nil)
+            plot.buy.Enabled = false
             for _, pen in plot.pens do
                 for _, child in pen.holder:GetChildren() do if child.Name == "PenDino" then child:Destroy() end end
                 pen.id = nil
@@ -353,7 +360,10 @@ function PenService.start(repository: any)
         if not view then return end
         for _, t in plot.signName do t.Text = player.DisplayName .. "'s pen" end
         for _, t in plot.signRate do t.Text = R.rateText(view.rate) end
-        setAway(plot, nil)
+        -- slice 3 (docs/266 s6.1 B): the green "More room" line and the prompt only while the next spot is affordable; never red
+        setAway(plot, if view.canBuy then R.moreRoomText(view.nextPrice) else nil)
+        plot.buy.Enabled = view.canBuy == true
+        plot.buy.ObjectText = if view.nextPrice then R.spotPriceText(view.nextPrice) else ""
         for i, pen in plot.pens do
             local dino = view.dinos[i]
             local id = if dino then dino.id else nil
@@ -364,6 +374,19 @@ function PenService.start(repository: any)
             end
             for _, model in pen.holder:GetChildren() do if model.Name == "PenDino" then model:SetAttribute("Income", if dino then view.incomes[i] else 0) end end
         end
+    end
+
+    -- slice 3: the owner presses "More room" at their gate. One buy per second per player; the repository checks the stored crystals, the
+    -- stored spot count (the spot the player saw) and the lease in one transaction.
+    local lastBuy: {[Player]: number} = {}
+    local function buySpot(plot: Plot, player: Player)
+        if plot.owner ~= player or os.clock() < (lastBuy[player] or 0) + 1 then return end
+        lastBuy[player] = os.clock()
+        local view = repository.penView(player)
+        if not view or not view.canBuy then return end
+        local ok, status = repository.buyPenSpot(player, view.spots + 1)
+        if not ok and status ~= "stale" and not string.find(status, "^insufficient") then warn("[Be Dino] pen spot: " .. tostring(status)) end
+        pcall(showPlot, plot)
     end
 
     local function claimPlot(player: Player)
@@ -390,6 +413,8 @@ function PenService.start(repository: any)
         return paid
     end
 
+    for _, plot in plots do plot.buy.Triggered:Connect(function(player: Player) buySpot(plot, player) end) end
+
     local function joined(player: Player)
         local function ready()
             if player:GetAttribute("ProfileState") ~= "Loaded" or byPlayer[player] then return end
@@ -408,6 +433,7 @@ function PenService.start(repository: any)
     for _, player in Players:GetPlayers() do task.spawn(joined, player) end
     Players.PlayerRemoving:Connect(function(player: Player)
         nextCredit[player] = nil
+        lastBuy[player] = nil
         local plot = byPlayer[player]
         byPlayer[player] = nil
         if plot then
