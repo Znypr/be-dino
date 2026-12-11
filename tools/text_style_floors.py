@@ -79,8 +79,9 @@ def build(replacements=None, allow=None, body_path='tools/text_floor_smoke.luau'
             assert old in source, 'mutant target missing in %s: %s' % (name, old)
             source = source.replace(old, new)
         if name == 'Config':  # BD-1449: no MenuManager module in this mock; the one-screen manager is proved by tools/verify_menu_manager.py
+            # BD-1457: no kit window modules either; the kit shop pages (MenusSaeFrameEnabled) are proved by tools/verify_sae_frame.py
             parts.append('Config=function(script, require)\nlocal real = (function()\n' + source + '\nend)()\n'
-                         'local copy = table.clone(real) copy.MenuManagerEnabled = false return copy\nend,\n')
+                         'local copy = table.clone(real) copy.MenuManagerEnabled = false copy.MenusSaeFrameEnabled = false return copy\nend,\n')
             continue
         parts.append(name + '=function(script, require)\n' + source + '\nend,\n')
     smoke = read('tools/close_paths_smoke.luau')

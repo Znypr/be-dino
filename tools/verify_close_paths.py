@@ -67,10 +67,11 @@ def module_part(name, source):
     in this same mock in tools/verify_hatch_pacing.py, which switches the flag on in that copy. BD-1237: MenusCohesionEnabled too: these
     smokes measure the old screens; the cohesive ones are proved by tools/verify_menus_cohesion.py. BD-1288: HatchStoryboardEnabled too
     (its TAP wait is proved by tools/verify_hatch_storyboard.py in this same mock with the flag on). BD-1449: MenuManagerEnabled too
-    (the one-screen manager is proved by tools/verify_menu_manager.py; these smokes have no MenuManager module)."""
+    (the one-screen manager is proved by tools/verify_menu_manager.py; these smokes have no MenuManager module). BD-1457: MenusSaeFrameEnabled
+    too (the kit shop pages are proved by tools/verify_sae_frame.py; these smokes have no kit window modules)."""
     if name == 'Config':
         return ('Config=function(script, require)\nlocal real = (function()\n' + source + '\nend)()\n'
-                'local copy = table.clone(real) copy.HatchFastCommonsEnabled = false copy.MenusCohesionEnabled = false copy.HatchStoryboardEnabled = false copy.MenuManagerEnabled = false return copy\nend,\n')
+                'local copy = table.clone(real) copy.HatchFastCommonsEnabled = false copy.MenusCohesionEnabled = false copy.HatchStoryboardEnabled = false copy.MenuManagerEnabled = false copy.MenusSaeFrameEnabled = false return copy\nend,\n')
     return name + '=function(script, require)\n' + source + '\nend,\n'
 
 
