@@ -50,7 +50,11 @@ end)
 
 local function setFade(prop: Prop, value: number)
     prop.fade = value
-    for _, part in prop.parts do part.LocalTransparencyModifier = value end
+    -- BD-1390: a slot whose own look BiomeKits hid (a hidden tree, or a kit piece shown in its place) stays hidden when the fade ends
+    local hidden = prop.item:GetAttribute("BiomeOriginalHidden") == true
+    for _, part in prop.parts do
+        part.LocalTransparencyModifier = if hidden and part.Name ~= "BiomeKitMesh" then 1 else value
+    end
 end
 
 local accumulator, lastMotion = 0, Theme.MotionEnabled

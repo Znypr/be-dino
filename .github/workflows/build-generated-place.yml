@@ -48,6 +48,8 @@ jobs:
         run: python -m pip install Pillow numpy
       - name: Verify doc numbers and BD ids are unique
         run: python tools/verify_doc_ids.py
+      - name: No new broken doc links (the docs/ Obsidian vault; BD-1468)
+        run: python tools/verify_doc_links.py
       - name: Kanban rows are one file each, name matches the id (BD-1061, docs/191)
         run: python tools/verify_kanban_rows.py
       - name: Food glow only near, hungry hint after ~30 s (BD-1382)

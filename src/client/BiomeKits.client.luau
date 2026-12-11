@@ -36,9 +36,21 @@ local function meshSize(key: string, id: string, template: MeshPart): Vector3
     return fitted[cacheKey]
 end
 
+-- BD-1390: a slot whose own look is hidden (kit piece shown, or a hidden tree) also hides parts that arrive later (the server's generated
+-- mesh can land after the swap: Studio 2026-12-11 showed 1 meadow flower tree of 1095 hidden slots in the volcano).
+local originalHidden: {[Model]: boolean} = setmetatable({}, {__mode = "k"}) :: any
+local watched: {[Model]: boolean} = setmetatable({}, {__mode = "k"}) :: any
 local function setOriginal(model: Model, visible: boolean)
+    originalHidden[model] = not visible
+    model:SetAttribute("BiomeOriginalHidden", not visible) -- client-local; CameraOcclusion keeps the slot hidden after its fade
     for _, d in model:GetDescendants() do
         if d:IsA("BasePart") and d.Name ~= MESH then d.LocalTransparencyModifier = if visible then 0 else 1 end
+    end
+    if not watched[model] then
+        watched[model] = true
+        model.DescendantAdded:Connect(function(d)
+            if originalHidden[model] and d:IsA("BasePart") and d.Name ~= MESH then d.LocalTransparencyModifier = 1 end
+        end)
     end
 end
 
@@ -64,7 +76,9 @@ local function apply(slot: Slot, biome: string)
     mesh.Size = meshSize(key, slot.id, template) * slot.scale
     mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = true, false, false, false, true
     mesh.Color = Color3.new(1, 1, 1)
-    mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y / 2, 0)
+    -- BD-1390: sink = the share of the height set into the ground (a piece whose base is a rock plate grows out of the ground instead)
+    local sink = (Veg.Assets[key] :: any).sink or 0
+    mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y * (.5 - sink), 0)
     setOriginal(model, false)
     mesh.Parent = model
 end
