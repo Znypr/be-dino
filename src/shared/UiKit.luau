@@ -17,7 +17,7 @@ K.Tokens = T
 local function c3(h: string): Color3 return Color3.fromHex(h) end
 local FONT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 local FONT_I = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
-K.White = Color3.new(1, 1, 1)
+K.White = c3(T.White)
 
 -- ---------------------------------------------------------------- text
 -- kinds: "title", "body", "number" (italic HUD number), "timer" (italic), "rarity" (colour = rank), "income" (green), "hint" (grey)
@@ -83,12 +83,13 @@ function K.surface(o: GuiObject, role: string)
     stroke(o, T.Outline.button, T.Outline.buttonPx, Enum.ApplyStrokeMode.Border)
     corner(o)
     shine(o)
-    o:SetAttribute("UiKit", role)
+    local target: Instance = o -- a UI piece, never a player
+    target:SetAttribute("UiKit", role)
 end
 -- An existing face (a Bootstrap button PhoneHud adopted) gets the kit surface: its old gradient, outline and corner go.
 function K.reskin(o: GuiObject, role: string)
     for _, child in o:GetChildren() do
-        if child:IsA("UIGradient") or child:IsA("UIStroke") or child:IsA("UICorner") then child:Destroy() end
+        if child:IsA("UIGradient") or child:IsA("UIStroke") or child:IsA("UICorner") or child.Name == "Shine" then child:Destroy() end
     end
     K.surface(o, role)
 end
@@ -97,7 +98,8 @@ function K.recolour(o: GuiObject, role: string)
     local r = T.Roles[role] or T.Roles.neutral
     local g = o:FindFirstChildOfClass("UIGradient")
     if g then g.Color = ColorSequence.new(c3(r.top), c3(r.bottom)) end
-    o:SetAttribute("UiKit", role)
+    local target: Instance = o
+    target:SetAttribute("UiKit", role)
 end
 
 -- ---------------------------------------------------------------- buttons
@@ -141,7 +143,7 @@ function K.Badge(parent: GuiObject, size: number): Frame
     f.BorderSizePixel = 0
     gradient(f, T.Roles.close.top, T.Roles.close.bottom)
     stroke(f, T.Outline.button, 2, Enum.ApplyStrokeMode.Border)
-    local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0.5, 0) c.Parent = f -- the one round piece (a notification dot)
+    corner(f, math.max(3, math.floor(size * 0.2))) -- a small square badge (docs/267: square pieces, small radius)
     local t = K.Text(f, "Mark", "!", math.max(14, math.floor(size * 0.8)), "title", f.ZIndex + 1)
     t.Size = UDim2.fromScale(1, 1)
     f.Parent = parent

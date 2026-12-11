@@ -17,6 +17,7 @@ Short rules every contributor and agent follows. The audience is children: keep 
 
 ## UI art and icons
 - Do not generate UI art or icons ad hoc in code (vector shapes, native shape stacks) as final art. Such code drawings are PLACEHOLDERS: mark them `PLACEHOLDER` in code and in the task, and they never count as done.
+- OWNER 2026-12-11 ([BD-1479](kanban/rows/BD-1479.md), docs/115): native kit SURFACES are allowed as final art for buttons and panels: plain Roblox Frames with the dark outline and the 2-tone gradient from the shared kit (`Shared/UiKit` + `Shared/UiTokens`, [docs/267](267-hud-ui-style-sheet.md)). Native shape stacks used as PICTURES (icons, illustrations, mascots) are still NOT allowed: icons and pictures stay Blender / owner art.
 - Final UI art is its own task with this flow: brief (what, where, size, states) -> 2D drafts in 2-3 styles -> lead/owner picks -> final export at target sizes (plus phone size check) -> import/upload by the owner -> verified in Studio next to neighbouring UI.
 - Quality bar before 'done': matches the v2 kit (chunky outline, saturated palette, rounded forms, same light direction), readable at 64 px and at phone size, distinct from every sibling icon, no leftover placeholder symbols.
 - Do not invent Roblox asset IDs.

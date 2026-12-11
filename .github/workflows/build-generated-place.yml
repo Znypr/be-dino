@@ -52,6 +52,8 @@ jobs:
         run: python tools/verify_doc_links.py
       - name: Kanban rows are one file each, name matches the id (BD-1061, docs/191)
         run: python tools/verify_kanban_rows.py
+      - name: UI kit screens use only Shared/UiKit, tokens = docs/267 (BD-1479, docs/268)
+        run: python tools/verify_ui_kit.py
       - name: Food glow only near, hungry hint after ~30 s (BD-1382)
         run: python tools/verify_food_glow.py
       - name: BD-004 release id slot is well formed (empty is allowed until the owner answers; docs/148)
@@ -314,6 +316,7 @@ jobs:
             python tools/verify_hud_cohesion.py --runner /tmp/luau/luau
             python tools/verify_phone_hud.py --runner /tmp/luau/luau
             python tools/verify_run_hud.py --runner /tmp/luau/luau
+            python tools/verify_hud_v3.py --runner /tmp/luau/luau
             python tools/verify_menu_manager.py --runner /tmp/luau/luau
             python tools/verify_index_milestones.py --runner /tmp/luau/luau
             python tools/verify_index_zones.py --runner /tmp/luau/luau

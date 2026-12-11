@@ -35,6 +35,7 @@ T.Roles = {
     dark = {top = "#3a3a46", bottom = "#2a2a33"}, -- the sort column's idle buttons inside the dark panel
 }
 T.Income = {text = "#58cd47", low = "#34bc2e", pill = "#122b11"}
+T.White = "#ffffff" -- every word (doc 267 s4: white text with a dark stroke)
 T.Shiny = "#ffe14d" -- the "Shiny" word on a card (the gold of the HUD v2 crystal number)
 T.Card = {body = "#1f1f27", pictureShare = 0.65, ratio = 1.05}
 

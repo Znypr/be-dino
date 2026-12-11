@@ -655,7 +655,7 @@ function Panels.species(ctx)
             right:ClearAllChildren()
             grid, filterButton = nil, nil
             W.label(right, MyDinos.header(speciesName, #st.list), UDim2.fromOffset(516, 44), UDim2.fromOffset(0, 120), 30, C.text, true).Name = "Header"
-            W.button(right, "See them in Dinos", UDim2.fromOffset(300, math.max(T, 44)), UDim2.fromOffset(108, 180), C.blue, function()
+            W.button(right, "Open Dinos", UDim2.fromOffset(300, math.max(T, 44)), UDim2.fromOffset(108, 180), C.blue, function()
                 local open = Panels.openInventory
                 if open then open(speciesName) end
             end).Name = "OpenDinos"

@@ -456,6 +456,15 @@ telemetry on run length / catches per run / start-number climb per run; retune t
 spawn, bag, flee and zoo numbers, `FoodCatchRate`. **Done when:** a playtest telemetry table shows median run 1-3 min and the start
 number climbing about 20 % per 1-2 runs, or the change that gets there.
 
+**HUD v3 + the Dinos inventory ([BD-1479](kanban/rows/BD-1479.md), `HudV3InventoryEnabled`, on top of the run HUD v2).** The hub copies
+the two top games' HUD layout (docs/115 BD-1479): Shop / Index left with a Music switch and the gear, a green "+" on the size and crystals
+rows (free Shop pages, never Robux), EGG + PAW right, a hotbar of your caught dinos (tap or 1-5 = ride, the caught size word included), the
+next biome / weather timers. PAW (or Q) opens the Dinos panel: every caught copy grouped by look, sorted by Rarity / Size / Newest, filtered
+by search and size word, each card with its pen income (docs/266); Ride uses the existing equip request. Look: docs/267 through
+`Shared/UiKit`. Files: `src/shared/HudV3Rules.luau`, `src/shared/UiTokens.luau`, `src/shared/UiKit.luau`, `src/client/HudV3.luau`,
+`src/client/DinosInventory.luau`, `src/client/PhoneHud.client.luau`, `src/client/ShopScreens.luau`, `src/client/DinoIndexPanels.luau`;
+checks `tools/verify_hud_v3.py`, `tools/verify_ui_kit.py`.
+
 ## 7. Owner decisions (all four answered by the owner on 2026-12-10)
 
 1. **D1 OWNER: drop-and-grab.** On defeat the carried dinos fall out as wild dinos on the spot for 30 s (PROVISIONAL) and anyone can catch
