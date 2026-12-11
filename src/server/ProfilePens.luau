@@ -199,6 +199,7 @@ function ProfileRepository.buyPenSpot(player: Player, spot: number): (boolean, s
     if Config.CrystalPensEnabled ~= true then return false, "disabled" end
     if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded" end
     if type(spot) ~= "number" or spot ~= spot then return false, "stale" end
+    if not shared.admit(player, "penSpot") then return false, "rate_limited" end -- a player press: the routine write budget (docs/151 s3)
     local R = rules()
     local now = os.time()
     local status, leaseLost = "save_failed", false

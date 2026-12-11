@@ -131,7 +131,7 @@ local Repo = {isLoaded = function() return true end}
 local shared = {Config = cfg, ReplicatedStorage = services.ReplicatedStorage,
     ProgressionRules = {upgrade = function(p) p.progression = p.progression or {crystals = 0} return p.progression end},
     ProgressionConfig = {MaxCrystals = 2000000000},
-    adopt = function(pl, prof) profiles[pl] = prof end, handleLeaseLost = function() end,
+    admit = function() return true end, adopt = function(pl, prof) profiles[pl] = prof end, handleLeaseLost = function() end,
     identityAvailable = function(s) return IDENTITY and type(s) == "table" end,
     isValidProfile = function(x) return type(x) == "table" end, keyFor = function() return "k" end, ownSession = function() return LEASE end,
     profiles = profiles, retry = function(_, fn) return true, fn() end, store = store, syncAttributes = function() end}
