@@ -560,6 +560,26 @@ function R.caughtText(word: any, speciesName: any): string
     return "Caught a " .. (R.WordNames[word] or "Normal") .. " " .. tostring(speciesName) .. "!"
 end
 
+-- BD-1471 (docs/261 slice 5a leftovers, Config.WildCatchTraitsEnabled): the special catch toast. Only Gold / Emerald / Diamond and Shiny,
+-- highest first (Diamond > Emerald > Gold > Shiny); a mutation or a plain catch = nil (the plain catch toast stays). One line, kid text
+-- (docs/72): at most CatchToastMax characters with the species, else "Caught a Gold dino!".
+R.CatchToastMax = 30
+R.CatchToastTraits = {"diamond", "emerald", "gold", "shiny"}
+function R.catchTrait(traits: any): string?
+    if typeof(traits) ~= "table" then return nil end
+    if validStage(traits.stage) then return traits.stage end
+    if traits.shiny == true then return "shiny" end
+    return nil
+end
+function R.traitCaughtText(trait: any, speciesName: any): string?
+    if typeof(trait) ~= "string" or not table.find(R.CatchToastTraits, trait) then return nil end
+    local word = R.TraitNames[trait]
+    local article = if string.match(word, "^[AEIOU]") then "an" else "a"
+    local text = "Caught " .. article .. " " .. word .. " " .. tostring(speciesName) .. "!"
+    if #text > R.CatchToastMax then text = "Caught " .. article .. " " .. word .. " dino!" end
+    return text
+end
+
 -- BD-1426 (lead smoke 2026-12-10: Run Complete said nothing about catches): the kept dinos as one short kid line, at most 3 names
 -- then "+N more" ("Tiny Raptor, Small Compy +2 more"). list = settlement entries {speciesId, sizeTag}.
 function R.runNames(list: any, names: any): string

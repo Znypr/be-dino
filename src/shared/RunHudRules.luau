@@ -37,9 +37,10 @@ end
 -- ---------------------------------------------------------------- the catch hotbar
 R.Slots = Wild.Config.CarryMax -- one slot per carried catch
 -- A server catch note ("caught|small|raptor", WildCatchService) -> {word, species}; anything else nil.
+-- BD-1471: a Gold+ / Shiny catch adds a 4th field ("caught|small|raptor|gold", WildCatchTraitsEnabled); the slot ignores it.
 function R.parseCatch(note: any): {word: string, species: string}?
     if typeof(note) ~= "string" then return nil end
-    local kind, word, species = string.match(note, "^(%a+)|(%a+)|([%w_]+)$")
+    local kind, word, species = string.match(note, "^(%a+)|(%a+)|([%w_]+)|?%a*$")
     if kind ~= "caught" or not Wild.validWord(word) then return nil end
     return {word = word :: string, species = species :: string}
 end

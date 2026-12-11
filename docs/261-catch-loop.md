@@ -392,13 +392,29 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
   shiny / mutation / genes in the ADDITIVE field `wildTraits` (never in the record's own shiny / mutationId / genes, which must match the
   grouped bucket). Flag off = slice 1 byte for byte (verifier compares the stored collection and identities). My Dinos lists no size word
   for a caught stage copy (only plain copies equip by word).
-- NOT built here: the caught copy's mutation perks in a run and its shiny / genes in My Dinos cards (stored in `wildTraits`, not yet read);
-  "Caught a Gold Raptor!" toast wording. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
+- NOT built here: the caught copy's mutation perks in a run (BD-1476, spec first); its genes on My Dinos cards (a caught copy still
+  shows the species' own colours). Shiny / mutation chips and the special toast: BD-1471 below. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
   Shiny and event mutation from `wildTraits`; its Gold / Emerald / Diamond is the record's own stage.
 - Files: `src/shared/WildCatchRules.luau`, `src/shared/WildRareRules.luau` (optional weights), `src/server/WildCatchService.luau`,
   `src/client/WildTagClient.client.luau`, `src/server/ProfileEggs.luau`, `src/server/DinosaurIdentity.luau`, `src/server/ProfileFusion.luau`,
   `src/shared/Config.luau`, `tools/release_profiles.py`, `tools/release_playtest.py`, `tools/verify_wild_traits.py` (+ CI line),
   `tools/verify_wild_catch.py`, `tools/verify_wild_equip.py`, `tests/test_release.py`, `tests/test_rehearsal.py`.
+
+**Built (BD-1471, slice 5a leftovers, same flag `WildCatchTraitsEnabled`; flag off = today exactly; `tools/verify_wild_traits.py`):**
+- My Dinos stage look: a caught Gold / Emerald / Diamond copy is the record's own stage, so the hero preview and the card picture already
+  draw it through the one tier path (`DinosaurPreview` -> `LowPoly.applyTier` -> `LowPoly.tint`), the same as the in-run body: Gold wears
+  the baked gold textures with `GoldBakedTexturesEnabled` (BD-1424), else today's Metal tier look. No code change; the verifier runs the
+  real `LowPolyDinos` per stage x baked on / off.
+- Chips: `ProfileFusion.listDinosaurs` adds `wildShiny` / `wildMutationId` from `wildTraits` only with the flag (absent otherwise);
+  `MyDinos.shinyOf` / `mutationOf` feed the existing SHINY pill and `MutationBadge` chip on the card, the "Special" row and the hero's
+  shiny glint / mutation badge. The record's own fields win; equip matching still reads only the record's own fields.
+- Toast: the server's catch note gets a 4th field for a Diamond / Emerald / Gold / Shiny catch (highest first, `WildCatchRules.catchTrait`);
+  `WildTagClient` then shows ONE toast instead of the plain one, "Caught a Gold Raptor!" / "Caught an Emerald Compy!"
+  (`traitCaughtText`, at most 30 characters, else "Caught a Gold dino!", the same fallback when the run HUD's lane is too narrow), with
+  the trait's existing icon (`tier_*`, `notify_star`). A mutation or plain catch keeps the plain toast ("Caught a Compy!" in the run HUD).
+  `RunHudRules.parseCatch` reads the 4th field too, so the hotbar still fills (Studio QA found it empty).
+- Card pills: `MyDinos.pillsThatFit` keeps only the pills that fit the card (Studio QA: SHINY + "Tiny 20" ran past a Toybox card); the
+  size word stays in the "Size" facts row.
 
 **Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
 **Pounce** (LEAP back as a catch lunge, gap 3): HOLD, parked with 5b (LEAD 2026-12-11: simplify and polish first; a new button breaks

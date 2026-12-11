@@ -16,6 +16,14 @@ Config.WildCatchTraitsEnabled) in the pinned Luau runner, plus wiring.
    (HOME twice, reload), base untouched; flag off = slice 1 byte for byte (the same stored collection and identities as a plain bag).
 4. Mutants: each broken copy of the rules or the settlement must fail.
 5. Wiring: flag off by default, on in the playtest profile, every glue file gated, icons uploaded, CI runs this check.
+6. BD-1471 (slice 5a leftovers), My Dinos:
+   - the stage look: the real LowPolyDinos (stubbed instances) per stage, GoldBakedTexturesEnabled on / off: Gold + on = the baked gold
+     texture on every part that has one (SmoothPlastic, no Metal), Gold + off = today's Metal tier look on the part's own texture,
+     Emerald / Diamond = their Glass tier look, never a gold texture; base stays matte. The My Dinos hero and cards reach that path
+     through DinosaurPreview (wiring);
+   - the copy list (ProfileFusion.listDinosaurs in the settlement harness) carries wildShiny / wildMutationId from wildTraits only with
+     the flag on (flag off = no such field); a plain catch has none; the record's own shiny / mutation fields are untouched;
+   - the card chips (the real MyDinos.ribbons): SHINY and the mutation word from those fields, one chip each, plain = none.
 """
 import argparse
 import re
@@ -64,6 +72,8 @@ local Rare = @@RARE@@
 local Rules = @@RULES@@
 local ORDER = @@ORDER@@
 local RARITIES = @@RARITIES@@
+local NAMES = @@NAMES@@
+local NOTE = @@NOTE_PATTERN@@
 local function lcg(seed)
     local s = seed
     return {NextNumber = function(_, lo, hi)
@@ -239,6 +249,33 @@ local long = table.clone(g) long.patternId = string.rep("x", 60)
 assert(R.cleanTraits({genes = long}, Genetics.valid).genes == nil, "an over-long gene string drops the genes")
 assert(R.cleanTraits({genes = setmetatable({}, {__index = function() error("boom") end})}, Genetics.valid).genes == nil, "a hostile genes table is dropped")
 assert(R.cleanTraits({mutationId = "frost"}, nil).mutationId == "frost" and R.cleanTraits("x", nil).stage == nil, "plain shapes")
+-- 7. BD-1471: the special catch toast (Gold / Emerald / Diamond / Shiny only, highest first, <= 30 characters, kid words)
+assert(R.CatchToastMax == 30, "toast length cap")
+assert(R.catchTrait({stage = "diamond", shiny = true}) == "diamond" and R.catchTrait({stage = "emerald", shiny = true}) == "emerald", "Diamond, Emerald first")
+assert(R.catchTrait({stage = "gold", shiny = true, mutationId = "ember"}) == "gold" and R.catchTrait({shiny = true, mutationId = "ember"}) == "shiny", "Gold, then Shiny")
+assert(R.catchTrait({mutationId = "ember"}) == nil and R.catchTrait({}) == nil and R.catchTrait(nil) == nil and R.catchTrait({stage = "platinum", shiny = "yes"}) == nil, "a mutation or a plain catch: no special toast")
+assert(R.traitCaughtText("gold", "Raptor") == "Caught a Gold Raptor!" and R.traitCaughtText("shiny", "Compy") == "Caught a Shiny Compy!", "Gold / Shiny words")
+assert(R.traitCaughtText("emerald", "Compy") == "Caught an Emerald Compy!" and R.traitCaughtText("diamond", "T-Rex") == "Caught a Diamond T-Rex!", "an Emerald")
+assert(R.traitCaughtText("gold", "Pachycephalosaurus") == "Caught a Gold dino!", "too long: the fallback")
+assert(R.traitCaughtText("ember", "Compy") == nil and R.traitCaughtText(nil, "Compy") == nil and R.traitCaughtText("base", "Compy") == nil, "only the four special traits")
+local names = 0
+for _, trait in R.CatchToastTraits do
+    for id, name in NAMES do
+        local text = R.traitCaughtText(trait, name) :: string
+        assert(#text <= R.CatchToastMax, "toast too long: " .. text)
+        assert(text == "Caught " .. (if trait == "emerald" then "an " else "a ") .. R.TraitNames[trait] .. " " .. name .. "!" or
+            (#("Caught a " .. R.TraitNames[trait] .. " " .. name .. "!") > R.CatchToastMax - (if trait == "emerald" then 1 else 0)), "the species name whenever it fits: " .. id)
+        names += 1
+    end
+end
+assert(names >= 4 * 20, "every species x every special trait checked")
+-- the client's note pattern (NOTE, read from WildTagClient): the plain note still parses, the 4th field is the trait
+local k, w, s, t = string.match("caught|big|compy", NOTE)
+assert(k == "caught" and w == "big" and s == "compy" and t == "", "a plain note: no trait")
+k, w, s, t = string.match("caught|small|pachycephalosaurus|gold", NOTE)
+assert(k == "caught" and w == "small" and s == "pachycephalosaurus" and t == "gold", "a Gold note: the trait")
+assert(string.match("caught|small|tyrannosaurus|shiny", NOTE) == "caught" and select(4, string.match("caught|small|tyrannosaurus|shiny", NOTE)) == "shiny", "a Shiny note")
+assert(R.traitCaughtText("", "Compy") == nil, "an empty trait = the plain toast")
 print("wild traits rules ok")
 '''
 
@@ -335,10 +372,161 @@ local rb = P(u).collection.gallimimus.base
 assert(settle(u, "t-3", {{speciesId = "gallimimus", sizeTag = "small", n = 1, stage = "platinum", mutationId = "fire", shiny = 1, genes = {blend = "x"}}}))
 local d3 = inst(u, "t-3", 1)
 assert(P(u).collection.gallimimus.base == rb + 1 and d3.stage == "base" and d3.wildTraits == nil, "forged traits: a plain copy, nothing stored")
+-- 5. BD-1471: the My Dinos copy list carries the caught copy's Shiny / mutation (from wildTraits) only with the flag on
+GameConfig.IdentityFusionPreviewEnabled = true
+local function listed(who, runId, n)
+    local page, why = Repository.listDinosaurs(who, 0, 200)
+    assert(page, "listDinosaurs: " .. tostring(why))
+    local want = inst(who, runId, n)
+    for _, d in page.dinosaurs do if want and d.instanceId == want.instanceId then return d end end
+    return nil
+end
+local l1, l2, l3 = listed(u, "t-1", 1), listed(u, "t-1", 2), listed(u, "t-3", 1)
+assert(l1 and l1.stage == "gold" and l1.wildShiny == true and l1.wildMutationId == nil and l1.shiny == false, "the Gold copy: Shiny from wildTraits, its own shiny untouched")
+assert(l2 and l2.stage == "base" and l2.wildShiny == true and l2.wildMutationId == "ember" and l2.mutationId == "", "the Ember copy: Shiny + Ember from wildTraits")
+assert(l3 and l3.wildShiny == nil and l3.wildMutationId == nil, "a plain catch: no chip field")
+GameConfig.WildCatchTraitsEnabled = false
+local o1, o2 = listed(u, "t-1", 1), listed(u, "t-1", 2)
+assert(o1 and o2 and o1.wildShiny == nil and o1.wildMutationId == nil and o2.wildShiny == nil and o2.wildMutationId == nil, "flag off: no wild field at all")
+GameConfig.IdentityFusionPreviewEnabled = false
 GameConfig.WildCatchTraitsEnabled = false
 GameConfig.WildCatchEnabled = false
 print("wild traits settlement ok")
 '''
+
+# BD-1471: the real LowPolyDinos stage look on stubbed instances (no Roblox runtime). Gold / Emerald / Diamond / base x GoldBaked on / off.
+LOOK_HEAD = r'''
+local Enum = {Material = setmetatable({}, {__index = function(_, k) return k end}),
+    ParticleFlipbookLayout = {Grid4x4 = "Grid4x4"}, ParticleFlipbookMode = {OneShot = "OneShot"}}
+local Color3 = {new = function(r, g, b) return {r = r, g = g, b = b} end, fromRGB = function(r, g, b) return {r = r / 255, g = g / 255, b = b / 255} end}
+local function anyNew() return {} end
+local ColorSequence, NumberSequence, NumberSequenceKeypoint, NumberRange = {new = anyNew}, {new = anyNew}, {new = anyNew}, {new = anyNew}
+local Vector2, Vector3 = {new = anyNew}, {new = anyNew}
+local Instance = {new = function(className) return {ClassName = className} end}
+local workspace = {CurrentCamera = nil}
+local task = {spawn = function() end, wait = function() end}
+local game = {GetService = function() return {IsClient = function() return false end} end}
+local MOD_Config = {GoldBakedTexturesEnabled = false}
+local MOD_LowPolyDinoAssets, MOD_LowPolyPose, MOD_LowPolyRecolor, MOD_LowPolyReady = {}, {}, {}, {}
+local MOD_EggGenetics = {valid = function() return false end}
+local MOD_LowPolyTexture = {release = function() end, key = function() return "k" end}
+local MOD_MutationLook = {get = function() return nil end}
+local MOD_EffectAssets = {resolve = function() return "" end, isSheet = function() return false end}
+local MOD_LowPolyTier = @@TIER@@
+local MOD_GoldTextures = @@GOLD@@
+local LowPoly = @@LOWPOLY@@
+'''
+
+LOOK_BODY = r'''
+local Gold = MOD_GoldTextures
+local function fake(className, name, attrs)
+    local o = {ClassName = className, Name = name, attrs = attrs or {}, children = {}, TextureID = (attrs or {}).LPTexture or "", Material = "Plastic", Reflectance = 0}
+    function o:IsA(c) return c == self.ClassName or (c == "BasePart" and self.ClassName == "MeshPart") end
+    function o:GetAttribute(k) return self.attrs[k] end
+    function o:SetAttribute(k, v) self.attrs[k] = v end
+    function o:GetDescendants()
+        local out = {}
+        local function walk(x) for _, c in x.children do table.insert(out, c) walk(c) end end
+        walk(self)
+        return out
+    end
+    function o:FindFirstChild(n) for _, d in self:GetDescendants() do if d.Name == n then return d end end return nil end
+    function o:IsDescendantOf() return false end
+    return o
+end
+local SPECIES = "ankylosaurus"
+local function model()
+    local m = fake("Folder", SPECIES, {LPSpecies = SPECIES})
+    m.children = {fake("MeshPart", "Body", {LPTexture = "rbxassetid://11", LPRole = "body"}), fake("MeshPart", "Head", {LPTexture = "rbxassetid://12", LPRole = "head"}),
+        fake("MeshPart", "Eyes", {LPRole = "head"})}
+    return m, m.children[1], m.children[2], m.children[3]
+end
+assert(Gold.get(SPECIES, "Body") ~= nil and Gold.get(SPECIES, "Head") ~= nil and Gold.get(SPECIES, "Eyes") == nil, "test species has baked gold body + head")
+-- Gold, baked textures ON: every part with a bake wears it, SmoothPlastic, no Metal; the eye part keeps nothing baked
+MOD_Config.GoldBakedTexturesEnabled = true
+local m, body, head, eyes = model()
+LowPoly.applyTier(m, "gold")
+assert(m:GetAttribute("LPTier") == "gold", "Gold tier set")
+assert(body.TextureID == Gold.get(SPECIES, "Body") and head.TextureID == Gold.get(SPECIES, "Head"), "Gold + baked on: the baked gold textures")
+assert(body.Material == "SmoothPlastic" and body:GetAttribute("LPGoldBaked") == true and body.Reflectance > 0, "Gold + baked on: SmoothPlastic, a little gloss")
+assert(eyes.TextureID == "" and eyes:GetAttribute("LPGoldBaked") == nil, "eyes never get a gold texture")
+-- leaving the flag (or the tier) gives the parts their own texture back
+MOD_Config.GoldBakedTexturesEnabled = false
+LowPoly.applyTier(m, "gold")
+assert(body.TextureID == "rbxassetid://11" and body:GetAttribute("LPGoldBaked") == nil and body.Material == "Metal", "baked off again: own texture, today's Metal tier look")
+-- Gold, baked textures OFF: today's tier look on the part's own texture
+m, body, head, eyes = model()
+LowPoly.applyTier(m, "gold")
+assert(body.TextureID == "rbxassetid://11" and head.TextureID == "rbxassetid://12" and body.Material == "Metal" and body:GetAttribute("LPGoldBaked") == nil, "Gold + baked off: today's look")
+-- Emerald / Diamond: their own Glass tier look, never a gold texture, flag on or off
+for _, flag in {true, false} do
+    MOD_Config.GoldBakedTexturesEnabled = flag
+    for _, stage in {"emerald", "diamond"} do
+        m, body, head, eyes = model()
+        LowPoly.applyTier(m, stage)
+        assert(m:GetAttribute("LPTier") == stage and body.TextureID == "rbxassetid://11" and body.Material == "Glass" and body:GetAttribute("LPGoldBaked") == nil,
+            stage .. " keeps its own tier look (baked " .. tostring(flag) .. ")")
+    end
+    m, body = model()
+    LowPoly.applyTier(m, "base")
+    assert(m:GetAttribute("LPTier") == nil and body.TextureID == "rbxassetid://11" and body.Material == "Plastic", "base stays matte")
+end
+-- a Gold copy turned back to base drops the bake
+MOD_Config.GoldBakedTexturesEnabled = true
+m, body = model()
+LowPoly.applyTier(m, "gold")
+LowPoly.applyTier(m, "base")
+assert(body.TextureID == "rbxassetid://11" and body:GetAttribute("LPGoldBaked") == nil, "base again: own texture back")
+print("wild traits look ok")
+'''
+
+MYDINOS_BODY = r'''
+local M, Sel, Look = MOD_MyDinos, MOD_FusionSelection, MOD_MutationLook
+local cat = Sel.buildCatalog(MOD_Config, MOD_ProgressionConfig, MOD_EggGenetics.Patterns)
+local function copy(over)
+    local d = {instanceId = "u/d:1", speciesId = "raptor", stage = "base", big = false, shiny = false, mutationId = "", originKind = "catch"}
+    for k, v in over do d[k] = v end
+    return d
+end
+local function same(a, b) return table.concat(a, "|") == table.concat(b, "|") end
+local function word(id) return string.upper(Sel.name(cat, "mutations", id)) end
+assert(#M.ribbons(copy({}), cat) == 0 and M.mutationOf(copy({})) == nil and not M.shinyOf(copy({})), "a plain caught copy: no chip")
+assert(same(M.ribbons(copy({stage = "gold", wildShiny = true}), cat), {"SHINY"}), "a Gold Shiny catch: the SHINY chip")
+assert(same(M.ribbons(copy({wildShiny = true, wildMutationId = "ember"}), cat), {"SHINY", word("ember")}), "Shiny + Ember chips")
+assert(same(M.ribbons(copy({wildMutationId = "frost"}), cat), {word("frost")}), "a mutation chip alone")
+assert(same(M.ribbons(copy({shiny = true, wildShiny = true, mutationId = "frost", wildMutationId = "ember"}), cat), {"SHINY", word("frost")}), "own fields win, one chip each")
+assert(M.mutationOf(copy({wildMutationId = ""})) == nil and not M.shinyOf(copy({wildShiny = "yes"})) and not M.shinyOf(copy({wildShiny = 1})), "junk = no chip")
+-- every mutation word maps back to its MutationLook entry (the card turns the word into the coloured badge)
+for _, id in Look.Order do
+    local found = nil
+    for _, entry in Look.Entries do if string.upper(entry.name) == word(id) then found = entry.id end end
+    assert(found == id, "the chip word for " .. id .. " finds its coloured badge")
+end
+-- pills never run past the card edge (Studio 2026-12-11: SHINY + "Tiny 20" overflowed a Toybox card)
+assert(M.pillsThatFit({54, 40}, 120) == 2, "an egg copy's SHINY + BIG still fit the 120 px card")
+assert(M.pillsThatFit({54, 68}, 120) == 1 and M.pillsThatFit({54, 68}, 134) == 2 and M.pillsThatFit({54, 68}, 133) == 1, "SHINY + a size word: only what fits")
+assert(M.pillsThatFit({}, 120) == 0 and M.pillsThatFit({200}, 120) == 0 and M.pillsThatFit({112}, 120) == 1, "edges")
+-- an egg copy is unchanged
+assert(same(M.ribbons(copy({shiny = true, big = true, mutationId = "ember"}), cat), {"SHINY", "BIG", word("ember")}), "egg copies as before")
+print("wild traits chips ok")
+'''
+
+
+def look_script(lowpoly_text=None):
+    lp = lowpoly_text if lowpoly_text is not None else read('src/shared/LowPolyDinos.luau')
+    lp = re.sub(r'require\(script\.Parent\.(\w+)\)', r'MOD_\1', lp)
+    s = LOOK_HEAD.replace('@@TIER@@', wrapped(read('src/shared/LowPolyTier.luau'))).replace('@@GOLD@@', wrapped(read('src/shared/GoldTextures.luau')))
+    return s.replace('@@LOWPOLY@@', wrapped(lp)) + LOOK_BODY
+
+
+def mydinos_script(mydinos_text=None):
+    import verify_inspect
+    out = ''
+    for name in ('Config', 'ProgressionConfig', 'EggGenetics', 'EggTraits', 'FusionSelection', 'WildCatchRules', 'MutationLook'):
+        out += 'local MOD_%s=%s\n' % (name, verify_inspect.module('src/shared/%s.luau' % name))
+    text = mydinos_text if mydinos_text is not None else read('src/shared/MyDinos.luau')
+    out += 'local MOD_MyDinos=(function()\n' + re.sub(r'require\(script\.Parent\.(\w+)\)', r'MOD_\1', text) + '\nend)()\n'
+    return out + MYDINOS_BODY
 
 
 def luau(runner, script, marker):
@@ -347,6 +535,11 @@ def luau(runner, script, marker):
         path.write_text(script, encoding='utf-8')
         out = subprocess.run([runner, str(path)], capture_output=True, text=True)
     return out.returncode == 0 and marker in out.stdout, (out.stdout + out.stderr).strip()
+
+
+def note_pattern():
+    m = re.search(r'local kind, word, species, trait = string\.match\(text, ("[^"]+")\)', read(CLIENT))
+    return m.group(1) if m else '"MISSING NOTE PATTERN"'
 
 
 def head(rules_text=None, rare_text=None):
@@ -358,7 +551,9 @@ def head(rules_text=None, rare_text=None):
                         ('@@RARE@@', wrapped(rare_text if rare_text is not None else read(RARE))),
                         ('@@RULES@@', wrapped(rules_text if rules_text is not None else read(RULES))),
                         ('@@ORDER@@', config_block('SpeciesOrder')),
-                        ('@@RARITIES@@', config_block('SpeciesRarities'))]:
+                        ('@@RARITIES@@', config_block('SpeciesRarities')),
+                        ('@@NAMES@@', config_block('SpeciesDisplayNames')),
+                        ('@@NOTE_PATTERN@@', note_pattern())]:
         s = s.replace(token, text)
     return s
 
@@ -400,11 +595,19 @@ MUTANTS = [
     ('Uncommon boosted', 'R.RareFrom = 3', 'R.RareFrom = 2'),
     ('boost breaks 100 %', 'out[i] = if i >= R.RareFrom then w * R.WeatherBoost else w * lowLeft / low', 'out[i] = if i >= R.RareFrom then w * R.WeatherBoost else w'),
     ('clear counts as weather', 'return typeof(weatherId) == "string" and weatherId ~= "" and weatherId ~= "clear"', 'return typeof(weatherId) == "string"'),
-    ('Shiny beats Gold', 'if validStage(traits.stage) then return traits.stage end\n    if traits.shiny == true then return "shiny" end', 'if traits.shiny == true then return "shiny" end\n    if validStage(traits.stage) then return traits.stage end'),
+    ('Shiny beats Gold', 'function R.tagTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if validStage(traits.stage) then return traits.stage end\n    if traits.shiny == true then return "shiny" end',
+     'function R.tagTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if traits.shiny == true then return "shiny" end\n    if validStage(traits.stage) then return traits.stage end'),
     ('forged stage kept', 'if validStage(c.stage) then out.stage = c.stage end', 'out.stage = c.stage'),
     ('truthy shiny', 'if c.shiny == true then out.shiny = true end', 'if c.shiny then out.shiny = true end'),
     ('genes unchecked', 'if valid and ok then out.genes = copy end', 'out.genes = g'),
-    ('traits leak with the flag off', 'if typeof(traits) == "table" then\n                local t = R.cleanTraits', 'if true then\n                local t = R.cleanTraits'),
+    ('toast 40 characters', 'R.CatchToastMax = 30', 'R.CatchToastMax = 40'),
+    ('toast never falls back', 'if #text > R.CatchToastMax then text = ', 'if false then text = '),
+    ('a Emerald', 'then "an" else "a"', 'then "a" else "a"'),
+    ('mutation toast', 'R.CatchToastTraits = {"diamond", "emerald", "gold", "shiny"}', 'R.CatchToastTraits = {"diamond", "emerald", "gold", "shiny", "ember"}'),
+    ('toast Shiny beats Gold', 'function R.catchTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if validStage(traits.stage) then return traits.stage end\n    if traits.shiny == true then return "shiny" end',
+     'function R.catchTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if traits.shiny == true then return "shiny" end\n    if validStage(traits.stage) then return traits.stage end'),
+    ('toast for a mutation catch', 'if traits.shiny == true then return "shiny" end\n    return nil\nend\nfunction R.traitCaughtText', 'if traits.shiny == true then return "shiny" end\n    return traits.mutationId\nend\nfunction R.traitCaughtText'),
+    ('traits leak with the flag off','if typeof(traits) == "table" then\n                local t = R.cleanTraits', 'if true then\n                local t = R.cleanTraits'),
 ]
 
 RARE_MUTANTS = [
@@ -425,6 +628,30 @@ E2E_MUTANTS = [
      'local kept = wildCatches'),
 ]
 
+# BD-1471
+LOWPOLY = 'src/shared/LowPolyDinos.luau'
+MYDINOS = 'src/shared/MyDinos.luau'
+FUSION = 'src/server/ProfileFusion.luau'
+LOOK_MUTANTS = [
+    ('baked gold ignores the flag', 'entry.id == "gold" and (Config :: any).GoldBakedTexturesEnabled == true', 'entry.id == "gold"'),
+    ('baked gold on Emerald too', 'entry.id == "gold" and (Config :: any).GoldBakedTexturesEnabled == true', 'entry.id ~= "base" and (Config :: any).GoldBakedTexturesEnabled == true'),
+    ('baked gold never restored', 'if not goldBaked then\n        for _, part in container:GetDescendants() do', 'if false then\n        for _, part in container:GetDescendants() do'),
+]
+MYDINOS_MUTANTS = [
+    ('wild Shiny ignored', 'return d.shiny == true or d.wildShiny == true', 'return d.shiny == true'),
+    ('truthy wild Shiny', 'return d.shiny == true or d.wildShiny == true', 'return d.shiny == true or d.wildShiny ~= nil'),
+    ('pills overflow the card', 'if x + w > cardW - 4 then break end', 'if x + w > cardW + 40 then break end'),
+    ('wild mutation ignored','if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end', ''),
+    ('wild mutation beats own', 'if type(d.mutationId) == "string" and d.mutationId ~= "" then return d.mutationId end\n    if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end',
+     'if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end\n    if type(d.mutationId) == "string" and d.mutationId ~= "" then return d.mutationId end'),
+]
+FUSION_MUTANTS = [
+    ('chips with the flag off', 'local wild = if (Config :: any).WildCatchTraitsEnabled == true and type(d.wildTraits) == "table" then d.wildTraits else nil',
+     'local wild = if type(d.wildTraits) == "table" then d.wildTraits else nil'),
+    ('every copy Shiny', 'wildShiny = if wild and wild.shiny == true then true else nil', 'wildShiny = true'),
+    ('wild mutation not sent', 'wildMutationId = wildMutation})', 'wildMutationId = nil})'),
+]
+
 
 def run(runner, full=True):
     errors = []
@@ -437,6 +664,12 @@ def run(runner, full=True):
     ok, text = luau(runner, e2e_script(), 'wild traits settlement ok')
     if not ok:
         errors.append('Luau settlement: ' + text[-1500:])
+    ok, text = luau(runner, look_script(), 'wild traits look ok')
+    if not ok:
+        errors.append('Luau stage look: ' + text[-1500:])
+    ok, text = luau(runner, mydinos_script(), 'wild traits chips ok')
+    if not ok:
+        errors.append('Luau My Dinos chips: ' + text[-1500:])
     if errors or not full:
         return errors
     src, rare, ident, eggs = read(RULES), read(RARE), read(IDENTITY), read(EGGS)
@@ -460,11 +693,28 @@ def run(runner, full=True):
             errors.append('mutant "%s": its target is not found exactly once in %s' % (name, EGGS))
         elif luau(runner, e2e_script(old, new), 'wild traits settlement ok')[0]:
             errors.append('mutant "%s" survived' % name)
+    lowpoly, mydinos, fusion = read(LOWPOLY), read(MYDINOS), read(FUSION)
+    for name, old, new in LOOK_MUTANTS:
+        if lowpoly.count(old) != 1:
+            errors.append('mutant "%s": its target is not found exactly once in %s' % (name, LOWPOLY))
+        elif luau(runner, look_script(lowpoly.replace(old, new)), 'wild traits look ok')[0]:
+            errors.append('mutant "%s" survived' % name)
+    for name, old, new in MYDINOS_MUTANTS:
+        if mydinos.count(old) != 1:
+            errors.append('mutant "%s": its target is not found exactly once in %s' % (name, MYDINOS))
+        elif luau(runner, mydinos_script(mydinos.replace(old, new)), 'wild traits chips ok')[0]:
+            errors.append('mutant "%s" survived' % name)
+    for name, old, new in FUSION_MUTANTS:
+        if fusion.count(old) != 1:
+            errors.append('mutant "%s": its target is not found exactly once in %s' % (name, FUSION))
+        elif luau(runner, e2e_script(old, new), 'wild traits settlement ok')[0]:
+            errors.append('mutant "%s" survived' % name)
     return errors
 
 
 def mutant_count():
-    return len(MUTANTS) + len(RARE_MUTANTS) + len(IDENTITY_MUTANTS) + len(E2E_MUTANTS)
+    return (len(MUTANTS) + len(RARE_MUTANTS) + len(IDENTITY_MUTANTS) + len(E2E_MUTANTS) + len(LOOK_MUTANTS) + len(MYDINOS_MUTANTS)
+            + len(FUSION_MUTANTS))
 
 
 def static_checks():
@@ -503,6 +753,8 @@ def static_checks():
                    'Rare.roll(rng:NextNumber(), #secretReady > 0, boosted(Rare.Weights))',
                    'Rules.rollTier(rng:NextNumber(), boosted(Rules.TierWeights))',
                    'if traitsOn and w.traits then',
+                   'local special = if traitsOn then Rules.catchTrait(w.traits) else nil',  # BD-1471: the special toast's 4th note field
+                   'note(p, "caught|" .. w.word .. "|" .. w.species .. (if special then "|" .. special else ""), true)',
                    'Rules.wordBiome(Npc.biomeAt(terrain, x, z), if rotationOn then rotationBiome() else nil, false)',
                    'local traits = if (Config :: any).%s == true then {genesValid = require(ReplicatedStorage.Shared.EggGenetics).valid} else nil' % FLAG,
                    'workspace:GetAttribute("WeatherId")', 'workspace:GetAttribute("CurrentBiome")'):
@@ -511,7 +763,12 @@ def static_checks():
     client = read(CLIENT)
     for needle in ('local traitsOn = (Config :: any).%s == true' % FLAG, 'if not traitsOn or looked[model] then return end',
                    'LowPoly.tint(visual, genes)', 'Effects.create(root, nil, nil, nil, true)', 'Rules.TraitNames[trait]', 'Theme.ImageIds[Rules.TraitIcons[trait]]',
-                   'local TRAIT_PX = 18'):
+                   'local TRAIT_PX = 18',
+                   # BD-1471: one special toast instead of the plain one, its own key and the trait's icon, the lane fallback
+                   'string.match(text, "^(%a+)|(%a+)|([%w_]+)|?(%a*)$")',
+                   'local special = if traitsOn then Rules.traitCaughtText(trait, name) else nil',
+                   'if fits and not fits(special) then special = Rules.traitCaughtText(trait, "dino") end',
+                   '"_" .. trait, Rules.TraitIcons[trait])'):
         if needle not in client:
             errors.append('WildTagClient is missing ' + needle)
     if 'FireServer' in client or 'InvokeServer' in client:
@@ -521,6 +778,26 @@ def static_checks():
                    'c.sizeTag, if traitsOn then c else nil)'):
         if needle not in eggs:
             errors.append('ProfileEggs.luau is missing ' + needle)
+    # BD-1471: My Dinos shows a stage copy through the one tier path (DinosaurPreview -> LowPoly.applyTier -> baked gold when on)
+    panels = read('src/client/DinoIndexPanels.luau')
+    for needle, n in (('Preview.add(stage, speciesId, if stageName == nil then "base" else stageName)', 2),
+                      ('Preview.add(button, speciesId, if d.stage == "base" then "base" else d.stage)', 1),
+                      ('{shiny = MyDinos.shinyOf(d), big = d.big, mutationId = if d.stage == "base" then MyDinos.mutationOf(d) else nil', 2),
+                      ('local ribbons = MyDinos.ribbons(d, catalog)', 1), ('local mutation = MyDinos.mutationOf(d)', 1),
+                      ('if MyDinos.shinyOf(d) then table.insert(special, "Shiny") end', 1),
+                      ('local fit = MyDinos.pillsThatFit(widths, if TB then gridCellW else MyDinos.Card.w)', 1),
+                      ('while #pills > fit do table.remove(pills) end', 1)):
+        if panels.count(needle) != n:
+            errors.append('DinoIndexPanels.luau must carry %s exactly %d time(s)' % (needle, n))
+    if 'string.match(note, "^(%a+)|(%a+)|([%w_]+)|?%a*$")' not in read('src/shared/RunHudRules.luau'):
+        errors.append('RunHudRules.parseCatch must accept the 4th trait field (else a Gold / Shiny catch never fills its hotbar slot)')
+    preview = read('src/shared/DinosaurPreview.luau')
+    for needle in ('if lowPoly and fused then model:SetAttribute("LPTier",if gold==true then "gold" else gold) end',
+                   'elseif lowPoly and fused then LowPoly.applyTier(model,gold) end'):
+        if needle not in preview:
+            errors.append('DinosaurPreview.luau is missing ' + needle)
+    if '.wildTraits' in panels or '.wildTraits' in read(MYDINOS):
+        errors.append('the client reads only the server-gated wildShiny / wildMutationId, never wildTraits itself')
     if CI_LINE not in read('.github/workflows/build-generated-place.yml'):
         errors.append('CI does not run verify_wild_traits.py')
     if CI_LINE not in read('tools/ci_shard_times.json'):
@@ -544,6 +821,7 @@ def main():
     print('Wild traits checks passed: trait odds (stratified 1,000,000 + seeded 100,000), weather and biome mutations, per-biome word odds '
           'and featured x2 within 1 %% over 100,000 rolls, weather boost (both tables), tag word priority, genes like an egg, settlement shapes, '
           'identity (gold bucket, wildTraits), stage catch credited exactly once (HOME twice, reload), flag off = slice 1 byte for byte; '
+          'My Dinos stage look per stage x baked gold on/off, copy list chips from wildTraits (flag off = none), card chips; '
           '%d mutants caught; wiring' % mutant_count())
 
 
