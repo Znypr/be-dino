@@ -81,11 +81,12 @@ local function hideAll(gui: ScreenGui)
     for _, child in gui:GetChildren() do
         if child:IsA("GuiObject") and Rules.isHudPiece(child.Name) then hold(child, "Visible") end
     end
-    -- other ScreenGuis drawn at or under BeDinoUI that are not a menu or the hatch stage
+    -- other ScreenGuis drawn at or under BeDinoUI that are not a menu or the hatch stage, and the HUD guis above it (Rules.AboveHudGuis)
     local playerGui = gui.Parent
     if playerGui then
         for _, other in playerGui:GetChildren() do
-            if other ~= gui and other:IsA("ScreenGui") and other.Enabled and other.DisplayOrder <= gui.DisplayOrder and not Rules.KeepGuis[other.Name] then
+            -- BD-1462: Rules.hidesWithMenu also takes the HUD guis drawn above BeDinoUI (the run's DINOS n/5 catch counter)
+            if other ~= gui and other:IsA("ScreenGui") and other.Enabled and Rules.hidesWithMenu(other.Name, other.DisplayOrder, gui.DisplayOrder) then
                 hold(other, "Enabled")
             end
         end

@@ -64,6 +64,14 @@ R.HudMaxZ = 19
 function R.hudUnderMenu(hudZ: number, menuZ: number?): boolean
     return hudZ < (menuZ or R.MenuZ)
 end
+-- BD-1462 (Studio QA 2026-12-11, 667 x 375 and 848 x 423): HUD ScreenGuis drawn ABOVE BeDinoUI (higher DisplayOrder) that still hide with a menu.
+-- The run's catch counter "DINOS n/5" (WildTagClient's WildCatchHud, DisplayOrder 30) sat over menu titles and the GOLD tier tab.
+R.AboveHudGuis = {WildCatchHud = true}
+function R.hidesWithMenu(guiName: string, displayOrder: number, hudOrder: number): boolean
+    if R.KeepGuis[guiName] then return false end
+    return displayOrder <= hudOrder or R.AboveHudGuis[guiName] == true
+end
+
 -- Top-level BeDinoUI pieces that are NOT HUD and stay while a menu is open: the cover itself, the toasts, the hatch's own layers, the travel fade.
 R.Keep = {ModalScrim = true, Toasts = true, HatchUiLayer = true, HatchTapCatcher = true, RevealFlash = true, HubTravelFade = true, PhoneHudParked = true}
 -- Other ScreenGuis that are menus or stages, never HUD (they are left alone).
