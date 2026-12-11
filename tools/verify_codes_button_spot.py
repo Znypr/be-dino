@@ -5,7 +5,8 @@ Runs the REAL src/shared/CodesButtonSpot.luau with the pinned Luau runner:
     it left of the column, clear of every published piece, inside the canvas;
   * a tall desktop canvas (1914 x 841) keeps the old spot (nothing there);
   * phone canvases (iPhone 844 x 390, small Android 640 x 360) with a timers column under the crystals plate get a clear spot;
-  * when no spot is clear the old spot is returned and reported as not clear (never off screen).
+  * when no spot is clear the old spot is returned and reported as not clear (never off screen);
+  * BD-1454: the phone HUD's PhoneHud_<piece> rects (right tiles, SHOP / DINOS) are blockers too (Studio 844 x 390: Codes sat on the gear).
 And a source scan: GiftsPanel uses the rule only inside the Config.MenusCohesionEnabled block (flag off = the old fixed spot).
 
     python tools/verify_codes_button_spot.py --runner <luau.exe>
@@ -50,6 +51,22 @@ check("Android 640x360", 640, 360, {{x = 500, y = 110, w = 132, h = 190}, {x = 4
 local full = check("no room", 300, 220, {{x = 0, y = 0, w = 300, h = 220}}, false)
 assert(full.x == 300 - 128 and full.y == 162, "no room: the old spot is returned")
 assert(Spot.fromAttribute({}) == nil and Spot.fromAttribute(nil) == nil)
+-- BD-1454 (Studio QA 2026-12-11, 844 x 390 with the 58 px top bar = canvas 843 x 332): the phone HUD's pieces are published as
+-- PhoneHud_<piece> (no Rect suffix). Measured: the four right tiles, SHOP / DINOS, the size plate, Goals / Objectives, the toast lane.
+assert(Spot.isBlockerName("TimersRect") and Spot.isBlockerName("GoalsFoldedRect"), "...Rect names are blockers")
+assert(Spot.isBlockerName("PhoneHud_tile3") and Spot.isBlockerName("PhoneHud_shop"), "PhoneHud_<piece> names are blockers")
+assert(not Spot.isBlockerName("PhoneHud_codes"), "Codes' own chip spot is not a blocker")
+assert(not Spot.isBlockerName("PhoneHudCodesSpot") and not Spot.isBlockerName("RailRun") and not Spot.isBlockerName(nil), "other names are not blockers")
+local phone = {
+    {x = 747.04, y = 10.9, w = 71, h = 71}, {x = 747.04, y = 90.64, w = 71, h = 71},   -- PhoneHud_tile1 / tile2 (Eggs, Fusion)
+    {x = 747.04, y = 170.37, w = 71, h = 71}, {x = 747.04, y = 250.1, w = 71, h = 71},  -- PhoneHud_tile3 / tile4 (Potions, gear)
+    {x = 22.23, y = 51.59, w = 158, h = 55}, {x = 22.23, y = 119.21, w = 158, h = 55},  -- PhoneHud_shop / dinos
+    {x = 296.7, y = 24.85, w = 249.6, h = 37.05},                                        -- PhoneHud_sizePlate
+    {x = 566, y = 65, w = 169, h = 44}, {x = 362, y = 72, w = 300, h = 44},              -- GoalsFoldedRect, ObjectivesRect
+    {x = 230.61, y = 196.4, w = 381.78, h = 42}, {x = 616.29, y = 238.4, w = 107, h = 80.73}, -- ToastLaneRect, PhoneHud_timers
+}
+local onPhone = check("Studio 844x390 phone HUD", 843, 332, phone, true)
+assert(onPhone.x + onPhone.w <= 747.04, "844x390: Codes must stay left of the right tiles (it covered Potions and the gear)")
 print("CodesButtonSpot passed")
 '''
 
@@ -60,6 +77,9 @@ def scan():
     block = src[src.index("Config.MenusCohesionEnabled == true then\n        local Spot"):]
     assert block.index("CodesButtonSpot") < block.index("\n    end\nend)"), "the rule must sit inside the MenusCohesionEnabled block"
     assert 'UDim2.new(1, -128, 0, 162)' in src, "flag off keeps the old fixed spot"
+    # BD-1454: the blocker list and the re-place trigger both take the PhoneHud_<piece> rects (the Studio bug: only "...Rect" names counted)
+    assert src.count("Spot.isBlockerName(name)") == 2, "GiftsPanel must use Spot.isBlockerName for the blockers AND the AttributeChanged re-place"
+    assert 'if string.sub(name, -4) == "Rect" then' not in block, "the old Rect-only blocker filter is back (Codes sits on the right tiles)"
 
 
 if __name__ == "__main__":

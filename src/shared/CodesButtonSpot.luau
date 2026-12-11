@@ -54,4 +54,14 @@ function Spot.fromAttribute(value: any): Rect?
     return {x = value.Min.X, y = value.Min.Y, w = w, h = h}
 end
 
+-- BD-1454 Studio QA 2026-12-11 (848 x 423, 844 x 390, 667 x 375): the phone HUD publishes its right tiles, SHOP / DINOS and the other pieces
+-- as "PhoneHud_<name>" Rects (no "Rect" suffix), so they were not blockers and Codes sat on the Fusion / Potions tiles and covered the gear
+-- (a gear tap opened Codes). Which BeDinoUI attributes are HUD pieces to keep clear of: every "...Rect" and every "PhoneHud_<piece>" except
+-- Codes' own chip spot.
+function Spot.isBlockerName(name: any): boolean
+    if typeof(name) ~= "string" then return false end
+    if string.sub(name, -4) == "Rect" then return true end
+    return string.sub(name, 1, 9) == "PhoneHud_" and name ~= "PhoneHud_codes"
+end
+
 return Spot
