@@ -338,6 +338,31 @@ catches on landing (gap 3). Files: `WildCatchRules.luau`, `NpcPredatorRules.luau
 **Done when:** verifier covers chase/ignore by number, per-biome odds within 1 % over 100k rolls, the weather boost, dropped dinos
 grabbable for exactly 30 s; `verify_npc_predators.py` still passes; Studio pictures of an Ember tag, a chase and a pounce.
 
+**Split 2026-12-11 (LEAD, BD-1464):** the owner paused fighting and HP (BD-1427, "no fighting or hp ... decide later"), so slice 5 is
+split. Everything that hurts, chases or drops is 5b and waits for the owner's fighting decision; 5a is the safe half.
+
+**Slice 5a: wild traits, featured spawns, weather boost** (flag `WildCatchTraitsEnabled`, off by default, ON in the playtest profile).
+1. **Trait rolls per spawn** (3.3), server side, seeded like the word roll: Shiny 0.6 %; Gold 1 % / Emerald 0.25 % / Diamond 0.05 %
+   (OWNER D3: a real fusion stage); the active weather's mutation at its own `chance` plus the biome mutation at 3 % (volcanic Ember,
+   conifer Frost, marsh Dewdrop, badlands Seismic); colour and pattern genes rolled like an egg's. All PROVISIONAL.
+2. **The tag shows the trait** as the small second line (icon + one word, highest first: Diamond > Emerald > Gold > Shiny > mutation;
+   one word only, kid text docs/72). The wild body uses the existing looks (`MutationLook`, `LowPolyTier`, shiny sparkle).
+3. **The caught copy keeps its traits:** settlement credits a stage catch to `collection[species].gold/emerald/diamond` (the existing
+   fusion counters) and the identity record stores shiny / mutation / genes as additive fields; plain catches stay exactly as slice 1.
+   Nothing stored is rewritten; flag off = slice 1 settlement byte for byte.
+4. **Featured spawns:** with `BiomeFeaturedEnabled` the current biome's `BiomeRotation.Featured` species are about x2 as likely inside
+   their rarity tier (every species stays possible). With `BiomeRotationEnabled` the word table keys on the rotation biome
+   (meadow / jungle / desert / tundra / volcano mapped onto the 2.4 rows) instead of the BiomeMap region.
+5. **Weather boost:** while a weather event is active (`workspace` attribute `WeatherId` not "clear"), the Rare-and-up rarity weights
+   double; the Common/Uncommon share shrinks to keep 100 %.
+Files: `WildCatchRules.luau` (pure rolls), `WildCatchService.luau`, `WildTagClient.client.luau`, `ProfileEggs.luau` settlement,
+`DinosaurIdentity.luau` (additive fields), Config + release profiles. **Done when:** verifier shows the trait odds, per-biome word odds
+and featured x2 within 1 % over 100k rolls, the weather boost, a stage catch credited to gold/emerald/diamond exactly once, flag off =
+slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and the caught Gold copy in My Dinos.
+
+**Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
+**Pounce** (LEAP back as a catch lunge, gap 3) needs an owner call too: CoreFocus hid that button on purpose (BD-1389).
+
 **Slice 6: UI, feel, leaderboards.** SIZE plate with your number and word, run summary "You kept 4 dinos!", tutorial goals ("Catch a dino", "Bring
 3 dinos home" in ObjectiveConfig), leaderboards "Best catch today" and "Rare catches" (gap 10: existing `Leaderboards.luau` /
 `LeaderboardWrites` + leaderstats), tag plate art drafted as a reviewed art task (no code-drawn final art, docs/72).
