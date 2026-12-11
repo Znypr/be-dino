@@ -35,6 +35,15 @@ def legacy_island() -> str:
     return "\nConfig = table.clone(Config) Config.WorldV3Enabled = false -- rehearsal: legacy island checks, World V3 has its own verifiers\n"
 
 
+def pens_off(name: str = "GameConfig") -> str:
+    """Luau lines that give a run-settlement harness its own Config copy with CrystalPensEnabled OFF. With the pens on (OWNER 2026-12-11, the
+    playtest and the all-on rehearsal) a run pays no crystals by design (docs/266 s3), so the run-crystal maths these harnesses prove would
+    read 0; tools/verify_pens.py proves the pens-on settlement. Every other flag stays on. Empty outside the rehearsal."""
+    if not ACTIVE:
+        return ""
+    return f"\n{name} = table.clone({name}) {name}.CrystalPensEnabled = false -- rehearsal: run crystals; the pens have tools/verify_pens.py\n"
+
+
 OVERLAY_MARKER = "\n\n-- rehearsal overlay (tools/run_rehearsal.py)"
 OVERLAY_HEAD = "local BaseConfig = table.freeze({"
 
