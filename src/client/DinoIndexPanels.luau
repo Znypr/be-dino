@@ -83,6 +83,11 @@ local function loadAll(revision: number, done: (boolean) -> ())
     end)
 end
 
+-- BD-1479 (HudV3InventoryEnabled): the Dinos panel (client/DinosInventory) reads the same cached list and sets openInventory.
+Panels.loadAll = loadAll
+function Panels.cachedDinos(): {any} return cache.dinos end
+Panels.openInventory = nil :: ((string?) -> ())?
+
 local StageColors = {base = Color3.fromRGB(86, 82, 104), gold = C.gold, emerald = Color3.fromRGB(46, 196, 120), diamond = C.blue}
 
 local function pill(parent: GuiObject, text: string, color: Color3, size: UDim2, position: UDim2, textColor: Color3?): TextLabel
@@ -645,6 +650,17 @@ function Panels.species(ctx)
     end
 
     buildRight = function()
+        -- BD-1479: with HUD v3 the Dinos panel is the ONE inventory: this column points there (searched to this species)
+        if (Config :: any).HudV3InventoryEnabled == true and Panels.openInventory then
+            right:ClearAllChildren()
+            grid, filterButton = nil, nil
+            W.label(right, MyDinos.header(speciesName, #st.list), UDim2.fromOffset(516, 44), UDim2.fromOffset(0, 120), 30, C.text, true).Name = "Header"
+            W.button(right, "Open Dinos", UDim2.fromOffset(300, math.max(T, 44)), UDim2.fromOffset(108, 180), C.blue, function()
+                local open = Panels.openInventory
+                if open then open(speciesName) end
+            end).Name = "OpenDinos"
+            return
+        end
         if TB then buildRightT() return end
         right:ClearAllChildren()
         grid, filterButton = nil, nil

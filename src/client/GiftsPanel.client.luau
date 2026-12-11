@@ -46,6 +46,8 @@ end
 -- The Gifts button: right edge, under the crystals plate and the friend chip slot (44 px target).
 -- BD-1237 (docs/240 R3): with Config.MenusCohesionEnabled the HUD button is the kit grey (gold is a rarity colour and CHOMP / Explore is the one green)
 local open = button(gui, "GiftsButton", "Codes", if (Config :: any).MenusCohesionEnabled == true then Color3.fromRGB(128, 142, 158) else GOLD, UDim2.fromOffset(110, 44), UDim2.new(1, -128, 0, 162)) -- under the crystals plate and the friend chip
+-- BD-1479 (HUD v3): a small kit chip beside Tell us! in the top corner (docs/267 outline + gradient)
+if (Config :: any).HudV3InventoryEnabled == true and (Config :: any).RunHudV3Enabled == true then require(Shared:WaitForChild("UiKit")).chip(open, "Codes", 16) end
 
 -- BD-1458 (Config.MenuManagerEnabled only; nil = flag off): the cover behind the open panel, a tap on it closes the panel (as every menu)
 local Manager = if Config.MenuManagerEnabled == true then require(Shared:WaitForChild("MenuManagerRules")) else nil

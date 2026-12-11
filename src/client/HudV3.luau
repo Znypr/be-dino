@@ -1,0 +1,286 @@
+--!strict
+-- BD-1479 HUD v3 (Config.HudV3InventoryEnabled, on top of the HUD v2 run HUD; OWNER 2026-12-11 with the Ride a Dino frame: "match closer hud
+-- and ui to this reference ... also feature for adding money or other stuff, and directing to shop"). Required ONLY by client/PhoneHud while
+-- the flag is on; flag off = never loaded, the HUD v2 exactly as before. PhoneHud still owns the adopted Bootstrap buttons (Shop, Index, EGG,
+-- the gear, Home, Potions) and the stat rows; Shared/HudV3Rules moves them (layout) and this file draws the new pieces, all through
+-- Shared/UiKit (docs/267 look, docs/268 step 0: no colour, outline, corner or font of its own, tools/verify_ui_kit.py):
+--   * the green "+" on the size and crystals rows: the Shop's potions / crystals page (HudV3Rules.plusRoute; never a Robux prompt);
+--   * the Music switch under Shop / Index (Steal an Egg's small switch): music off / back to your last level (SettingsModel, saved);
+--   * the PAW square (the Dinos panel, client/DinosInventory; Q on a keyboard);
+--   * the red "!" on Index (mirrors the Index's own new-pattern dot, IndexTabs);
+--   * the hub hotbar: your dinos (the one you ride, favourites, the best earners) bottom centre, a tap or 1-5 rides that dino;
+--   * the next biome and the next weather bottom right: an icon and "in 3 min", no plate.
+-- Everything lives under PhoneHud's layer, so the MenuManager veil hides it while a menu is open. Client presentation only.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Rules = require(Shared:WaitForChild("HudV3Rules"))
+local K = require(Shared:WaitForChild("UiKit"))
+local Model = require(Shared:WaitForChild("SettingsModel"))
+local Preview = require(Shared:WaitForChild("DinosaurPreview"))
+local Biome = require(Shared:WaitForChild("BiomeRotation"))
+local RunRules = require(Shared:WaitForChild("RunHudRules"))
+local Icons = require(Shared:WaitForChild("UIIconAssets"))
+local Inventory = require(script.Parent:WaitForChild("DinosInventory"))
+local Shop = require(script.Parent:WaitForChild("ShopScreens"))
+
+local M = {}
+local player = Players.LocalPlayer
+local biomeOn = Biome.enabled(Config)
+local ctx: any = nil
+local lay: any = nil
+local inRun = false
+local ui: any = {}
+local picks: {any} = {}
+
+local function place(o: GuiObject, r: any)
+    o.Position, o.Size = UDim2.fromOffset(math.floor(r.x + 0.5), math.floor(r.y + 0.5)), UDim2.fromOffset(math.floor(r.w + 0.5), math.floor(r.h + 0.5))
+end
+local OFF = {x = -2000, y = -2000, w = 1, h = 1}
+
+-- The kit face of an adopted Bootstrap button (Shop = primary, Index = blue, EGG = egg, the gear = neutral, Home = primary, Potions = purple).
+function M.skin(face: GuiObject, role: string)
+    K.reskin(face, role)
+end
+
+-- ================================================================ the "+" routes
+local function plus(stat: string)
+    local route = Rules.plusRoute(stat)
+    if not route then return end
+    if require(script.Parent:WaitForChild("HubTravelClient")).press(route.travel, true) then return end
+    Shop.openPage(route.tab, route.screen)
+end
+
+-- ================================================================ the Music switch
+local lastMusic: number? = nil
+local function paintMusic()
+    local level = Model.get().music
+    if Rules.musicOn(level) then lastMusic = level end
+    if ui.switch then K.setToggle(ui.switch, Rules.musicOn(level)) end
+end
+local function toggleMusic()
+    Model.set("music", Rules.musicToggle(Model.get().music, lastMusic))
+    paintMusic()
+end
+
+-- ================================================================ the hub hotbar
+local function drawSlot(i: number)
+    local s = ui.slots and ui.slots[i]
+    if not (s and lay) then return end
+    local e = picks[i]
+    local r = lay.hud3.hotbar[i]
+    local key = if e then e.key .. "|" .. tostring(e.key == ui.equipped) else ""
+    key ..= "|" .. tostring(r and r.w) .. "|" .. tostring(lay.text.slotName)
+    if s.key == key then return end
+    s.key = key
+    for _, child in s.holder:GetChildren() do child:Destroy() end
+    if e == nil then
+        K.ring(s.button, "empty")
+        s.name.Text = ""
+        return
+    end
+    K.ring(s.button, if e.key == ui.equipped then "equipped" else "rarity", e.rank)
+    local view = Preview.add(s.holder, e.speciesId, e.stage)
+    view.Position, view.Size, view.ZIndex = UDim2.new(), UDim2.fromScale(1, 1), s.holder.ZIndex + 1
+    s.name.Text = Rules.shortName(e.name, 7)
+    K.size(s.name, lay.text.slotName)
+end
+local function refreshHotbar()
+    ui.equipped = Inventory.equippedKey()
+    picks = Rules.hotbarPicks(Inventory.entries(), ui.equipped)
+    for i = 1, #Rules.Keys do drawSlot(i) end
+end
+local function rideSlot(i: number)
+    if inRun or Inventory.isOpen() then return end
+    local e = picks[i]
+    if e and e.key ~= ui.equipped then Inventory.ride(e) end
+end
+
+-- ================================================================ build
+local function build(root: GuiObject)
+    ui.plusSize = K.HitButton(root, "PlusSize", "primary", K.PlusWord, 22)
+    ui.plusCrystals = K.HitButton(root, "PlusCrystals", "primary", K.PlusWord, 22)
+    ui.plusSize.Activated:Connect(function() plus("size") end)
+    ui.plusCrystals.Activated:Connect(function() plus("crystals") end)
+    -- the Music switch: the word and the switch on one dark button (the whole row is the tap target)
+    local music = K.Button(root, "MusicToggle", "dark")
+    ui.music = music
+    ui.musicWord = K.Text(music, "Word", "Music", 18, "body", music.ZIndex + 2)
+    ui.musicWord.TextXAlignment = Enum.TextXAlignment.Left
+    ui.switch = K.Toggle(music, 36, 20)
+    music.Activated:Connect(toggleMusic)
+    -- the PAW square: the Dinos panel
+    local paw = K.Button(root, "PawButton", "paw")
+    ui.paw = paw
+    ui.pawIcon = K.Icon(paw, "Icon", Icons.dinos) -- the paw icon is not drawn yet (art task): the uploaded DINOS icon stands in
+    paw.Activated:Connect(function() Inventory.toggle() end)
+    -- the hub hotbar
+    ui.slots = {}
+    for i, key in Rules.Keys do
+        local b = K.HotbarSlot(root, "HubSlot" .. i)
+        local holder = Instance.new("Frame")
+        holder.Name, holder.BackgroundTransparency, holder.ClipsDescendants, holder.ZIndex = "Portrait", 1, true, b.ZIndex + 1
+        holder.Position, holder.Size = UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -4)
+        holder.Parent = b
+        local name = K.Text(b, "Name", "", 16, "body", b.ZIndex + 3)
+        name.AnchorPoint, name.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, 1)
+        local hint = K.KeyHint(b, key, 14)
+        b.Activated:Connect(function() rideSlot(i) end)
+        table.insert(ui.slots, {button = b, holder = holder, name = name, hint = hint, key = ""})
+    end
+    ui.pawHint = K.KeyHint(paw, Rules.InventoryKey, 14)
+    -- the biome / weather timers (no plate)
+    ui.biome, ui.biomeText = K.Timer(root, "BiomeTimer", Icons.weather, 20)
+    ui.weather, ui.weatherText = K.Timer(root, "WeatherTimer", Icons.weather, 20)
+end
+
+-- the red "!" on Index mirrors the Index's own dot (IndexTabs.attachDot, a child of the same button); the old dot is not drawn
+local function watchIndexDot(button: GuiObject)
+    local badge = K.Badge(button, 20)
+    badge.Visible = false
+    ui.badge = badge
+    local function hook(dot: Instance)
+        if dot.Name ~= "IndexDot" or not dot:IsA("GuiObject") then return end
+        dot.BackgroundTransparency = 1
+        local edge = dot:FindFirstChildOfClass("UIStroke")
+        if edge then edge.Enabled = false end
+        local function sync() badge.Visible = dot.Visible end
+        dot:GetPropertyChangedSignal("Visible"):Connect(sync)
+        sync()
+    end
+    for _, child in button:GetChildren() do hook(child) end
+    button.ChildAdded:Connect(function(child) task.defer(hook, child) end)
+end
+
+-- ctx = {gui, root, index (the adopted Index button), relayout}
+function M.start(c: any)
+    ctx = c
+    build(c.root)
+    if c.index then watchIndexDot(c.index) end
+    Model.onChange(function() paintMusic() end)
+    paintMusic()
+    Inventory.onEntries(function() refreshHotbar() end)
+    for _, attr in {"EquippedShiny", "EquippedBig", "EquippedSizeTag"} do player:GetAttributeChangedSignal(attr):Connect(refreshHotbar) end
+    require(script.Parent:WaitForChild("PrivateState")).onChanged("EquippedSpeciesId", refreshHotbar)
+    Inventory.refresh()
+    UserInputService.InputBegan:Connect(function(input, processed)
+        if processed or UserInputService:GetFocusedTextBox() ~= nil or inRun then return end
+        if input.KeyCode == Enum.KeyCode.Q then Inventory.toggle() return end
+        local slot = table.find({Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five}, input.KeyCode)
+        if slot and slot <= #Rules.Keys then rideSlot(slot) end
+    end)
+    task.spawn(function()
+        while c.root.Parent do
+            M.tick()
+            task.wait(0.5)
+        end
+    end)
+end
+
+-- ================================================================ layout (PhoneHud calls this right after PhoneHudLayout.compute)
+function M.layout(newLay: any, running: boolean)
+    inRun = running == true
+    lay = newLay
+    Rules.layout(lay, {inRun = inRun})
+    if not ctx then return lay end
+    local h3, t = lay.hud3, lay.text
+    local touch = lay.touch
+    place(ui.plusSize, h3.plusSize)
+    place(ui.plusCrystals, h3.plusCrystals)
+    for _, b in {ui.plusSize, ui.plusCrystals} do
+        K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+        local w = b:FindFirstChild("Word", true) :: TextLabel?
+        if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
+    end
+    -- hub only: the Music switch, the hotbar; the PAW square is placed by PhoneHud as a right tile (M.placePaw)
+    place(ui.music, if inRun then OFF else h3.toggle)
+    local sw = h3.switch
+    local r = h3.toggle
+    ui.switch.Size = UDim2.fromOffset(sw.w, sw.h)
+    ui.switch.Position = UDim2.fromOffset(r.w - sw.w - 6, math.floor((r.h - sw.h) / 2))
+    local knob = ui.switch:FindFirstChild("Knob") :: Frame?
+    if knob then knob.Size = UDim2.fromOffset(sw.h - 6, sw.h - 6) end
+    ui.musicWord.Position, ui.musicWord.Size = UDim2.fromOffset(8, 0), UDim2.fromOffset(r.w - sw.w - 18, r.h)
+    K.size(ui.musicWord, t.toggle)
+    paintMusic()
+    for i, s in ui.slots do
+        local rect = h3.hotbar[i]
+        place(s.button, if inRun then OFF else rect)
+        s.name.Size = UDim2.fromOffset(rect.w, math.ceil(t.slotName * 1.15))
+        s.hint.Visible = not touch
+        local hk = s.hint:FindFirstChild("Key") :: TextLabel?
+        if hk then K.size(hk, t.hotKey) end
+        s.hint.Size = UDim2.fromOffset(t.hotKey + 8, t.hotKey + 8)
+        s.key = "" -- redraw at the new size
+        drawSlot(i)
+    end
+    ui.pawHint.Visible = not touch
+    local pk = ui.pawHint:FindFirstChild("Key") :: TextLabel?
+    if pk then K.size(pk, t.hotKey) end
+    ui.pawHint.Size = UDim2.fromOffset(t.hotKey + 8, t.hotKey + 8)
+    if ui.badge then
+        local side = math.max(20, math.floor(lay.left[2].h * 0.42))
+        ui.badge.Size = UDim2.fromOffset(side, side)
+        local mark = ui.badge:FindFirstChild("Mark") :: TextLabel?
+        if mark then K.size(mark, math.max(14, math.floor(side * 0.8))) end
+    end
+    -- the timers: two rows, icon + words
+    local tr = h3.timers
+    for i, item in {{ui.biome, ui.biomeText}, {ui.weather, ui.weatherText}} do
+        local frame, text = item[1] :: Frame, item[2] :: TextLabel
+        place(frame, {x = tr.x, y = tr.y + (i - 1) * (tr.row + tr.gap), w = tr.w, h = tr.row})
+        local icon = frame:FindFirstChild("Icon") :: ImageLabel?
+        if icon then icon.Position, icon.Size = UDim2.fromOffset(0, math.floor((tr.row - tr.icon) / 2)), UDim2.fromOffset(tr.icon, tr.icon) end
+        text.Position, text.Size = UDim2.fromOffset(tr.icon + 6, 0), UDim2.fromOffset(tr.w - tr.icon - 6, tr.row)
+        K.size(text, t.eventTimer)
+    end
+    -- the rects (Studio captures and checks read them)
+    for _, item in Rules.pieces(lay) do
+        local p = item.rect
+        ctx.gui:SetAttribute("PhoneHud_hud3_" .. item.name, Rect.new(p.x, p.y, p.x + p.w, p.y + p.h))
+    end
+    M.tick()
+    return lay
+end
+
+-- The PAW square on its right-tile spot (nil = hidden: a run).
+function M.placePaw(r: any?)
+    if not ui.paw then return end
+    place(ui.paw, r or OFF)
+    if r and ui.pawIcon then
+        local s = math.floor(r.h * 0.76)
+        ui.pawIcon.Position, ui.pawIcon.Size = UDim2.fromOffset(math.floor((r.w - s) / 2), math.floor((r.h - s) / 2)), UDim2.fromOffset(s, s)
+    end
+end
+
+-- ================================================================ the timers' words
+local function setIcon(frame: Frame, key: string?)
+    local icon = frame:FindFirstChild("Icon") :: ImageLabel?
+    local id = if key then (Icons :: any)[key] else nil
+    if icon and typeof(id) == "string" and icon.Image ~= id then icon.Image = id end
+end
+function M.tick()
+    if not (ctx and lay) then return end
+    local now = workspace:GetServerTimeNow()
+    -- the next biome (BiomeRotation clock, the same the island uses)
+    local biomeText: string? = nil
+    if biomeOn then
+        local s = Biome.state(Biome.clock(now, workspace:GetAttribute("BiomeTestOffset"), RunService:IsStudio()))
+        biomeText = Rules.timerText(s.left)
+        setIcon(ui.biome, RunRules.BiomeIcons[s.next])
+    end
+    ui.biome.Visible = biomeText ~= nil
+    if biomeText and ui.biomeText.Text ~= biomeText then ui.biomeText.Text = biomeText end
+    -- the next weather (while the sky is clear; a running event has its own banner)
+    local id = workspace:GetAttribute("WeatherId") or "clear"
+    local at = workspace:GetAttribute("NextWeatherAt")
+    local weatherText = if (id == "clear" or id == "") and typeof(at) == "number" then Rules.timerText(at - now) else nil
+    setIcon(ui.weather, "weather")
+    ui.weather.Visible = weatherText ~= nil
+    if weatherText and ui.weatherText.Text ~= weatherText then ui.weatherText.Text = weatherText end
+end
+
+return M

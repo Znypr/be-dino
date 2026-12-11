@@ -245,6 +245,12 @@ local eggsRow, eggsText, eggsPop = counter("Eggs", "egg", Color3.new(1, 1, 1))
 -- value and its "+N", the catch hotbar, the biome strip, the big banner, the tips and the first-run cue. Flag off: none of this exists.
 local runHud = (Config :: any).RunHudV3Enabled == true
 local RunHud: any = if runHud then require(script.Parent:WaitForChild("RunHud")) else nil
+-- BD-1479 HUD v3 (Config.HudV3InventoryEnabled, on top of HUD v2): the HUD v2 stat stack in the hub too, Shop / Index left with the Music
+-- switch and the gear, "+" on the stat rows, EGG + PAW right, the hub hotbar and the biome / weather timers (client/HudV3, Shared/HudV3Rules).
+-- Flag off: never loaded, everything below behaves exactly as before.
+local hud3 = runHud and (Config :: any).HudV3InventoryEnabled == true
+local HudV3: any = if hud3 then require(script.Parent:WaitForChild("HudV3")) else nil
+local Hud3Rules: any = if hud3 then require(Shared:WaitForChild("HudV3Rules")) else nil
 local sizeRow: Frame?, sizeText: TextLabel? = nil, nil
 if runHud then
     local row, number = counter("SizeCounter", "egg", Color3.new(1, 1, 1), false, (Slots.Images :: any).notify_level)
@@ -459,6 +465,15 @@ local Cohesion = require(Shared:WaitForChild("HudCohesionRules"))
 local leap = adopt(pieces.leap, "square", (MOCK :: any)[Cohesion.abilityFill(cohesion, "leap")], "leap", nil, "LEAP")
 local chomp: Owned? = if bite then adopt(bite, "square", (MOCK :: any)[Cohesion.abilityFill(cohesion, "chomp")], "bite",(Slots.Images :: any).hud_bite, "CHOMP") else nil
 for _, old in {pieces.crystal, pieces.eggPlate.Parent, pieces.sizeBar, pieces.hint, pieces.goal, railFrame, timerFrame} do park(old) end
+-- BD-1479: which right tile is which (HudV3Rules.tileShown), and the kit faces (docs/267: 2-tone gradient + dark outline)
+local tileDest: {[Owned]: string} = {}
+for i, dest in {"home", "eggs", "fusion", "potions", "settings"} do tileDest[tileList[i]] = dest end
+local KIT_ROLE = {home = "primary", eggs = "egg", fusion = "blue", potions = "purple", settings = "neutral"}
+if HudV3 then
+    HudV3.skin(shop.face, "primary")
+    HudV3.skin(dinos.face, "blue")
+    for _, o in tileList do HudV3.skin(o.face, KIT_ROLE[tileDest[o]]) end
+end
 
 -- ===== Layout =====
 local function touchMode(): boolean
@@ -539,6 +554,10 @@ local function layout()
     local inRun = character ~= nil and character:GetAttribute("RunState") == "Active"
     for _, o in tileList do
         local show = o.button.Visible and (o ~= home or inRun)
+        if Hud3Rules then -- BD-1479: hub = EGG (+ PAW), a run = Home, Potions and the gear; the others go off the screen (the gear: after the Music switch)
+            show = o.button.Visible and Hud3Rules.tileShown(tileDest[o], inRun)
+            if not show and not (o == home) then put(o, {x = -2000, y = -2000, w = 1, h = 1}) end
+        end
         if o == home then
             home.face.Visible = show
             if not show then put(home, {x = -2000, y = -2000, w = 1, h = 1}) end -- nothing to tap at home
@@ -549,11 +568,13 @@ local function layout()
     lastJump = if jump then string.format("%d,%d,%d,%d", jump.x, jump.y, jump.w, jump.h) else ""
     local thumb = thumbRect()
     lastThumb = if thumb then string.format("%d,%d,%d,%d", thumb.x, thumb.y, thumb.w, thumb.h) else ""
-    local lay = L.compute({W = size.X, H = size.Y, touch = touchMode(), jump = jump, tiles = #visibleTiles, chomp = chomp ~= nil, timers = 3,
-        runHud = runHud and inRun, thumb = thumb, slots = if RunHud then RunHud.slots else nil, -- BD-1473 (in a run only) / BD-1447
+    local pawShown = HudV3 ~= nil and not inRun
+    local lay = L.compute({W = size.X, H = size.Y, touch = touchMode(), jump = jump, tiles = #visibleTiles + (if pawShown then 1 else 0), chomp = chomp ~= nil, timers = 3,
+        runHud = runHud and (inRun or hud3), thumb = thumb, slots = if RunHud then RunHud.slots else nil, -- BD-1473 (in a run only) / BD-1447
         calm = (Config :: any).HudCalmEnabled == true, -- BD-1385: banner on the screen, right tiles centred
         minTile = if (Config :: any).MenuManagerEnabled == true then require(Shared.MenuManagerRules).readableTile() else nil, -- BD-1394: readable tile icons
         inset = if gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y, star = Star ~= nil})
+    if HudV3 then HudV3.layout(lay, inRun) end
     local u, T = lay.unit, lay.text
     outlinePx = math.max(2, math.floor(0.6 * u + 0.5)) -- 4-5 px at 720 p
     placeOutlines()
@@ -608,7 +629,7 @@ local function layout()
         local floor = if lay.touch then L.PhoneFloor else L.MinText
         while size > floor do
             local wide = 0
-            for _, text in {"SHOP", "DINOS"} do
+            for _, text in lay.leftWords or {"SHOP", "DINOS"} do
                 wide = math.max(wide, TextService:GetTextSize(text, size, Enum.Font.FredokaOne, Vector2.new(10000, 10000)).X + 2 * L.Stroke.word)
             end
             if wide <= room then break end
@@ -619,7 +640,8 @@ local function layout()
     for i, o in {shop, dinos} do
         local r = lay.left[i]
         put(o, r)
-        toy(o, r, lay.buttonStroke, 0.29)
+        if not HudV3 then toy(o, r, lay.buttonStroke, 0.29) end -- BD-1479: the kit face keeps its own outline and corner
+        if lay.leftWords then (o.word :: TextLabel).Text = lay.leftWords[i] end
         local pad = L.Spec.left.pad * u
         inner(o.holder :: Frame, {x = pad, y = (r.h - r.icon) / 2, w = r.icon, h = r.icon})
         local w = o.word :: TextLabel
@@ -630,13 +652,34 @@ local function layout()
     for i, o in visibleTiles do
         local r = lay.tiles[i]
         put(o, r)
-        toy(o, r, lay.buttonStroke, 0.19)
-        runFace(o, lay.run2 == true)
+        if HudV3 then -- BD-1479: the kit face in the hub, HUD v2's plate face in a run
+            if inRun then
+                runFace(o, true)
+                o.face:SetAttribute("RunFace", true)
+            elseif o.face:GetAttribute("RunFace") then
+                runFace(o, false)
+                HudV3.skin(o.face, KIT_ROLE[tileDest[o]])
+                o.face:SetAttribute("RunFace", nil)
+            end
+        else
+            toy(o, r, lay.buttonStroke, 0.19)
+            runFace(o, lay.run2 == true)
+        end
         local iconS = r.h * 0.76 -- v4: the mock's icons fill about 80 % of the tile height, centred
         inner(o.holder :: Frame, {x = (r.w - iconS) / 2, y = (r.h - iconS) / 2, w = iconS, h = iconS})
         if o.word then
             inner(o.word :: TextLabel, {x = 0, y = 0, w = r.w, h = r.h})
             ;(o.word :: TextLabel).TextSize = T.homeWord
+        end
+    end
+    if HudV3 then -- BD-1479: the PAW square after EGG; in the hub the gear (Settings) sits after the Music switch
+        HudV3.placePaw(if pawShown then lay.tiles[#visibleTiles + 1] else nil)
+        local gear = tileList[5]
+        if not inRun and gear.button.Visible then
+            local g = lay.hud3.gear
+            put(gear, g)
+            local iconS = g.h * 0.9 -- a clear gear on a small square (LEAD review of #813)
+            inner(gear.holder :: Frame, {x = (g.w - iconS) / 2, y = (g.h - iconS) / 2, w = iconS, h = iconS})
         end
     end
     -- counters
@@ -672,6 +715,7 @@ local function layout()
     for i, o in {leap, chomp} do
         local r = lay.squares[i]
         if r == nil then continue end
+        if HudV3 and not inRun then put(o :: Owned, {x = -2000, y = -2000, w = 1, h = 1}) continue end -- BD-1479: the hub row is your dinos
         put(o :: Owned, r)
         local own = o :: Owned
         toy(own, r, math.max(2, math.floor(lay.buttonStroke / 2 + 0.5)), 0.17)
@@ -710,6 +754,7 @@ local function queue()
     task.defer(function() queued = false layout() end)
 end
 if RunHud then RunHud.start({gui = gui, root = root, sizeRow = sizeRow, sizeText = sizeText, relayout = queue}) end
+if HudV3 then HudV3.start({gui = gui, root = root, index = pieces.dinos, relayout = queue}) end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queue)
 for _, o in tileList do o.button:GetPropertyChangedSignal("Visible"):Connect(queue) end
 pcall(function() (UserInputService :: any):GetPropertyChangedSignal("PreferredInput"):Connect(queue) end)
@@ -880,7 +925,7 @@ task.spawn(function()
         local eggs = if character then character:GetAttribute("CatchScore") else 0
         local eggCount = if typeof(eggs) == "number" then eggs else 0
         eggsText.Text = if v3Run then L.counterText(eggCount) else HudRules.eggsText(eggs)
-        if runHud then eggsRow.Visible = not v3Run or RunHud.eggsShown(eggCount, running) end -- BD-1473: EGGS only while you carry eggs
+        if runHud then eggsRow.Visible = if hud3 and not running then false else (not v3Run or RunHud.eggsShown(eggCount, running)) end -- BD-1473: EGGS only while you carry eggs (BD-1479: never in the hub)
         if lastEggs ~= nil and eggCount > lastEggs and running then pop(eggsPop) end
         lastEggs = eggCount
         -- potions
@@ -911,7 +956,7 @@ task.spawn(function()
             local thumb = thumbRect()
             local tk = if thumb then string.format("%d,%d,%d,%d", thumb.x, thumb.y, thumb.w, thumb.h) else ""
             if tk ~= lastThumb then queue() end
-            if sizeRow then sizeRow.Visible = running end
+            if sizeRow then sizeRow.Visible = running or hud3 end -- BD-1479: the size row (with its "+") in the hub too
         end
         task.wait(0.2)
     end
