@@ -90,7 +90,7 @@ CaveHubLayout.Homes = {
     archLamp = {x = 84, dz = 104},
     keepOut = {minX = -53, maxX = 53, minZ = 147, maxZ = 241}, -- the 4 pens, their signs and the walkway: no dressing in here (lead 2026-12-11)
     -- wall dressing like the hub's (mock A): {key, count, where}; "foot" = on the floor at the wall foot, "wall" = on the wall itself, "ceiling" = hanging
-    dress = {{"cave_stalactite", 12, "ceiling"}, {"cave_wall_boulder_l", 3, "foot"}, {"cave_stalagmite_cluster", 3, "foot"}, {"cave_rock_round", 5, "foot"},
+    dress = {{"cave_stalactite", 12, "ceiling"}, {"cave_stalagmite_l", 3, "foot"}, {"cave_stalagmite_cluster", 3, "foot"}, {"cave_rock_round", 5, "foot"},
         {"hub_crystal_s", 4, "foot"}, {"dress_crystal", 5, "foot"}, {"cave_moss_patch", 7, "foot"}, {"cave_moss_hang", 6, "wall"}}, -- one warm lamp at the PENS arch so the tunnel mouth reads from the hub (owner "homes_arch")
     arch = {x = 84, dz = 107}, -- the PENS arch at the hub end of the tunnel (PenService places the kit arch here, facing the hub)
     terrainZMax = 848, -- CaveTerrainRules extends its region to here (the room's back wall + rock)
