@@ -104,6 +104,10 @@ function ProfileRepository.listDinosaurs(player: Player, cursor: number?, limit:
     for i = 1, math.min(size, #entries) do
         local d = entries[i].instance
         local c = if type(d.cosmetics) == "table" then d.cosmetics else {}
+        -- BD-1471: a caught copy's Shiny / event mutation live in the ADDITIVE wildTraits (docs/261 slice 5a); sent only with
+        -- Config.WildCatchTraitsEnabled (absent otherwise = flag off is today's page byte for byte). Card chips only, never equip matching.
+        local wild = if (Config :: any).WildCatchTraitsEnabled == true and type(d.wildTraits) == "table" then d.wildTraits else nil
+        local wildMutation = if wild and type(wild.mutationId) == "string" and wild.mutationId ~= "" and #wild.mutationId <= 40 then wild.mutationId else nil
         local auras, trails = 0, 0
         for _, owned in c.ownedAuraIds or {} do if owned then auras += 1 end end
         for _, owned in c.ownedTrailIds or {} do if owned then trails += 1 end end
@@ -114,7 +118,8 @@ function ProfileRepository.listDinosaurs(player: Player, cursor: number?, limit:
             equippedAuraId = c.equippedAuraId or "", equippedTrailId = c.equippedTrailId or "",
             -- BD-1448: a caught copy's size word for My Dinos ("Big 78"), only with Config.WildCatchEquipSizeEnabled (absent otherwise)
             -- BD-1465: only a plain (base) caught copy can be equipped by its word (WildCatchRules.ownsCaughtWord); a caught Gold copy shows no word
-            sizeTag = if (Config :: any).WildCatchEquipSizeEnabled == true and type(d.sizeTag) == "string" and (d.stage == nil or d.stage == "base") then d.sizeTag else nil})
+            sizeTag = if (Config :: any).WildCatchEquipSizeEnabled == true and type(d.sizeTag) == "string" and (d.stage == nil or d.stage == "base") then d.sizeTag else nil,
+            wildShiny = if wild and wild.shiny == true then true else nil, wildMutationId = wildMutation})
     end
     local nextCursor = if #entries > size then entries[size].sequence else nil
     return {dinosaurs = page, nextCursor = nextCursor}

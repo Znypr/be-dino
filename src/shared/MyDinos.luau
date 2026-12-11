@@ -188,11 +188,22 @@ function M.cardRows(pills: number, chip: boolean)
 end
 
 -- Card ribbons: short words, never colour-only.
+-- BD-1471 (docs/261 slice 5a): a caught copy's Shiny / event mutation come from wildShiny / wildMutationId, which the server sends only
+-- with Config.WildCatchTraitsEnabled (from the additive wildTraits). The record's own fields win; one chip each, never two.
+function M.mutationOf(d): string?
+    if type(d.mutationId) == "string" and d.mutationId ~= "" then return d.mutationId end
+    if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end
+    return nil
+end
+function M.shinyOf(d): boolean
+    return d.shiny == true or d.wildShiny == true
+end
 function M.ribbons(d, catalog): {string}
     local list = {}
-    if d.shiny == true then table.insert(list, "SHINY") end
+    if M.shinyOf(d) then table.insert(list, "SHINY") end
     if d.big == true then table.insert(list, "BIG") end
-    if type(d.mutationId) == "string" and d.mutationId ~= "" then table.insert(list, string.upper(Sel.name(catalog, "mutations", d.mutationId))) end
+    local mutation = M.mutationOf(d)
+    if mutation then table.insert(list, string.upper(Sel.name(catalog, "mutations", mutation))) end
     return list
 end
 

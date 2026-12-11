@@ -313,9 +313,10 @@ function Panels.species(ctx)
             end
         end
         local special: {string} = {}
-        if d.shiny == true then table.insert(special, "Shiny") end
+        if MyDinos.shinyOf(d) then table.insert(special, "Shiny") end -- BD-1471: + a caught copy's wildTraits (flag-gated by the server)
         if d.big == true then table.insert(special, "BIG") end
-        if type(d.mutationId) == "string" and d.mutationId ~= "" then table.insert(special, Sel.name(catalog, "mutations", d.mutationId)) end
+        local mutation = MyDinos.mutationOf(d)
+        if mutation then table.insert(special, Sel.name(catalog, "mutations", mutation)) end
         if #special > 0 then table.insert(rows, {"Special", table.concat(special, " • ")}) end
         local sizeText = MyDinos.sizeLabel(d, Config, HubScale) -- BD-1452: "Big 47", the number the run really starts at
         if sizeText then table.insert(rows, {"Size", sizeText}) end
@@ -376,7 +377,7 @@ function Panels.species(ctx)
         local stage = L.preview(panel, UDim2.fromOffset(lay.preview.w, lay.preview.h), UDim2.fromOffset(lay.preview.x, lay.preview.y))
         local view = Preview.add(stage, speciesId, if stageName == nil then "base" else stageName)
         view.Size, view.Position = UDim2.new(1, 0, 1, -34), UDim2.new() -- the model sits above a 34 px band; the "Drag to turn" pill lives in that band, never over the head
-        PreviewTraits.add(view, if d then {shiny = d.shiny, big = d.big, mutationId = if d.stage == "base" then d.mutationId else nil, genes = if d.stage == "base" then d.genes else nil} else nil)
+        PreviewTraits.add(view, if d then {shiny = MyDinos.shinyOf(d), big = d.big, mutationId = if d.stage == "base" then MyDinos.mutationOf(d) else nil, genes = if d.stage == "base" then d.genes else nil} else nil) -- BD-1471: + wildTraits
         hero = InspectView.attach(view, {uiParent = stage, hintPosition = UDim2.new(0, 76, 1, -4), resetPosition = UDim2.new(1, -6, 0, 6)})
         local pad = lay.rows.x
         if not d then
@@ -425,7 +426,7 @@ function Panels.species(ctx)
         stage.ClipsDescendants = true
         local view = Preview.add(stage, speciesId, if stageName == nil then "base" else stageName)
         view.Size, view.Position = UDim2.fromScale(1, 1), UDim2.new()
-        PreviewTraits.add(view, if d then {shiny = d.shiny, big = d.big, mutationId = if d.stage == "base" then d.mutationId else nil, genes = if d.stage == "base" then d.genes else nil} else nil)
+        PreviewTraits.add(view, if d then {shiny = MyDinos.shinyOf(d), big = d.big, mutationId = if d.stage == "base" then MyDinos.mutationOf(d) else nil, genes = if d.stage == "base" then d.genes else nil} else nil) -- BD-1471: + wildTraits
         hero = InspectView.attach(view, {hintPosition = UDim2.new(.5, 0, 0, 34), resetPosition = UDim2.new(1, -6, 0, 6)})
         titleLabel = W.label(left, speciesName, UDim2.fromOffset(296, 26), UDim2.fromOffset(0, 200), 22, C.text)
         if not d then
@@ -503,7 +504,8 @@ function Panels.species(ctx)
             if previewView then return end
             local view = Preview.add(button, speciesId, if d.stage == "base" then "base" else d.stage)
             view.Position, view.Size = UDim2.fromOffset(MyDinos.Card.top, MyDinos.Card.top), UDim2.new(1, -2 * MyDinos.Card.top, 0, rows.thumbH)
-            if d.stage == "base" and (d.genes or (d.mutationId or "") ~= "") then PreviewTraits.add(view, {genes = d.genes, mutationId = d.mutationId}) end
+            local cardMutation = MyDinos.mutationOf(d) -- BD-1471: + a caught copy's wildTraits mutation (nil without the flag)
+            if d.stage == "base" and (d.genes or cardMutation) then PreviewTraits.add(view, {genes = d.genes, mutationId = cardMutation}) end
             previewView = view
             entryRef.mounted = true
         end
