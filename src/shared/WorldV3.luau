@@ -47,7 +47,8 @@ WorldV3.RingBend = {{11, 2, .7}, {6, 3, 2.1}, {3, 5, .3}}
 -- BD-1371: the centrepiece of the centre zone: an EXISTING generated mesh (the V3 food egg in its twig nest, WorldGeneratedMeshes.Landmarks
 -- landmark_v3_hatchery_egg) scaled up as a hatchery-egg monument. It stands off the spawn (25 studs clear) in the open south-west sector between
 -- the beach and the volcano trails, where the island spawn faces (-Z). A Blender centrepiece (BD-1281) can replace the mesh on the same spot.
-WorldV3.Centrepiece = {key = "landmark_v3_hatchery_egg", angle = 244, r = 46, radius = 13}
+-- BD-1470 (owner 2026-12-11): no monument any more; the spot stays an open clearing (key = nil: no mesh is placed).
+WorldV3.Centrepiece = {key = nil, angle = 244, r = 46, radius = 13}
 -- BD-1371: planting beds of the centre zone (polar angle, radius from the plaza centre, bed radius, kind): groves (a small tree group with
 -- shrubs and flowers at its feet), shrub beds and flower beds, an irregular ring broken by the five trail mouths, mostly behind the four plaza hub
 -- stalls (PlazaHubLayout.Radius 46) so the shops get a green backdrop, clear of the spawn herd and the centrepiece (tools/verify_organic_paths.py

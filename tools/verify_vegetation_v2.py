@@ -190,7 +190,7 @@ check(Veg.fillVisual("meadow", "fill_edge_stones") == nil and Veg.fillVisual("sw
 for key, a in Veg.Assets do
     if a.sink ~= nil then check(type(a.sink) == "number" and a.sink > 0 and a.sink < .6, "sink is a share of the height under .6: " .. key) end
 end
-check(Veg.Assets.veg2_volcano_ledge == nil, "the volcano stepped platform is retired")
+check(Veg.Assets.veg2_volcano_ledge == nil and Veg.Assets.veg2_desert_ledge == nil, "the volcano platform and the desert slab are retired")
 check((Veg.Assets.veg2_volcano_crystals.sink or 0) >= .35, "the crystal cluster's basalt plate is set into the ground")
 for _, biome in {"desert", "tundra", "volcano"} do
     check(Veg.FillKit[biome].fill_edge_stones ~= "own" and Veg.FillKit[biome].fill_flower_patch ~= "own" and Veg.FillKit[biome].fill_log ~= "own",

@@ -476,6 +476,10 @@ return table.freeze({
     -- meets 2-3 Small wild dinos within 25 studs and the arrow points home after the first catch. Shared/WildRareRules.
     -- false = exactly slice 1. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildRareSpawnsEnabled = false,
+    -- BD-1424 (docs/265 s9, gold look fix C): true = a low-poly dino at the Gold tier wears its offline-baked gold texture (shared/GoldTextures,
+    -- generated from tools/gold_bake_images.json) with SmoothPlastic + Reflectance 0.12 and no gloss shell. A species or part with no baked id keeps
+    -- today's Gold look. Needs LowPolyDinos. false = exactly today. Pinned off in the default profile, ON in the playtest profile (docs/157).
+    GoldBakedTexturesEnabled = false,
     -- BD-1448 (docs/261 slice 3, owner 2026-12-10 "use them in the next run to start going for bigger dinos faster"; needs
     -- WildCatchEnabled): true = My Dinos lists caught copies by their size word ("Big 78") and equipping one starts the run at
     -- base x that word: the size number, the tags and the drawn body (word multiplier x growth on the species' own model) follow
@@ -483,6 +487,13 @@ return table.freeze({
     -- equip clears it. Additive profile field equippedSizeTag; old saves (no field) keep exactly today's size (Normal, BIG = Big).
     -- false = exactly slice 2. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildCatchEquipSizeEnabled = false,
+    -- BD-1465 (docs/261 slice 5a; needs WildCatchEnabled): true = every wild dino rolls traits (Shiny 0.6 %, Gold 1 % / Emerald 0.25 % /
+    -- Diamond 0.05 %, the weather's mutation at its own chance, the biome's at 3 %, egg genes), shows them (body look + one trait word on
+    -- its tag) and a caught one keeps them (a stage catch credits collection gold/emerald/diamond; the identity keeps the additive field
+    -- wildTraits); featured species x2 inside their tier (with BiomeFeaturedEnabled); the rotation biome picks the word row (with
+    -- BiomeRotationEnabled); a weather event doubles the Rare-and-up spawn weights. Shared/WildCatchRules, tools/verify_wild_traits.py.
+    -- false = exactly slice 3. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildCatchTraitsEnabled = false,
     -- BD-1467 (OWNER 2026-12-11 "Yes, build it" for the run HUD mock build/hud-mock; needs PhoneHudZonesEnabled): true = in a run the
     -- top-left shows the dino card (3D portrait on the rarity kit card, name, word chips: size word, Shiny, mutation), the size number
     -- (WildCatchRules.playerNumber) sits above CRYSTALS with a "+N" pop and a "BIG!" pop on a new size step, the top middle shows only a

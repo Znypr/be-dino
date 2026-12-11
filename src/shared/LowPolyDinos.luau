@@ -11,6 +11,8 @@ local Pose = require(script.Parent.LowPolyPose)
 local Tier = require(script.Parent.LowPolyTier)
 local MutationLook = require(script.Parent.MutationLook)
 local Recolor = require(script.Parent.LowPolyRecolor)
+local GoldTextures = require(script.Parent.GoldTextures)
+local GoldReflectance = 0.12 -- BD-1424: baked gold is SmoothPlastic with this much reflectance, no Metal shell
 local Ready = require(script.Parent.LowPolyReady)
 local LowPoly = {}
 LowPoly.FolderName = "LowPolyDinoModels"
@@ -135,6 +137,19 @@ function LowPoly.tint(container: Instance, genes: any)
     if genes then genesOf[container] = genes else genes = genesOf[container] end
     local entry = Tier.get(container:GetAttribute("LPTier"))
     local species = tostring(container:GetAttribute("LPSpecies") or container.Name)
+    -- BD-1424 (docs/265 s9, fix C): flag on + Gold tier -> each part with a baked gold texture wears it (no bake, no gloss shell); the rest keep
+    -- today's Gold look. Leaving the Gold tier (or the flag) gives those parts their own texture back.
+    local goldBaked = entry ~= nil and entry.id == "gold" and (Config :: any).GoldBakedTexturesEnabled == true
+    if not goldBaked then
+        for _, part in container:GetDescendants() do
+            if part:IsA("MeshPart") and part:GetAttribute("LPGoldBaked") then
+                Texture.release(part)
+                part.TextureID = tostring(part:GetAttribute("LPTexture") or "")
+                part:SetAttribute("LPGoldBaked", nil)
+                container:SetAttribute("LPLookKey", nil)
+            end
+        end
+    end
     local valid = genes ~= nil and Genetics.valid(genes)
     local spec: Texture.Spec? = nil
     if valid then
@@ -158,6 +173,16 @@ function LowPoly.tint(container: Instance, genes: any)
             local role = tostring(part:GetAttribute("LPRole") or "body")
             if role == "body" and not body then body = part end
             local eyeish = type(textureId) ~= "string" or textureId == ""
+            local goldId = if goldBaked and not eyeish then GoldTextures.get(species, part.Name) else nil
+            if goldId then
+                Texture.release(part)
+                part.TextureID = goldId
+                part.Color, part.Material, part.Reflectance = Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, GoldReflectance
+                part:SetAttribute("LPGoldBaked", true)
+                part:SetAttribute("LPLod", "gold")
+                container:SetAttribute("LPLookKey", nil) -- an in-flight bake of this part must not overwrite the gold texture
+                continue
+            end
             -- BD-173: base dinos matte; only a fused tier gets Metal/Glass + reflectance, and only on textured body-colour parts.
             if entry and not eyeish then
                 part.Material = (Enum.Material :: any)[entry.material] or Enum.Material.Metal

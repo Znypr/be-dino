@@ -74,7 +74,7 @@ REVIEWED_SITES = {
     ("CombatService.luau", "event"): 1, ("FeedbackService.luau", "event"): 1, ("FunnelService.luau", "event"): 1, ("LeapService.luau", "event"): 1,
     ("MutationService.luau", "event"): 1, ("PrivateState.luau", "event"): 1, ("ProgressionService.luau", "event"): 1,
     ("QaService.luau", "event"): 1, ("RunLifecycle.luau", "event"): 3, ("VisualTestService.luau", "event"): 1,
-    ("CaveShowOff.luau", "prompt"): 1, ("Bootstrap.server.luau", "receipt"): 1,
+    ("CaveShowOff.luau", "prompt"): 1, ("PenService.luau", "prompt"): 1, ("Bootstrap.server.luau", "receipt"): 1,
 }
 SITE_PATTERNS = {
     "invoke": re.compile(r"\.OnServerInvoke\s*="),
@@ -211,7 +211,7 @@ def strip_comments(text: str) -> str:
 
 
 # Every profile write (a `store:UpdateAsync(` in ProfileRepository) is classified. A new write must be put in one set on purpose:
-ROUTINE_WRITES_WITH_ADMIT = {"fuseDinosaurs", "claimNest", "equipSpecies", "claimChest", "mutateSpecies", "progressionAction", "objectiveFlush", "objectiveClaim", "applySkin", "redeemToken", "claimIndexZone", "claimDailyEgg"}
+ROUTINE_WRITES_WITH_ADMIT = {"fuseDinosaurs", "claimNest", "equipSpecies", "claimChest", "mutateSpecies", "progressionAction", "objectiveFlush", "objectiveClaim", "applySkin", "redeemToken", "claimIndexZone", "claimDailyEgg", "buyPenSpot"}
 ADMIT_AT_CALLER = {"writeRevealSkip", "writeSettings"}  # setRevealSkip / setSettings / the coalescing flush call admit() first
 PRIORITY_WRITES = {"load", "commitRunSettlement", "purchase", "renew", "release", "applyGifts"}  # never starved by a flooding client
 FLAG_GATED_WRITES = {"grantCollectionTestSpecies", "grantChestTest", "setMutationTestCopies", "demoGrantEggs", "demoEquip", "demoAddCrystals",

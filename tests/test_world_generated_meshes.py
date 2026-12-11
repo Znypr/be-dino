@@ -32,9 +32,9 @@ class WorldGeneratedMeshTests(unittest.TestCase):
         self.kitmap = dict(re.findall(r'(world_\w+) = "(\w+)"', table))
 
     def test_ids_are_numeric_unique_and_exactly_the_published_set(self):
-        self.assertEqual(len(self.assets), 30)
-        # BD-1371: the centrepiece landmark_v3_hatchery_egg reuses the published food_v3_egg_a mesh (stand-in until BD-1281); no other id repeats
-        self.assertEqual(self.assets["landmark_v3_hatchery_egg"], self.assets["food_v3_egg_a"])
+        self.assertEqual(len(self.assets), 29)
+        # BD-1470 (owner 2026-12-11): the BD-1371 centre egg statue is removed, so no asset id repeats any more
+        self.assertNotIn("landmark_v3_hatchery_egg", self.assets)
         self.assertEqual(len(set(self.assets.values())), 29, "duplicated asset id")
         self.assertEqual(set(self.assets.values()), EXPECTED | FOOD_V3 | LANDMARKS_V3)
         self.assertEqual(len(re.findall(r'assetId = "', ASSETS_BLOCK)), 17)  # the world block; food V3 lives after it
