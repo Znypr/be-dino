@@ -115,6 +115,10 @@ check(R.offerCard(true).text == "Your daily egg is here!" and R.offerCard(false)
 check(R.offerNow({ready = true, offers = 0, worldReady = true}), "offer at join")
 check(not R.offerNow({ready = true, offers = 0, worldReady = true, runState = "Active"}) and not R.offerNow({ready = true, offers = 0, worldReady = true, runState = "Ending"}), "never in a run")
 check(not R.offerNow({ready = true, offers = R.MaxOffers, worldReady = true}), "at most MaxOffers")
+-- BD-1456: a run end re-asks, but the toast is offered once per UTC day (it stacked "x3" after 4 hub runs)
+check(not R.offerNow({ready = true, offers = 1, worldReady = true, today = 20433, offeredDay = 20433}), "not again the same day")
+check(R.offerNow({ready = true, offers = 1, worldReady = true, today = 20434, offeredDay = 20433}), "again on a new day")
+check(R.offerNow({ready = true, offers = 0, worldReady = true, today = 20433, offeredDay = nil}), "first offer of the join")
 check(not R.offerNow({ready = true, offers = 0, worldReady = false, waited = 1}) and R.offerNow({ready = true, offers = 0, worldReady = false, waited = R.WorldWaitSeconds}), "waits for the world")
 
 -- the repository claim + the remote handler, with an in-memory store and a virtual server clock
@@ -324,6 +328,7 @@ MUTANTS = {
     'local day boundary': ('rules', 'return math.floor(now / R.DaySeconds)', 'return math.floor((now + 3600) / R.DaySeconds)'),
     'a newer field is overwritten': ('rules', '    if type(stored) ~= "table" then return nil end\n', ''),
     'offered during a run': ('rules', '    if s.runState == "Active" or s.runState == "Ending" then return false end\n', ''),
+    'offered again the same day (BD-1456)': ('rules', '    if s.offeredDay ~= nil and s.offeredDay == s.today then return false end\n', ''),
     'flag ignored by the claim': ('part', '    if Config.DailyEggEnabled ~= true then return false, "disabled", nil end\n', ''),
     'no queue check': ('part', '            if availableChestCapacity(profile) < 1 then status = "full" return nil end\n', ''),
     'day not stored': ('part', '            profile.dailyEgg = nextState\n', ''),
