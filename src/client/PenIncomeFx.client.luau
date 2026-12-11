@@ -91,9 +91,21 @@ task.spawn(function()
     folder.ChildAdded:Connect(watch)
 end)
 
+-- BD-1475 (Studio 2026-12-11): the line drew on top of the "Run Complete!" title. It now waits until no game menu is open (MenuWatch: the
+-- BeDinoUI ModalScrim or the Fusion menu), and stays shut for a short settle time so a panel opening just after arrival is caught too.
+local MenuWatch = require(script.Parent:WaitForChild("MenuWatch"))
+local menuWatch = MenuWatch.watch(player:WaitForChild("PlayerGui"), function() end)
+local SETTLE = 0.6
+local function waitForNoMenu()
+    local quiet = 0
+    while quiet < SETTLE do
+        if menuWatch.anyOpen() then quiet = 0 else quiet += 0.2 end
+        task.wait(0.2)
+    end
+end
+
 -- the welcome line: one calm banner at the top, once per join
-local function welcome(amount: number, text: string?)
-    if amount <= 0 then return end
+local function show(amount: number, text: string?)
     local gui = Instance.new("ScreenGui")
     gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "PenWelcome", false, 20
     local t = Instance.new("TextLabel")
@@ -110,6 +122,13 @@ local function welcome(amount: number, text: string?)
         TweenService:Create(t, info, {TextTransparency = 1}):Play()
         TweenService:Create(stroke, info, {Transparency = 1}):Play()
         task.delay(0.9, function() gui:Destroy() end)
+    end)
+end
+local function welcome(amount: number, text: string?)
+    if amount <= 0 then return end
+    task.spawn(function()
+        waitForNoMenu()
+        show(amount, text)
     end)
 end
 local shown = false
