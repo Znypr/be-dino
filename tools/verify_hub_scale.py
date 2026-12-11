@@ -304,7 +304,9 @@ def static_checks():
             code = re.sub(r'--[^\n]*', '', p.read_text(encoding='utf-8'))  # comments may name it
             assert not re.search(r'HubScale(Rules)?\.growthScale\(', code), rel + ': turn growth into a size with HubScaleRules.drawnGrowthScale (BD-1419)'
     for name in ('src/server/WildCatchService.luau', 'src/client/WildTagClient.client.luau'):
-        assert 'HubScale.drawnGrowthScale(' in src(name) and 'SmallSpawnEnabled == true' in src(name), name + ': the size number follows the drawn growth (BD-1419)'
+        assert 'Rules.playerNumber(' in src(name) and 'Config, HubScale)' in src(name), name + ': the size number follows the drawn growth through the shared WildCatchRules.playerNumber (BD-1419, BD-1452)'
+    wild = src('src/shared/WildCatchRules.luau')
+    assert 'hub.drawnGrowthScale(growthScore, c.SmallSpawnEnabled == true, c.SmallSpawnScale)' in wild, 'WildCatchRules.playerNumber uses the drawn growth (BD-1419)'
     assert 'HitSize.PlayerMinScale' in src('src/server/HitRadius.luau'), 'the player hit radius follows a small body (BD-1419)'
     assert 'SmallSpawnEnabled' in src('src/shared/MouthReach.luau'), 'the mouth zone follows a small body (BD-1419)'
     profiles = src('tools/release_profiles.py')

@@ -190,6 +190,13 @@ function Sel.index(dinos)
     return byId
 end
 
+-- BD-1452: the size word of a listed copy, same rule as WildCatchRules.copyWord (verify_wild_equip checks they agree): a caught copy's
+-- own word, else "big" for the BIG trait, else "normal". (ProfileFusion only lists a word the identity record holds.)
+function Sel.sizeWord(d): string
+    if type(d.sizeTag) == "string" and d.sizeTag ~= "" then return d.sizeTag end
+    return if d.big == true then "big" else "normal"
+end
+
 -- Filters --------------------------------------------------------------------------
 -- filters fields (all optional): speciesId, patternId, stage, colorId (either gene),
 -- shiny (bool), big (bool), mutationId ("none" or id), originKind,
@@ -205,7 +212,7 @@ function Sel.matches(d, filters): boolean
     if filters.big ~= nil and (d.big == true) ~= filters.big then return false end
     if filters.mutationId ~= nil and mutationOf(d) ~= filters.mutationId then return false end
     if filters.originKind ~= nil and d.originKind ~= filters.originKind then return false end
-    if filters.sizeTag ~= nil and d.sizeTag ~= filters.sizeTag then return false end -- BD-1448: a caught copy's size word
+    if filters.sizeWord ~= nil and Sel.sizeWord(d) ~= filters.sizeWord then return false end -- BD-1452: one Size filter
     if filters.cosmetics == "has" and not Sel.hasCosmetics(d) then return false end
     if filters.cosmetics == "none" and Sel.hasCosmetics(d) then return false end
     if filters.cosmetics == "equipped" and not ((d.equippedAuraId or "") ~= "" or (d.equippedTrailId or "") ~= "") then return false end
@@ -219,7 +226,7 @@ function Sel.filter(dinos, filters)
 end
 
 -- Distinct values present in the list, for the cycling filter chips.
-Sel.FilterFields = {"speciesId", "patternId", "stage", "colorId", "shiny", "big", "mutationId", "originKind", "cosmetics", "sizeTag"}
+Sel.FilterFields = {"speciesId", "patternId", "stage", "colorId", "shiny", "big", "mutationId", "originKind", "cosmetics", "sizeWord"}
 function Sel.filterOptions(dinos, catalog)
     local seen = {}
     for _, field in Sel.FilterFields do seen[field] = {} end
@@ -232,7 +239,7 @@ function Sel.filterOptions(dinos, catalog)
         if g.secondaryColorId then seen.colorId[g.secondaryColorId] = true end
         seen.mutationId[mutationOf(d)] = true
         if d.originKind then seen.originKind[d.originKind] = true end
-        if type(d.sizeTag) == "string" then seen.sizeTag[d.sizeTag] = true end -- BD-1448: only caught copies carry one
+        seen.sizeWord[Sel.sizeWord(d)] = true -- BD-1452: every copy has a size word
     end
     local order = {speciesId = "speciesOrder", patternId = "patternOrder", colorId = "colorOrder", mutationId = "mutationOrder"}
     local options = {}

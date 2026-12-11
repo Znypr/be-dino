@@ -315,6 +315,11 @@ starts the next run at 78 and drawn x1.2 (verifier + Studio side-by-side picture
   "Size" row, EQUIP sends its word, the EQUIPPED tag follows the word, and a "Size" filter lists the owned words (`FusionSelection` field `sizeTag`).
 - With `SmallSpawnEnabled` (playtest) a fresh dino is drawn at 0.6 growth, so the shown start number is 0.6 x the table (Big Raptor 47,
   Normal 39); the order and every catch comparison stay the same.
+- BD-1452 (Studio QA follow-up): one number helper `WildCatchRules.playerNumber(species, word, growthScore, Config, HubScaleRules)` is used
+  by the catch step, the tags and the My Dinos card, so they cannot drift; the card pill and the "Size" row show the number a run REALLY
+  starts at (`startLabel`, growth 0: "Big 47" in the playtest, "Big 78" without small spawn). ONE "Size" filter (Tiny / Small / Normal /
+  Big, owned words only, `FusionSelection.sizeWord`): a caught copy's word, an egg copy with the BIG trait = Big, else Normal; the separate
+  BIG chip is gone. The picked copy card has its gold ring again (Toybox card stroke is a Border stroke; it was Contextual since BD-1189).
 
 **Slice 4: home zoo (gap 6).** **REPLACED 2026-12-10 (OWNER):** crystals now come only from dinos in pens at home, not from runs; see [266](266-crystal-pens-economy.md) (BD-1429..1434). The text below is history. Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
 server-side placement, at most 8 shown, rarest first); rarer ones earn a small crystal trickle while you are online (OWNER D4 yes; no

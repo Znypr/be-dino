@@ -18,6 +18,7 @@ local Chip = require(Shared.ChipStyle)
 local Preview = require(Shared.DinosaurPreview)
 local Sel = require(Shared.FusionSelection)
 local MyDinos = require(Shared.MyDinos)
+local HubScale = require(Shared.HubScaleRules) -- BD-1452: the card's start number uses the run's drawn growth (small spawn)
 local MutationLook = require(Shared.MutationLook)
 local MutationBadge = require(script.Parent.MutationBadge)
 local PreviewTraits = require(script.Parent.PreviewTraits)
@@ -280,13 +281,15 @@ function Panels.species(ctx)
         table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(function() if st.loaded then refreshEquipped() end end))
     end
 
+    -- BD-1452: the picked copy wears a gold ring. Toybox cards are cream with no outline, so only the picked one shows its (border) stroke.
+    local function paintStroke(stroke: UIStroke, on: boolean)
+        stroke.Color, stroke.Thickness = if on then C.gold else C.outline, if on then 5 else 3
+        if TB then stroke.Transparency = if on then 0 else 1 end
+    end
     local function selectCopy(id: string)
         if st.selected == id then return end
         st.selected = id
-        for key, entry in cards do
-            entry.stroke.Color = if key == id then C.gold else C.outline
-            entry.stroke.Thickness = if key == id then 5 else 3
-        end
+        for key, entry in cards do paintStroke(entry.stroke, key == id) end
         buildLeft()
     end
 
@@ -314,7 +317,7 @@ function Panels.species(ctx)
         if d.big == true then table.insert(special, "BIG") end
         if type(d.mutationId) == "string" and d.mutationId ~= "" then table.insert(special, Sel.name(catalog, "mutations", d.mutationId)) end
         if #special > 0 then table.insert(rows, {"Special", table.concat(special, " • ")}) end
-        local sizeText = MyDinos.sizeLabel(d, Config.SpeciesRarities) -- BD-1448: "Big 78", the run starts at this number
+        local sizeText = MyDinos.sizeLabel(d, Config, HubScale) -- BD-1452: "Big 47", the number the run really starts at
         if sizeText then table.insert(rows, {"Size", sizeText}) end
         for i, row in rows do L.row(host, i, 296 - 2 * Kit.PanelPad, row[1], row[2]) end
     end
@@ -468,13 +471,15 @@ function Panels.species(ctx)
         if TB then
             button.BackgroundColor3 = L.tone("card", button.Parent) -- a cream card; the stage is the pill on it
             local round = Instance.new("UICorner") round.CornerRadius = UDim.new(0, Kit.CardCorner) round.Parent = button
-            stroke = Instance.new("UIStroke") stroke.Parent = button
+            -- BD-1452 (QA: no gold ring on the picked card): a new UIStroke defaults to Contextual, which on a TextButton strokes its (empty)
+            -- TEXT, not the card, so the ring never showed since the Toybox page (BD-1189). Border strokes the card edge.
+            stroke = Instance.new("UIStroke") stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border stroke.Parent = button
         else
             button.BackgroundColor3 = StageColors[d.stage] or StageColors.base
             Theme.decorate(button, 8)
             stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
         end
-        stroke.Color, stroke.Thickness = if d.instanceId == st.selected then C.gold else C.outline, if d.instanceId == st.selected then 5 else 3
+        paintStroke(stroke, d.instanceId == st.selected)
         button.Parent = parent
         button.Activated:Connect(function() selectCopy(d.instanceId) end)
         local g = d.genes or {}
@@ -489,7 +494,7 @@ function Panels.species(ctx)
             end
             if found then mutationId = found else table.insert(pills, text) end
         end
-        local sizeText = MyDinos.sizeLabel(d, Config.SpeciesRarities) -- BD-1448: a caught copy shows "Big 78" (nil for every other dino)
+        local sizeText = MyDinos.sizeLabel(d, Config, HubScale) -- BD-1452: a caught copy shows its real start, "Big 47" (nil for every other dino)
         if sizeText then table.insert(pills, sizeText) end
         local rows = MyDinos.cardRows(#pills, mutationId ~= nil)
         local previewView: ViewportFrame? = nil

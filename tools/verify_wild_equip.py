@@ -89,10 +89,26 @@ assert(not W.ownsCaughtWord(nil, "raptor", "big") and not W.ownsCaughtWord(inst,
 -- 4. remote shape
 assert(W.equipWordShape(nil) and W.equipWordShape("big") and W.equipWordShape("jurassic"), "nil or a word")
 for _, junk in {"huge", "", 5, true, {}, string.rep("b", 13)} do assert(not W.equipWordShape(junk), "shape refuses junk") end
--- 5. card text
-assert(W.sizeLabel("big", 65) == "Big 78" and W.sizeLabel("small", 105) == "Small 74" and W.sizeLabel("jurassic", 105) == "Jurassic 210", "card text")
-assert(W.sizeLabel(nil, 65) == nil and W.sizeLabel("huge", 65) == nil, "no word, no text")
-for _, word in W.Words do assert(#W.sizeLabel(word, 105) <= 12, "short card text") end
+-- 5. BD-1452: ONE number helper (catch step, tags and card) = base x word x DRAWN growth; the card shows the run's real start
+local OFF = {SpeciesRarities = RARITIES, SmallSpawnEnabled = false, SmallSpawnScale = 0.6}
+local ON = {SpeciesRarities = RARITIES, SmallSpawnEnabled = true, SmallSpawnScale = 0.6}
+assert(W.playerNumber("raptor", "big", 0, OFF, HUB) == 78 and W.playerNumber("raptor", "big", 0, ON, HUB) == 47, "Big Raptor starts at 78, with small spawn at 47")
+assert(W.playerNumber("raptor", "normal", 0, ON, HUB) == 39 and W.playerNumber("tyrannosaurus", "jurassic", 0, ON, HUB) == 126, "Normal Raptor 39, Jurassic T-Rex 126 at a small spawn")
+for _, score in {0, 10, 250, 1000, 5000, 1e9} do
+    for _, cfg in {OFF, ON} do
+        for _, word in W.Words do
+            local want = W.display(W.sizeNumber(W.baseNumber("compy", RARITIES), word, HUB.drawnGrowthScale(score, cfg.SmallSpawnEnabled, cfg.SmallSpawnScale)))
+            assert(W.playerNumber("compy", word, score, cfg, HUB) == want, "playerNumber = base x word x drawn growth at " .. score .. " " .. word)
+        end
+    end
+end
+assert(W.startLabel("raptor", "big", ON, HUB) == "Big 47" and W.startLabel("raptor", "big", OFF, HUB) == "Big 78", "card text = the run's start")
+assert(W.startLabel("tyrannosaurus", "small", OFF, HUB) == "Small 74" and W.startLabel("tyrannosaurus", "jurassic", OFF, HUB) == "Jurassic 210", "card text words")
+assert(W.startLabel("raptor", nil, ON, HUB) == nil and W.startLabel("raptor", "huge", ON, HUB) == nil, "no word, no text")
+for _, word in W.Words do assert(#(W.startLabel("tyrannosaurus", word, OFF, HUB) :: string) <= 12, "short card text") end
+-- the size word of a listed copy: caught word, else BIG trait = Big, else Normal
+assert(W.copyWord({sizeTag = "tiny"}) == "tiny" and W.copyWord({sizeTag = "small", big = true}) == "small", "a caught word wins")
+assert(W.copyWord({big = true}) == "big" and W.copyWord({}) == "normal" and W.copyWord(nil) == "normal", "BIG trait = Big, else Normal")
 -- 6. the body follows the number
 assert(W.MaxBodyScale == 4.8, "today's largest drawn size (growth 4 x BIG 1.2)")
 for _, g in {0.6, 1, 1.5, 2, 3, 4} do
@@ -118,19 +134,35 @@ assert(r.speciesId == "raptor" and r.variantKey == M.PlainKey and r.sizeTag == "
 local h = M.equipRequest(hatched)
 assert(h.variantKey == M.PlainKey and h.sizeTag == nil, "a hatched plain copy sends no word (as before)")
 assert(M.equipRequest(fancy).sizeTag == nil and M.equipRequest(fancy).variantKey ~= M.PlainKey, "a variant never sends a word")
-assert(M.sizeLabel(caught, RARITIES) == "Big 78" and M.sizeLabel(caughtSmall, RARITIES) == "Small 46" and M.sizeLabel(hatched, RARITIES) == nil, "card text")
+local OFF = {SpeciesRarities = RARITIES, SmallSpawnEnabled = false, SmallSpawnScale = 0.6}
+local ON = {SpeciesRarities = RARITIES, SmallSpawnEnabled = true, SmallSpawnScale = 0.6}
+assert(M.sizeLabel(caught, ON, HUB) == "Big 47" and M.sizeLabel(caughtSmall, ON, HUB) == "Small 27", "card text = the run's real start (small spawn)")
+assert(M.sizeLabel(caught, OFF, HUB) == "Big 78" and M.sizeLabel(caughtSmall, OFF, HUB) == "Small 46" and M.sizeLabel(hatched, ON, HUB) == nil, "card text without small spawn")
 local list = {hatched, caught, caughtSmall}
 assert(M.equippedId(list, {speciesId = "raptor"}) == "u/d:1", "no word: the copy without a word is tagged")
 assert(M.equippedId(list, {speciesId = "raptor", sizeTag = "big"}) == "u/d:3", "Big word: the Big catch is tagged")
 assert(M.equippedId(list, {speciesId = "raptor", sizeTag = "small"}) == "u/d:4", "Small word: the Small catch is tagged")
 assert(M.equippedId({caught}, {speciesId = "raptor"}) == "u/d:3", "only catches held, no word equipped: the first plain copy as before")
 assert(M.equippedId({hatched}, {speciesId = "raptor"}) == "u/d:1", "old list unchanged")
-local o = M.options(list, nil)
-assert(#o.sizeTag == 2 and o.sizeTag[1] == "small" and o.sizeTag[2] == "big", "Size filter: owned words, Tiny..Jurassic order")
-assert(#M.options({hatched, fancy}, nil).sizeTag == 0, "no catches: no Size row")
-assert(M.GroupLabels.sizeTag == "Size" and M.valueName("sizeTag", "big") == "Big", "Size filter words")
-local v = M.view(list, {sizeTag = "big"}, "rarest", nil)
-assert(#v == 1 and v[1].instanceId == "u/d:3", "the Size filter keeps only that word")
+-- BD-1452: ONE Size filter; the BIG trait counts as Big, no separate BIG chip
+assert(not table.find(M.FilterGroups, "big") and M.GroupLabels.big == nil, "no separate BIG chip")
+local sizeRows = 0
+for _, group in M.FilterGroups do if M.GroupLabels[group] == "Size" then sizeRows += 1 end end
+assert(sizeRows == 1 and table.find(M.FilterGroups, "size"), "exactly one Size row")
+local tiny = {instanceId = "u/d:5", speciesId = "raptor", stage = "base", sizeTag = "tiny", originKind = "catch"}
+local all = {hatched, caught, caughtSmall, fancy, tiny}
+local o = M.options(all, nil)
+assert(table.concat(o.size, ",") == "tiny,small,normal,big", "Size filter: Tiny / Small / Normal / Big, smallest first: " .. table.concat(o.size, ","))
+assert(table.concat(M.options({hatched}, nil).size, ",") == "normal" and table.concat(M.options({fancy}, nil).size, ",") == "big", "owned words only")
+assert(M.GroupLabels.size == "Size" and M.valueName("size", "big") == "Big" and M.valueName("size", "normal") == "Normal" and M.valueName("size", "tiny") == "Tiny", "Size words")
+local function ids(v) local r = {} for _, d in v do table.insert(r, d.instanceId) end table.sort(r) return table.concat(r, ",") end
+assert(ids(M.view(all, {size = "big"}, "rarest", nil)) == "u/d:2,u/d:3", "Size Big = the Big catch AND the egg copy with the BIG trait")
+assert(ids(M.view(all, {size = "normal"}, "rarest", nil)) == "u/d:1", "Size Normal = a copy with no word and no BIG trait")
+assert(ids(M.view(all, {size = "small"}, "rarest", nil)) == "u/d:4" and ids(M.view(all, {size = "tiny"}, "rarest", nil)) == "u/d:5", "Small / Tiny")
+local chips = M.activeChips({size = "big"}, nil)
+assert(#chips == 1 and chips[1].text == "Big", "the active chip says Big")
+-- the filter and the rules agree on every copy's word
+for _, d in all do assert(MOD_FusionSelection.sizeWord(d) == Rules.copyWord(d), "Sel.sizeWord = WildCatchRules.copyWord for " .. d.instanceId) end
 print("wild equip my dinos ok")
 '''
 
@@ -197,6 +229,7 @@ def head(rules_text):
     secrets = secret_ids()
     return ('local ORDER = ' + config_block('SpeciesOrder') + '\nlocal RARITIES = ' + config_block('SpeciesRarities')
             + '\nlocal SECRETS = {' + ', '.join('"%s"' % s for s in secrets) + '}'
+            + '\nlocal HUB = ' + wrapped(read('src/shared/HubScaleRules.luau'))
             + '\nlocal Rules = ' + wrapped(rules_text) + '\n')
 
 
@@ -204,18 +237,20 @@ def rules_script(rules_text):
     return head(rules_text) + RULES_BODY
 
 
-def mydinos_module(path, rules_text=None):
-    text = rules_text if rules_text is not None else read(path)
+def mydinos_module(path, text=None):
+    text = text if text is not None else read(path)
     text = re.sub(r'require\(script\.Parent\.(\w+)\)', r'MOD_\1', text)
     return wrapped(text)
 
 
-def mydinos_script(rules_text):
+def mydinos_script(rules_text, overrides=None):
+    overrides = overrides or {}
     out = head(rules_text)
     for name in ('Config', 'ProgressionConfig', 'EggGenetics', 'EggTraits', 'FusionSelection'):
-        out += 'local MOD_%s = %s\n' % (name, mydinos_module('src/shared/%s.luau' % name))
+        rel = 'src/shared/%s.luau' % name
+        out += 'local MOD_%s = %s\n' % (name, mydinos_module(rel, overrides.get(rel)))
     out += 'local MOD_WildCatchRules = Rules\n'
-    out += 'local MOD_MyDinos = %s\n' % mydinos_module('src/shared/MyDinos.luau')
+    out += 'local MOD_MyDinos = %s\n' % mydinos_module('src/shared/MyDinos.luau', overrides.get('src/shared/MyDinos.luau'))
     return out + MYDINOS_BODY
 
 
@@ -252,7 +287,25 @@ MUTANTS = [
     ('body ignores the word', 'return math.min(R.MaxBodyScale, m * g)', 'return math.min(R.MaxBodyScale, g)'),
     ('Big word smaller', 'big = 1.2,', 'big = 1.15,'),
     ('T-Rex not biggest', 'R.KingBase = 105', 'R.KingBase = 95'),
-    ('card shows the base', 'return R.tagText(word, R.sizeNumber(base, word, 1))', 'return R.tagText(word, base)'),
+    ('card at growth 1 (the BD-1448 bug)', 'return R.tagText(word, R.playerNumber(speciesId, word, 0, cfg, hub))',
+     'return R.tagText(word, R.display(R.sizeNumber(R.baseNumber(speciesId, cfg.SpeciesRarities), word, 1)))'),
+    ('number ignores small spawn', 'hub.drawnGrowthScale(growthScore, c.SmallSpawnEnabled == true, c.SmallSpawnScale)', 'hub.growthScale(growthScore)'),
+    ('number ignores the word', 'return R.display(R.sizeNumber(R.baseNumber(speciesId, c.SpeciesRarities), word, drawn))',
+     'return R.display(R.sizeNumber(R.baseNumber(speciesId, c.SpeciesRarities), "normal", drawn))'),
+    ('BIG trait beats a caught word on the list', 'return R.playerWord(d.big == true, d.sizeTag)', 'return if d.big == true then "big" else R.playerWord(false, d.sizeTag)'),
+]
+
+# BD-1452: the My Dinos card text and the one Size filter (MyDinos / FusionSelection)
+MYDINOS_MUTANTS = [
+    ('src/shared/MyDinos.luau', 'card skips the shared helper', 'return Wild.startLabel(d.speciesId, d.sizeTag, cfg, hub)',
+     'return Wild.tagText(d.sizeTag, Wild.display(Wild.sizeNumber(Wild.baseNumber(d.speciesId, cfg.SpeciesRarities), d.sizeTag, 1)))'),
+    ('src/shared/MyDinos.luau', 'the BIG chip is back', 'M.FilterGroups = {"colorId", "patternId", "mutationId", "shiny", "size", "stageId"}',
+     'M.FilterGroups = {"colorId", "patternId", "mutationId", "shiny", "big", "size", "stageId"}'),
+    ('src/shared/MyDinos.luau', 'Size filters the raw caught tag', 'local FIELD = {stageId = "stage", size = "sizeWord"}', 'local FIELD = {stageId = "stage", size = "sizeTag"}'),
+    ('src/shared/MyDinos.luau', 'Size row in alphabet order', 'for _, word in Wild.Words do if table.find(o.sizeWord or {}, word) then table.insert(result.size, word) end end',
+     'result.size = o.sizeWord or {}'),
+    ('src/shared/FusionSelection.luau', 'BIG trait not Big', 'return if d.big == true then "big" else "normal"', 'return "normal"'),
+    ('src/shared/FusionSelection.luau', 'caught word ignored by the filter', 'if type(d.sizeTag) == "string" and d.sizeTag ~= "" then return d.sizeTag end', ''),
 ]
 
 COLLECTION_MUTANTS = [
@@ -285,6 +338,13 @@ def run(runner, full=True):
         if all(luau(runner, fn(bad), marker)[0] for fn, marker in ((rules_script, 'wild equip rules ok'), (mydinos_script, 'wild equip my dinos ok'),
                                                                  (e2e_script, 'wild equip profile ok'))):
             errors.append('mutant "%s" survived: the checks do not catch it' % name)
+    for rel, name, old, new in MYDINOS_MUTANTS:
+        text = read(rel)
+        if text.count(old) != 1:
+            errors.append('mutant "%s": its target is not found exactly once in %s' % (name, rel))
+            continue
+        if luau(runner, mydinos_script(src, {rel: text.replace(old, new)}), 'wild equip my dinos ok')[0]:
+            errors.append('mutant "%s" survived: the My Dinos checks do not catch it' % name)
     for name, old, new in COLLECTION_MUTANTS:
         try:
             script = e2e_script(src, old, new)
@@ -319,8 +379,9 @@ def static_checks():
             'character:SetAttribute("SizeTag", WildRules.playerWord(player:GetAttribute("EquippedBig") == true, player:GetAttribute("EquippedSizeTag")))',
             'if ' + gate + ' and WildRules.validWord(word) and not (state.caveHub and state.inHub) then',
             'return WildRules.bodyScale(word, HubScale.drawnGrowthScale(state.score, state.smallSpawn, state.spawnScale))'],
-        'src/server/WildCatchService.luau': ['Rules.playerWord(character:GetAttribute("BigDinosaur"), character:GetAttribute("SizeTag"))'],
-        'src/client/WildTagClient.client.luau': ['Rules.playerWord(character:GetAttribute("BigDinosaur"), character:GetAttribute("SizeTag"))'],
+        # BD-1452: the catch step and the tags use the ONE shared number helper (the card uses it through MyDinos.sizeLabel)
+        'src/server/WildCatchService.luau': ['Rules.playerNumber(character:GetAttribute("SpeciesId"), Rules.playerWord(character:GetAttribute("BigDinosaur"),\n                    character:GetAttribute("SizeTag")), character:GetAttribute("GrowthScore"), Config, HubScale)'],
+        'src/client/WildTagClient.client.luau': ['Rules.playerNumber(character:GetAttribute("SpeciesId"), Rules.playerWord(character:GetAttribute("BigDinosaur"),\n        character:GetAttribute("SizeTag")), character:GetAttribute("GrowthScore"), Config, HubScale)'],
         'src/server/ProfileRepository.luau': [
             'if ' + gate + ' then player:SetAttribute("EquippedSizeTag", equippedSizeTag(profile)) end',
             'if (Config :: any).%s ~= true or profile.equippedSizeTag == nil or not equippedPlain(profile) then return nil end' % FLAG,
@@ -335,13 +396,25 @@ def static_checks():
         'src/server/ProfileFusion.luau': ['sizeTag = if ' + gate + ' and type(d.sizeTag) == "string" then d.sizeTag else nil'],
         'src/shared/PrivateStateCore.luau': ['EquippedSizeTag = "render",'],
         'src/client/DinoIndexScreens.luau': ['sizeTag=player:GetAttribute("EquippedSizeTag")', 'equip:FireServer(speciesId,Http:GenerateGUID(false),variantKey,sizeTag)'],
-        'src/client/DinoIndexPanels.luau': ['MyDinos.sizeLabel(d, Config.SpeciesRarities)', 'ctx.equip(request.speciesId, request.variantKey, request.sizeTag)', '"EquippedSizeTag"'],
+        'src/client/DinoIndexPanels.luau': ['local HubScale = require(Shared.HubScaleRules)', 'ctx.equip(request.speciesId, request.variantKey, request.sizeTag)', '"EquippedSizeTag"',
+            # BD-1452 (QA: no gold ring on the picked card): a Toybox card's stroke is a BORDER stroke (a new UIStroke is Contextual and
+            # strokes the empty button text), one painter for build and select
+            'stroke = Instance.new("UIStroke") stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border stroke.Parent = button',
+            'stroke.Color, stroke.Thickness = if on then C.gold else C.outline, if on then 5 else 3',
+            'for key, entry in cards do paintStroke(entry.stroke, key == id) end', 'paintStroke(stroke, d.instanceId == st.selected)'],
     }
     for rel, needles in wants.items():
         text = read(rel)
         for needle in needles:
             if needle not in text:
                 errors.append('%s is missing: %s' % (rel, needle))
+    panels = read('src/client/DinoIndexPanels.luau')
+    if panels.count('MyDinos.sizeLabel(d, Config, HubScale)') != 2:
+        errors.append('DinoIndexPanels: the card pill and the detail row both use MyDinos.sizeLabel(d, Config, HubScale) (BD-1452)')
+    for rel in ('src/client/DinoIndexPanels.luau', 'src/shared/MyDinos.luau'):  # (WildCatchService / WildTagClient number WILD dinos with it too)
+        code = re.sub(r'--[^\n]*', '', read(rel))
+        if re.search(r'sizeNumber\(', code):
+            errors.append(rel + ': build the size number with WildCatchRules.playerNumber / startLabel, not sizeNumber (BD-1452: no drift)')
     if 'BD-1448' in read('src/client/Bootstrap.client.luau'):
         errors.append('no new code in Bootstrap.client.luau (size ratchet): keep it in modules')
     if CI_LINE not in read('.github/workflows/build-generated-place.yml'):
@@ -366,7 +439,7 @@ def main():
     print('Wild equip checks passed: the word in play, start numbers (Big Raptor 78), T-Rex biggest at every word, caught-word check, '
           'remote shape, card text, body = word x growth (capped 4.8), My Dinos request / tag / Size filter, profile equip (flag off refused, '
           'word stored and cleared, not-owned refused, next_run writes nothing, rejoin keeps it, old profile no word); %d mutants caught; wiring'
-          % (len(MUTANTS) + len(COLLECTION_MUTANTS)))
+          % (len(MUTANTS) + len(MYDINOS_MUTANTS) + len(COLLECTION_MUTANTS)))
 
 
 if __name__ == '__main__':
