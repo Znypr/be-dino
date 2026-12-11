@@ -75,7 +75,7 @@ local food = marker("Food", nil, false)
 local nest = marker("Nest", "egg_nest", true)
 local stall = marker("Stall", nil, true)
 food.label.Text, nest.label.Text = Rules.Words.food, Rules.Words.nest
--- BD-1430 (docs/266 slice 1, lead 2026-12-10 "can a kid find their plot?"): "Your home!" on your own collect pad while Config.CrystalPensEnabled,
+-- BD-1430 (docs/266 slice 1, lead 2026-12-10 "can a kid find their plot?"): "Your home!" on your own pen gate (HomeMark, BD-1442) while Config.CrystalPensEnabled,
 -- at home, until you have stood near it once this session.
 local pens = (Config :: any).CrystalPensEnabled == true
 local homeMark = if pens then marker("Home", "amber", true) else nil
@@ -86,7 +86,7 @@ local function homeTarget(from: Vector3): BasePart?
     if not folder then return nil end
     for _, plot in folder:GetChildren() do
         if plot:GetAttribute("OwnerUserId") == player.UserId then
-            local pad = plot:FindFirstChild("CollectPad")
+            local pad = plot:FindFirstChild("HomeMark")
             if pad and pad:IsA("BasePart") then
                 if (pad.Position - from).Magnitude < 12 then visitedHome = true end
                 return if visitedHome then nil else pad

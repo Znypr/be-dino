@@ -46,7 +46,7 @@ for i, spot in P.PlotSpots do
     local x, z = world(spot, sx, Pen.signZ); onFloor(x, z, 3, "pen " .. i .. " sign")
     assert(C.ceilingY(x, z) - FY >= Pen.signPostHeight + 4, "pen " .. i .. ": the ceiling clears the sign: " .. (C.ceilingY(x, z) - FY))
   end
-  local x, z = world(spot, P.PadOffset[1], P.PadOffset[2]); onFloor(x, z, 5, "pen " .. i .. " pad")
+  local x, z = world(spot, P.HomeMarkOffset[1], P.HomeMarkOffset[2]); onFloor(x, z, 5, "pen " .. i .. " home mark")
   local reach = math.max(P.PlotHalf.x, -P.PlotHalf.zMin, P.PlotHalf.zMax)
   assert(P.offIsland(spot.x, CZ + spot.dz, reach, reach), "pen " .. i .. " never on the island")
   for j, other in P.PlotSpots do
