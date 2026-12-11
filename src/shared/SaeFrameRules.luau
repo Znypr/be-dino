@@ -27,6 +27,7 @@ R.Top, R.Bottom = 0.16, 0.88
 R.MinText = 19
 R.MinTap = 44
 R.MinClose = 48
+R.MinRailIcon = 32 -- BD-1455: the smallest rail icon on a very short canvas (its tap slot, icon + word, is still >= 44 px)
 R.MaxCards = 3
 R.Title = "Crystal Shop"
 R.Ink = {13, 15, 20} -- ToyboxKit.Outline: every outline and word drop
@@ -156,7 +157,7 @@ export type Layout = {
     window: Rect, frameInset: number, headerInset: number, headerH: number, close: number, titleSize: number,
     pad: number, cards: {Rect}, edge: number, nameH: number, cardTitle: number, rarityText: number, rarityH: number, line: boolean, lineH: number,
     lineText: number, stripInset: number, innerGap: number, art: number, artTop: number, button: number, buttonInset: number, buttonText: number, priceIcon: number,
-    rail: {x: number, y: number, icon: number, selectedIcon: number, labelSize: number, gap: number, colW: number, slots: {Rect}},
+    rail: {x: number, y: number, icon: number, selectedIcon: number, labelSize: number, gap: number, colW: number, slots: {Rect}, squeezed: boolean},
 }
 
 -- The approved Aura Shop window (1544x720 phone shot), measured: window 725x517 from 16 % to 88 % of the screen (w / h = 1.40); header
@@ -226,6 +227,17 @@ function R.layout(w: number, guiH: number, cards: number, inset: number?): Layou
     local slotH = icon + labelSize + 2
     local n = #R.RailTabs
     local railH = n * slotH + (n - 1) * railGap
+    -- BD-1455 (Studio QA 2026-12-11, 667 x 375 under the 58 px top bar = a 317 px canvas): five 65 px slots need 341 px, so Potions ran
+    -- 28 px off the bottom. On a canvas that short the slots share the room: the gap drops to 2 px and the icon gives up height (never
+    -- under MinRailIcon); the tap slot (icon + word) stays >= 44 px.
+    local squeezed = railH > guiH - 8
+    if squeezed then
+        railGap = 2
+        slotH = math.floor((guiH - 8 - (n - 1) * railGap) / n)
+        icon = math.max(R.MinRailIcon, slotH - labelSize - 2)
+        slotH = icon + labelSize + 2
+        railH = n * slotH + (n - 1) * railGap
+    end
     local railY = winY + frameInset
     if railY + railH > guiH - 4 then railY = math.max(4, guiH - 4 - railH) end
     local slots: {Rect} = {}
@@ -235,7 +247,7 @@ function R.layout(w: number, guiH: number, cards: number, inset: number?): Layou
         titleSize = titleSize, pad = pad, cards = list, edge = edge, nameH = nameH, cardTitle = cardTitle, rarityText = rarityText, rarityH = rarityH,
         line = line, lineH = lineH, lineText = lineText, stripInset = round(cardW * C.stripInset), innerGap = gap, art = art, artTop = artTop, button = button,
         buttonInset = round(cardW * C.buttonInset), buttonText = buttonText, priceIcon = round(button * 0.72),
-        rail = {x = railX, y = railY, icon = icon, selectedIcon = round(icon * 1.12), labelSize = labelSize, gap = railGap, colW = colW, slots = slots},
+        rail = {x = railX, y = railY, icon = icon, selectedIcon = round(icon * 1.12), labelSize = labelSize, gap = railGap, colW = colW, slots = slots, squeezed = squeezed},
     }
 end
 
