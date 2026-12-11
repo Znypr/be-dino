@@ -54,6 +54,9 @@ if Manager then
     local c = Instance.new("TextButton")
     c.Name, c.Text, c.AutoButtonColor, c.BorderSizePixel = "GiftsCover", "", false, 0
     c.Size, c.BackgroundColor3, c.BackgroundTransparency, c.ZIndex, c.Visible = UDim2.fromScale(1, 1), Color3.new(0, 0, 0), Manager.GiftsCover, 0, false
+    -- BD-1463 (Studio QA 2026-12-11): the gui keeps the top-bar inset, so the dim stopped 58 px under the top edge; the cover reaches up over it
+    local inset = game:GetService("GuiService"):GetGuiInset()
+    c.Position, c.Size = UDim2.fromOffset(0, -inset.Y), UDim2.new(1, 0, 1, inset.Y)
     c.Parent = gui
     cover = c
 end

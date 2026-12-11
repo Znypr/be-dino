@@ -8,7 +8,7 @@ description: How the Be Dino! team works autonomously - roles, the wave (pick, b
 Full page: `docs/254-autonomous-team-loop.md`. Rules that always apply: `CLAUDE.md`, `CLAUDE.local.md`.
 
 ## Lead checklist (each wave)
-1. `git pull`; open PRs (`gh pr list --author @me`); fix red CI first.
+1. `git pull`; open PRs (`gh pr list --author @me`); fix red CI first. Context comes from the Obsidian vault (skill `obsidian`, docs/160 s6): `search:context` the ticket's topic, `backlinks` of its doc, `tasks todo` for open checkboxes; put the doc hits into each brief.
 2. Pick up to 3 tickets on non-overlapping files: owner asks > red CI > P1 rows > research/audit findings > polish.
 3. Brief each helper with the template below; start them in the background at once.
 4. While they run: the lead's own slice (design-heavy or visual work, the Design Board).
@@ -22,6 +22,8 @@ Repo: C:\Users\znypr\Documents\be-dino. Read CLAUDE.md, CLAUDE.local.md and docs
 Rules: one plain command per call, no `cd` prefix, change files ONLY with Edit/Write (no python/sed/heredoc edits),
 flags off by default, profiles additive only, never touch Place1.
 Role: <role>. Goal: <one paragraph, the why and the done-when>.
+Docs to read (from the vault): <hits from obsidian search:context / backlinks>. Find more with the skill `obsidian`
+(read-only on the repo vault; edit docs in your worktree). A new doc links into its hub; no new broken links (verify_doc_links).
 Files you own: <list>. Do NOT touch: <files other helpers own>.
 Worktree: git fetch; git worktree add ../bd-<slug> -b claude/<slug> origin/main.
 BD id: python tools/next_bd_id.py; row: python tools/kanban.py --root <worktree> add|set-status ...

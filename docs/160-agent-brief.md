@@ -16,6 +16,8 @@ git fetch origin && git merge origin/main      # before you read anything: the t
 python tools/kanban.py show BD-NNN             # your row (the file is docs/kanban/rows/BD-NNNN.md)
 ```
 
+**Find what the docs already say before you read widely (the docs/ folder is an Obsidian vault, section 6):** `obsidian vault=docs search:context query="<topic>" limit=10` for where a topic is written down, then `obsidian vault=docs backlinks path="<closest doc>.md" counts` for everything that builds on it. Read the hits, not whole folders.
+
 **Mismatches become questions.** If two sources disagree (doc vs code, doc vs doc, handbook vs the task text), do not pick silently. Write the mismatch down in your PR body and your report, add an OWNER QUESTION row to docs/116 if it is new, and continue with the safest reading (usually: the newest owner statement; the flag stays off).
 
 ## 2. Decisions: what you may decide, what you may not
@@ -81,6 +83,13 @@ python tools/run_rehearsal.py --runner <luau.exe> --compiler <luau-compile.exe> 
 
 - **Claude in Chrome** (the owner's logged-in Chrome). Creator Hub: read-only checks only. ChatGPT image workflow that worked on 2026-10-18: `tabs_context_mcp` with `createIfEmpty`, `navigate` to chatgpt.com, `find` the attach button and `file_upload` the reference, type the prompt, click the send arrow, wait about 40 s, click the image, then the download arrow, then "Download image". Downloads are pre-approved only when saved inside the project, at a sensible size, and a handful of files. Never enter passwords or payment details; stop and ask on a login or CAPTCHA.
 - **Team catalogue** (BD-1052, [188](188-game-wiki-from-code.md)): `docs/catalog/Home.md` lists every dinosaur, colour, pattern, mutation, potion, aura, trail, food, weather and biome with picture status, the odds and a **Missing** list with the exact folder and file name to deliver. **Read it first when you create art or content** (Codex included). It is generated from the code: `python tools/build_catalog.py` rewrites it (commit `docs/catalog/` with your change), `python tools/verify_catalog.py --runner <luau.exe>` is the CI check that fails when it is stale; `--public` writes a player-safe copy to `build/catalog-public` (not committed).
+- **Obsidian vault (owner 2026-12-10/11: "use the Obsidian vault to its fullest"):** `docs/` of the main checkout is the vault `docs`, with the official CLI on (`obsidian`, or `C:/Users/znypr/AppData/Local/Programs/Obsidian/Obsidian.com` if a terminal does not know it yet; load the skill `obsidian` for the full command list). Use it instead of grepping whole folders:
+  - **Before a spec or design doc:** `search:context` the topic, read the `backlinks` of the closest doc, and link the new doc from that hub (and back), so nothing is born an orphan.
+  - **"Where did we decide X":** `search:context query="X"`, read the hits in [115](115-decisions-log.md) first.
+  - **Open work written as checkboxes:** `obsidian vault=docs tasks todo verbose`.
+  - **The note the owner has open** ("this note", "what I'm looking at"): `obsidian vault=docs file`, then `read`.
+  - **Link health:** `python tools/verify_doc_links.py` is the CI twin of Obsidian's `unresolved` (BD-1468): a PR that adds a broken doc link fails. Renaming a doc: fix every link to it in the same PR (`backlinks` lists them).
+  - **Read-only on the repo vault.** The CLI sees the MAIN checkout, not your worktree: edit docs with Edit/Write in your worktree, never with the CLI's `create`/`append`/`move`/`rename`/`delete`/`property:set`/`task`. Your edits show in the vault after they merge. No `eval`, `dev:*`, plugin or sync commands.
 - **ffmpeg** at `C:/ffmpeg/bin`: cut frames from clips (section 7), audio spectrograms.
 - **Blender MCP:** there is one Blender; one agent at a time.
 - **Blender to Roblox without the owner** ([169](169-blender-to-roblox-pipeline.md), BD-659): `tools/blender_export_roblox.py` (headless Blender, does not use the Blender MCP), `tools/roblox_asset_upload.py` (Open Cloud upload; key only from the environment variable `ROBLOX_OPEN_CLOUD_KEY`, dry run by default, never print or paste the key; works only after the owner has created it), `tools/studio/insert_uploaded_model.luau` (paste into `execute_luau`). Backlog until the owner creates the key.
