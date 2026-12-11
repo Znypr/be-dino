@@ -4,6 +4,8 @@ Status: **Review / test**. The pictures, the code and the offline tests are done
 
 Why: [228](228-ui-toybox-proposal.md) board 1 (the kit of the "Toybox" UI proposal). Owner decisions of 2026-11-13 are in [115](115-decisions-log.md): the whole proposal goes into the game behind one switch, the kit art is Blender renders and draft A (rounder, softer) is the pick, the potion stall 3D pieces are a later task.
 
+Next step (2026-12-11): [268](268-ui-build-methods.md) compares how we build UI with the options and recommends one shared kit (tokens + components, greyscale 9-slices tinted by tokens) that replaces this re-skin step by step.
+
 Labels: everything below is **CURRENT BUILD BEHAVIOR of the playtest profile only**. The default build is unchanged (flag off).
 
 ## 1. The switch
