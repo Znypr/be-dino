@@ -10,7 +10,8 @@ ANIM = (ROOT / "src/client/LowPolyAnimator.client.luau").read_text(encoding="utf
 
 class LowPolyMotionTests(unittest.TestCase):
     def test_flag_gates_the_animator(self):
-        self.assertIn("if not LowPoly.enabled() then return end", ANIM)
+        # BD-1445: active() = the flag, or an AlwaysOn species (the Compy on the default line)
+        self.assertIn("if not LowPoly.active() then return end", ANIM)
 
     def test_every_class_has_action_scales(self):
         for cls in ("Ground", "Armored", "Fly", "Water"):

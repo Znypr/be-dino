@@ -166,7 +166,8 @@ function W.open(body: GuiObject, spec: any): boolean
     table.insert(conns, shade:GetPropertyChangedSignal("BackgroundTransparency"):Connect(light))
     -- the world behind the window is blurred (14 px, once the open tween is done; the close tween takes it down as for every menu) and the
     -- HUD is hidden, like the approved one
-    local unveil = veil(gui :: ScreenGui)
+    -- BD-1394 (Config.MenuManagerEnabled): the one ref-counted HUD veil the screen manager also holds, so neither restores the other's pieces
+    local unveil = if (require(Shared.Config) :: any).MenuManagerEnabled == true then require(script.Parent.MenuManager).acquire(gui :: ScreenGui) else veil(gui :: ScreenGui)
     task.delay(0.2, function()
         local blur = game:GetService("Lighting"):FindFirstChild("BeDinoModalBlur")
         if mark.Parent and shade.Visible and blur and blur:IsA("BlurEffect") and blur.Size > 0 then blur.Size = Rules.Blur end

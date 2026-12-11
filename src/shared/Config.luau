@@ -123,6 +123,11 @@ return table.freeze({
     -- dark card, key square, small object line, big action verb), key E (gamepad X), no hold; the custom HubPromptBubble is not shown. Open/close logic is
     -- unchanged. false = exactly as before. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     NativePromptsEnabled = false,
+    -- BD-1394 (owner playtest 2026-12-10: "menus are also overlapping with bars", the Dino Index under the hatch's purple bar): true = one screen at a time
+    -- (Shared/MenuManagerRules): nothing opens over the hatch (a tapped menu is refused, a run summary waits until the hatch ends), the hatch stage and its
+    -- purple bar only stay while the hatch screen is the screen, the HUD hides while a menu is open, the Settings tile wears the gear, the right tiles are
+    -- readable (icon >= 64 px) and the Goals panel stops left of the right tiles. false = exactly as before. Pinned off in the default profile, ON in playtest.
+    MenuManagerEnabled = false,
     -- BD-1121 (docs/202 R6): true = the short announcement other players see for a rare hatch (BD-428) is two lines with NO panel: a huge outlined title "RARE FIND!"
     -- and one sentence with the rarity word in its colour ("A Legendary Compy was found!"), no player name, fade in and out (none with Reduce Motion). The server
     -- decides and rate-limits exactly as before (RareHatch.luau); only the look and the words change. false = the dark strip with "Sam hatched a Legendary Compy!"
@@ -453,6 +458,15 @@ return table.freeze({
     -- false = nothing is created and settlement is exactly as before. Pinned off in the default profile, ON in the playtest profile
     -- (docs/157). Free, no Robux.
     WildCatchEnabled = false,
+    -- BD-1430 (docs/266 slice 1, OWNER 2026-12-10 "you dont gain crystals from runs, but you can put your dinos into a pen"): true = each
+    -- player gets a home plot in the cave hub with 4 pens; the 4 best dinos fill them by themselves and earn crystals over time by the
+    -- PenRules income table (rarity x size word x traits, PROVISIONAL), up to 4 h while nobody collects; an amber crystal heap grows in each
+    -- pen and the collect pad sends them all to the counter with a soft chime. The same flag turns OFF run crystals, the run streak and
+    -- friend crystal bonuses, the +3 crystals on the map and the full-nest overflow crystals (docs/266 s3); Run Complete shows eggs and
+    -- catches only. Additive profile fields pens + penClaimAt. Shared/PenRules, server/ProfilePens, server/PenService,
+    -- client/PointAtCue ("Your home!"). false = nothing is created and every settlement is exactly as before. Pinned off in the default profile, OFF in
+    -- the playtest profile until the owner OKs the Studio pictures. Free, no Robux.
+    CrystalPensEnabled = false,
     -- BD-1421 (docs/261 slice 2, owner 2026-12-10 "rarities like Steal an Egg, rare spawns announced in chat"; needs WildCatchEnabled):
     -- true = every wild spawn rolls a rarity (Common 70 / Uncommon 20 / Rare 7 / Epic 2.3 / Legendary 0.6 / Mythic 0.08 / Secret 0.02 %,
     -- PROVISIONAL) shown as a second tag line in the rarity colour; a Legendary, Mythic or Secret spawn is announced to the server in ONE
@@ -466,6 +480,13 @@ return table.freeze({
     -- generated from tools/gold_bake_images.json) with SmoothPlastic + Reflectance 0.12 and no gloss shell. A species or part with no baked id keeps
     -- today's Gold look. Needs LowPolyDinos. false = exactly today. Pinned off in the default profile, ON in the playtest profile (docs/157).
     GoldBakedTexturesEnabled = false,
+    -- BD-1448 (docs/261 slice 3, owner 2026-12-10 "use them in the next run to start going for bigger dinos faster"; needs
+    -- WildCatchEnabled): true = My Dinos lists caught copies by their size word ("Big 78") and equipping one starts the run at
+    -- base x that word: the size number, the tags and the drawn body (word multiplier x growth on the species' own model) follow
+    -- it. The word is checked on the server against the identity sidecar (a catch of that species with that word); every other
+    -- equip clears it. Additive profile field equippedSizeTag; old saves (no field) keep exactly today's size (Normal, BIG = Big).
+    -- false = exactly slice 2. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildCatchEquipSizeEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,

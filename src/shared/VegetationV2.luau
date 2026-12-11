@@ -11,7 +11,8 @@ local VegetationV2 = {}
 
 -- key -> published Model id (numeric string; nothing invented), triangles cap given to generate_mesh, reference picture, what it is.
 VegetationV2.Assets = {
-    veg2_tree_flower = {assetId = "77092440397911", tris = 1500, ref = "tree_flower", what = "rounded flower tree, white blossoms, mushrooms at the foot"},
+    -- BD-1390 (owner rule 2026-11-23, no ground discs at plant bases): Blender rework of 77092440397911 without the turf disc and mushrooms.
+    veg2_tree_flower = {assetId = "98626848596470", tris = 1500, ref = "tree_flower", what = "rounded flower tree, white blossoms, roots straight into the ground"},
     veg2_tree_twisty = {assetId = "76763874077682", tris = 2500, ref = "tree_twisty_landmark", what = "big twisty-trunk tree with vines and pink flowers"},
     veg2_tree_fruit = {assetId = "109141890199115", tris = 1500, ref = "tree_fruit_orange", what = "fruit tree with oranges"},
     -- BD-1311 (owner 2026-11-23: "more trees more variations and remodel some current trees that look too geometric"): the layered cone pines
@@ -55,15 +56,14 @@ VegetationV2.Assets = {
     veg2_tundra_boulder = {assetId = "82576923565628", tris = 700, ref = "kit_tundra", what = "grey boulder with a snow cap"},
     veg2_tundra_ice_spire = {assetId = "100307921925448", tris = 998, ref = "kit_tundra", what = "tall ice spire of rounded blocks"},
     veg2_tundra_ledge = {assetId = "88617261219663", tris = 1000, ref = "kit_tundra", what = "low snowy rock outcrop with icicles"},
-    veg2_volcano_charred_tree = {assetId = "136574200915810", tris = 1500, ref = "kit_volcano", what = "regrowing tree with a dark trunk and fresh green leaves"},
+    veg2_volcano_charred_tree = {assetId = "104595982603890", tris = 1500, ref = "kit_volcano", what = "charred tree, ash-olive crown, charred trunk (BD-1390 Blender recolour of 136574200915810)"},
     veg2_volcano_red_tree = {assetId = "99058049156741", tris = 1500, ref = "kit_volcano", what = "slender twisty tree with a round crown of red leaves"},
     veg2_volcano_boulder = {assetId = "93625416188101", tris = 700, ref = "kit_volcano", what = "ash-dusted pumice boulder with a fern sprout"},
     veg2_volcano_stump = {assetId = "99559384947949", tris = 798, ref = "kit_volcano", what = "charcoal stump with a green sprout"},
     veg2_volcano_fire_fern = {assetId = "117623704015728", tris = 900, ref = "kit_volcano", what = "fire-coloured fern shrub"},
-    veg2_volcano_crystals = {assetId = "107214976859144", tris = 700, ref = "kit_volcano", what = "amber crystals on dark rocks"},
+    veg2_volcano_crystals = {assetId = "119734351958287", tris = 700, ref = "kit_volcano", sink = .4, what = "amber stone crystals, lighter core, on charcoal basalt; no glow (BD-1390 Blender recolour of 107214976859144)"},
     veg2_volcano_ash_grass = {assetId = "90131431323706", tris = 400, ref = "kit_volcano", what = "ash grass with warm tips"},
     veg2_volcano_fire_flowers = {assetId = "87669606566547", tris = 500, ref = "kit_volcano", what = "red-orange fire flowers"},
-    veg2_volcano_ledge = {assetId = "129149613550662", tris = 1000, ref = "kit_volcano", what = "cooled lava rock ledge with ash and a red-leaf plant"},
     veg2_jungle_ledge = {assetId = "79977803283463", tris = 1000, ref = "jungle_ledge", what = "mossy jungle rock ledge with vines"},
     veg2_bush_red = {assetId = "77978853272967", tris = 900, ref = "bush_berry_red", what = "green dome with small red berries"},
     veg2_bush_blue = {assetId = "99690382623326", tris = 900, ref = "bush_berry_blue", what = "green dome with small blueberries"},
@@ -216,8 +216,10 @@ local KITS = {
         small = {"veg2_volcano_stump", .5, "veg2_volcano_crystals", .3, "veg2_volcano_fire_fern"},
         leafy = {"veg2_volcano_ash_grass", .6, "veg2_volcano_fire_flowers"},
         flowers = {"veg2_volcano_fire_flowers"}, grass = {"veg2_volcano_ash_grass"},
-        boulder_s = {"veg2_volcano_boulder"}, boulder = {"veg2_volcano_boulder", .7, "veg2_volcano_ledge"},
-        ledge = {"veg2_volcano_ledge"}, -- spires keep today's grey rock pillar
+        boulder_s = {"veg2_volcano_boulder"}, boulder = {"veg2_volcano_boulder"},
+        -- BD-1390 (owner rule 2026-11-23: no stone rings or ground discs at plant bases): the ledge (a round stepped stone platform with a
+        -- plant on top) is retired; ledge slots show a boulder. Spires keep today's grey rock pillar.
+        ledge = {"veg2_volcano_boulder"},
     },
 }
 VegetationV2.Kits = KITS
@@ -317,6 +319,25 @@ VegetationV2.LandmarkKit = table.freeze({
     tundra = "veg2_tundra_pine",
     volcano = "veg2_volcano_red_tree",
 })
+
+-- BD-1390 (owner 2026-12-10 volcano picture: decoration must match the map; audit docs/evidence/2026-12-11-style-audit): the path-side
+-- ground detail of Shared/WorldFill (mossy edge stones, flower patches, mossy logs, pebbles) carries no kit slot, so it showed its meadow
+-- look in every biome (23 green mossy rocks in the volcano). Every fill key has an answer in every rotating biome: a kit key = shown
+-- instead (fitted into the piece's own box), false = hidden in that biome, "own" = keeps its look (reviewed: it suits that biome).
+-- The meadow is today's map (no entry). tools/verify_vegetation_v2.py checks every fill key is answered in every biome with a real key.
+VegetationV2.FillKit = table.freeze({
+    jungle = table.freeze({fill_edge_stones = "own", fill_flower_patch = "own", fill_log = "own", fill_pebbles = "own"}),
+    desert = table.freeze({fill_edge_stones = "veg2_desert_ledge", fill_flower_patch = "veg2_desert_flowers", fill_log = "veg2_desert_bones", fill_pebbles = "own"}),
+    tundra = table.freeze({fill_edge_stones = "veg2_tundra_boulder", fill_flower_patch = "veg2_tundra_snowdrops", fill_log = "veg2_tundra_snow_mound", fill_pebbles = "own"}),
+    volcano = table.freeze({fill_edge_stones = "veg2_volcano_boulder", fill_flower_patch = "veg2_volcano_fire_flowers", fill_log = "veg2_volcano_stump", fill_pebbles = "own"}),
+})
+-- What a WorldFill piece shows in a biome: a kit key, false = hidden, nil = its own look (meadow, "own", unknown biome or key).
+function VegetationV2.fillVisual(biomeId: string, fillKey: string): (string | boolean)?
+    local kit = VegetationV2.FillKit[biomeId]
+    local v = kit and kit[fillKey]
+    if v == nil or v == "own" then return nil end
+    return v
+end
 
 -- BD-1383 (lead finding 2026-12-04: charred stumps with lava cracks stood in the sunny meadow): the zone-locked pieces of the fixed World V3 zones
 -- follow the current biome. The meadow is "today's map" (no kit), so its slots kept the generated look of their ZONE: the burnt tree (dead

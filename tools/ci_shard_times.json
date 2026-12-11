@@ -142,6 +142,7 @@
  "python tools/verify_patterns.py --runner /tmp/luau/luau": 0.4,
  "python tools/verify_phone_guards.py --runner /tmp/luau/luau": 1.9,
  "python tools/verify_phone_hud.py --runner /tmp/luau/luau": 0.0,
+ "python tools/verify_menu_manager.py --runner /tmp/luau/luau": 1.5,
  "python tools/verify_phone_scale.py --runner /tmp/luau/luau": 0.0,
  "python tools/verify_play_again.py --runner /tmp/luau/luau": 0.2,
  "python tools/verify_play_cues.py --runner /tmp/luau/luau": 0.1,
@@ -229,5 +230,6 @@
  "python tools/verify_biome_featured.py --runner /tmp/luau/luau": 4.0,
  "python tools/verify_biome_sky.py --runner /tmp/luau/luau": 1.5,
  "python tools/verify_wild_catch.py --runner /tmp/luau/luau": 3.0,
- "python tools/verify_wild_rare.py --runner /tmp/luau/luau": 4.0
+ "python tools/verify_wild_rare.py --runner /tmp/luau/luau": 4.0,
+ "python tools/verify_wild_equip.py --runner /tmp/luau/luau": 2.0
 }

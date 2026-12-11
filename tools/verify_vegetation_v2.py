@@ -164,6 +164,38 @@ end
 check(not Veg.kitHidden("meadow", "world_bush_a", .9) and not Veg.kitHidden("meadow", "world_tree_canopy_m", .99), "meadow never hides")
 check(not Veg.kitHidden("volcano", "world_tree_canopy_l", .99, "colossal") and not Veg.kitHidden("volcano", "world_tree_dead_m", .99, "log")
     and not Veg.kitHidden("desert", "world_boulder_bare_m", .99), "giants, logs and rocks never hide")
+-- BD-1390 zero leftovers: every WorldFill ground-detail piece is answered in every rotating biome (kit key, false = hidden, or "own" =
+-- reviewed to suit it), a kit answer is a real key of that biome's family (or a shared veg2 piece), and the meadow keeps today's look.
+local FILL_KEYS = {"fill_edge_stones", "fill_flower_patch", "fill_log", "fill_pebbles"} -- = the fill_ keys of WorldFill.Assets (checked in Python)
+for _, biome in {"jungle", "desert", "tundra", "volcano"} do
+    local kit = Veg.FillKit[biome]
+    check(kit ~= nil, "FillKit answers the " .. biome)
+    for _, key in FILL_KEYS do
+        local v = kit and kit[key]
+        check(v ~= nil, biome .. " answers the fill piece " .. key)
+        if type(v) == "string" and v ~= "own" then
+            check(Veg.Assets[v] ~= nil, "fill " .. key .. " in the " .. biome .. " is a real key: " .. v)
+            local fam = string.match(v, "^veg2_(%a+)_")
+            if fam and FAMILY[fam] then check(fam == biome, "a " .. fam .. " piece (" .. v .. ") as fill in the " .. biome) end
+            check(Veg.fillVisual(biome, key) == v, "fillVisual returns the kit key")
+            used[v] = true
+        elseif v == "own" then
+            check(Veg.fillVisual(biome, key) == nil, "own = the piece keeps its look")
+        end
+    end
+end
+check(Veg.fillVisual("meadow", "fill_edge_stones") == nil and Veg.fillVisual("swamp", "fill_log") == nil, "meadow and unknown biomes keep the fill look")
+-- BD-1390 (owner rule 2026-11-23: no stone rings or ground discs at plant bases): a sink sets a plate base into the ground; the volcano
+-- kit shows no stepped stone platform and the crystals grow out of the ground
+for key, a in Veg.Assets do
+    if a.sink ~= nil then check(type(a.sink) == "number" and a.sink > 0 and a.sink < .6, "sink is a share of the height under .6: " .. key) end
+end
+check(Veg.Assets.veg2_volcano_ledge == nil, "the volcano stepped platform is retired")
+check((Veg.Assets.veg2_volcano_crystals.sink or 0) >= .35, "the crystal cluster's basalt plate is set into the ground")
+for _, biome in {"desert", "tundra", "volcano"} do
+    check(Veg.FillKit[biome].fill_edge_stones ~= "own" and Veg.FillKit[biome].fill_flower_patch ~= "own" and Veg.FillKit[biome].fill_log ~= "own",
+        "the mossy stones, daisy patches and mossy logs never stay in the " .. biome)
+end
 -- BD-1321 slice 3 part 1: fruit under a hidden tree. Hosts = the placed fruit trees (the food_hosts.py families), shown or hidden per biome with the
 -- same kitHidden answer the client uses; a fruit ringed under a hidden tree with no shown tree in reach is an orphan and gets the biome look.
 check(Veg.isFruitHost("world_tree_canopy_m") and Veg.isFruitHost("world_tree_conifer_l") and Veg.isFruitHost("world_tree_cycad_s")
@@ -276,6 +308,16 @@ def source_checks():
     # the original with LocalTransparencyModifier (never deletes or moves a server object), skips logs, batches its frames, and Arena stamps
     # the slot attributes it reads only with vegetation v2 on.
     kits = read('src/client/BiomeKits.client.luau')
+    # BD-1390: the FILL_KEYS list in the Luau check is every fill_ key WorldFill places, and the client swaps them through fillVisual
+    fill_src = read('src/shared/WorldFill.luau')
+    fill_keys = sorted(set(re.findall(r'^\s+(fill_[a-z_]+) = \{assetId', fill_src, re.M)))
+    if fill_keys != sorted(['fill_edge_stones', 'fill_flower_patch', 'fill_log', 'fill_pebbles']):
+        errors.append('WorldFill fill_ keys changed (%s): answer them in VegetationV2.FillKit and the FILL_KEYS check' % ', '.join(fill_keys))
+    for needle in ('local want = Veg.fillVisual(biome, slot.key)', 'if want == false then setOriginal(model, false) return end', 'applyFill(slot, biome)',
+                   'if trackFill(item) then return end', 'mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y * (.5 - sink), 0)', 'if originalHidden[model] and d:IsA("BasePart") and d.Name ~= MESH then d.LocalTransparencyModifier = 1 end',
+                   'model:SetAttribute("BiomeOriginalHidden", not visible)'):
+        if needle not in read('src/client/BiomeKits.client.luau'):
+            errors.append('BiomeKits.client must swap the WorldFill pieces (BD-1390): ' + needle)
     for needle in ('if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end', 'Veg.kitVisual(biome, slot.id, slot.roll, slot.layer, slot.zone)',
                    'Veg.kitHidden(biome, slot.id, slot.roll, slot.layer, slot.only)', 'LocalTransparencyModifier', 'Veg.kitVisual("meadow", item.Name, roll, layer, zoneName)', 'task.wait()',
                    'GetAttributeChangedSignal("CurrentBiome")', 'mesh.CanCollide, mesh.CanTouch, mesh.CanQuery'):

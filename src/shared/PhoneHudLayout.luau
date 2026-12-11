@@ -127,7 +127,8 @@ end
 -- reach up into the top bar (negative canvas y), the bottom pieces keep their canvas-bottom anchor.
 -- p.star: BD-1283 growth-star plate (Config.GrowthStarEnabled): Spec.sizePlateStar instead of Spec.sizePlate.
 -- p.calm: BD-1385 (Config.HudCalmEnabled): the banner stays on the screen and the right tile column is centred vertically.
-function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?, star: boolean?, calm: boolean?}): any
+-- p.minTile: BD-1394 (Config.MenuManagerEnabled) the smallest right tile side in px (MenuManagerRules.readableTile); the column still shrinks to fit.
+function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?, star: boolean?, calm: boolean?, minTile: number?}): any
     local W, H, touch = p.W, p.H, p.touch
     local inset = p.inset or 0
     local Hs = H + inset -- the whole screen
@@ -215,7 +216,11 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     local timerW = math.ceil(timerIcon + u + S.timer.chars * L.CharWLower * t.timer)
     local rows = math.clamp(p.timers or S.timer.rows, 0, S.timer.rows)
     local timersH = rows * timerRow + math.max(rows - 1, 0) * S.timer.gap * u
-    local timerRight = math.min(jump.x - u, W - mr - math.floor(S.tile.side * u + 0.5) - S.timer.clear * u)
+    -- BD-1394 (p.minTile, Config.MenuManagerEnabled): on a desktop canvas the right tiles are at least this side (an icon readable at 64 px; the
+    -- unit is capped at DesignH, so the spec tile stays 73 px on a big screen). A touch canvas keeps the spec tile: five 85 px tiles do not fit a
+    -- phone column and a second column would run into the banner. nil = the spec side.
+    local specTile = math.max(S.tile.side * u, if touch then 0 else (p.minTile or 0))
+    local timerRight = math.min(jump.x - u, W - mr - math.floor(specTile + 0.5) - S.timer.clear * u)
     out.timers = {x = timerRight - timerW, y = H - S.timer.bottom * u - timersH, w = timerW, h = timersH, row = timerRow, icon = timerIcon, gap = S.timer.gap * u}
 
     -- bottom-centre: LEAP and CHOMP squares, the toast lane above them
@@ -237,7 +242,7 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     out.lane = {x = (W - laneW) / 2, y = out.action.y - S.toast.gap * u - laneH, w = laneW, h = laneH, line = laneLine}
 
     -- right: the square tiles, top down; a second column (to the left) only when one does not fit above the jump button
-    local tile = math.max(S.tile.side * u, L.MinTarget)
+    local tile = math.max(specTile, L.MinTarget)
     local stroke = math.max(3, math.floor(L.Stroke.button * u + 0.5))
     -- v4: the outline is drawn OUTSIDE each frame, so the clear gap between two tiles is gap + 2 outlines (mock: 1.6 % h clear)
     local tileGap = S.tile.gap * u + 2 * stroke

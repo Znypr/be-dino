@@ -610,6 +610,21 @@ for _, touch in {false, true} do
             shop.open(pageName)
             ModalCompact.enforce()
             pageChecks(world, string.format("Shop/%s %dx%d%s", pageName, w, h, if touch then " touch" else ""))
+            if pageName == "auraConfirm" then
+                -- BD-1463 (Studio QA 2026-12-11, 667 x 375): CANCEL sat at y 338 of a 317 px canvas. Both buttons on screen without a scroll, 44 px.
+                local vis = visibleBox(world)
+                local found = 0
+                for _, d in world.body:GetDescendants() do
+                    if d:IsA("TextButton") and d.Visible and #d.Text > 0 then
+                        found += 1
+                        local r = rectOf(d)
+                        check(r.y >= vis.y - .75 and r.y + r.h <= vis.y + vis.h + .75, string.format("Shop/auraConfirm %dx%d%s: '%s' (%s) is below the visible body (%s): only a scroll shows it",
+                            w, h, if touch then " touch" else "", d.Text, describe(r), describe(vis)))
+                        check(r.h >= 43.5, string.format("Shop/auraConfirm %dx%d: '%s' is %d px high (under 44)", w, h, d.Text, r.h))
+                    end
+                end
+                check(found == 2, "Shop/auraConfirm: BUY and CANCEL (" .. found .. " buttons)")
+            end
             world.gui:Destroy()
         end
     end

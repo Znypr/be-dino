@@ -54,6 +54,7 @@ function Cue.attach(notify: any)
         local due = true -- the join offer; set again when a run ends
         local wasInRun = false
         local retryAt = 0
+        local offeredDay: number? = nil -- BD-1456: the UTC day of the last offer (server clock); offered again only on a new day
         -- a finite session watch: at most MaxOffers offers, and it stops by itself after six hours. A run end asks again, so a new UTC day
         -- that starts during a long session is offered too; a day already taken just answers ready = false and nothing shows.
         while offers < Rules.MaxOffers and os.clock() - started < 6 * 3600 do
@@ -62,7 +63,7 @@ function Cue.attach(notify: any)
             if wasInRun and not inRun then due = true end
             wasInRun = inRun
             if due and Rules.offerNow({ready = true, offers = offers, worldReady = player:GetAttribute("WorldReady") == true,
-                waited = os.clock() - started, runState = state}) and os.clock() >= retryAt then
+                waited = os.clock() - started, runState = state, today = Rules.dayOf(workspace:GetServerTimeNow()), offeredDay = offeredDay}) and os.clock() >= retryAt then
                 local info = ask("info")
                 if not info or info.ok ~= true then
                     retryAt = os.clock() + 5 -- the save may still be loading (or the remote is not there yet): ask again a little later
@@ -71,6 +72,7 @@ function Cue.attach(notify: any)
                     local card = Rules.offerCard(info.ready) :: any
                     if card then
                         offers += 1
+                        offeredDay = Rules.dayOf(workspace:GetServerTimeNow())
                         notify(card.text, Theme.Colors.gold, {kind = card.kind, key = card.key, icon = card.icon, body = card.body, seconds = card.seconds, action = claim})
                     end
                 end

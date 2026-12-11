@@ -9,6 +9,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MovementEnvelope = require(ReplicatedStorage.Shared.MovementEnvelope)
 local HubScale = require(ReplicatedStorage.Shared.HubScaleRules)
 local SpawnGeometry = require(ReplicatedStorage.Shared.SpawnGeometry)
+-- BD-1448: pure rules, no services; loaded only with Config.WildCatchEquipSizeEnabled (flag off = nothing new is required)
+local WildRules: any = if (Config :: any).WildCatchEquipSizeEnabled == true then require(ReplicatedStorage.Shared.WildCatchRules) else nil
 local function groundHeight(character: Model, root: BasePart, humanoid: Humanoid): number
     local height = root.Size.Y / 2 + humanoid.HipHeight
     if humanoid.RigType == Enum.HumanoidRigType.R6 then
@@ -46,11 +48,18 @@ local function desiredScale(character: Model): number
         local p = root.Position
         inHub = SpawnGeometry.inHub(Config, p.X, p.Z)
     end
-    return HubScale.scale({
+    local state = {
         caveHub = Config.CaveHub == true, inHub = inHub, score = character:GetAttribute("GrowthScore"),
         big = character:GetAttribute("BigDinosaur") == true, bigMultiplier = Config.BigScaleMultiplier,
         smallSpawn = (Config :: any).SmallSpawnEnabled == true, spawnScale = (Config :: any).SmallSpawnScale, -- BD-1419
-    })
+    }
+    -- BD-1448 (docs/261 slice 3): with an equipped size word the body is word multiplier x drawn growth (capped at today's largest size),
+    -- so body and number grow together; the hub stays 1. SizeTag is set only with the flag on, so flag off = exactly the line below.
+    local word = character:GetAttribute("SizeTag")
+    if (Config :: any).WildCatchEquipSizeEnabled == true and WildRules.validWord(word) and not (state.caveHub and state.inHub) then
+        return WildRules.bodyScale(word, HubScale.drawnGrowthScale(state.score, state.smallSpawn, state.spawnScale))
+    end
+    return HubScale.scale(state)
 end
 
 -- Re-render at the size the character should have right now (cheap no-op when it already has it). Returns true when it rendered.
@@ -83,6 +92,9 @@ function Dinosaur.refreshForPlayer(character: Model, player: Player)
     -- Genes first so the client repaint triggered by SpeciesId/MutationVisual already sees the new equip.
     character:SetAttribute("GenesJson", player:GetAttribute("EquippedGenesJson") or "null")
     character:SetAttribute("BigDinosaur", player:GetAttribute("EquippedBig") == true)
+    if (Config :: any).WildCatchEquipSizeEnabled == true then -- BD-1448: the word in play (a caught word, else Normal / Big); kept on respawn
+        character:SetAttribute("SizeTag", WildRules.playerWord(player:GetAttribute("EquippedBig") == true, player:GetAttribute("EquippedSizeTag")))
+    end
     Dinosaur.render(character, desiredScale(character), speciesId, mutation)
 end
 

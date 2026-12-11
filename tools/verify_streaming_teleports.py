@@ -87,6 +87,7 @@ CLASSIFIED = {
     'ProgressionService.luau': ('world build', 'places resource pickups'),
     'SteamVentService.luau': ('world build', 'BD-1344: tweens the six non-colliding steam vent mounds out of and back into the ground (world parts, not players)'),
     'FrozenLakeService.luau': ('world build', 'BD-1343: places the invisible ice slab under the lagoon disc; a swimmer under it is lifted through FallRecovery.teleport'),
+    'PenService.luau': ('world build', 'BD-1430: places the home plots, pen props, cosmetic pen dinos and the collect pad (world parts, never a player)'),
     'BiomeService.luau': ('world build', 'BD-1342: sets the lagoon water disc level per biome (a non-colliding world part, not a player)'),
 }
 MOVE = re.compile(r':PivotTo\(|\.CFrame\s*=[^=]|SetPrimaryPartCFrame|:MoveTo\(|:Move\(')

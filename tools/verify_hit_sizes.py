@@ -43,7 +43,8 @@ LEGACY = {
 }
 LEGACY_FALLBACK = (4.2, 5.6, 9.8)
 # Gameplay code must not measure a model: these are the ONLY files allowed to call GetExtentsSize / GetBoundingBox / GetBoundingBox-like.
-SERVER_MEASURERS = {"server/HitRadius.luau", "server/ImportedResources.luau"}
+SERVER_MEASURERS = {"server/HitRadius.luau", "server/ImportedResources.luau",
+                    "server/PenService.luau"}  # BD-1430: sizes a cosmetic pen dino to fit its pen; no hit or gameplay size
 SHARED_VISUAL_MEASURERS = {  # visual helpers (previews, particles, mesh scaling), not gameplay
     "shared/LowPolyDinos.luau", "shared/MutationEffects.luau", "shared/PotionArt.luau", "shared/PreviewCamera.luau",
     "shared/ResourceModels.luau", "shared/ShinyEffects.luau",
@@ -242,7 +243,9 @@ def static_checks():
     check("require(shared.LowPolyDinos)" in hr and ".enabled() == true" in hr, "HitRadius must use the lowPolyOn() pattern")
     check(hr.count("GetExtentsSize") == 1 and hr.find("GetExtentsSize") > hr.find("local function legacyMeasured") >= 0, "HitRadius: the one GetExtentsSize belongs to legacyMeasured")
     body = hr[hr.find("function HitRadius.of"):]
-    i_on, i_legacy = body.find("if lowPolyOn() then"), body.find("legacyMeasured(model)")
+    # BD-1445: an AlwaysOn species (the Compy) takes the HitSize rule with the flag off too
+    i_on, i_legacy = body.find("if lowPolyOn() or alwaysOn("), body.find("legacyMeasured(model)")
+    check("lowPolyModule.AlwaysOn[speciesId] == true" in hr, "HitRadius: AlwaysOn species (LowPolyDinos.AlwaysOn) use the measured low-poly size")
     check(0 <= i_on < i_legacy and "return HitSize.radiusOrFallback(" in body,
           "HitRadius.of must return the HitSize radius before the legacy measure when the low-poly sizes are on")
     # 5d. HitSize is pure

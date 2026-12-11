@@ -28,7 +28,7 @@ Copy.newDinosHomeLine = "Your new dinos are at HOME!" -- BD-1426: replaces "Eat 
 -- kinds: eggs, hunting (only when > 0), crystals, nests, nestCrystals, growth (growth is hidden at 0).
 function Copy.runCompleteRows(s: {eggs: number?, crystals: number?, nests: number?, nestCrystals: number?, growth: number?, killEggs: number?}): {{string}}
     local rows = {{"eggs", string.format("%s  %d", Copy.runCompleteEggsLabel, s.eggs or 0)}}
-    table.insert(rows, {"crystals", string.format("+%d Crystals", s.crystals or 0)})
+    if (s :: any).noCrystals ~= true then table.insert(rows, {"crystals", string.format("+%d Crystals", s.crystals or 0)}) end -- BD-1430: pens earn crystals, runs don't
     local kills = s.killEggs or 0
     if kills > 0 then table.insert(rows, {"hunting", string.format("Hunting bonus: +%s", plural(kills, "egg", "eggs"))}) end
     local nests = s.nests or 0
@@ -62,7 +62,8 @@ Copy.welcomeSteps = {
 }
 -- BD-1214 (style tile v2 board 6): Run complete as label / value rows ({label, value}), the same facts and rules as runCompleteRows.
 function Copy.runCompleteFacts(s: {eggs: number?, crystals: number?, nests: number?, nestCrystals: number?, growth: number?, killEggs: number?}): {{string}}
-    local rows = {{Copy.runCompleteEggsLabel, tostring(math.floor(s.eggs or 0))}, {"Crystals", string.format("+%d", math.floor(s.crystals or 0))}}
+    local rows = {{Copy.runCompleteEggsLabel, tostring(math.floor(s.eggs or 0))}}
+    if (s :: any).noCrystals ~= true then table.insert(rows, {"Crystals", string.format("+%d", math.floor(s.crystals or 0))}) end -- BD-1430: pens earn crystals, runs don't
     local kills = s.killEggs or 0
     if kills > 0 then table.insert(rows, {"Hunting bonus", "+" .. plural(kills, "egg", "eggs")}) end
     if (s.nests or 0) > 0 then table.insert(rows, {"Nests", string.format("+%d", s.nests :: number)}) end

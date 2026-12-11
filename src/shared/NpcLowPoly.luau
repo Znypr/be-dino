@@ -19,8 +19,11 @@ NpcLowPoly.Wild = {
 NpcLowPoly.Default = {0.19, 0.13, 0.27}
 -- Which visual an NPC gets: "lowpoly" only when the flag is on AND the species has a registered asset AND its model loaded; otherwise
 -- "legacy" (DinosaurVisual.render), exactly as before.
+-- BD-1445: hasAsset is LowPolyDinos.has, which already folds in the flag: it is true with the flag off only for an AlwaysOn species (the
+-- Compy, whose legacy mesh is retired). So flag off + hasAsset = an AlwaysOn species = low-poly; every other species with the flag off
+-- has hasAsset false and stays legacy, exactly as before.
 function NpcLowPoly.pick(flagOn: boolean, hasAsset: boolean, loaded: boolean): string
-    if flagOn and hasAsset and loaded then return "lowpoly" end
+    if hasAsset and loaded then return "lowpoly" end
     return "legacy"
 end
 function NpcLowPoly.wild(speciesId: string): {number}

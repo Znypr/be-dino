@@ -64,6 +64,7 @@ function Shop.attach(d: any)
     body, heading, header, label, box, button, art = d.body, d.heading, d.header, d.label, d.box, d.button, d.art
     open, notify, num, str, decoded = d.open, d.notify, d.num, d.str, d.decoded
     closeModal = d.close -- BD-1287: the compact landing window has its own X
+    if Config.MenuManagerEnabled == true then require(script.Parent.MenuManager).attach(d.open) end -- BD-1394: one screen at a time (flag off = never required)
     -- BD-1101: the scale the body REALLY renders at (ModalCompact.bodyScale = panel scale x the narrow-width fit), not only the panel scale: at 500 px the fit is 0.71, so a
     -- button laid out for 45 px at the panel scale rendered 32 px and the floor pass grew it up over the heading strip.
     viewportScale = function() return require(script.Parent.ModalCompact).bodyScale() end
@@ -121,6 +122,37 @@ function Shop.render(name: string)
                 openPotions=function() Sfx.play("ui_click") ShopTiles.landing=false if require(script.Parent.HubTravelClient).press("potions") then return end open("potions") end,
                 progress={auras=ProgressionConfig.Auras,ownedAuras=p.auras,trails=ProgressionConfig.Trails,ownedTrails=p.trails,level=num("AccountLevel"),eggPrice=ProgressionConfig.RandomEggPrice,eggBlocked=randomBlocked}}) -- BD-1287 v3: the featured cards
             return
+        end
+        -- BD-1457 (Studio QA 2026-12-11, lead: ONE shop look): with Config.MenusSaeFrameEnabled the Auras / Trails / Eggs pages are the same kit window as
+        -- Featured, the rail outside (Featured and Potions one tap away); flag off = this line does nothing and the old pages below draw
+        if Config.MenusSaeFrameEnabled==true and (cosmeticTab=="auras" or cosmeticTab=="trails" or cosmeticTab=="eggs") then
+            local isTrailPage=cosmeticTab=="trails"
+            local perkShown=Config.FastTravelPerk and Config.CaveHub and require(Shared.FtueP1).fastTravelEntryShown(num("AccountLevel"),type(p.perks)=="table" and p.perks.fastTravel==true)
+            local perkOwned=type(p.perks)=="table" and p.perks.fastTravel==true
+            if require(script.Parent.ShopSaeLanding).category(body,{tab=cosmeticTab,page=if isTrailPage then trailPage else 1,close=closeModal,
+                progress={items=if isTrailPage then ProgressionConfig.Trails else ProgressionConfig.Auras,owned=if isTrailPage then p.trails else p.auras,
+                    equipped=if isTrailPage then p.equippedTrail or "" else p.equippedAura,level=num("AccountLevel")},
+                eggs={price=ProgressionConfig.RandomEggPrice,blocked=randomBlocked,perk=if perkShown then {price=ProgressionConfig.FastTravelPrice,owned=perkOwned} else nil},
+                onEntry=function(entry) Sfx.play("ui_click") -- the same taps as the old cards and buttons
+                    if entry.key=="chances" then oddsLevelOverride=nil outcomeState={page=1,filters={}} open("oddsSimple") return end
+                    if entry.key=="perk" then if not perkOwned then transact("buyPerk","fastTravel") open("auras") end return end
+                    if entry.tab=="eggs" then
+                        if entry.state=="soon" then return end -- BD-532: greyed out, no confirm
+                        if num("Crystals")<ProgressionConfig.RandomEggPrice then notify("Need "..ProgressionConfig.RandomEggPrice.." Crystals",C.gold) return end -- BD-530
+                        open("eggPurchase") return
+                    end
+                    local item=entry.item
+                    if entry.state=="locked" then notify("Requires account level "..item.level,C.gold) return end
+                    if entry.state=="owned" or entry.state=="equipped" then transact(if isTrailPage then "equipTrail" else "equipAura",if entry.state=="equipped" then "" else item.id) return end
+                    chosenAura=item.id open("auraConfirm")
+                end,
+                onPage=function(page) Sfx.play("ui_click") trailPage=page open("auras") end,
+                onTab=function(tab) Sfx.play("ui_click")
+                    if tab=="featured" then ShopTiles.enter(shopTabs) else cosmeticTab=tab end
+                    open("auras")
+                end,
+                openPotions=function() Sfx.play("ui_click") if require(script.Parent.HubTravelClient).press("potions") then return end open("potions") end,
+            }) then return end
         end
         local bodyW=require(Shared.ToyboxShop).usableWidth(require(script.Parent.ModalCompact).bodyWidth(),require(script.Parent.ModalCompact).model().mode=="compact")
         if toybox then
@@ -413,8 +445,18 @@ function Shop.render(name: string)
         local buyH=buttonH(57) -- BD-1103: BUY and CANCEL never touch, however big the 44 px floor makes them
         local toybox=Theme.Toybox and Theme.Toybox.Kit.ready(require(Shared.AssetSlots).Images,"card") and require(Shared.ToyboxShop).confirm(item.name,isTrail) or nil -- BD-1178 (docs/231): "Buy X?" and "Not now", same buttons
         if toybox then heading.Text=toybox.title end
-        button(body,if toybox then toybox.buy else (if isTrail then "BUY TRAIL" else "BUY AURA"),290,261,510,buyH,C.accent,function() transact(if isTrail then "buyTrail" else "buyAura",item.id) open("auras") end)
-        button(body,if toybox then toybox.cancel else "CANCEL",290,261+buyH+19,510,buttonH(45),if toybox then C.card else C.red,function() open("auras") end)
+        -- BD-1463 (Studio QA 2026-12-11, 667 x 375): stacked, CANCEL sat at y 338 of a 317 px canvas (only a scroll showed it). When the stack does not
+        -- fit the body that is on screen, BUY and CANCEL sit side by side, both as tall as BUY, on the bottom of the visible body.
+        local cancelH=buttonH(45)
+        local bodyH=require(script.Parent.ModalCompact).bodyHeight()
+        local stacked=261+buyH+19+cancelH<=bodyH
+        local rowY=if stacked then 261 else math.min(261,bodyH-buyH-6)
+        button(body,if toybox then toybox.buy else (if isTrail then "BUY TRAIL" else "BUY AURA"),290,rowY,if stacked then 510 else 250,buyH,C.accent,function() transact(if isTrail then "buyTrail" else "buyAura",item.id) open("auras") end)
+        if stacked then
+            button(body,if toybox then toybox.cancel else "CANCEL",290,261+buyH+19,510,cancelH,if toybox then C.card else C.red,function() open("auras") end)
+        else
+            button(body,if toybox then toybox.cancel else "CANCEL",550,rowY,250,buyH,if toybox then C.card else C.red,function() open("auras") end)
+        end
     elseif name=="auraInfo" then
         -- BD-1118 / BD-1144 (docs/202 R3, docs/213): the read-only details page behind the Info word of a price card. The name in its tier colour, the short
         -- lines of ShopPreview.infoLines with the rarity word coloured (RarityWord), a Back button and NO buy button: buying stays on auraConfirm.

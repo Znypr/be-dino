@@ -6,11 +6,12 @@ Roblox dinosaur growth, collection and hatching game: Luau game code built into 
 - `tools/` Python build, bind, verify (about 180 `verify_*.py`), kanban and art scripts; `tests/` Python unittest suite.
 - `resources/` and `assets/` art, meshes, sounds; `build/` generated places (current build is ignored, older Build016-019 files are tracked history).
 - `docs/` design docs: start with `AGENTS.md`, the handbook `docs/114-handbook.md`, the agent brief `docs/160-agent-brief.md` and the team loop `docs/254-autonomous-team-loop.md` (skill `be-dino-team`). Task board = one file per task in `docs/kanban/rows/` (entry page `docs/07-kanban.md`).
+- `docs/` is an Obsidian vault with the CLI on: find things with skill `obsidian` (`search:context`, `backlinks`, `tasks todo`) before reading widely; read-only on the vault, edit docs in your worktree (docs/160 s6).
 - `.github/workflows/build-generated-place.yml` is the single CI job; `.claude/skills/` holds project skills.
 
 ## Checks (what "checks pass" means)
 - Start here: `python tools/checks_for.py` lists every check (flag variants like `--veg2` included) CI will run for your diff; add `--run` to execute them (set `LUAU_RUNNER`, `LUAU_COMPILE`).
-- Fast, every change (each under about 10 s): `python tools/verify_no_conflict_markers.py`, `verify_doc_ids.py`, `verify_kanban_rows.py`, `verify_handbook.py`, `python tools/lint_kid_text.py --baseline`, `python tools/bind_artwork.py --check`.
+- Fast, every change (each under about 10 s): `python tools/verify_no_conflict_markers.py`, `verify_doc_ids.py`, `verify_doc_links.py`, `verify_kanban_rows.py`, `verify_handbook.py`, `python tools/lint_kid_text.py --baseline`, `python tools/bind_artwork.py --check`.
 - Luau changes: `python tools/verify_sources.py --compiler <luau-compile>` (about 10 s) plus the `verify_*.py --runner <luau>` checks your change touches (a few seconds each; full list in the CI file; runner paths in docs/160).
 - Before a PR: `python tools/build.py` (about 5 s) then `python tools/verify_release.py --profile default` (about 2 s), plus the unit tests your change touches (`python -m unittest tests.test_<name>`). The full suite (`python -m unittest discover -s tests` with `LUAU_RUNNER` set, about 8 min) runs in CI on every PR; run it locally only for wide or risky changes (BD-1302).
 - Profile, save or flag work: also `verify_rollback.py`, `verify_profile_golden.py`, `verify_switch_on.py`, `verify_robux_line.py --selftest`, and `python tools/run_rehearsal.py --runner <luau> --compiler <luau-compile> --profile all-on-rehearsal` (about 90 s).

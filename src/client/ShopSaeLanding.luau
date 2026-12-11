@@ -12,6 +12,7 @@ local Rules = require(Shared.SaeFrameRules)
 local Preview = require(Shared.ShopPreview)
 local ProgressionConfig = require(Shared.ProgressionConfig)
 local KitWindow = require(script.Parent.KitWindow)
+local KitButton = require(script.Parent.KitButton) -- BD-1457: the page arrow
 
 local M = {}
 
@@ -65,6 +66,62 @@ function M.build(body: GuiObject, spec: any): boolean
                 if tab == "featured" then return end
                 if tab == "potions" then if spec.openPotions then spec.openPotions() end return end
                 spec.onPick(tab)
+            end,
+        },
+    })
+end
+
+-- BD-1457 (Studio QA 2026-12-11, lead: ONE shop look): the Auras / Trails / Eggs pages in the same kit window, the rail outside with the page's
+-- tab selected (Featured and Potions one tap away, no more old tabbed shell). spec = {tab, page, progress = {items, owned, equipped, level},
+-- eggs = {price, blocked, perk = {price, owned}?}, onEntry(entry), onPage(page), onTab(tab), close(), openPotions()}. Returns false when the
+-- kit window cannot open (the caller then draws the old page).
+function M.category(body: GuiObject, spec: any): boolean
+    local gem = Art.validId(require(Shared.UIIconAssets).amber)
+    local tab = spec.tab
+    local entries, page, pages
+    if tab == "eggs" then
+        local e = spec.eggs or {}
+        local egg = {id = "random", name = "Random Egg", price = e.price}
+        entries = {if e.blocked then {tab = "eggs", item = egg, state = "soon"} else {tab = "eggs", item = egg, price = e.price, state = "buy"},
+            {tab = "eggs", key = "chances", state = "open"}}
+        if e.perk then table.insert(entries, {tab = "eggs", key = "perk", state = if e.perk.owned then "equipped" else "buy", price = if e.perk.owned then nil else e.perk.price}) end
+        page, pages = 1, 1
+    else
+        entries, page, pages = Rules.category(tab, spec.progress or {}, spec.page)
+    end
+    local cards = {}
+    for i, entry in entries do
+        local item = entry.item
+        local effect, rich = Rules.Lines[tab], nil
+        if tab == "auras" and item then effect, rich = Rules.auraLine(item.growth) end
+        local picture, crop = itemPicture(tab, item)
+        local name = Rules.cardTitle(entry, Art.Titles[tab] or tab)
+        if entry.key == "chances" then name, effect, picture, crop = Rules.ChancesTitle, Rules.ChancesLine, Art.tileId(Slots.Images, "eggs"), nil end
+        if entry.key == "perk" then name, effect, picture, crop = Rules.PerkTitle, Rules.PerkLine, tabIcon("featured"), nil end
+        table.insert(cards, {
+            key = tab .. i, rarity = if tab == "eggs" then "Legendary" else Rules.cardRarity(entry), name = name,
+            rarityWord = if tab == "eggs" then nil elseif item and item.rarity then item.rarity else nil,
+            picture = picture, pictureCrop = crop, effect = effect, effectRich = rich,
+            price = entry.price, word = if entry.key == "perk" and entry.state == "equipped" then "Yours" else Rules.buttonWord(entry),
+            grey = entry.state == "locked" or entry.state == "soon" or entry.state == "equipped", gem = gem,
+            onPick = function() spec.onEntry(entry) end,
+        })
+    end
+    return KitWindow.open(body, {
+        title = Rules.Title, colour = Rules.HeaderColour, cards = cards, layout = Rules.layout,
+        onClose = function() if spec.close then spec.close() end end,
+        content = if pages > 1 then function(window: Instance, lay: any)
+            local g = Rules.pageButton(lay)
+            KitButton.draw(window, "PageButton", g.x, g.y, g.w, g.h, 36, {word = Rules.PageWord, grey = true, textSize = 26, onPress = function()
+                spec.onPage(if page < pages then page + 1 else 1)
+            end})
+        end else nil,
+        rail = {
+            tabs = Rules.RailTabs, words = Rules.RailWords, selected = tab, icon = tabIcon,
+            onTab = function(picked: string)
+                if picked == tab then return end
+                if picked == "potions" then if spec.openPotions then spec.openPotions() end return end
+                spec.onTab(picked)
             end,
         },
     })

@@ -36,9 +36,21 @@ local function meshSize(key: string, id: string, template: MeshPart): Vector3
     return fitted[cacheKey]
 end
 
+-- BD-1390: a slot whose own look is hidden (kit piece shown, or a hidden tree) also hides parts that arrive later (the server's generated
+-- mesh can land after the swap: Studio 2026-12-11 showed 1 meadow flower tree of 1095 hidden slots in the volcano).
+local originalHidden: {[Model]: boolean} = setmetatable({}, {__mode = "k"}) :: any
+local watched: {[Model]: boolean} = setmetatable({}, {__mode = "k"}) :: any
 local function setOriginal(model: Model, visible: boolean)
+    originalHidden[model] = not visible
+    model:SetAttribute("BiomeOriginalHidden", not visible) -- client-local; CameraOcclusion keeps the slot hidden after its fade
     for _, d in model:GetDescendants() do
         if d:IsA("BasePart") and d.Name ~= MESH then d.LocalTransparencyModifier = if visible then 0 else 1 end
+    end
+    if not watched[model] then
+        watched[model] = true
+        model.DescendantAdded:Connect(function(d)
+            if originalHidden[model] and d:IsA("BasePart") and d.Name ~= MESH then d.LocalTransparencyModifier = 1 end
+        end)
     end
 end
 
@@ -64,13 +76,54 @@ local function apply(slot: Slot, biome: string)
     mesh.Size = meshSize(key, slot.id, template) * slot.scale
     mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = true, false, false, false, true
     mesh.Color = Color3.new(1, 1, 1)
-    mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y / 2, 0)
+    -- BD-1390: sink = the share of the height set into the ground (a piece whose base is a rock plate grows out of the ground instead)
+    local sink = (Veg.Assets[key] :: any).sink or 0
+    mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y * (.5 - sink), 0)
     setOriginal(model, false)
     mesh.Parent = model
 end
 
+-- BD-1390: the WorldFill ground detail (edge stones, flower patches, logs; server attribute GeneratedMesh) follows the biome through
+-- Veg.fillVisual: the kit mesh is fitted uniformly inside the piece's own mesh box and stands on the same ground; false = hidden; nil = own look.
+type FillSlot = {model: Model, key: string, applied: string}
+local fills: {FillSlot} = {}
+
+local function applyFill(slot: FillSlot, biome: string)
+    if slot.applied == biome then return end
+    slot.applied = biome
+    local model = slot.model
+    local base = model.PrimaryPart
+    local old = model:FindFirstChild(MESH)
+    if old then old:Destroy() end
+    local want = Veg.fillVisual(biome, slot.key)
+    if want == false then setOriginal(model, false) return end
+    local folder = ReplicatedStorage:FindFirstChild("GeneratedWorld")
+    local template = if type(want) == "string" and Veg.ready(want) and folder then folder:FindFirstChild(want) else nil
+    if not base or not template or not template:IsA("MeshPart") then setOriginal(model, true) return end
+    local mesh = template:Clone()
+    mesh.Name = MESH
+    local box, s = base.Size, template.Size
+    mesh.Size = s * math.min(math.max(box.X, box.Z) / math.max(s.X, s.Z), box.Y / s.Y)
+    mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = true, false, false, false, true
+    mesh.Color = Color3.new(1, 1, 1)
+    mesh.CFrame = base.CFrame * CFrame.new(0, (mesh.Size.Y - box.Y) / 2, 0)
+    setOriginal(model, false)
+    mesh.Parent = model
+end
+
+local function trackFill(item: Model): boolean
+    local key = item:GetAttribute("GeneratedMesh")
+    if type(key) ~= "string" or string.sub(key, 1, 5) ~= "fill_" then return false end
+    seen[item] = true
+    local slot: FillSlot = {model = item, key = key, applied = "meadow"}
+    table.insert(fills, slot)
+    if current ~= "meadow" then applyFill(slot, current) end
+    return true
+end
+
 local function track(item: Instance)
     if seen[item] or not item:IsA("Model") then return end
+    if trackFill(item) then return end
     local scale, layer, roll = item:GetAttribute("KitScale"), item:GetAttribute("KitLayer"), item:GetAttribute("KitRoll")
     if type(scale) ~= "number" or type(layer) ~= "string" or type(roll) ~= "number" or not Kit[item.Name] then return end
     seen[item] = true
@@ -161,6 +214,10 @@ local function swapAll(biome: string)
     current = biome
     for i, slot in slots do
         apply(slot, biome)
+        if i % BATCH == 0 then task.wait() end
+    end
+    for i, slot in fills do
+        applyFill(slot, biome)
         if i % BATCH == 0 then task.wait() end
     end
     applyLandmark(biome)

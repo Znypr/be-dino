@@ -3,7 +3,8 @@
 Written 2026-12-10. **Status: spec only, nothing built.** No game code, no Studio, no profile change; the default build is unchanged.
 Built since: slice 1 (BD-1395, `WildCatchEnabled`); slice 2 (BD-1421, `WildRareSpawnsEnabled`, `Shared/WildRareRules`, `tools/verify_wild_rare.py`;
 LEAD picks inside it: one announced dino alive at a time (a second announced roll becomes Epic), the number band beats the "Epic and up at
-least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet).
+least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet);
+slice 3 (BD-1448, `WildCatchEquipSizeEnabled`, `tools/verify_wild_equip.py`, see the Slice 3 paragraph for what changed).
 Labels as in the handbook: **OWNER** (owner said it), **LEAD** (lead/designer proposal, owner may overrule), **CODE** (what the source does
 today), **PROVISIONAL** (number not final).
 
@@ -299,6 +300,26 @@ BIG = Big; after a defeat you respawn with the same equipped dino and the existi
 My Dinos card shows "Big 78"; filter "Size". Files: `ProfileCollection.luau`, `RunLifecycle.begin`, `Dinosaur.luau` / `DinosaurVisual`
 scale input, `MyDinos.luau`, `FusionSelection.luau`, `WildCatchRules.luau`, `WildTagClient`. **Done when:** a Big Raptor catch equipped
 starts the next run at 78 and drawn x1.2 (verifier + Studio side-by-side picture of a Normal and a Big start), T-Rex stays biggest at each word (number check), old profiles load unchanged in size.
+**Built (BD-1448, `Config.WildCatchEquipSizeEnabled`, off by default, ON in the playtest profile; `tools/verify_wild_equip.py`):**
+- Save: additive field `equippedSizeTag` (a word or absent). The equip remote takes an optional 5th argument (the word); the server
+  accepts it only with the flag on, together with the "plain" key, when the identity sidecar still holds a CAUGHT plain copy of that species
+  with exactly that word (`WildCatchRules.ownsCaughtWord`, checked again inside the transaction). Every other equip removes the field; a pick
+  during a run is kept for the next spawn like any other (BD-613). Old profiles (no field) play exactly today's word (Normal, BIG = Big).
+- In play: player attribute `EquippedSizeTag` (classified public "render") and character attribute `SizeTag` = `WildCatchRules.playerWord(big,
+  word)`, set where `BigDinosaur` is set at every spawn, so a respawn keeps the dino and its word. `WildCatchService` and `WildTagClient`
+  read it: number = base x word x growth (Big Raptor 78 at growth 1).
+- Body: `Dinosaur.desiredScale` draws word multiplier x drawn growth (`WildCatchRules.bodyScale`); the hub stays x1. LEAD: capped at today's
+  largest drawn size 4.8 (growth 4 x BIG 1.2) so camera, collider, movement and vegetation stay inside what is verified; only Gigantic and
+  Jurassic dinos near full growth reach the cap, their number keeps growing (the s2.2 "21.3 studs" note left growth out).
+- My Dinos: the dino list carries `sizeTag` for caught copies (flag on only); each caught copy is its own card with a "Big 78" pill and a
+  "Size" row, EQUIP sends its word, the EQUIPPED tag follows the word, and a "Size" filter lists the owned words (`FusionSelection` field `sizeTag`).
+- With `SmallSpawnEnabled` (playtest) a fresh dino is drawn at 0.6 growth, so the shown start number is 0.6 x the table (Big Raptor 47,
+  Normal 39); the order and every catch comparison stay the same.
+- BD-1452 (Studio QA follow-up): one number helper `WildCatchRules.playerNumber(species, word, growthScore, Config, HubScaleRules)` is used
+  by the catch step, the tags and the My Dinos card, so they cannot drift; the card pill and the "Size" row show the number a run REALLY
+  starts at (`startLabel`, growth 0: "Big 47" in the playtest, "Big 78" without small spawn). ONE "Size" filter (Tiny / Small / Normal /
+  Big, owned words only, `FusionSelection.sizeWord`): a caught copy's word, an egg copy with the BIG trait = Big, else Normal; the separate
+  BIG chip is gone. The picked copy card has its gold ring again (Toybox card stroke is a Border stroke; it was Contextual since BD-1189).
 
 **Slice 4: home zoo (gap 6).** **REPLACED 2026-12-10 (OWNER):** crystals now come only from dinos in pens at home, not from runs; see [266](266-crystal-pens-economy.md) (BD-1429..1434). The text below is history. Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
 server-side placement, at most 8 shown, rarest first); rarer ones earn a small crystal trickle while you are online (OWNER D4 yes; no
@@ -316,6 +337,33 @@ catches on landing (gap 3). Files: `WildCatchRules.luau`, `NpcPredatorRules.luau
 `NpcPredatorService.luau`, `RunLifecycle.luau`, `src/server/LeapService.luau`, client leap button copy.
 **Done when:** verifier covers chase/ignore by number, per-biome odds within 1 % over 100k rolls, the weather boost, dropped dinos
 grabbable for exactly 30 s; `verify_npc_predators.py` still passes; Studio pictures of an Ember tag, a chase and a pounce.
+
+**Split 2026-12-11 (LEAD, BD-1464):** the owner paused fighting and HP (BD-1427, "no fighting or hp ... decide later"), so slice 5 is
+split. Everything that hurts, chases or drops is 5b and waits for the owner's fighting decision; 5a is the safe half.
+
+**Slice 5a: wild traits, featured spawns, weather boost** (flag `WildCatchTraitsEnabled`, off by default, ON in the playtest profile).
+1. **Trait rolls per spawn** (3.3), server side, seeded like the word roll: Shiny 0.6 %; Gold 1 % / Emerald 0.25 % / Diamond 0.05 %
+   (OWNER D3: a real fusion stage); the active weather's mutation at its own `chance` plus the biome mutation at 3 % (volcanic Ember,
+   conifer Frost, marsh Dewdrop, badlands Seismic); colour and pattern genes rolled like an egg's. All PROVISIONAL.
+2. **The tag shows the trait** as the small second line (icon + one word, highest first: Diamond > Emerald > Gold > Shiny > mutation;
+   one word only, kid text docs/72). The wild body uses the existing looks (`MutationLook`, `LowPolyTier`, shiny sparkle); a wild Gold
+   dino uses the baked gold textures when `GoldBakedTexturesEnabled` is on (BD-1424), else today's gold look (LEAD 2026-12-11).
+3. **The caught copy keeps its traits:** settlement credits a stage catch to `collection[species].gold/emerald/diamond` (the existing
+   fusion counters) and the identity record stores shiny / mutation / genes as additive fields; plain catches stay exactly as slice 1.
+   Nothing stored is rewritten; flag off = slice 1 settlement byte for byte.
+4. **Featured spawns:** with `BiomeFeaturedEnabled` the current biome's `BiomeRotation.Featured` species are about x2 as likely inside
+   their rarity tier (every species stays possible). With `BiomeRotationEnabled` the word table keys on the rotation biome
+   (meadow / jungle / desert / tundra / volcano mapped onto the 2.4 rows) instead of the BiomeMap region.
+5. **Weather boost:** while a weather event is active (`workspace` attribute `WeatherId` not "clear"), the Rare-and-up rarity weights
+   double; the Common/Uncommon share shrinks to keep 100 %.
+Files: `WildCatchRules.luau` (pure rolls), `WildCatchService.luau`, `WildTagClient.client.luau`, `ProfileEggs.luau` settlement,
+`DinosaurIdentity.luau` (additive fields), Config + release profiles. **Done when:** verifier shows the trait odds, per-biome word odds
+and featured x2 within 1 % over 100k rolls, the weather boost, a stage catch credited to gold/emerald/diamond exactly once, flag off =
+slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and the caught Gold copy in My Dinos.
+
+**Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
+**Pounce** (LEAP back as a catch lunge, gap 3): HOLD, parked with 5b (LEAD 2026-12-11: simplify and polish first; a new button breaks
+"each UI one job" while catching is plain touch-to-catch; CoreFocus hid LEAP on purpose, BD-1389).
 
 **Slice 6: UI, feel, leaderboards.** SIZE plate with your number and word, run summary "You kept 4 dinos!", tutorial goals ("Catch a dino", "Bring
 3 dinos home" in ObjectiveConfig), leaderboards "Best catch today" and "Rare catches" (gap 10: existing `Leaderboards.luau` /

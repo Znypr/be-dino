@@ -50,7 +50,7 @@ local function paint(part: MeshPart, look: Rules.LandmarkBlend)
         for _, sa in s.surfaces do sa.Parent = nil end
         part.Color = c
     else
-        part.TextureID = s.textureId
+        part.TextureID = look.texture or s.textureId -- BD-1390: a biome variant texture baked on the same mesh and UVs
         for _, sa in s.surfaces do
             sa.Parent = part
             sa.Color = c
