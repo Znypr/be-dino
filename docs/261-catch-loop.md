@@ -3,7 +3,8 @@
 Written 2026-12-10. **Status: spec only, nothing built.** No game code, no Studio, no profile change; the default build is unchanged.
 Built since: slice 1 (BD-1395, `WildCatchEnabled`); slice 2 (BD-1421, `WildRareSpawnsEnabled`, `Shared/WildRareRules`, `tools/verify_wild_rare.py`;
 LEAD picks inside it: one announced dino alive at a time (a second announced roll becomes Epic), the number band beats the "Epic and up at
-least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet).
+least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet);
+slice 3 (BD-1448, `WildCatchEquipSizeEnabled`, `tools/verify_wild_equip.py`, see the Slice 3 paragraph for what changed).
 Labels as in the handbook: **OWNER** (owner said it), **LEAD** (lead/designer proposal, owner may overrule), **CODE** (what the source does
 today), **PROVISIONAL** (number not final).
 
@@ -299,6 +300,21 @@ BIG = Big; after a defeat you respawn with the same equipped dino and the existi
 My Dinos card shows "Big 78"; filter "Size". Files: `ProfileCollection.luau`, `RunLifecycle.begin`, `Dinosaur.luau` / `DinosaurVisual`
 scale input, `MyDinos.luau`, `FusionSelection.luau`, `WildCatchRules.luau`, `WildTagClient`. **Done when:** a Big Raptor catch equipped
 starts the next run at 78 and drawn x1.2 (verifier + Studio side-by-side picture of a Normal and a Big start), T-Rex stays biggest at each word (number check), old profiles load unchanged in size.
+**Built (BD-1448, `Config.WildCatchEquipSizeEnabled`, off by default, ON in the playtest profile; `tools/verify_wild_equip.py`):**
+- Save: additive field `equippedSizeTag` (a word or absent). The equip remote takes an optional 5th argument (the word); the server
+  accepts it only with the flag on, together with the "plain" key, when the identity sidecar still holds a CAUGHT plain copy of that species
+  with exactly that word (`WildCatchRules.ownsCaughtWord`, checked again inside the transaction). Every other equip removes the field; a pick
+  during a run is kept for the next spawn like any other (BD-613). Old profiles (no field) play exactly today's word (Normal, BIG = Big).
+- In play: player attribute `EquippedSizeTag` (classified public "render") and character attribute `SizeTag` = `WildCatchRules.playerWord(big,
+  word)`, set where `BigDinosaur` is set at every spawn, so a respawn keeps the dino and its word. `WildCatchService` and `WildTagClient`
+  read it: number = base x word x growth (Big Raptor 78 at growth 1).
+- Body: `Dinosaur.desiredScale` draws word multiplier x drawn growth (`WildCatchRules.bodyScale`); the hub stays x1. LEAD: capped at today's
+  largest drawn size 4.8 (growth 4 x BIG 1.2) so camera, collider, movement and vegetation stay inside what is verified; only Gigantic and
+  Jurassic dinos near full growth reach the cap, their number keeps growing (the s2.2 "21.3 studs" note left growth out).
+- My Dinos: the dino list carries `sizeTag` for caught copies (flag on only); each caught copy is its own card with a "Big 78" pill and a
+  "Size" row, EQUIP sends its word, the EQUIPPED tag follows the word, and a "Size" filter lists the owned words (`FusionSelection` field `sizeTag`).
+- With `SmallSpawnEnabled` (playtest) a fresh dino is drawn at 0.6 growth, so the shown start number is 0.6 x the table (Big Raptor 47,
+  Normal 39); the order and every catch comparison stay the same.
 
 **Slice 4: home zoo (gap 6).** **REPLACED 2026-12-10 (OWNER):** crystals now come only from dinos in pens at home, not from runs; see [266](266-crystal-pens-economy.md) (BD-1429..1434). The text below is history. Your caught dinos walk around your home spot in the cave hub (CaveHub, `CaveShowOff` pattern: cosmetic,
 server-side placement, at most 8 shown, rarest first); rarer ones earn a small crystal trickle while you are online (OWNER D4 yes; no

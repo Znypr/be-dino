@@ -476,6 +476,13 @@ return table.freeze({
     -- meets 2-3 Small wild dinos within 25 studs and the arrow points home after the first catch. Shared/WildRareRules.
     -- false = exactly slice 1. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildRareSpawnsEnabled = false,
+    -- BD-1448 (docs/261 slice 3, owner 2026-12-10 "use them in the next run to start going for bigger dinos faster"; needs
+    -- WildCatchEnabled): true = My Dinos lists caught copies by their size word ("Big 78") and equipping one starts the run at
+    -- base x that word: the size number, the tags and the drawn body (word multiplier x growth on the species' own model) follow
+    -- it. The word is checked on the server against the identity sidecar (a catch of that species with that word); every other
+    -- equip clears it. Additive profile field equippedSizeTag; old saves (no field) keep exactly today's size (Normal, BIG = Big).
+    -- false = exactly slice 2. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildCatchEquipSizeEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,
