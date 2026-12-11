@@ -205,6 +205,7 @@ function Sel.matches(d, filters): boolean
     if filters.big ~= nil and (d.big == true) ~= filters.big then return false end
     if filters.mutationId ~= nil and mutationOf(d) ~= filters.mutationId then return false end
     if filters.originKind ~= nil and d.originKind ~= filters.originKind then return false end
+    if filters.sizeTag ~= nil and d.sizeTag ~= filters.sizeTag then return false end -- BD-1448: a caught copy's size word
     if filters.cosmetics == "has" and not Sel.hasCosmetics(d) then return false end
     if filters.cosmetics == "none" and Sel.hasCosmetics(d) then return false end
     if filters.cosmetics == "equipped" and not ((d.equippedAuraId or "") ~= "" or (d.equippedTrailId or "") ~= "") then return false end
@@ -218,7 +219,7 @@ function Sel.filter(dinos, filters)
 end
 
 -- Distinct values present in the list, for the cycling filter chips.
-Sel.FilterFields = {"speciesId", "patternId", "stage", "colorId", "shiny", "big", "mutationId", "originKind", "cosmetics"}
+Sel.FilterFields = {"speciesId", "patternId", "stage", "colorId", "shiny", "big", "mutationId", "originKind", "cosmetics", "sizeTag"}
 function Sel.filterOptions(dinos, catalog)
     local seen = {}
     for _, field in Sel.FilterFields do seen[field] = {} end
@@ -231,6 +232,7 @@ function Sel.filterOptions(dinos, catalog)
         if g.secondaryColorId then seen.colorId[g.secondaryColorId] = true end
         seen.mutationId[mutationOf(d)] = true
         if d.originKind then seen.originKind[d.originKind] = true end
+        if type(d.sizeTag) == "string" then seen.sizeTag[d.sizeTag] = true end -- BD-1448: only caught copies carry one
     end
     local order = {speciesId = "speciesOrder", patternId = "patternOrder", colorId = "colorOrder", mutationId = "mutationOrder"}
     local options = {}

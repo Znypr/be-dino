@@ -74,7 +74,7 @@ local function makeWorld(cfg)
   PhysicsService={IsCollisionGroupRegistered=function() return true end,RegisterCollisionGroup=function() end,CollisionGroupSetCollidable=function() end},
   HttpService={JSONDecode=function() return {} end}}
  local mods={PrivateState={get=function() return nil end},Config=cfg,MovementEnvelope={collider=function() return 1,1,1,0 end},
-  HubScaleRules=HubScaleRules,SpawnGeometry=SpawnGeometry,CaveHubLayout=CaveHubLayout}
+  HubScaleRules=HubScaleRules,SpawnGeometry=SpawnGeometry,CaveHubLayout=CaveHubLayout,WildCatchRules=WildCatchRules} -- BD-1448
  mods.DinosaurVisual={render=function(character,scale,species,mutation)
   w.calls[#w.calls+1]={scale=scale,mutation=mutation}
   character:SetAttribute("VisualScale",scale)
@@ -204,7 +204,38 @@ for _,big in {true,false} do
  c:SetAttribute("GrowthScore",7500) w.Dino.syncScale(c)
  assert(near(c:GetAttribute("VisualScale"),4*f),"small spawn: the max is unchanged "..c:GetAttribute("VisualScale"))
 end
-print("hub scale: BIG, potion, growth, restore on the island, island and flag-off unchanged, small spawn 0.6 -> 4 (hub 1) ok")
+-- Case 7 (BD-1448): the REAL Dinosaur.luau with WildCatchEquipSizeEnabled: the character SizeTag is the caught word (else Normal / BIG = Big),
+-- the body is word x drawn growth capped at 4.8, the hub is still 1; flag off = no SizeTag and today's size.
+local function wordPlayer(big, word)
+ local a={EquippedSpeciesId="raptor",EquippedBig=big,EquippedSizeTag=word}
+ return {GetAttribute=function(_,k) return a[k] end}
+end
+for _,case in {{false,nil,"normal",1},{true,nil,"big",1.2},{false,"big","big",1.2},{true,"small","small",0.7},{false,"tiny","tiny",0.5},{false,"jurassic","jurassic",2}} do
+ for _,small in {false,true} do
+  local cfg=table.clone(if small then cfgSmall else cfgOn) cfg.WildCatchEquipSizeEnabled=true
+  local w=makeWorld(cfg)
+  local c=newChar(islandPos)
+  c:SetAttribute("RunState","Active") c:SetAttribute("DinoAttached",true) c:SetAttribute("GrowthMultiplier",1)
+  w.Dino.refreshForPlayer(c,wordPlayer(case[1],case[2]))
+  assert(c:GetAttribute("SizeTag")==case[3],"SizeTag "..tostring(case[3]))
+  local g0=H.drawnGrowthScale(0,small,0.6)
+  assert(near(c:GetAttribute("VisualScale"),math.min(4.8,g0*case[4])),"word body at spawn "..case[3]..": "..c:GetAttribute("VisualScale"))
+  c:SetAttribute("GrowthScore",7500) w.Dino.syncScale(c)
+  assert(near(c:GetAttribute("VisualScale"),math.min(4.8,4*case[4])),"word body at full growth, capped 4.8: "..case[3])
+  c.root.Position=hubPos
+  w.Dino.syncScale(c)
+  assert(c:GetAttribute("VisualScale")==1,"a word never changes the hub size")
+ end
+end
+do
+ local cfg=table.clone(cfgOn) cfg.WildCatchEquipSizeEnabled=false
+ local w=makeWorld(cfg)
+ local c=newChar(islandPos)
+ c:SetAttribute("RunState","Active") c:SetAttribute("DinoAttached",true)
+ w.Dino.refreshForPlayer(c,wordPlayer(false,"jurassic"))
+ assert(c:GetAttribute("SizeTag")==nil and near(c:GetAttribute("VisualScale"),1),"flag off: no SizeTag, today's size")
+end
+print("hub scale: BIG, potion, growth, restore on the island, island and flag-off unchanged, small spawn 0.6 -> 4 (hub 1), equipped size words (BD-1448) ok")
 '''
 
 def script():
@@ -216,6 +247,7 @@ def script():
             + 'local CaveHubLayout=' + wrapped('src/shared/CaveHubLayout.luau') + '\nmods.CaveHubLayout=CaveHubLayout\n'
             + 'local SpawnGeometry=' + wrapped('src/shared/SpawnGeometry.luau') + '\nmods.SpawnGeometry=SpawnGeometry\n'
             + 'local HubScaleRules=' + wrapped('src/shared/HubScaleRules.luau') + '\nmods.HubScaleRules=HubScaleRules\n'
+            + 'local WildCatchRules=' + wrapped('src/shared/WildCatchRules.luau') + '\n'
             + 'local Config=' + wrapped('src/shared/Config.luau') + '\n'
             + LUAU.replace('@@DINOSAUR@@', dino))
 

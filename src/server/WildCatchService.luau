@@ -242,7 +242,7 @@ function WildCatchService.start()
                 local runId = character:GetAttribute("RunId")
                 local active = character:GetAttribute("RunState") == "Active" and humanoid.Health > 0 and typeof(runId) == "string"
                 local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(character:GetAttribute("SpeciesId"), Config.SpeciesRarities),
-                    Rules.playerWord(character:GetAttribute("BigDinosaur")), HubScale.drawnGrowthScale(character:GetAttribute("GrowthScore"),
+                    Rules.playerWord(character:GetAttribute("BigDinosaur"), character:GetAttribute("SizeTag")), HubScale.drawnGrowthScale(character:GetAttribute("GrowthScore"),
                         (Config :: any).SmallSpawnEnabled == true, (Config :: any).SmallSpawnScale))) -- BD-1419: number and body grow together
                 table.insert(list, {player = player, character = character, runId = runId, active = active, number = number,
                     x = root.Position.X, y = root.Position.Y, z = root.Position.Z, speed = humanoid.WalkSpeed,

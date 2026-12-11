@@ -114,9 +114,47 @@ function R.display(n: any): number
     return math.floor((n :: number) + 0.5)
 end
 
--- Your own word: hatched / old dinos are Normal, the BIG trait is Big (docs/261 s2.5; equipping a caught word is slice 3).
-function R.playerWord(big: any): string
+-- Your own word: hatched / old dinos are Normal, the BIG trait is Big (docs/261 s2.5). BD-1448 (slice 3, Config.WildCatchEquipSizeEnabled):
+-- an equipped caught copy plays its own word (sizeTag = the character's SizeTag attribute, set by the server only with the flag on), so a
+-- Big Raptor catch starts at 65 x 1.2 = 78. Anything that is not a valid word falls back to today's Normal / Big.
+function R.playerWord(big: any, sizeTag: any): string
+    if R.validWord(sizeTag) then return sizeTag :: string end
     return if big == true then "big" else "normal"
+end
+
+-- BD-1448: the server's check before it stores an equipped word. instances = the DinosaurIdentity sidecar's `instances`; true only when
+-- it still holds a CAUGHT plain copy of speciesId with exactly that word (a client can never claim a word it did not catch; a copy fused
+-- away or let go takes its word with it).
+function R.ownsCaughtWord(instances: any, speciesId: any, word: any): boolean
+    if typeof(instances) ~= "table" or typeof(speciesId) ~= "string" or not R.validWord(word) then return false end
+    for _, d in instances do
+        if typeof(d) == "table" and d.speciesId == speciesId and d.sizeTag == word and (d.stage == nil or d.stage == "base")
+            and typeof(d.origin) == "table" and d.origin.kind == "catch" then
+            return true
+        end
+    end
+    return false
+end
+
+-- BD-1448: the shape check of the optional size word on the equip remote (before any profile read). nil = an ordinary equip.
+function R.equipWordShape(word: any): boolean
+    return word == nil or (typeof(word) == "string" and #word <= 12 and R.validWord(word))
+end
+
+-- BD-1448: the short card text of a caught copy ("Big 78": the word and its start number, growth 1), or nil for a dino without a word.
+function R.sizeLabel(word: any, base: any): string?
+    if not R.validWord(word) then return nil end
+    return R.tagText(word, R.sizeNumber(base, word, 1))
+end
+
+-- BD-1448 (docs/261 s2.2 "body follows the number"): the drawn body of an equipped word is word multiplier x drawn growth, capped at
+-- today's largest drawn size (growth 4 x BIG 1.2 = 4.8) so camera, collider, movement and vegetation rules stay inside what is verified;
+-- only a Gigantic / Jurassic dino near full growth reaches the cap (its number keeps growing).
+R.MaxBodyScale = 4.8
+function R.bodyScale(word: any, drawnGrowth: any): number
+    local m = if R.validWord(word) then R.Multiplier[word] else 1
+    local g = if finite(drawnGrowth) and (drawnGrowth :: number) > 0 then drawnGrowth :: number else 1
+    return math.min(R.MaxBodyScale, m * g)
 end
 
 function R.canCatch(mine: any, theirs: any): boolean

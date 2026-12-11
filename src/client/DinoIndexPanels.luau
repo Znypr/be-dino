@@ -276,7 +276,7 @@ function Panels.species(ctx)
             equipButton.BackgroundColor3 = if on then offColor else C.accent
         end
     end
-    for _, attribute in {"EquippedSpeciesId", "EquippedGenesJson", "EquippedShiny", "EquippedBig", "EquippedEventMutation"} do
+    for _, attribute in {"EquippedSpeciesId", "EquippedGenesJson", "EquippedShiny", "EquippedBig", "EquippedEventMutation", "EquippedSizeTag"} do
         table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(function() if st.loaded then refreshEquipped() end end))
     end
 
@@ -314,6 +314,8 @@ function Panels.species(ctx)
         if d.big == true then table.insert(special, "BIG") end
         if type(d.mutationId) == "string" and d.mutationId ~= "" then table.insert(special, Sel.name(catalog, "mutations", d.mutationId)) end
         if #special > 0 then table.insert(rows, {"Special", table.concat(special, " • ")}) end
+        local sizeText = MyDinos.sizeLabel(d, Config.SpeciesRarities) -- BD-1448: "Big 78", the run starts at this number
+        if sizeText then table.insert(rows, {"Size", sizeText}) end
         for i, row in rows do L.row(host, i, 296 - 2 * Kit.PanelPad, row[1], row[2]) end
     end
 
@@ -400,7 +402,7 @@ function Panels.species(ctx)
             if d then
                 if st.equippedId == d.instanceId then ctx.notify("Already equipped", C.gold) return end
                 local request = MyDinos.equipRequest(d)
-                if request then ctx.equip(request.speciesId, request.variantKey) end
+                if request then ctx.equip(request.speciesId, request.variantKey, request.sizeTag) end
             else
                 ctx.equip(speciesId, nil)
             end
@@ -447,7 +449,7 @@ function Panels.species(ctx)
             if d then
                 if st.equippedId == d.instanceId then ctx.notify("Already equipped", C.gold) return end
                 local request = MyDinos.equipRequest(d)
-                if request then ctx.equip(request.speciesId, request.variantKey) end
+                if request then ctx.equip(request.speciesId, request.variantKey, request.sizeTag) end
             else
                 ctx.equip(speciesId, nil)
             end
@@ -487,6 +489,8 @@ function Panels.species(ctx)
             end
             if found then mutationId = found else table.insert(pills, text) end
         end
+        local sizeText = MyDinos.sizeLabel(d, Config.SpeciesRarities) -- BD-1448: a caught copy shows "Big 78" (nil for every other dino)
+        if sizeText then table.insert(pills, sizeText) end
         local rows = MyDinos.cardRows(#pills, mutationId ~= nil)
         local previewView: ViewportFrame? = nil
         local entryRef: any = nil
@@ -506,7 +510,7 @@ function Panels.species(ctx)
         -- BD-507: SHINY / BIG pills in one row, the mutation badge in its own row, both UNDER the thumbnail (never over the dino).
         local pillX = 4
         for _, text in pills do
-            local width = if text == "SHINY" then 54 else 40
+            local width = if text == "SHINY" then 54 elseif text == sizeText then math.min(MyDinos.Card.w - 8, 12 + 8 * #text) else 40
             pill(button, text, if text == "SHINY" then C.gold else C.purple, UDim2.fromOffset(width, MyDinos.Card.pillH), UDim2.fromOffset(pillX, rows.pillY), if text == "SHINY" then C.outline else C.text)
             pillX += width + 4
         end

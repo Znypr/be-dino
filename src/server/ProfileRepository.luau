@@ -319,6 +319,16 @@ local function equippedPlain(profile: any): boolean
     local entry = profile.collection[profile.equippedSpeciesId]
     return typeof(entry) == "table" and typeof(entry.base) == "number" and (entry.base > 0 or ProgressionRules.eventMutation(entry) ~= nil)
 end
+-- BD-1448 (docs/261 slice 3, Config.WildCatchEquipSizeEnabled): the caught size word the equipped dino plays, or nil. The additive field
+-- `profile.equippedSizeTag` counts only with the flag on, for the plain copy of the equipped species, while the identity sidecar still
+-- holds a caught copy of that species with that word; anything else (old profiles have no field) = nil = today's Normal / Big.
+local function equippedSizeTag(profile: any): string?
+    if (Config :: any).WildCatchEquipSizeEnabled ~= true or profile.equippedSizeTag == nil or not equippedPlain(profile) then return nil end
+    local Wild = require(ReplicatedStorage.Shared.WildCatchRules)
+    local identity = profile.dinosaurIdentity
+    if not identityAvailable(identity) or not Wild.ownsCaughtWord(identity.instances, profile.equippedSpeciesId, profile.equippedSizeTag) then return nil end
+    return profile.equippedSizeTag
+end
 
 -- BD-044: metrics.rarest and revealSkip were saved on the old three-tier species scale
 -- (1 Common, 2 Rare, 3 Legendary) until profile.rarityScale exists. Migrate once, additively, and
@@ -591,6 +601,7 @@ local function syncAttributes(player: Player, profile: any)
     player:SetAttribute("EquippedSpeciesId", equippedId)
     local traits = if equippedPlain(profile) then nil else EggTraits.selected(collection[equippedId], equippedKey) -- BD-1000: the plain copy plays no traits
     player:SetAttribute("EquippedBig", traits ~= nil and traits.big)
+    if (Config :: any).WildCatchEquipSizeEnabled == true then player:SetAttribute("EquippedSizeTag", equippedSizeTag(profile)) end -- BD-1448
     player:SetAttribute("EquippedShiny", traits ~= nil and traits.shiny)
     player:SetAttribute("EquippedGenesJson",HttpService:JSONEncode(if traits then traits.genes else nil))
     player:SetAttribute("AccountLevel",ProgressionRules.level(progress))
@@ -1171,6 +1182,7 @@ local shared = {
     enqueueChestIds = enqueueChestIds,
     equippedOf = equippedOf,
     equippedPlain = equippedPlain,
+    equippedSizeTag = equippedSizeTag,
     findOperation = findOperation,
     handleLeaseLost = handleLeaseLost,
     hasSettledRun = hasSettledRun,

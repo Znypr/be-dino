@@ -215,7 +215,7 @@ local function step()
         lastCount = n
     end
     local mine = Rules.display(Rules.sizeNumber(Rules.baseNumber(character:GetAttribute("SpeciesId"), Config.SpeciesRarities),
-        Rules.playerWord(character:GetAttribute("BigDinosaur")), HubScale.drawnGrowthScale(character:GetAttribute("GrowthScore"),
+        Rules.playerWord(character:GetAttribute("BigDinosaur"), character:GetAttribute("SizeTag")), HubScale.drawnGrowthScale(character:GetAttribute("GrowthScore"),
             (Config :: any).SmallSpawnEnabled == true, (Config :: any).SmallSpawnScale))) -- BD-1419: same function as the drawn body
     local me = root.Position
     folder = folder or workspace:FindFirstChild(Rules.FolderName)
