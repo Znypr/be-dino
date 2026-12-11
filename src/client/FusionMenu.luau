@@ -436,8 +436,39 @@ local function resultRatio(): number
 end
 
 -- Result preview (right column): big picture of the new dino + name + guarantee line.
-local function resultBox(parent: Frame, speciesId: string?, stageId: string, traits, big: boolean, fixed: any?)
+local function resultBox(parent: Frame, speciesId: string?, stageId: string, traits, big: boolean, fixed: any?, compact: boolean?)
     local recipe = Sel.stage(stageId)
+    if L and fixed and compact then
+        -- BD-1460: a short result panel (Kit.fusionLayout compact): the picture fills the card, the NEW / tier badge sits on its top-left
+        -- corner (over the picture, never over the name), the name is one line under it; nothing overlaps at 667 x 375.
+        local nameH = Kit.Fusion.nameH
+        local box: Frame = L.card(parent, "Result", UDim2.fromOffset(fixed.w, fixed.h), UDim2.new())
+        box.Name = "Result"
+        local picH = math.max(fixed.h - nameH - 4, 0)
+        local tierId = (Theme :: any).ImageIds and (Theme :: any).ImageIds["tier_" .. stageId]
+        local badgeX = 4
+        if type(tierId) == "string" and tierId ~= "" then
+            local icon = Instance.new("ImageLabel")
+            icon.Name, icon.BackgroundTransparency, icon.Image, icon.ScaleType, icon.ZIndex = "TierBadge", 1, tierId, Enum.ScaleType.Fit, box.ZIndex + 3
+            icon.Size, icon.Position, icon.Parent = UDim2.fromOffset(22, 22), UDim2.fromOffset(4, 2), box
+            badgeX = 28
+        end
+        local badge = W.label(box, "NEW " .. string.upper(if recipe then recipe.name else stageId), UDim2.new(0.6, -badgeX, 0, 20), UDim2.fromOffset(badgeX, 3), 16, C.outline)
+        badge.Name, badge.ZIndex, badge.TextXAlignment = "Badge", box.ZIndex + 3, Enum.TextXAlignment.Left
+        ink(badge, "value")
+        if speciesId then
+            local view = Preview.add(box, speciesId, stageId)
+            view.Size, view.Position = UDim2.new(1, -8, 0, picH), UDim2.fromOffset(4, 2)
+            PreviewTraits.add(view, traits)
+            local who = Sel.name(catalog, "species", speciesId, "Dino")
+            ink(W.label(box, (if recipe then recipe.name else "") .. " " .. who, UDim2.new(1, -8, 0, nameH), UDim2.new(0, 4, 1, -(nameH + 2)), 20, C.text)).Name = "ResultName"
+        else
+            local mark = ink(W.label(box, "?", UDim2.new(1, 0, 0, picH), UDim2.fromOffset(0, 2), math.clamp(picH - 4, 14, 80), C.outline), "label")
+            mark.Name = "ResultMark"
+            ink(W.label(box, "Your new dino", UDim2.new(1, -8, 0, nameH), UDim2.new(0, 4, 1, -(nameH + 2)), 20, C.text)).Name = "ResultName"
+        end
+        return box
+    end
     local resultSize = if fixed then UDim2.fromOffset(fixed.w, fixed.h) else UDim2.new(1, 0, if big then .62 else resultRatio(), 0)
     local box: Frame = if L then L.card(parent, "Result", resultSize, UDim2.new()) else W.box(parent, resultSize, UDim2.new(), W.StageColors[stageId] or C.gold, 10)
     box.Name = "Result"
@@ -566,12 +597,14 @@ updateColumn = function()
     local ready = state.quoteStatus == "ready" and state.quote ~= nil and state.quoteKey == currentKey()
     local speciesId = if state.quote then state.quote.speciesId else (if first then first.speciesId else nil)
     local rl = col.lay
-    local resultFrame = resultBox(right, speciesId, state.targetStage, nil, false, if rl then rl.result else nil)
+    local compact = rl ~= nil and rl.compact == true -- BD-1460: the short result panel stack (Kit.fusionLayout)
+    local resultFrame = resultBox(right, speciesId, state.targetStage, nil, false, if rl then rl.result else nil, compact)
     local guaranteeText = if recipe and recipe.approved then "Guaranteed: " .. recipe.name .. "!" else Sel.LockedStageText
     local guarantee = W.label(right, guaranteeText, if rl then UDim2.fromOffset(rl.guarantee.w, rl.guarantee.h) else UDim2.new(1, 0, 0, 28),
         if rl then UDim2.fromOffset(rl.guarantee.x, rl.guarantee.y) else UDim2.new(0, 0, resultRatio(), 4), 22, C.accent)
     if rl then inkColour(guarantee, if recipe and recipe.approved then INK_GOOD else L.tone("label")) end
     guarantee.Name = "Guarantee"
+    if compact then guarantee.Visible = false end -- BD-1460: the badge on the picture says the tier; a locked tier says so in the odds message
     local chips = Instance.new("ScrollingFrame")
     chips.Name, chips.BackgroundTransparency, chips.BorderSizePixel = "Odds", 1, 0
     chips.Size, chips.Position = UDim2.new(1, 0, 1 - resultRatio(), -(T + 70)), UDim2.new(0, 0, resultRatio(), 34)
@@ -586,7 +619,8 @@ updateColumn = function()
             end
         end
     else
-        local msg = W.label(chips, state.quoteMessage, UDim2.new(1, -6, 0, 56), UDim2.new(), 18, if state.quoteStatus == "error" then C.red else C.gold)
+        local msgH = if compact then math.min(56, rl.odds.h) else 56 -- BD-1460: the whole message shows inside a short odds area (no cut line)
+        local msg = W.label(chips, state.quoteMessage, UDim2.new(1, -6, 0, msgH), UDim2.new(), 18, if state.quoteStatus == "error" then C.red else C.gold)
         if L then if state.quoteStatus == "error" then inkColour(msg, INK_BAD) else ink(msg, "value") end end
         msg.Name = "Message"
     end
@@ -595,6 +629,7 @@ updateColumn = function()
         if rl then UDim2.fromOffset(rl.note.x, rl.note.y) else UDim2.new(0, 0, 1, -(T + 34)), 17, Dim)
     if rl then ink(calm, "label") end
     calm.Name = "OddsNote"
+    if compact then calm.TextYAlignment = Enum.TextYAlignment.Top end -- BD-1460: two 14 px lines (Kit.Fusion.noteH2), never cut
     col.fuse.BackgroundColor3 = if ready then C.accent elseif L then GREY else C.card
     col.fuse.Text = if ready then "FUSE!" elseif #state.selection < need then "Pick " .. (need - #state.selection) .. " more" else "FUSE"
 end
