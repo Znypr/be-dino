@@ -79,14 +79,14 @@ task.spawn(function()
 end)
 
 -- the welcome line: one calm banner at the top, once per join
-local function welcome(amount: number)
+local function welcome(amount: number, text: string?)
     if amount <= 0 then return end
     local gui = Instance.new("ScreenGui")
     gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "PenWelcome", false, 20
     local t = Instance.new("TextLabel")
     t.AnchorPoint, t.Position, t.Size = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.16), UDim2.fromScale(0.6, 0.07)
     t.BackgroundTransparency, t.Font, t.TextScaled, t.TextColor3 = 1, Enum.Font.FredokaOne, true, GREEN
-    t.Text = R.welcomeText(amount)
+    t.Text = text or R.welcomeText(amount)
     local stroke = Instance.new("UIStroke")
     stroke.Thickness, stroke.Color = 3, INK
     stroke.Parent = t
@@ -108,3 +108,31 @@ PrivateState.onChanged("PenWelcomeCrystals", function()
         welcome(amount)
     end
 end)
+
+-- docs/266 s6.1 A (LEAD 2026-12-11): the one-time starter gift. Credited by the server at once; the line waits until the player stands near
+-- their own pen, so "Your dinos found 50 crystals!" is said where the dinos are (a fresh player gets it on the first visit home).
+local NEAR = 70
+local function nearOwnPen(): boolean
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+    local folder = workspace:FindFirstChild("BeDinoPens")
+    if not root or not folder then return false end
+    for _, plot in folder:GetChildren() do
+        local center = plot:GetAttribute("PenCenter")
+        if plot:GetAttribute("OwnerUserId") == player.UserId and typeof(center) == "CFrame" then
+            return (root.Position - center.Position).Magnitude <= NEAR
+        end
+    end
+    return false
+end
+local giftShown = false
+local function giftCheck()
+    local amount = PrivateState.num("PenStarterGift")
+    if giftShown or amount <= 0 then return end
+    giftShown = true
+    task.spawn(function()
+        while not nearOwnPen() do task.wait(0.5) end
+        welcome(amount, R.starterGiftText(amount))
+    end)
+end
+PrivateState.onChanged("PenStarterGift", giftCheck)
+task.defer(giftCheck) -- the server pays at join, often before this script listens (Studio 2026-12-11): read the value already there

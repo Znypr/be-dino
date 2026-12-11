@@ -43,7 +43,7 @@ Everything above is switched by one flag, `CrystalPensEnabled` (default off; pla
 - **Built 2026-12-11 (BD-1443):** pen dinos at real size (ScaleLadder height x size word) walk and idle around their pen on each client (`client/LowPolyAnimator`, cosmetic); `client/PenLabels` shows the label over each dino, full size only in the nearest pen, fading with distance elsewhere.
 - **No collect pad: income comes in by itself.** Each dino sends a green "+5" floating up as it earns, and the crystal counter pops (juice rules, [245](245-juice-pass.md)). Credited by the server on its own clock, exactly once (`penClaimAt`).
 - **A sign over the pen** reads "<name>'s pen", the total "+94 / min", and "Earns while you're away (up to 4 h)".
-- **Pen spots** = how many dinos fit. Start with 4; buy more with crystals (s6), up to 12. When it is full, "Your pen is full!" shows in red.
+- **Pen spots** = how many dinos fit. Start with 4; buy more with crystals (s6), up to 12. No red "full" line (s6.1 B, LEAD 2026-12-11): when the next spot is affordable a green "More room: N" shows (slice 3).
 - **Filling:** new players' pens fill themselves with their best dinos (highest income first). "My Dinos" gets a **Put in pen / Take out** button. A dino can be in the pen AND be the one you play: owning it is enough (LEAD: simpler for kids, no "my best dino can't work" trade-off).
 - **Where: the homes room behind the cave hub (OWNER 2026-12-10: "pens should not be on main island").** It is a cave room reached by a tunnel from the hub with a "Pens" sign, with the pens in a row (BD-1437, Steal-an-Egg style bases). Mocks: `docs/evidence/2026-12-10-crystal-pens/12-14` (option A). The meadow ring on the island (option B, pictures 10-11) is dropped. Code rule: `PenRules.offIsland` refuses any pen box that overlaps the island square (+-420 studs). PenService skips such a spot, and `tools/verify_pens.py` checks every spot. Slice 1's 4 compact plots in the hub are a stand-in until the room is built.
 - **Built 2026-12-11 (BD-1437):** `CaveHubLayout.Homes` adds the room (3 ovals behind the Hall of Fame, ceiling 40) and the tunnel from the south-east nook, only when `CrystalPensEnabled` and `CaveHub` are on. The 4 pens sit in a 2x2 with a walkway, built from the Blender kit, under a PENS arch at the tunnel mouth. Checked by `tools/verify_homes_room.py`; pictures `docs/evidence/2026-12-11-homes-room/`.
@@ -80,7 +80,8 @@ Pens keep earning while you are away, **up to 4 hours** of income (LEAD, PROVISI
 ## 6. Spending (the sinks)
 Existing shop lines stay: trails (speed), auras (growth), potions, the condition shop, the random egg (150), fast travel. New: **pen spots** 5th 250, 6th 600, 7th 1,200, 8th 2,500, 9th 5,000, 10th 9,000, 11th 15,000, 12th 25,000 (PROVISIONAL). No Robux in this spec: crystal packs stay off sale; any paid pen or income boost is a later owner decision behind its own off flag.
 
-### 6.1 Balance proposal (2026-12-11, for the lead to decide; numbers only, PROVISIONAL)
+### 6.1 Balance proposal (2026-12-11)
+**LEAD 2026-12-11: A and B approved as proposed.** Built: A and B part 1 (BD-1450); slice 3 (buy spots, 5th 100 / 6th 400, green "More room: N" only when affordable) next.
 Measured in Studio on the playtest build (docs/evidence/2026-12-11-pens-on): a brand-new player's first visit home has the Compy plus 5 Tiny / Small catches, the pen earns **+4 / min**, and the sign says red "Your pen is full!" (6 dinos, 4 spots). The session-1 smoke gives +6-8 / min after the first hatch. At 4 / min the first aura (Meadow Glow, 60) takes 15 min and the first potion (20) 5 min: too slow for s5.6 ("first buy within about 3 minutes").
 
 **A. First buy within 3 minutes: a one-time pen starter gift (recommended).**
