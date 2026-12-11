@@ -93,7 +93,7 @@ Generated.Food = {
 Generated.Landmarks = {
     landmark_v3_giant_tree = {assetId = "126740053119061", site = "giant_tree", height = 88, colliders = {{0, .2, 0, .22, .4, .22}}},
     landmark_v3_lagoon_arch = {assetId = "98605517737411", site = "lagoon_arch", height = 46, colliders = {{-.36, .4, 0, .26, .8, .9}, {.36, .4, 0, .26, .8, .9}, {0, .88, 0, 1, .24, .9}}},
-    landmark_v3_fossil_statue = {assetId = "103276379519605", site = "fossil_statue", height = 40, colliders = {{0, .06, 0, .9, .12, .9}, {0, .5, 0, .45, .8, .5}}},
+    -- BD-1470 (owner 2026-12-11, "Yes, remove it"): the 40-stud fossil statue (103276379519605) is gone; WorldV3's fossil_statue site stays a clearing.
     landmark_v3_waterfall = {assetId = "82497121541738", site = "waterfall", height = 50, flip = true, colliders = {{-.4, .45, 0, .2, .9, .8}, {.4, .45, 0, .2, .9, .8}}}, -- front is +Z
     -- BD-1470 (owner 2026-12-11, "remove this statue ... not a fan of the big statues currently"): the BD-1371 centre egg-in-nest monument is gone;
     -- WorldV3.Centrepiece stays an open clearing. An entry with site = "centre" here would put a mesh back on it (Arena reads it, rotX supported).
