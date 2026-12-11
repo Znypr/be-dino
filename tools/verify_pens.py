@@ -288,8 +288,8 @@ def guards(t):
         problems.append('Config.CrystalPensEnabled must ship false exactly once')
     if '_flag_off("CrystalPensEnabled",' not in t['profiles']:
         problems.append('release_profiles.py must pin CrystalPensEnabled off in the default profile')
-    if re.search(r'Rule\("CrystalPensEnabled", "set", True', t['profiles']):
-        problems.append('the playtest profile stays off until the owner OKs the pictures')
+    if not re.search(r'Rule\("CrystalPensEnabled", "set", True, reason="[^"]*OWNER 2026-12-11', t['profiles']):
+        problems.append('the playtest profile turns the pens on (OWNER 2026-12-11), the default stays off')
     eggs = t['eggs']
     for needle, why in (
             ('    local pensEconomy = (Config :: any).CrystalPensEnabled == true\n    if pensEconomy then outcome.crystals = 0 end\n', 'run crystals off with the flag'),
