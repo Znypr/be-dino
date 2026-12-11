@@ -16,7 +16,7 @@ Spec: [65](65-intake-notifications.md). This is playtest scope (owner, 2026-10-1
 - **Hatch batches:** each egg's reveal is the feedback. When a batch ends, one card says
   "12 dinos hatched / Best: Shiny Rare Triceratops". It is gold when the best find is Epic, Legendary or Shiny.
 - **No raw error codes.** Server codes such as `insufficient_crystals` map to short copy ("Not enough
-  Crystals"). Unknown codes show "Oops! Please try again" (BD-1000: the old text was 31 characters and the 30-character toast cut it).
+  Crystals"). Unknown codes show "Oops! Please try again" ([BD-1000](kanban/rows/BD-1000.md): the old text was 31 characters and the 30-character toast cut it).
 
 ## How
 - `src/shared/NotifyQueue.luau` is pure and has no Roblox dependencies, with the clock passed in. It
@@ -29,14 +29,14 @@ Spec: [65](65-intake-notifications.md). This is playtest scope (owner, 2026-10-1
   adds `kind/key/icon/body/tint/amount/format`. Motion off means no slide or pop.
 - Icons reuse bound art: `amber` (crystals), `trophy` (level), `egg`, `egg_nest`, `shield`, the weather
   icons, and a native potion bottle. No new art was made in code. The 5 dedicated icons and the
-  card plate remain BD-068 (art pipeline, docs/72).
+  card plate remain [BD-068](kanban/rows/BD-0068.md) (art pipeline, [docs/72](72-ui-copy-and-asset-standards.md)).
 
 ## Wired events
 Crystals gained, weather started, level up, special (event-mutation) egg caught, new egg nest, nest
 opened, nest status, too dangerous to go home, potion shop restocked, shop/equip/mutate success and
 failures, hatching stopped, hatch-batch summary.
 **Not yet:** fusion success (the fusion reveal already celebrates), "new dino discovered", potion expired,
-daily objectives (BD-072+). Sounds keep their existing hooks (BD-070 not needed for the playtest).
+daily objectives ([BD-072](kanban/rows/BD-0072.md)+). Sounds keep their existing hooks ([BD-070](kanban/rows/BD-0070.md) not needed for the playtest).
 
 ## Welcome back card (BD-1168, 2026-11-11, [223](223-welcome-back.md))
 Behind `Config.WelcomeBackEnabled` (playtest profile only): when a nest finished while the player was away, the session opens with one

@@ -1,6 +1,6 @@
 # 201 Menus in small windows: shop tabs, toasts, the rail in a run, class icons (BD-1101, 1102, 1103, 1105, 1099, 1082)
 
-Written 2026-10-19. Label: **CURRENT BUILD** after this change, proved **offline only** (a layout mock, no Studio, no phone). Source of the defects: Studio round 6 ([199](199-studio-round6-shop-toasts-check.md), pictures 360 to 379) and Studio round 5 ([197](197-studio-round5-verification.md)), plus the owner's picture 115 (the rail on the island). The Studio re-check is BD-1106.
+Written 2026-10-19. Label: **CURRENT BUILD** after this change, proved **offline only** (a layout mock, no Studio, no phone). Source of the defects: Studio round 6 ([199](199-studio-round6-shop-toasts-check.md), pictures 360 to 379) and Studio round 5 ([197](197-studio-round5-verification.md)), plus the owner's picture 115 (the rail on the island). The Studio re-check is [BD-1106](kanban/rows/BD-1106.md).
 
 ## What the owner saw (plain words)
 
@@ -14,7 +14,7 @@ Written 2026-10-19. Label: **CURRENT BUILD** after this change, proved **offline
 
 | # | Cause | Fix |
 | --- | --- | --- |
-| 1 | Two causes. (a) A raw tap was sent to the HUD button under the menu (the BD-1083 cause; the fix is in `HubTravelClient.routeTap`, asking `ModalClose.onBackdrop`). (b) The shop laid its tabs and cards out for the panel scale (0.8), but at 500 px the body is drawn smaller again to fit the width (0.57 in all). The 44 px floor then grew every button from its middle: the tabs grew up over the heading strip and down over the cards. | `ShopScreens` asks `ModalCompact.bodyScale()` (the scale really drawn) and uses the phone layout in every compact window, also with a mouse. Card height, header strip, footer follow the room. |
+| 1 | Two causes. (a) A raw tap was sent to the HUD button under the menu (the [BD-1083](kanban/rows/BD-1083.md) cause; the fix is in `HubTravelClient.routeTap`, asking `ModalClose.onBackdrop`). (b) The shop laid its tabs and cards out for the panel scale (0.8), but at 500 px the body is drawn smaller again to fit the width (0.57 in all). The 44 px floor then grew every button from its middle: the tabs grew up over the heading strip and down over the cards. | `ShopScreens` asks `ModalCompact.bodyScale()` (the scale really drawn) and uses the phone layout in every compact window, also with a mouse. Card height, header strip, footer follow the room. |
 | 2 | The toast rule only knew the Crystals plate. | New pure rule `src/shared/ToastSlot.luau`, used by `Toasts.luau`: see below. |
 | 3 | Fixed design heights (a 24 px text box, a 132 px potion card, 44 px buttons 19 px apart) while the floor makes text and buttons bigger. | Heights follow the floors (`textPx`, `fitH`, `buttonH` in `ShopScreens`); the rarity chip is as wide as its word. On a desktop window every number is the old one (checked). |
 | 4 | `HubTravelClient.applyDimming` relabelled four buttons "At home". | They are hidden in a run (`RailRun`); the rail closes up. |

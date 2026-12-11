@@ -26,6 +26,26 @@ local W = Rules.Config
 local C = Theme.Colors
 local COLOURS = {green = C.accent, white = C.text, red = C.red}
 local TAG_PX = 24 -- tag words (handbook text floor is 14 px)
+-- BD-1473 (Config.RunHudV3Enabled): the run HUD's catch hotbar shows the carried catches, so the DINOS n/5 plate stays hidden; off = as before
+local hotbarOn = (Config :: any).RunHudV3Enabled == true and (Config :: any).PhoneHudZonesEnabled == true
+-- BD-1473 (LEAD review of #806): with the run HUD the catch toast is short, "Caught a Compy!" (no size word), and never cut off with "...":
+-- a name that would not fit the toast lane gives "Caught a dino!" (RunHudRules.catchTip; measured with TextService, room for "  x9").
+local RunHudRules: any = if hotbarOn then require(Shared:WaitForChild("RunHudRules")) else nil
+local function catchTip(speciesName: string): string
+    local pg = Players.LocalPlayer:FindFirstChild("PlayerGui")
+    local hud = if pg then pg:FindFirstChild("BeDinoUI") else nil
+    local lane = if hud then hud:GetAttribute("ToastLaneRect") else nil
+    local size = if hud then hud:GetAttribute("ToastLaneText") else nil
+    local fits = nil
+    if typeof(lane) == "Rect" and typeof(size) == "number" then
+        local room = lane.Width - math.floor(lane.Height / 2 * 0.9) - 8 -- the lane row: icon (90 % of a line) + a small gap
+        fits = function(text: string): boolean
+            local w = game:GetService("TextService"):GetTextSize(text .. "  x9", size, Enum.Font.FredokaOne, Vector2.new(10000, 10000)).X
+            return w + 6 <= room -- + the text outline
+        end
+    end
+    return RunHudRules.catchTip(speciesName, fits)
+end
 local ARROW_MARGIN = 56
 
 local player = Players.LocalPlayer
@@ -242,7 +262,8 @@ local function readNotes(character: Model)
     if typeof(text) ~= "string" then return end
     local kind, word, species = string.match(text, "^(%a+)|(%a+)|([%w_]+)$")
     if kind == "caught" then
-        notify(Rules.caughtText(word, Rules.speciesName(species, Config.SpeciesDisplayNames)), C.gold, "wild_catch")
+        local name = Rules.speciesName(species, Config.SpeciesDisplayNames)
+        notify(if hotbarOn then catchTip(name) else Rules.caughtText(word, name), C.gold, if hotbarOn then "wild_catch_" .. species else "wild_catch") -- BD-1473: "x2" only for the same species
         Sfx.play("pickup_hi")
         local n = character:GetAttribute("WildCatchCount")
         if Rules.bagFull(n) then notify(Rules.Notes.full, C.gold, "wild_full") end
@@ -267,7 +288,7 @@ local function step()
     readNotes(character)
     local carriedNow = character:GetAttribute("WildCatchCount")
     local n = if typeof(carriedNow) == "number" then carriedNow else 0
-    plate.Visible = true
+    plate.Visible = not hotbarOn -- BD-1473: with the run HUD v2 the catch hotbar (client/RunHud) is the count
     if n ~= lastCount then
         count.Text = Rules.countText(n)
         if n > lastCount and Theme.MotionEnabled then

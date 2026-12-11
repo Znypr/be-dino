@@ -45,7 +45,7 @@ To add a transaction: put it in the part that owns its feature (or add a new `Pr
 
 ## Size guard
 
-* `tools/verify_server_module_size.py` (CI, with `--selftest`) fails when any hand-written file under `src/` (server, client AND shared, since BD-623) is over **120,000 bytes** (LF) and warns above 90,000. Split by feature before it gets there. See "Size guard audit" below.
+* `tools/verify_server_module_size.py` (CI, with `--selftest`) fails when any hand-written file under `src/` (server, client AND shared, since [BD-623](kanban/rows/BD-0623.md)) is over **120,000 bytes** (LF) and warns above 90,000. Split by feature before it gets there. See "Size guard audit" below.
 * `tools/verify_load.py` `MAX_EMBED_BYTES` goes back from 140,000 to **100,000**: the largest module any harness embeds is `IconTiles` at 72 KB; the two generated art tables (164 KB, 203 KB) stay out as before.
 
 ## Not done, and why
@@ -100,7 +100,7 @@ The highest local peaks (any scope):
 
 ### Growth since 16 Oct (what to watch)
 
-* **`WeatherVisuals.client.luau`: main chunk 110 -> 147 locals and 48.9 -> 69.1 KB in 15 commits.** At that rate it reaches the 185 line within about one more day of weather work. It is the first file to fix. **Done later the same day (BD-627, [153](153-weather-visuals-split.md)): split into six client modules, main chunk 147 -> 85 locals; the 147 and 69 KB figures in this audit are the state before that split (integration sweep, [156](156-integration-sweep-2026-10-18.md)).**
+* **`WeatherVisuals.client.luau`: main chunk 110 -> 147 locals and 48.9 -> 69.1 KB in 15 commits.** At that rate it reaches the 185 line within about one more day of weather work. It is the first file to fix. **Done later the same day ([BD-627](kanban/rows/BD-0627.md), [153](153-weather-visuals-split.md)): split into six client modules, main chunk 147 -> 85 locals; the 147 and 69 KB figures in this audit are the state before that split (integration sweep, [156](156-integration-sweep-2026-10-18.md)).**
 * `Bootstrap.client.luau`: +27 KB in 63 commits (the `mountHud` wrap cut the main chunk from 199 to 144 locals; the file itself is still the biggest). It is now frozen by a ratchet (below).
 * `BiomePlacement.luau` 24 -> 64 KB (data tables 16 KB, `generate` 28 KB, one function at 86 locals), `TouchLayout.luau` 11 -> 34 KB, `Arena.luau` 16 -> 30 KB, `FusionMenu.luau` 46 -> 58 KB, `HatchSequence.luau` 69 -> 77 KB.
 * `SettingsMenu.luau` is small (7.9 KB, 16 locals): no split needed.

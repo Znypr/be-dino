@@ -1,7 +1,7 @@
 # Milestone 1 private playtest: release, load/device and rollback runbook
 
 **Status 2026-10-13: tooling and procedure prepared; owner publish pending.** Covers
-BD-004 (private place record), BD-019 (device/load) and BD-020 (private release and
+[BD-004](kanban/rows/BD-0004.md) (private place record), [BD-019](kanban/rows/BD-0019.md) (device/load) and [BD-020](kanban/rows/BD-0020.md) (private release and
 rollback) in [Kanban](07-kanban.md), which alone owns their status. Nothing in this
 document has been published to Roblox. The offline load results below show how
 ProfileRepository transactions and DataStore budgets behave. They are **not** device,
@@ -16,7 +16,7 @@ paid-random features stay off.** Target devices are **desktop and one Android ph
 ## 1. Release configuration (`--profile playtest`)
 
 `python tools/build.py` is unchanged. It still produces the development build
-`build/BeDino-BuildNNN.rbxlx`, which CI checks and uploads. This file and its manifest are **generated and not committed** (ignored since BD-419, so merges no longer conflict on them); regenerate locally with `python tools/build.py` or download the CI artifact `BeDino-current-build`.
+`build/BeDino-BuildNNN.rbxlx`, which CI checks and uploads. This file and its manifest are **generated and not committed** (ignored since [BD-419](kanban/rows/BD-0419.md), so merges no longer conflict on them); regenerate locally with `python tools/build.py` or download the CI artifact `BeDino-current-build`.
 
 `python tools/build.py --profile playtest` packages the same sources and rewrites a few
 values in the **generated** Config only. `src/` is never modified. The output goes to
@@ -41,7 +41,7 @@ All rules live in **one place**, [`tools/release_profiles.py`](../tools/release_
 | `ReleaseProfile` | must be `"development"` | **set** `"playtest"` | Marks the generated place |
 | `ProfileDataStoreName` | ≤50 chars | **set** from `PlaytestProfileDataStoreName`, must match `BeDino_Playtest_<Tag>_v<N>` | Isolated playtest store |
 | `PlaytestUniverseId`, `PlaytestPlaceId` | 0 or an ID | **must be positive** | BD-004 record (see §2) |
-| `IdentityPersistentEnabled`, `IdentityFusionPreviewEnabled` | must be `false` | **set** `true` | BD-064 persistent identities + fusion ([53](53-bd064-fusion-server.md)); on only in the generated playtest place |
+| `IdentityPersistentEnabled`, `IdentityFusionPreviewEnabled` | must be `false` | **set** `true` | [BD-064](kanban/rows/BD-0064.md) persistent identities + fusion ([53](53-bd064-fusion-server.md)); on only in the generated playtest place |
 | any key defined twice | error | error | A later duplicate key in a Luau table literal would silently win |
 
 - **Safety flags are required, never patched.** If a test grant is left on in source,
@@ -79,7 +79,7 @@ with `PlaytestUniverseId = 0: must be a positive integer Roblox ID (TODO(BD-004)
 The legacy private test experience from [42](42-live-multiplayer-test.md) (universe
 10769812255 / place 111259822927673) is **not** the Milestone 1 place.
 
-> **Update 2026-10-18 (BD-1030, [115](115-decisions-log.md)):** the owner chose that existing experience, **newbuild**
+> **Update 2026-10-18 ([BD-1030](kanban/rows/BD-1030.md), [115](115-decisions-log.md)):** the owner chose that existing experience, **newbuild**
 > (universe 10769812255 / place 111259822927673), as the friends playtest experience ([182](182-publish-pack-friends-playtest.md)),
 > so the sentence above no longer blocks anything. `tools/verify_release_ids.py` still classes these ids as "legacy"
 > (`ExperienceKind` "legacy" in `tools/release_ids.json`) and accepts the six crystal-pack product ids still listed in
@@ -96,9 +96,9 @@ store name is. The playtest store name (`BeDino_Playtest_M1_v1`) gives a reset l
 ## 3. Pre-release gates (all must be true for the tagged commit)
 
 **Code and CI**
-- [ ] The milestone PRs are merged to main with their own Review/test evidence: BD-044
-  reward loop, BD-053/054 movement and Android touch, BD-064 fusion server and
-  persistent identities, BD-065 Fusion Menu.
+- [ ] The milestone PRs are merged to main with their own Review/test evidence: [BD-044](kanban/rows/BD-0044.md)
+  reward loop, [BD-053](kanban/rows/BD-0053.md)/054 movement and Android touch, BD-064 fusion server and
+  persistent identities, [BD-065](kanban/rows/BD-0065.md) Fusion Menu.
 - [ ] GitHub Actions *Build generated Roblox place* is green on the exact commit: binding
   checks, `verify_sources`, every `verify_*` runner including `verify_load`,
   `measure_identity_storage --check`, `build.py`, `verify_release --profile default`, all
@@ -235,11 +235,11 @@ What this means:
 ### Offline cross-player cases (BD-319, 2026-10-17): `python tools/verify_multiplayer_sim.py --runner <luau>`
 
 The 12-player simulation of [docs/111](111-multiplayer-audit.md) now also runs every cross-player case at 2, 4 and 8 players
-(`tools/multiplayer_cross_player.luau`): same-tick settlement exactly once per player, the per-nest weather ledger (BD-479), owner-only
+(`tools/multiplayer_cross_player.luau`): same-tick settlement exactly once per player, the per-nest weather ledger ([BD-479](kanban/rows/BD-0479.md)), owner-only
 state never delivered to another client (including `BufferedRevealCount`), the cave hub at exactly 1x for the player inside it only
-(BD-480), the admin Mutation chance x10 reaching only its guarded path, and per-client render caps (contact shadows, effects LOD, FX pool,
+([BD-480](kanban/rows/BD-0480.md)), the admin Mutation chance x10 reaching only its guarded path, and per-client render caps (contact shadows, effects LOD, FX pool,
 moment rim). It proves ordering and isolation against mocks; it does not replace rows L2 and L3 below. The matching live 10-minute
-script for 4 players is docs/111 section 5.6 (BD-319 / BD-364).
+script for 4 players is docs/111 section 5.6 ([BD-319](kanban/rows/BD-0319.md) / [BD-364](kanban/rows/BD-0364.md)).
 
 ### Manual device/load matrix
 

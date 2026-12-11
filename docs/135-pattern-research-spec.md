@@ -33,7 +33,7 @@ Success check before building: casual median time to a Mastered-cell Emerald for
 5. On Mastered, the Emerald quote for that cell shows "2 Gold" and says why.
 
 ## 5. Data model (additive only)
-* Reuse the identity sidecar (docs/47): add optional `dinosaurIdentity.research = { version = 1, cells = { ["<speciesId>:<patternId>"] = points }, applied = { [opId] = true } }` (applied ids capped at 64, oldest dropped). Absent field means 0 for everything. No existing field changes meaning, no schema version bump needed (readers ignore unknown fields; verify_rollback must show the old build loads a profile with the field).
+* Reuse the identity sidecar ([docs/47](47-dinosaur-identity-foundation.md)): add optional `dinosaurIdentity.research = { version = 1, cells = { ["<speciesId>:<patternId>"] = points }, applied = { [opId] = true } }` (applied ids capped at 64, oldest dropped). Absent field means 0 for everything. No existing field changes meaning, no schema version bump needed (readers ignore unknown fields; verify_rollback must show the old build loads a profile with the field).
 * Pure module `ResearchLogic` (quote, apply, discount lookup) with no Roblox calls, same style as `IdentityFusion`.
 * Server remote `ResearchAction` (quote / confirm), validated and rate limited like `FusionAction`; client sends instance ids and a species/pattern only, never points.
 * Flag `Config.PatternResearchEnabled = false`, pinned false in default AND playtest profiles; with the flag off the remote refuses and the discount is ignored.
@@ -53,7 +53,7 @@ Success check before building: casual median time to a Mastered-cell Emerald for
 Luau: quote math and clamp; exactly-once with repeated opId; protected exclusion; flag off refuses and ignores discount; discount only for the mastered cell and never below 2 Gold; profile without the field loads unchanged; no consumption on failed validation; old-profile round trip. Python: simulator extension and `verify_*` for the flag pin in both profiles and the no new top-level local rule in `Bootstrap.client.luau`.
 
 ## 8. Not in scope
-Substitute donors or vouchers, trading, Robux, daily caps, art/sound (assets need registry lines in docs/77 when added).
+Substitute donors or vouchers, trading, Robux, daily caps, art/sound (assets need registry lines in [docs/77](77-asset-registry.md) when added).
 
 ## 9. Open owner questions
 1. Confirm option A (study bar, discount only) or choose B/C.

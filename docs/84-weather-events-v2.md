@@ -9,8 +9,8 @@ Evidence: a thin 36-part rain pool, a pink tint and a toast; volcano and earthqu
   over about 2 s; particle rigs that follow the player; one-shot effects (bolts, lava bombs, shock rings); camera shake bound after the camera script.
 - **Art:** phase 1 uses built-in Roblox particle textures. Phase 2 replaces them with Blender-rendered flipbooks (smoke puff, branching bolt,
   rain streak, snowflake, ember, dust, shock ring, aurora curtain, lava glob) like the Mythic Glow set.
-- **Audio:** thunder, rumble, wind, lava impact. Needs the sfx upload (docs/83 section 4).
-- **QA:** Studio screenshot per event, phone density (half rates), Reduce Motion (docs/72: grade at half strength, no particles, no shake).
+- **Audio:** thunder, rumble, wind, lava impact. Needs the sfx upload ([docs/83](83-playtest-asset-list.md) section 4).
+- **QA:** Studio screenshot per event, phone density (half rates), Reduce Motion ([docs/72](72-ui-copy-and-asset-standards.md): grade at half strength, no particles, no shake).
 
 ## Per event
 | Event | Mood | Signature moments |
@@ -24,7 +24,7 @@ Evidence: a thin 36-part rain pool, a pink tint and a toast; volcano and earthqu
 | Blood Moon | crimson fog, dark | giant pulsing moon with halos, red motes, red ground fog, red pulses |
 
 Every event also shows a title card ("VOLCANIC BLOOM!") with a scale-in, so the start is felt.
-Phase 2 and 3 are tracked as BD-131 and BD-132.
+Phase 2 and 3 are tracked as [BD-131](kanban/rows/BD-0131.md) and [BD-132](kanban/rows/BD-0132.md).
 
 # Weather v3 (owner feedback 2026-10-15)
 Owner, after playing v2: "Weather events should be even stronger, especially the Northern Lights were quite boring: more hue effects, a fully

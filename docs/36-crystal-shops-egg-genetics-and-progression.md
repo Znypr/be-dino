@@ -45,7 +45,7 @@ policy and receipt release checks pass. [Catalog and icons](../resources/monetiz
 
 ## Trail Shop: ten account-level-gated tiers
 
-Replace/extend the existing **three cosmetic trails** (Fern Drift, Tidal Wake, Nova Ribbon) with a **ten-tier catalog**; migrate owned/equipped items without deleting or silently downgrading them. All trails have coloured walking/running VFX behind the dinosaur. **Normal White** is the free default. **Astra** is the highest tier, with multicolour glow and glitter particles. The **current Build 020 test catalog** increases crystal price, required level and movement speed by trail tier. The owner now wants fusion to be the **main stat booster**, and trail/aura purchases **per dinosaur with freely interchangeable owned styles**. How legacy paid trail stats are preserved or decoupled from appearance requires a separate migration decision under BD-058/059; do not silently change existing player benefits.
+Replace/extend the existing **three cosmetic trails** (Fern Drift, Tidal Wake, Nova Ribbon) with a **ten-tier catalog**; migrate owned/equipped items without deleting or silently downgrading them. All trails have coloured walking/running VFX behind the dinosaur. **Normal White** is the free default. **Astra** is the highest tier, with multicolour glow and glitter particles. The **current Build 020 test catalog** increases crystal price, required level and movement speed by trail tier. The owner now wants fusion to be the **main stat booster**, and trail/aura purchases **per dinosaur with freely interchangeable owned styles**. How legacy paid trail stats are preserved or decoupled from appearance requires a separate migration decision under [BD-058](kanban/rows/BD-0058.md)/059; do not silently change existing player benefits.
 
 **Provisional illustrative balance, not approved:**
 
@@ -70,7 +70,7 @@ Level means a **persistent account progression level**, **not** temporary run gr
 - The server owns duration and buffs. Same-type replacement, expiry during offline time, duplicate purchase/use protection, buff caps and synchronization with weather/trails/conditions must be verified.
 - Prices, strengths, stack rules and rarity variants remain configurable; reuse the current potion infrastructure rather than creating a second purchase system.
 
-> **New owner target (2026-10-08, BD-045):** Starting condition distribution **50% Cracked, 30% Dirty, 15% Normal, 4.5% Rainbow, 0.5% Astra**. The unchanged prototype Cracked-success rule would imply **40% overall failed eggs** at this starting tier; verify this user experience during balancing. Six upgrade-tier probabilities need redesign, with live odds/disclosure kept aligned with server version. This does not assert the current Build 020 weights were changed; see [detailed task specification](45-owner-feedback-shop-hud-world-weather-tasks.md) and [current-vs-target contract](41-egg-outcomes-contract.md).
+> **New owner target (2026-10-08, [BD-045](kanban/rows/BD-0045.md)):** Starting condition distribution **50% Cracked, 30% Dirty, 15% Normal, 4.5% Rainbow, 0.5% Astra**. The unchanged prototype Cracked-success rule would imply **40% overall failed eggs** at this starting tier; verify this user experience during balancing. Six upgrade-tier probabilities need redesign, with live odds/disclosure kept aligned with server version. This does not assert the current Build 020 weights were changed; see [detailed task specification](45-owner-feedback-shop-hud-world-weather-tasks.md) and [current-vs-target contract](41-egg-outcomes-contract.md).
 
 ## Egg Condition Shop: permanent odds upgrades
 
@@ -110,13 +110,13 @@ Source model is one locked `Egg_Master` mesh, fixed camera, floor tile and light
 
 ## Implementation / acceptance breakdown
 
-- **BD-035 | Egg render pipeline:** lock mesh/camera/mask; produce truly aligned, high-quality 512px RGBA assets and verify layered stacking in Studio.
-- **BD-036 | Crystal economy:** award on completed runs and crystal reveals in addition to map pickups, implement/verify Robux pack receipts and wallet accounting, clarify compliance restrictions.
-- **BD-037 | Crystal random eggs:** crystal purchase, weighted species/egg outcome, queued hatching, disclosure and idempotency; queue-full behavior must not destroy purchases.
-- **BD-038 | Ten trails / account levels:** account XP/level progression, gated escalating crystal prices, 10 VFX + speed tiers, migration from 3 trails and speed-cap/multiplayer checks.
-- **BD-039 | Potion integration:** crystal-priced five-minute Speed Potion; preserve existing variants and expiry logic.
-- **BD-040 | Condition Shop:** weighted assignment, 5 condition tiers, Cracked hatch failure, shop-level odds progression, persistence, caps and tests.
-- **BD-041 | Egg genetics:** weighted two-slot colour/blend, Normal/Big 1.2x visual size and independent shiny effect; persist/replicate through hatch and collection.
+- **[BD-035](kanban/rows/BD-0035.md) | Egg render pipeline:** lock mesh/camera/mask; produce truly aligned, high-quality 512px RGBA assets and verify layered stacking in Studio.
+- **[BD-036](kanban/rows/BD-0036.md) | Crystal economy:** award on completed runs and crystal reveals in addition to map pickups, implement/verify Robux pack receipts and wallet accounting, clarify compliance restrictions.
+- **[BD-037](kanban/rows/BD-0037.md) | Crystal random eggs:** crystal purchase, weighted species/egg outcome, queued hatching, disclosure and idempotency; queue-full behavior must not destroy purchases.
+- **[BD-038](kanban/rows/BD-0038.md) | Ten trails / account levels:** account XP/level progression, gated escalating crystal prices, 10 VFX + speed tiers, migration from 3 trails and speed-cap/multiplayer checks.
+- **[BD-039](kanban/rows/BD-0039.md) | Potion integration:** crystal-priced five-minute Speed Potion; preserve existing variants and expiry logic.
+- **[BD-040](kanban/rows/BD-0040.md) | Condition Shop:** weighted assignment, 5 condition tiers, Cracked hatch failure, shop-level odds progression, persistence, caps and tests.
+- **[BD-041](kanban/rows/BD-0041.md) | Egg genetics:** weighted two-slot colour/blend, Normal/Big 1.2x visual size and independent shiny effect; persist/replicate through hatch and collection.
 
 ## Remaining Release Decisions
 

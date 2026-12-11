@@ -19,9 +19,9 @@ Source: `HatchTimeline.durations` and `HatchSequence.luau`. Full motion, v1 hatc
 
 - There is **no auto-advance**: every egg waits for a tap (or Space, Enter, gamepad A).
 - A tap during the build-up (allowed from 0.5 s) jumps to the burst: the shortest possible egg today is 0.5 + 0.6 + 0.8 + 0.1 = **2.0 s plus the tap, with two taps per egg**.
-- **Mismatch found:** `Config.HatchRevealSeconds = 1` ("1 s per egg" in docs/09, docs/114 s11, the catalogue and the 2026-11-11 correction in docs/115) is **not read by any client or server code**. Only `tools/session1_smoke.luau`, `tools/verify_load.py` and the catalogue text use it. The real reveal is the 5 to 6 s above. Logged as C-56 in [116](116-handbook-conflicts.md).
+- **Mismatch found:** `Config.HatchRevealSeconds = 1` ("1 s per egg" in [docs/09](09-reward-economy.md), [docs/114](114-handbook.md) s11, the catalogue and the 2026-11-11 correction in docs/115) is **not read by any client or server code**. Only `tools/session1_smoke.luau`, `tools/verify_load.py` and the catalogue text use it. The real reveal is the 5 to 6 s above. Logged as C-56 in [116](116-handbook-conflicts.md).
 
-Typical batches (rarity mix from the AGENTS.md examples; 2 of every 5 eggs Cracked-and-failed, which is the tier 0 config: 50% Cracked x 80% fail; every 5th hatching egg "notable", from the Studio count in BD-1056):
+Typical batches (rarity mix from the AGENTS.md examples; 2 of every 5 eggs Cracked-and-failed, which is the tier 0 config: 50% Cracked x 80% fail; every 5th hatching egg "notable", from the Studio count in [BD-1056](kanban/rows/BD-1056.md)):
 
 | Batch | Watching every egg | Tapping every build-up away |
 | --- | ---: | ---: |
@@ -74,7 +74,7 @@ The 16 remaining taps of the 120-egg batch are the 14 notable eggs (Shiny, BIG, 
 
 ## 6. Not verified
 
-- **Not seen:** no Studio run, no phone, no child. Whether 0.5 s is enough to read a name, whether a 100-egg cascade feels calm or hectic (docs/87), and whether the lead-in reads as "special" are judgement calls for the owner.
+- **Not seen:** no Studio run, no phone, no child. Whether 0.5 s is enough to read a name, whether a 100-egg cascade feels calm or hectic ([docs/87](87-vision-and-feel-guide.md)), and whether the lead-in reads as "special" are judgement calls for the owner.
 - **Not heard:** the reveal cue once per second for a long batch, and the `level_up` chime as the lead-in cue.
 - **Not run in the real engine:** the drawing code (`HatchSequence`) ran only in the offline engine mock (flag off and on: a fast egg moves on in about 1 s with no hint and no button, the lead-in line and cue appear and go, the last egg waits, X stops the party). The mock draws nothing: how it looks is unknown. The v2 hatch (`HatchV2`) with the fast path is untested.
 - Real network delay: an answer slower than 0.35 s adds to every egg, before and after alike.

@@ -1,6 +1,6 @@
 # 158 A display that never sleeps for Studio, and a phone to test on (BD-635, 2026-10-18)
 
-Label: **RESEARCH + PROPOSAL, nothing installed, nothing changed on any machine.** No driver, emulator, setting or window was touched while writing this. Every step marked **OWNER ACTION** changes the PC (a driver, a power setting, an account sign-in) and is for the owner to run, not an agent. Web sources were read on **2026-10-18**; anything I could not confirm from a source is marked **UNVERIFIED**. Related: phone budgets [107](107-offline-mobile-budget.md) section 5 and [146](146-phone-forecast-2026-10-17.md) (BD-085, BD-322), the Studio render failure in [145](145-session1-readiness-2026-10-17.md) section 9.
+Label: **RESEARCH + PROPOSAL, nothing installed, nothing changed on any machine.** No driver, emulator, setting or window was touched while writing this. Every step marked **OWNER ACTION** changes the PC (a driver, a power setting, an account sign-in) and is for the owner to run, not an agent. Web sources were read on **2026-10-18**; anything I could not confirm from a source is marked **UNVERIFIED**. Related: phone budgets [107](107-offline-mobile-budget.md) section 5 and [146](146-phone-forecast-2026-10-17.md) ([BD-085](kanban/rows/BD-0085.md), [BD-322](kanban/rows/BD-0322.md)), the Studio render failure in [145](145-session1-readiness-2026-10-17.md) section 9.
 
 ## 0. The short answer (read this first)
 
@@ -104,7 +104,7 @@ All numbers are read with `execute_luau` and `screen_capture`; the lead never cl
 5. **Two at once (optional, tests the freeze).** Open a second Studio window on the same virtual monitor, tile them, run Play in one for 5 minutes. PASS: both keep RenderStepped above 30 per second and the PC stays responsive. If not, limit the lead to **two rendering Studios at a time** and write that as a rule (**UNVERIFIED** that this is the right number).
 6. **Physical screens off (optional).** Owner switches the physical monitors off with their buttons for 5 minutes. Repeat step 3. PASS: lit frame from the virtual-display window.
 
-Result goes in the kanban row BD-635 and in memory "Studio idle displays".
+Result goes in the kanban row [BD-635](kanban/rows/BD-0635.md) and in memory "Studio idle displays".
 
 ## 5. Phone test
 
@@ -157,5 +157,5 @@ Owner request: Studio, Blender and the Edge window the browser tools drive alway
 - Tool: `python tools/monitor4.py list | place | launch studio <file> | launch blender [file] | launch edge [url] | watch` (Windows only, `tests/test_monitor4.py`). The virtual monitor is found by its size 1280 x 720 (Windows lists it as monitor 3 in a code enumeration even though the Settings page calls it monitor 4; the tool never uses the number unless `--index` is given).
 - Rules it keeps: never touches a window titled `Place1` (the owner's own Studio window), never minimises or closes, never makes a window topmost, never takes focus, skips the window the owner has focus on, keeps a window's size if it fits.
 - Edge: the owner's own Edge windows are left alone. Only an Edge window whose title holds the marker `Claude` (or every Edge window with `--edge-title "*"`, only when the owner asks) or one started with `launch edge` is placed. On 2026-10-18 the only Edge window found was already on the virtual monitor.
-- `--maximize` (BD-995, 2026-10-18): `launch studio` now maximises the new Studio window on the virtual monitor by default (`--no-maximize` keeps the small window); `place --maximize` and `launch blender --maximize` do the same for Blender and for windows already there. Only studio and blender windows are ever maximised (never Place1, never Edge); it uses SW_SHOWMAXIMIZED, so it does not take focus or go topmost. Why: a small Studio window gave a 500 x 465 or 296 x 304 game viewport, too small to check layouts.
+- `--maximize` ([BD-995](kanban/rows/BD-0995.md), 2026-10-18): `launch studio` now maximises the new Studio window on the virtual monitor by default (`--no-maximize` keeps the small window); `place --maximize` and `launch blender --maximize` do the same for Blender and for windows already there. Only studio and blender windows are ever maximised (never Place1, never Edge); it uses SW_SHOWMAXIMIZED, so it does not take focus or go topmost. Why: a small Studio window gave a 500 x 465 or 296 x 304 game viewport, too small to check layouts.
 - Rule for helpers: start Studio, Blender and Edge with `tools/monitor4.py launch ...` (or run `place` right after any launch); a window that opened elsewhere is a defect to fix at once.

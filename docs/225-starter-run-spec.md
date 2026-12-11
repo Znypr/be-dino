@@ -1,6 +1,6 @@
 # 225 Starter run: the first 3 minutes of a brand-new player (BD-1163 spec)
 
-Label: **OWNER TARGET (decision 2026-11-10, docs/115) + LEAD spec**, 2026-11-11. Numbers are PROVISIONAL. Builds on the first-time audit ([112](112-first-time-player-audit.md)) and its fixes (BD-365 safe first eggs, BD-440 hidden goals), the research ([221](221-po-plan-team-and-research-2026-11-10.md) C2) and the watch sheet ([222](222-playtest-watch-sheet.md)).
+Label: **OWNER TARGET (decision 2026-11-10, [docs/115](115-decisions-log.md)) + LEAD spec**, 2026-11-11. Numbers are PROVISIONAL. Builds on the first-time audit ([112](112-first-time-player-audit.md)) and its fixes ([BD-365](kanban/rows/BD-0365.md) safe first eggs, [BD-440](kanban/rows/BD-0440.md) hidden goals), the research ([221](221-po-plan-team-and-research-2026-11-10.md) C2) and the watch sheet ([222](222-playtest-watch-sheet.md)).
 
 ## 1. Why
 
@@ -28,9 +28,9 @@ If the child ignores the trail, nothing breaks: the run is a normal run, and the
 - **Who:** a profile with zero settled runs (derived from existing data; no new stored field if a run counter already exists, otherwise one additive field, checked by the profile golden and rollback gates).
 - **Egg floor:** the starter run settles at least `StarterRunMinEggs` (3, PROVISIONAL) eggs if the player reached the starter card or caught at least one egg; settlement stays exactly once.
 - **Never twice:** a second join with the run unfinished does not restart the starter run unless no run was ever settled.
-- **Flag:** `StarterRunEnabled`, false in Config and default profile, true in the playtest profile (docs/157), in the rehearsal list.
-- **Telemetry:** BD-1166 already records first bite, first run end, first hatch and bounce; add `starter=true` on the first `run_end` so the report can compare.
-- **Copy** (docs/72): "Follow the shiny food!", "You found 3 eggs!", "Take them home!", "Run again to find new dinos!". No numbers with units, no jargon.
+- **Flag:** `StarterRunEnabled`, false in Config and default profile, true in the playtest profile ([docs/157](157-playtest-profile-newest-features.md)), in the rehearsal list.
+- **Telemetry:** [BD-1166](kanban/rows/BD-1166.md) already records first bite, first run end, first hatch and bounce; add `starter=true` on the first `run_end` so the report can compare.
+- **Copy** ([docs/72](72-ui-copy-and-asset-standards.md)): "Follow the shiny food!", "You found 3 eggs!", "Take them home!", "Run again to find new dinos!". No numbers with units, no jargon.
 - **Art:** the trail glow uses an existing effect or a registered texture; no code-drawn final art (art rule). If none fits, ship with plain food and a kanban row for the effect.
 
 ## 5. Tests
@@ -39,12 +39,12 @@ Pure rule tests (who gets it, floor, never twice, flag off = old behaviour), a s
 
 ## 6. Open
 
-- The trail's exact food values and length are tuned in Studio with the smart bot (docs/194).
+- The trail's exact food values and length are tuned in Studio with the smart bot ([docs/194](194-studio-test-bot-and-pace-numbers.md)).
 - Whether the starter card should also appear for players returning after a long break: no, not now.
 
 ## 7. Implemented (BD-1163, 2026-11-11)
 
-Status: **Review / test**. Code and offline tests are done. **Not seen in Studio, not on a phone, no child has played it.** The food trail was added on 2026-11-12 (BD-1175, section 7.6): built and tested offline, **never placed on the real terrain, and the 3-minute first hatch is not measured yet.**
+Status: **Review / test**. Code and offline tests are done. **Not seen in Studio, not on a phone, no child has played it.** The food trail was added on 2026-11-12 ([BD-1175](kanban/rows/BD-1175.md), section 7.6): built and tested offline, **never placed on the real terrain, and the 3-minute first hatch is not measured yet.**
 Labels: everything below is **CURRENT BUILD BEHAVIOR of the playtest profile only** (`StarterRunEnabled`). The default build is unchanged (flag off). Every number is **PROVISIONAL**.
 
 ### 7.1 What is built
@@ -60,7 +60,7 @@ Labels: everything below is **CURRENT BUILD BEHAVIOR of the playtest profile onl
 | Safe eggs | On the starter run the first `StarterRunSafeEggs` = 3 eggs are never Cracked (normal rule: 2). `ProgressionConfig.SafeEggs` and `FtueRules.SafeEggs` stay 2, so the default build and every later run are unchanged. | `FtueRules.starterSafeEggs` |
 | Run Complete | On the starter run **OPEN EGGS is the only big button** ("Eggs found 3" shows the eggs really given). While the eggs are still being saved there is no Back home to press by mistake. | `RunComplete.luau`, `StarterRunClient.resultsMode` |
 | After the hatch | One toast card **"Run again to find new dinos!"** when nothing is left to open (held back while a menu or the hatch is open, like every big-moment card). | `StarterRunClient` |
-| Telemetry | `starter: true` on the `run_end` line of a starter run only (docs/122). | `RunTelemetry.runEnd`, `TelemetryService` |
+| Telemetry | `starter: true` on the `run_end` line of a starter run only ([docs/122](122-session-telemetry.md)). | `RunTelemetry.runEnd`, `TelemetryService` |
 | Flag | `StarterRunEnabled`: false in Config and the default profile, true in the playtest profile, in the rehearsal list. | `Config`, `tools/release_profiles.py` |
 
 The client is told with one owner-only value, `StarterRun` (1 while the save has no settled run, else 0; never set with the flag off). The client only shows; the server decides who qualifies, starts the run and gives the eggs. The client Bootstrap was not touched (the card hangs on `SmallScreens`); the server Bootstrap got one line.
@@ -74,7 +74,7 @@ The client is told with one owner-only value, `StarterRun` (1 while the save has
 ### 7.3 Known edges (accepted, LEAD)
 
 - The Egg Odds page says "Your first 2 eggs from runs are always safe." For a starter 3 are safe. The sentence promises less than the player gets; changing it means making `ProgressionConfig.SafeEggs` depend on the flag (many verifiers pin the 2).
-- A starter run that caught nothing writes nothing (BD-615), so the next run is a starter run again and its `run_end` line also says `starter: true`.
+- A starter run that caught nothing writes nothing ([BD-615](kanban/rows/BD-0615.md)), so the next run is a starter run again and its `run_end` line also says `starter: true`.
 - A first run with no egg that is written anyway (only after an earlier failed save) ends the starter state without the floor.
 - A save that got a dinosaur or an egg before its first run (gift, test grant) is not a starter.
 - The HOME button keeps its "Go home?" confirm on the starter run; only the card's button skips it.

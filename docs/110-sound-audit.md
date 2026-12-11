@@ -33,12 +33,12 @@ Final gain rule of thumb: `final = cue volume x Sfx.Master (0.5) x group slider`
 | fusion_reveal | 90816090310479 | ~2.4 s | .75 | 1 | FusionMenu:830 | Sounds | per fusion | FLAG .375 |
 | ui_click | 77237659470894 | ~0.05 s | .4 | 1 | Bootstrap:119, FusionMenu:296 | Sounds | every button | quiet, but .4 |
 | hatch tap / crunch / chime | HatchPresentation crunchId / chimeId | short | .16 / .38 / .24 | 1.5 / 1 / 1 | HatchPresentation:97-99, 151, 170 | Sounds (raw, no gap) | 3 taps + 1 per egg | crunch .38 |
-| Weather beds and accents (rain, thunder, blizzard, volcano, quake, bloodmoon, aurora) | none yet (all ids "") | loops | .16-.26 beds, .4-.5 accents | 1 | WeatherAudio.client, WeatherVisuals | Weather | per event | silent now; accent .5 is high, see BD-132 |
+| Weather beds and accents (rain, thunder, blizzard, volcano, quake, bloodmoon, aurora) | none yet (all ids "") | loops | .16-.26 beds, .4-.5 accents | 1 | WeatherAudio.client, WeatherVisuals | Weather | per event | silent now; accent .5 is high, see [BD-132](kanban/rows/BD-0132.md) |
 
 Lengths marked `~` come from docs/63 and were not re-measured. Asset ids are unchanged by this audit.
 
 ### Overlap moments
-- **Run end**: run_end (0.6 s), level_up (1.5 s), nest opened (level_up again) and crystal / nest toasts. BD-258 already serialises these through `Sfx.playCue` (0.6 s stagger, drop after 3 s). The crystal reward has no sound of its own. Open: a level-up plus a nest opening plays the SAME level_up twice in a row.
+- **Run end**: run_end (0.6 s), level_up (1.5 s), nest opened (level_up again) and crystal / nest toasts. [BD-258](kanban/rows/BD-0258.md) already serialises these through `Sfx.playCue` (0.6 s stagger, drop after 3 s). The crystal reward has no sound of its own. Open: a level-up plus a nest opening plays the SAME level_up twice in a row.
 - **Hatch**: hatch_crack (tap) + three hatch_crack_stage + hatch_reveal_X + the HatchPresentation crunch and chime fire in about the same second; the crack asset is used by two cue names (pooled separately, so their gaps do not coordinate). The reveal sting and the chime are two stings at once. The max-2 rule is not met.
 - **Weather start**: weather_start sting plus the bed fade-in plus the toast. Low risk, quiet (.2).
 - **Eating**: pickup fires from Bootstrap and DinoMotion for the same food gain (same name, shared 0.06 s gap, so one survives). CombatHud adds pickup_lo / pickup_hi with their OWN gaps, so variants could stack (fixed by the global throttle below).
@@ -52,7 +52,7 @@ Lengths marked `~` come from docs/63 and were not re-measured. Asset ids are unc
 1. Quiet: cue volume 0.15-0.35 normally; the loudest cues (legendary reveal, fusion) at most **0.9** in the table, which `Sfx.MaxCueVolume` clamps. Prefer 0.7 or less so final gain stays at or under 0.35 at slider 100%.
 2. Soft, short, no sharp attack: at least 10 ms fade-in, no hard transient, no energy above roughly 8 kHz, no noise bursts, no sirens. Prefer bubbly, marimba, soft bell. UI ticks 50-150 ms, rewards 0.5-1.5 s, rare moments up to 2.5 s.
 3. Max 2 simultaneous cues. Reward cues go through `Sfx.playCue`; a hatch uses one tap/crack OR the stage cue, one reveal sting, never chime plus reveal.
-4. Priority (high to low): reveal rarity sting, fusion_reveal, level_up, run_end, shop_buy, weather accent, pickup, ui_click. A higher cue ducks lower ones by 40% for its length (BD-339); pickups and clicks are dropped, never queued.
+4. Priority (high to low): reveal rarity sting, fusion_reveal, level_up, run_end, shop_buy, weather accent, pickup, ui_click. A higher cue ducks lower ones by 40% for its length ([BD-339](kanban/rows/BD-0339.md)); pickups and clicks are dropped, never queued.
 5. Category budgets per second: pickups about 6 at most (now 1 per 0.15 s), UI 3, reward 1 (serialised), hatch 2, weather accent 1 per 0.6 s, beds one loop at .16-.26.
 6. Pitch variation +/- 5% on repeated cues; never the same pickup variant twice in a row.
 7. Every new sound: brief, registry line ([77](77-asset-registry.md)), owner listens before it ships. Settings Sound tab (master, Sounds, Weather sliders) stays.
@@ -95,4 +95,4 @@ Sources, all uploaded by the owner (Roblox audio must be uploaded by the creator
 - `tools/verify_audio.py` checks both. No locals added to `Bootstrap.client.luau`.
 
 ## 5. Bigger items (Kanban)
-BD-339 priority ducking and max-2 voice limiter; BD-340 shiny_bang and big_thud have no call site; BD-341 hatch sound stack cleanup; BD-342 crystal and nest reward cue plus rate jitter; BD-343 Sound Lab page. BD-132 stays Backlog: no weather asset ids exist.
+BD-339 priority ducking and max-2 voice limiter; [BD-340](kanban/rows/BD-0340.md) shiny_bang and big_thud have no call site; [BD-341](kanban/rows/BD-0341.md) hatch sound stack cleanup; [BD-342](kanban/rows/BD-0342.md) crystal and nest reward cue plus rate jitter; [BD-343](kanban/rows/BD-0343.md) Sound Lab page. BD-132 stays Backlog: no weather asset ids exist.

@@ -1,6 +1,6 @@
 # Reward economy: owner-approved target and historical prototype
 
-**Owner clarification: 2026-10-08; owner decisions 2026-10-13.** This target supersedes the older 2026-09-17 private-alpha reward *design*. Build 020 on main still uses the historical direct-copy and 1/2/3-egg thresholds; the BD-044/BD-045 branch below replaces them and is in **Review / test** (offline evidence only, **Studio verification pending**). Historical simulation tables are retained below to explain those tests, not to drive future product decisions. See [AI instructions](../AGENTS.md), [game design](03-game-design.md), and [canonical task BD-044](07-kanban.md).
+**Owner clarification: 2026-10-08; owner decisions 2026-10-13.** This target supersedes the older 2026-09-17 private-alpha reward *design*. Build 020 on main still uses the historical direct-copy and 1/2/3-egg thresholds; the [BD-044](kanban/rows/BD-0044.md)/BD-045 branch below replaces them and is in **Review / test** (offline evidence only, **Studio verification pending**). Historical simulation tables are retained below to explain those tests, not to drive future product decisions. See [AI instructions](../AGENTS.md), [game design](03-game-design.md), and [canonical task BD-044](07-kanban.md).
 
 ## Implementation status (2026-10-13, BD-044 + BD-045, Review / test)
 
@@ -8,13 +8,13 @@ Implemented on `claude/bd-044-reward-loop` (details, data shape and evidence: [5
 
 | Topic | Implemented behavior | Status |
 | --- | --- | --- |
-| Catches -> eggs | Every earned catch = one banked run egg (`FoodCatchRate 12/500` since owner decision 2026-10-16, BD-418: 500 food -> 12, 5,000 -> 120, a normal 5-minute run about 15, see [119](119-catch-rate-15-per-run.md); HISTORICAL 4/500 of 2026-10-15 [89](89-catch-rate-4.md), 40/500, 15/150); per-run cap 150 (PROVISIONAL) | Implemented, offline-tested |
+| Catches -> eggs | Every earned catch = one banked run egg (`FoodCatchRate 12/500` since owner decision 2026-10-16, [BD-418](kanban/rows/BD-0418.md): 500 food -> 12, 5,000 -> 120, a normal 5-minute run about 15, see [119](119-catch-rate-15-per-run.md); HISTORICAL 4/500 of 2026-10-15 [89](89-catch-rate-4.md), 40/500, 15/150); per-run cap 150 (PROVISIONAL) | Implemented, offline-tested |
 | Direct copies / thresholds | `N(c)=c` settlement copies and 10/100/500 threshold eggs removed | Implemented |
 | Dinosaurs per egg | Owner decision 2026-10-13: exactly 1 per successful hatch; failed Cracked = 0; old saved 2-3-copy eggs keep their committed count | Implemented |
 | Reveal | Ordered reveal now 1 s/egg (owner 2026-10-13, PROVISIONAL `HatchRevealSeconds`); 5-slot queue refilled from a server-side ordered run-egg bank (1,000, PROVISIONAL; was 600); exactly-once via `settledRuns` + operation log | Implemented; 150-egg pacing UX still an owner decision |
 | Run crystals | PROVISIONAL deterministic `min(300, floor((250*min(n,12) + 176*max(0,n-12))/100))`: 12 eggs -> 30, 120 -> 220 (BD-418; was 750/4/530) (unchanged per-run outputs; 2026-10-15 rescale of the 2026-10-13 40 -> 30, 400 -> 220); random crystal box retired | Implemented, needs balance sign-off |
-| Bonus nests | Separate 5 nest slots + visible pending list; PROVISIONAL 12 eggs -> 1 nest, +1 per 30 further eggs (BD-418 rescale of the 2026-10-15 +1 per 10; no per-run cap since 2026-10-16 (BD-420): nests beyond the 5 free spots become crystals (`NestOverflowCrystals` 50, PROVISIONAL); the old owner example of 6 offered is not yet implemented); 3 bonus eggs per nest, 300 s incubation; new runs blocked rather than losing eggs/nests when storage is near capacity | Implemented, needs balance/UX sign-off |
-| Condition odds (BD-045) | Tier 0 = 50/30/15/4.5/0.5 (`bd045-conditions-v1`, integer weights /10,000), PROVISIONAL monotonic tiers 1-6, Cracked 20% hatch success, versioned disclosure | Implemented; 40% tier-0 failure is a playtest risk |
+| Bonus nests | Separate 5 nest slots + visible pending list; PROVISIONAL 12 eggs -> 1 nest, +1 per 30 further eggs (BD-418 rescale of the 2026-10-15 +1 per 10; no per-run cap since 2026-10-16 ([BD-420](kanban/rows/BD-0420.md)): nests beyond the 5 free spots become crystals (`NestOverflowCrystals` 50, PROVISIONAL); the old owner example of 6 offered is not yet implemented); 3 bonus eggs per nest, 300 s incubation; new runs blocked rather than losing eggs/nests when storage is near capacity | Implemented, needs balance/UX sign-off |
+| Condition odds ([BD-045](kanban/rows/BD-0045.md)) | Tier 0 = 50/30/15/4.5/0.5 (`bd045-conditions-v1`, integer weights /10,000), PROVISIONAL monotonic tiers 1-6, Cracked 20% hatch success, versioned disclosure | Implemented; 40% tier-0 failure is a playtest risk |
 | Five species tiers | Common/Uncommon/Rare/Epic/Legendary, PROVISIONAL weights and a gentle run-size boost (2026-10-15: gains {1,1,1.1,1.1,1.1}, full at 40 eggs; 4 eggs ~ 2.9/1.0/0.16 Rare+; 40 eggs ~ 28.7/9.6/1.4/0.3/0.04), saved-value migration ([82](82-species-rarity-tiers.md)) | Implemented; Studio pending |
 
 Milestone 1 is a private playtest in a new private place with fresh saves; all Robux/paid flags stay off.
@@ -33,7 +33,7 @@ A run accumulates **raw food/growth points**, producing a **catch count**, repre
 
 | Scenario | Food score | Catches = run eggs | Example egg rarity composition | Run crystals | Bonus nests |
 | --- | ---: | ---: | --- | ---: | --- |
-| **5-minute run** | **500** | **4** (superseded 2026-10-15 by owner BD-165: was 40, before that 15) | **3 Common + 1 Uncommon (illustrative; expected 2.9 / 1.0 / 0.16 Rare+)** | **30 illustrative ONLY** | **1** |
+| **5-minute run** | **500** | **4** (superseded 2026-10-15 by owner [BD-165](kanban/rows/BD-0165.md): was 40, before that 15) | **3 Common + 1 Uncommon (illustrative; expected 2.9 / 1.0 / 0.16 Rare+)** | **30 illustrative ONLY** | **1** |
 | **Longer/higher-scoring run** | **5,000** | **40** (superseded 2026-10-15 by owner BD-165: was 400, before that 150) | **29 Common + 10 Uncommon + 1 Rare (illustrative; expected 28.7 / 9.6 / 1.4 / 0.3 / 0.04)** | **220 in owner's example; final formula TBD** | **6 offered, at most 5 claimed if all 5 spots free** |
 
 **Rarity implementation gap (closed in code 2026-10-14, see [82](82-species-rarity-tiers.md)):** Build 020 had only **Common, Rare, Legendary** species tiers. The owner's examples require additional **Uncommon and Epic** tiers, including catalog classification, unlock thresholds, saved metadata, UI rarity ordering and weighted random rewards. This is a specific [BD-044](07-kanban.md) implementation subtask, not an assertion these tiers already exist.
@@ -58,7 +58,7 @@ Every number below is marked PROVISIONAL in `src/shared/Config.luau` or its Shar
 | Run streak crystals (streak 1..5) | `RunStreakCrystals` | 0, 5, 10, 15, 20 | open |
 | Run streak minimum run | `RunStreakMinRunSeconds` | 60 s | open |
 | Starter run eggs / minimum / never-Cracked | `StarterRunEggs`, `StarterRunMinEggs`, `StarterRunSafeEggs` | 3 / 3 / 3 | open |
-| Player-kill egg | `PredationEggPerKill`, `PredationEggMaxPerRun` | 0.25 egg per kill, at most 3 per run (BD-439 says owner 2026-10-16; the figures are still marked PROVISIONAL) | open |
+| Player-kill egg | `PredationEggPerKill`, `PredationEggMaxPerRun` | 0.25 egg per kill, at most 3 per run ([BD-439](kanban/rows/BD-0439.md) says owner 2026-10-16; the figures are still marked PROVISIONAL) | open |
 | Index milestones | `Shared/IndexMilestones` (`IndexMilestonesEnabled`) | 50 / 100 / 200 / 500 | open |
 | Index zones | `Shared/IndexZones` (`IndexZonesEnabled`), crystals `half` / `all` | 100 / 250. Zone names Meadow, Forest, Beach, Volcano; the world rotation biomes are Meadow, Jungle, Desert, Tundra, Volcano. The two lists do not match, so decide which one the Index follows | open |
 | Extra nest per catches | `NestEggsPerExtraNest` | 30 eggs (1,250 food) | open |

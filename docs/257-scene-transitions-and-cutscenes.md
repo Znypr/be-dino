@@ -1,23 +1,23 @@
 # 257 Scene transitions and mini cutscenes (2026-12-03)
 
 Owner ask 2026-12-03: "work on cutscenes and transitions we can use in the game". LEAD plan: one shared kit, small slices, each behind
-a flag that is off by default and ON in the playtest profile (docs/157). Slice 1 is built (BD-1364); the rest are backlog rows.
+a flag that is off by default and ON in the playtest profile ([docs/157](157-playtest-profile-newest-features.md)). Slice 1 is built ([BD-1364](kanban/rows/BD-1364.md)); the rest are backlog rows.
 
 ## 1. Why
 Today every moment fades its own way: hub travel has a cream fade (HubTravelClient), the biome change hides inside the storm
-(BD-1314), the hatch has its own stage (HatchStage / HatchStoryboard). The biggest place change in the game, **cave hub -> island**,
+([BD-1314](kanban/rows/BD-1314.md)), the hatch has its own stage (HatchStage / HatchStoryboard). The biggest place change in the game, **cave hub -> island**,
 has no transition at all: the screen just cuts when the run starts. Top Roblox games (Pet Simulator 99 zone gates, Grow a Garden
 events, Adopt Me house doors) cover a place change with a quick wipe and use short camera moves for big moments.
 
 ## 2. Rules for every transition and cutscene
 1. **Short.** A transition is at most about 1.2 s; a mini cutscene at most 2 s. Kids want to play. One exception: the first-join
-   intro (BD-1367, owner asked 2026-12-03) is about 6 s, plays once per player and any tap skips it.
+   intro ([BD-1367](kanban/rows/BD-1367.md), owner asked 2026-12-03) is about 6 s, plays once per player and any tap skips it.
 2. **Skippable.** Any tap or key ends a cutscene at once (the camera snaps back, bars go).
 3. **Reduce Motion wins.** Calm motion (SettingsModel.calm) = a short plain fade only: no iris, no bars, no camera move.
 4. **Never blocks input or the server.** Overlays are not Active; the server never waits for a transition.
 5. **One kit.** Numbers and curves live in `Shared/TransitionRules` (pure, verified offline); drawing lives in `client/SceneKit`.
 6. **Plain shapes in code, art from Blender.** The circle iris and the bars are UI geometry. Any shaped mask (an egg iris, a leaf
-   wipe, a footprint wipe) is final art: Blender or the owner (CLAUDE.md), with a line in docs/77.
+   wipe, a footprint wipe) is final art: Blender or the owner (CLAUDE.md), with a line in [docs/77](77-asset-registry.md).
 7. **No words** unless a moment already has them (the biome title card stays the only title on arrival).
 8. **First time special, later quick.** A camera move plays the first time in a session; repeats get the plain transition.
 
@@ -26,10 +26,10 @@ events, Adopt Me house doors) cover a place change with a quick wipe and use sho
 |---|---|---|---|---|
 | Island Gate -> run start | plum iris closes over the last 30 % of the 1.5 s gate dwell (scrubbed, stepping out opens it) | - | BD-1364 | built |
 | Run start -> island | iris opens on the island | first run of the session: 1.6 s camera swoop from high over the island down behind the dino, letterbox bars | BD-1364 | built |
-| Run end -> cave hub | cream fade (matches hub travel): closes just before the 2 s respawn, opens on the new dino at home, 6 s safety timeout | - | BD-1377 (was BD-1365; that id went to the map fill, #719) | built |
-| Egg-shaped iris | the iris hole becomes an egg silhouette (Blender mask image, 9-slice free) | - | BD-1370 | backlog, art |
+| Run end -> cave hub | cream fade (matches hub travel): closes just before the 2 s respawn, opens on the new dino at home, 6 s safety timeout | - | [BD-1377](kanban/rows/BD-1377.md) (was [BD-1365](kanban/rows/BD-1365.md); that id went to the map fill, #719) | built |
+| Egg-shaped iris | the iris hole becomes an egg silhouette (Blender mask image, 9-slice free) | - | [BD-1370](kanban/rows/BD-1370.md) | backlog, art |
 | First join (starter: the save has no settled run) | iris blink between shots | 3 shot fly-over, 1.5 s each (volcano, giant tree, lagoon arch; the cave mouth was tried and dropped: the cave sits across the sea), then the arrival swoop; any tap skips; about 6 s | BD-1367 | built |
-| Growth stage up | - | 1.2 s half orbit around the dino under bars while GrowthPop plays | BD-1368 | backlog |
+| Growth stage up | - | 1.2 s half orbit around the dino under bars while GrowthPop plays | [BD-1368](kanban/rows/BD-1368.md) | backlog |
 | Biome change | none: the storm already is the transition (BD-1314) | - | - | no change |
 | Hatch | none: HatchStage owns it | - | - | no change |
 

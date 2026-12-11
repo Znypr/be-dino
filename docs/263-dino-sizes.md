@@ -1,10 +1,10 @@
 # 263 Dino sizes: one source of truth (audit, spec, findings, fix rows)
 
-Written 2026-12-10 (BD-1397, size designer helper of the catch-loop team; owner ask 2026-12-10 "one should work on the sizes"). **Status: audit and spec only. No game code, no config, no profile change; the default build is unchanged.** Labels as in the handbook: **OWNER** (owner said it), **LEAD** (proposal, owner may overrule), **CODE** (what the source does today), **MEASURED** (Studio box, docs/evidence), **PROVISIONAL**. All heights are studs. Sources read: `ScaleLadder.luau`, `HubScaleRules.luau`, `HudRules.luau`, `PlayCuesRules.luau`, `GrowthStarRules.luau`, `DinosaurVisual.luau`, `Dinosaur.luau`, `CameraFraming.luau`, `WildCatchRules.luau`, `WildCatchService.luau`, `WildTagClient.client.luau`, `Config.luau`, docs 139, 261, evidence 2026-10-17-camfit and 2026-10-17-species-sizes.
+Written 2026-12-10 ([BD-1397](kanban/rows/BD-1397.md), size designer helper of the catch-loop team; owner ask 2026-12-10 "one should work on the sizes"). **Status: audit and spec only. No game code, no config, no profile change; the default build is unchanged.** Labels as in the handbook: **OWNER** (owner said it), **LEAD** (proposal, owner may overrule), **CODE** (what the source does today), **MEASURED** (Studio box, docs/evidence), **PROVISIONAL**. All heights are studs. Sources read: `ScaleLadder.luau`, `HubScaleRules.luau`, `HudRules.luau`, `PlayCuesRules.luau`, `GrowthStarRules.luau`, `DinosaurVisual.luau`, `Dinosaur.luau`, `CameraFraming.luau`, `WildCatchRules.luau`, `WildCatchService.luau`, `WildTagClient.client.luau`, `Config.luau`, [docs 139](139-giant-dino-vegetation-scale.md), 261, evidence 2026-10-17-camfit and 2026-10-17-species-sizes.
 
 ## 0. Short version
 
-1. The size of a dino is **always** `species model height x drawn scale`. Species model height is ONE table (`ScaleLadder.Dino.species`, MEASURED, Compy 6.6 .. T-Rex 10.6). Drawn scale today = `growth scale (1 to 4) x BIG (1.2)`. The catch loop (docs/261) adds a **size word** (Tiny .. Jurassic) that multiplies on top.
+1. The size of a dino is **always** `species model height x drawn scale`. Species model height is ONE table (`ScaleLadder.Dino.species`, MEASURED, Compy 6.6 .. T-Rex 10.6). Drawn scale today = `growth scale (1 to 4) x BIG (1.2)`. The catch loop ([docs/261](261-catch-loop.md)) adds a **size word** (Tiny .. Jurassic) that multiplies on top.
 2. The **size NUMBER** shown to kids (docs/261: 65 .. 105 base) is the same thing in friendlier units: `base number = 10 x target height of the species' unlock tier`. Number and body always grow by the same factor.
 3. **There is no separate "Tiny / Big / Giant style modifier" in the code.** Only three things change size: growth (food), the BIG trait (x1.2) and, new in PR #737, the wild size word. Potions never change drawn size (HubScaleRules header). `AdminMutationScale` is a per-player mutation CHANCE multiplier, not a size (FoodService.luau:31). See finding 11.
 4. **Biggest risk (finding 5):** docs/261 slice 3 would stack word x growth. A Jurassic T-Rex at full growth is 8 x 10.6 = **85 studs**, far above the 51 studs the camera, vegetation and hub were verified for. Fix: one cap on the total drawn scale (4.8), see section 5.
@@ -14,7 +14,7 @@ Written 2026-12-10 (BD-1397, size designer helper of the catch-loop team; owner 
 
 | What | Where | Value (CODE) | Role |
 |---|---|---|---|
-| Species model size | `ScaleLadder.Dino.species` (MIRRORED from `LowPolyDinoAssets` clone scale, MEASURED box) | 22 shipped + 9 secret rows, spawn heights 4.6 to 10.6 | THE per-species size. Rule BD-232: height 6.6 x 1.1^(tier-1), fly/water/armored by bulk, T-Rex king one step above tier 5 (BD-992) |
+| Species model size | `ScaleLadder.Dino.species` (MIRRORED from `LowPolyDinoAssets` clone scale, MEASURED box) | 22 shipped + 9 secret rows, spawn heights 4.6 to 10.6 | THE per-species size. Rule [BD-232](kanban/rows/BD-0232.md): height 6.6 x 1.1^(tier-1), fly/water/armored by bulk, T-Rex king one step above tier 5 ([BD-992](kanban/rows/BD-0992.md)) |
 | Growth curve | `HubScaleRules.growthScale` (ScaleLadder.Dino.maxScale 4, HudRules.sizeFor, DinosaurVisual.scaleForScore) | `min(4, sqrt(1 + growth/50))`, `GrowthPerFood = 0.1` | in-run growth, resets every run |
 | BIG trait | `Config.BigScaleMultiplier` 1.2, `BigChance` 0.03 (Config.luau:575-577) | x1.2 | hatched copy trait; max drawn 4.8 |
 | Drawn scale of the player | `Dinosaur.luau:42-53` `desiredScale` -> `HubScaleRules.scale` | growth x BIG; exactly 1 in the cave hub (HubScaleRules.luau:30) | the ONE place a player's drawn size is decided |
@@ -29,7 +29,7 @@ Written 2026-12-10 (BD-1397, size designer helper of the catch-loop team; owner 
 
 ## 2. Base size of every species vs a Roblox R15 player
 
-R15 reference = 5 studs tall (stand-in dummy in the Studio lineup). Height = Studio box height at scale 1 (`ScaleLadder`, MEASURED; the T-Rex and secret rows are partly estimates, BD-992 / BD-606). Base number = docs/261 table (10 x tier target height rounded to 5; secret species are tier 1). "Run" = a normal 5-minute run (growth scale 1.52), "max" = 7,500 food (x4), "BIG max" = x4.8.
+R15 reference = 5 studs tall (stand-in dummy in the Studio lineup). Height = Studio box height at scale 1 (`ScaleLadder`, MEASURED; the T-Rex and secret rows are partly estimates, BD-992 / [BD-606](kanban/rows/BD-0606.md)). Base number = docs/261 table (10 x tier target height rounded to 5; secret species are tier 1). "Run" = a normal 5-minute run (growth scale 1.52), "max" = 7,500 food (x4), "BIG max" = x4.8.
 
 | Species | Tier | Base no. | Sized by | Height at start | x R15 | Length | Height at run | Height at max | Height BIG max |
 |---|--:|--:|---|--:|--:|--:|--:|--:|--:|
@@ -64,7 +64,7 @@ Reading the table: every species starts between 0.9 and 2.1 x a player. The T-Re
 
 Growth scale = `min(4, sqrt(1 + growth/50))`, growth = food x 0.1 (CODE). Times to reach are docs/139 section 0 (a normal run is about 650 food; the owner kept this pacing, Q1).
 
-| Stage | Food | Growth scale | Compy | T-Rex | Roughly | Small spawn: drawn scale, Compy / T-Rex (BD-1419) |
+| Stage | Food | Growth scale | Compy | T-Rex | Roughly | Small spawn: drawn scale, Compy / T-Rex ([BD-1419](kanban/rows/BD-1419.md)) |
 |---|--:|--:|--:|--:|---|---|
 | spawn | 0 | 1.00 | 6.6 | 10.6 | start of every run. **OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"** | 0.60: 3.96 / 6.4 |
 | run (HUD "GIANT" bar full at x1.48) | about 650 | 1.52 | 10.0 | 16.1 | a normal 5-minute run | 1.19: 7.9 / 12.6 |
@@ -83,10 +83,10 @@ Size number follows the same factor: a Normal Compy is 65 at spawn, 99 at run si
 - **Cave hub.** Unchanged OWNER rule: exactly x1 in the hub, so a fresh dino is a bit bigger in the hub (1) than when it steps onto the island (0.6).
 - **Flag off.** `drawnGrowthScale` returns `growthScale` bit for bit; `verify_hub_scale.py` asserts it for 18 scores x BIG x hub states.
 - **HUD bar.** `HudRules.barFill` is a fraction of the growth scale; the remap is linear in s, so the bar fill is the same with or without the flag (no change needed).
-- **Camera (finding 7).** `CameraFraming.minZoom` keeps its floor of 1 on purpose: the minimum zoom stays 12 studs while the dino is under scale 1, so a fresh dino looks about 0.6 as tall on screen (about 15 to 34 % of the screen height instead of 26 to 56 %) and the world looks bigger, which is the point of "start smaller". Pulling the camera in to about 7 studs would put the lens in the ground cover (1.9 to 4.8 tall). From drawn scale 1 the camera grows with the body as before. Studio check still open (BD-1405).
+- **Camera (finding 7).** `CameraFraming.minZoom` keeps its floor of 1 on purpose: the minimum zoom stays 12 studs while the dino is under scale 1, so a fresh dino looks about 0.6 as tall on screen (about 15 to 34 % of the screen height instead of 26 to 56 %) and the world looks bigger, which is the point of "start smaller". Pulling the camera in to about 7 studs would put the lens in the ground cover (1.9 to 4.8 tall). From drawn scale 1 the camera grows with the body as before. Studio check still open ([BD-1405](kanban/rows/BD-1405.md)).
 - **Catch balance (changes with the flag on; kept behind the same flag).** A fresh Normal Compy is 39 instead of 65 (T-Rex 63 instead of 105). It can catch a Tiny tier-1 dino (33) at once, but a Small tier-1 (46, needs 50) only after about 160 food (about a minute and a quarter), a Normal tier-1 (65, needs 72) after about 540 food (about 4 minutes; flag off it needs about 105 food). In the start meadow (45 % Tiny, 45 % Small, 10 % Normal; tier weights 70/20/7/2.3/0.6) about a third of the spawns are green at the very start instead of almost 9 in 10 (arithmetic from WildCatchRules, not measured in play).
 - **Wild dinos are unchanged** (size words multiply today's spawn size). With the flag on, a wild "Normal" Compy (6.6 studs, 65) is bigger than a fresh player Compy who is also called Normal (3.96, 39): the word "Normal" no longer means "your size at spawn". Not changed; see the owner question in section 9.
-- **Not covered.** `CombatStats` clamps its combat scale to at least 1 (`CombatConfig.MinScale`), so a 0.6 dino fights like a 1 (all fresh players are equal, so fair); `ContactShadowRules` keeps its 4-stud minimum disc width (a bit wider than a 2.1-stud body); the `ScaleLadder.Dino.stages` table and docs/114 s8.1 list the flag-off numbers.
+- **Not covered.** `CombatStats` clamps its combat scale to at least 1 (`CombatConfig.MinScale`), so a 0.6 dino fights like a 1 (all fresh players are equal, so fair); `ContactShadowRules` keeps its 4-stud minimum disc width (a bit wider than a 2.1-stud body); the `ScaleLadder.Dino.stages` table and [docs/114](114-handbook.md) s8.1 list the flag-off numbers.
 
 ## 4. What the size words multiply
 
@@ -107,7 +107,7 @@ Studio proof: `docs/evidence/2026-12-10-sizes/lineup-words-vs-r15.jpg` (Compy at
 
 | Limit | Value | Why / source |
 |---|---|---|
-| Largest drawn scale | **4.8** (growth 4 x BIG 1.2) | camera, vegetation and screen fit were checked up to here (CameraFraming.luau:15 comment, BD-513; camfit evidence) |
+| Largest drawn scale | **4.8** (growth 4 x BIG 1.2) | camera, vegetation and screen fit were checked up to here (CameraFraming.luau:15 comment, [BD-513](kanban/rows/BD-0513.md); camfit evidence) |
 | Largest drawn dino | T-Rex 51.0 studs tall; widest body about 8 x 4.8 | ScaleLadder rows x 4.8 |
 | Camera | min zoom 12 x max(scale, body ratio), capped 90; user max zoom 110; occlusion off beyond 100 | CameraFraming.luau:15, Config.luau:32-33 |
 | Phone screen fit | body 26 to 56 % of the screen height at scale 1, 2, 4 for all 22 species; docs/139 target 38 to 55 % | camfit README, docs/139 Q8 |
@@ -121,7 +121,7 @@ Studio proof: `docs/evidence/2026-12-10-sizes/lineup-words-vs-r15.jpg` (Compy at
 
 ## 6. Kid words
 
-Rules (docs/72, docs/160): short, obvious words, whole numbers, text at least 14 px, never "x1.2", "multiplier" or decimals.
+Rules ([docs/72](72-ui-copy-and-asset-standards.md), [docs/160](160-agent-brief.md)): short, obvious words, whole numbers, text at least 14 px, never "x1.2", "multiplier" or decimals.
 
 | Place | Today (CODE) | Proposal (LEAD) |
 |---|---|---|
@@ -151,19 +151,19 @@ Rules (docs/72, docs/160): short, obvious words, whole numbers, text at least 14
 
 | Row | Title | Priority | What |
 |---|---|---|---|
-| BD-1401 | One growth curve and one drawn-scale function | P1 | `ScaleLadder`/`HubScaleRules` own `growthScale`, `drawnScale(word, growth)` (capped 4.8) and `sizeNumber`; DinosaurVisual, HudRules, Dinosaur, WildCatchService, WildTagClient call them; verifier asserts all copies equal (findings 1, 3, 8) |
-| BD-1402 | Size cap 4.8 for words x growth, hub x1 for words | P1 | implement section 5 before docs/261 slice 3 equips caught words; extend `verify_hub_scale.py` and `verify_camera_framing.py` with Jurassic; add camera check for a capped Jurassic Compy (findings 5, 6) |
-| BD-1403 | One kid word ladder for size | P2 | rename HUD plate/call-out words so none equals a tag word; plate shows the number with the catch loop on (finding 2, section 6) |
-| BD-1404 | Fix stale size text | P3 | HudRules comments, docs/139 numbers, docs/261 section 2.2 largest drawn size (finding 10) |
+| [BD-1401](kanban/rows/BD-1401.md) | One growth curve and one drawn-scale function | P1 | `ScaleLadder`/`HubScaleRules` own `growthScale`, `drawnScale(word, growth)` (capped 4.8) and `sizeNumber`; DinosaurVisual, HudRules, Dinosaur, WildCatchService, WildTagClient call them; verifier asserts all copies equal (findings 1, 3, 8) |
+| [BD-1402](kanban/rows/BD-1402.md) | Size cap 4.8 for words x growth, hub x1 for words | P1 | implement section 5 before docs/261 slice 3 equips caught words; extend `verify_hub_scale.py` and `verify_camera_framing.py` with Jurassic; add camera check for a capped Jurassic Compy (findings 5, 6) |
+| [BD-1403](kanban/rows/BD-1403.md) | One kid word ladder for size | P2 | rename HUD plate/call-out words so none equals a tag word; plate shows the number with the catch loop on (finding 2, section 6) |
+| [BD-1404](kanban/rows/BD-1404.md) | Fix stale size text | P3 | HudRules comments, docs/139 numbers, docs/261 section 2.2 largest drawn size (finding 10) |
 | BD-1405 | Studio check: Tiny/Small phone legibility and camera | P2 | Tiny and Small equipped dino on an 844 x 390 phone view, hit radius and tag at x0.5; decide on camera floor (findings 7, 12) |
-| BD-1406 | Owner decision: bulk species number | P3 | keep BD-232 bulk for fly/water/armored in tag numbers, or use length for Mosasaurus-like swimmers (finding 9); ask the owner |
+| [BD-1406](kanban/rows/BD-1406.md) | Owner decision: bulk species number | P3 | keep BD-232 bulk for fly/water/armored in tag numbers, or use length for Mosasaurus-like swimmers (finding 9); ask the owner |
 | BD-1419 | Small spawn (OWNER 2026-12-10 "like 4 studs") | P1 | built behind `SmallSpawnEnabled` (playtest on), section 3.1; Studio and phone look still open |
 
 ## 9. Owner questions
 
-1. **Cap total drawn scale at 4.8 (recommended), or let Gigantic and Jurassic dinos grow past it?** Past it means 85-stud dinos, new camera, vegetation and phone work. **ANSWERED (LEAD 2026-12-10, owner may overrule, docs/115):** YES, cap the total drawn scale at 4.8.
+1. **Cap total drawn scale at 4.8 (recommended), or let Gigantic and Jurassic dinos grow past it?** Past it means 85-stud dinos, new camera, vegetation and phone work. **ANSWERED (LEAD 2026-12-10, owner may overrule, [docs/115](115-decisions-log.md)):** YES, cap the total drawn scale at 4.8.
 2. **Is "Jurassic" (x2) and "Gigantic" (x1.5) the right top end?** Both are PROVISIONAL; a wild Jurassic T-Rex is 210 and needs a Normal Compy at growth about 3 (about 30 minutes) to catch. **ANSWERED (LEAD 2026-12-10):** keep both, still PROVISIONAL until a Studio play-mode check shows them next to a big plaza prop.
-3. **(BD-1419) Should wild dinos start smaller too?** With small spawn on, a wild "Normal" Compy is 6.6 studs while your fresh Compy is about 4 and is also called Normal. Keep the words as they are (recommended for now: the first catches are Tiny ones), or scale the wild sizes down by 0.6 as well. **ANSWERED (OWNER 2026-12-10, "Shrink them too", BD-1420):** with `SmallSpawnEnabled` every wild dino is drawn AND numbered at `SmallSpawnScale` (0.6), so a wild Normal Compy is 3.96 studs and number 39, the same as a fresh Compy; catch odds at spawn return to the flag-off ones.
+3. **(BD-1419) Should wild dinos start smaller too?** With small spawn on, a wild "Normal" Compy is 6.6 studs while your fresh Compy is about 4 and is also called Normal. Keep the words as they are (recommended for now: the first catches are Tiny ones), or scale the wild sizes down by 0.6 as well. **ANSWERED (OWNER 2026-12-10, "Shrink them too", [BD-1420](kanban/rows/BD-1420.md)):** with `SmallSpawnEnabled` every wild dino is drawn AND numbered at `SmallSpawnScale` (0.6), so a wild Normal Compy is 3.96 studs and number 39, the same as a fresh Compy; catch odds at spawn return to the flag-off ones.
 
 ## 10. What is not verified
 

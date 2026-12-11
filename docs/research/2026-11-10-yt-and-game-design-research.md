@@ -7,7 +7,7 @@ How to read it: Part A = tools, Part B = what each video actually says, Part C =
 
 ---
 
-> **Correction 2026-11-11 (lead):** this report used stale egg numbers (40 / 400 eggs per run, 5 s reveals). The current build gives 12 to 120 eggs per run (`FoodCatchRate` 12/500) with 1 s reveals (`HatchRevealSeconds`, since 2026-10-13). The "33 minutes" hatch estimate is wrong; see docs/115.
+> **Correction 2026-11-11 (lead):** this report used stale egg numbers (40 / 400 eggs per run, 5 s reveals). The current build gives 12 to 120 eggs per run (`FoodCatchRate` 12/500) with 1 s reveals (`HatchRevealSeconds`, since 2026-10-13). The "33 minutes" hatch estimate is wrong; see [docs/115](../115-decisions-log.md).
 
 ## 0. Method and what was not verified
 
@@ -121,7 +121,7 @@ Panel: developers of Jailbreak, Bee Swarm Simulator, Evade, Gunfight Arena.
 
 **B8. How to ACTUALLY Make High CTR Roblox Thumbnails** — CallMeDogey, 2026, T. <https://www.youtube.com/watch?v=SjjPGduApZU>
 - Click rate decays within a week (his lost 0.8 points); thumbnails need regular replacement. About 3% was his best (claim).
-- Start from a reference thumbnail of a well-performing game in the genre; split panels showing tiers of the same thing (small to huge) are a common winning layout. *Be Dino: a three-panel "tiny Compy, big raptor, glowing Diamond dino" layout. Art rule applies: Blender render or owner/ChatGPT asset, never code-drawn; register in docs/77.*
+- Start from a reference thumbnail of a well-performing game in the genre; split panels showing tiers of the same thing (small to huge) are a common winning layout. *Be Dino: a three-panel "tiny Compy, big raptor, glowing Diamond dino" layout. Art rule applies: Blender render or owner/ChatGPT asset, never code-drawn; register in [docs/77](../77-asset-registry.md).*
 - Note: half the video is a sponsor segment for an AI thumbnail tool; ignored.
 
 **B9. Roblox Game Monetization Explained Like You're 5** — Tizzy RBLX, 2026, T. <https://www.youtube.com/watch?v=zoz3PSMqets>
@@ -174,7 +174,7 @@ Panel: developers of Jailbreak, Bee Swarm Simulator, Evade, Gunfight Arena.
 **B17. Progression Systems: How Good Games Avoid Skinner Boxes** — Extra Credits, 2015, T. <https://www.youtube.com/watch?v=S5camMoNw-o>
 - A progression system should add long-term planning, unlock complexity step by step at the player's own speed, and reward the most interesting play.
 - If the fastest way to progress is the dullest, players will do the dull thing. *Be Dino: check that standing still next to a food spawner is never the best egg rate; risky hunting should pay more.*
-- Let players undo strategic choices cheaply. *Be Dino: fusion is irreversible, so the itemised warning in docs/46 matters; auras/trails stay switchable.*
+- Let players undo strategic choices cheaply. *Be Dino: fusion is irreversible, so the itemised warning in [docs/46](../46-pattern-fusion-dino-identity-and-cosmetic-progression.md) matters; auras/trails stay switchable.*
 
 **B18. The Loot Box Question: Designing Ethical Lootboxes I** — Extra Credits, 2018, T. <https://www.youtube.com/watch?v=-Uha5c7hJdA>
 - Random boxes resemble blind boxes more than casino play because there is no cash-out, but the research was thin (2018 view).
@@ -216,7 +216,7 @@ Panel: developers of Jailbreak, Bee Swarm Simulator, Evade, Gunfight Arena.
 - Let the player choose to open text (a button) so reading feels like a reward.
 - Delay buttons by under a second so the message is read first; overlap lines so nothing waits.
 - Test by watching for tiny moments of boredom.
-- *Be Dino: matches docs/72. One idea per screen, short words, text beside the object, "Hatch!" button appears a beat after the egg name.*
+- *Be Dino: matches [docs/72](../72-ui-copy-and-asset-standards.md). One idea per screen, short words, text beside the object, "Hatch!" button appears a beat after the egg name.*
 
 ### Written sources that add something
 

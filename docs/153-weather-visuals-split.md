@@ -4,7 +4,7 @@ Status: **Review / test** (offline proof only; no Studio run, no phone run, no f
 
 ## Why
 
-`src/client/WeatherVisuals.client.luau` (1,065 lines) was the client script closest to Luau's 200 local-register limit: `tools/verify_local_budget.py` counted **147** live locals in its main chunk (fail line 185, compiler limit 200), the highest in `src/` after `Bootstrap.client.luau` (144, split in BD-543). Every new weather effect adds top-level locals, so the next few would have broken the whole weather client.
+`src/client/WeatherVisuals.client.luau` (1,065 lines) was the client script closest to Luau's 200 local-register limit: `tools/verify_local_budget.py` counted **147** live locals in its main chunk (fail line 185, compiler limit 200), the highest in `src/` after `Bootstrap.client.luau` (144, split in [BD-543](kanban/rows/BD-0543.md)). Every new weather effect adds top-level locals, so the next few would have broken the whole weather client.
 
 ## What changed (pure moves)
 
@@ -13,7 +13,7 @@ The script's setup code moved, **unchanged**, into six sibling `ModuleScript`s. 
 | File | What it holds |
 | --- | --- |
 | `WeatherVisuals.client.luau` | services and requires, post effects (grade, bloom, rays, depth of field), atmosphere, clouds, device class / `DENSITY` / fog cap, the lamp, the main `Heartbeat` loop and the camera-shake render step |
-| `WeatherKit` | shared helpers: texture reader `tex` / `rateOf` (BD-131), `volume`, `emitter`, `burstEmitter`, `groundAt`, `worldAttachment`, `rayParams`, `PARKED`, `DUST_FX`, particle texture constants |
+| `WeatherKit` | shared helpers: texture reader `tex` / `rateOf` ([BD-131](kanban/rows/BD-0131.md)), `volume`, `emitter`, `burstEmitter`, `groundAt`, `worldAttachment`, `rayParams`, `PARKED`, `DUST_FX`, particle texture constants |
 | `WeatherRigs` | the rain / thunder / blizzard / volcano / aurora / quake / blood moon particle rigs, the fog banks, the volcano columns, the textured aurora curtain emitter |
 | `WeatherSky` | blood moon (core, halos, optional textured disc) and the aurora curtain ribbons, with `updateMoon` and `updateAurora` |
 | `WeatherStrikes` | pooled lightning bolts, shock rings, lava impact bursts, lava bombs, `stopOneShots` |

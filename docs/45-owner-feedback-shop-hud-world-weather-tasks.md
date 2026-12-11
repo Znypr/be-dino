@@ -1,6 +1,6 @@
 # 2026-10-08 owner review: economy, shops, HUD, assets, weather and movement
 
-**Status: OWNER REQUEST / TODO SPEC, not implemented or accepted.** [Canonical task index and acceptance](07-kanban.md), BD-045–BD-056. This file adds **implementation detail and subtask acceptance**, not a separate Kanban. New requests supersede earlier conflicting design preferences but DO NOT retroactively change Build 020 behavior or earlier test evidence. Reuse modular original assets and avoid changes to real persistent user profiles, monetized rollout, or multiplayer state without explicit acceptance.
+**Status: OWNER REQUEST / TODO SPEC, not implemented or accepted.** [Canonical task index and acceptance](07-kanban.md), [BD-045](kanban/rows/BD-0045.md)–[BD-056](kanban/rows/BD-0056.md). This file adds **implementation detail and subtask acceptance**, not a separate Kanban. New requests supersede earlier conflicting design preferences but DO NOT retroactively change Build 020 behavior or earlier test evidence. Reuse modular original assets and avoid changes to real persistent user profiles, monetized rollout, or multiplayer state without explicit acceptance.
 
 ## Audit of existing systems and source documents
 
@@ -37,16 +37,16 @@ Subtasks:
 
 ## B. Unified Crystal Shop and navigation — BD-046, BD-047
 
-> **New owner rule (BD-059/064/065, 2026-10-08):** aura/trail Shop purchases are **per dinosaur instance**, with several styles owned/switched on that living dinosaur. **On fusion, every chosen input dinosaur and all its paid-for aura/trail items are consumed; nothing transfers to the NEW output.** The dedicated Fusion Menu must identify the selected recipients, calculate ingredient-dependent odds and show an itemized irreversible cosmetic-loss warning. Premium purchase/legacy migration needs explicit review. See [advanced fusion specification](46-pattern-fusion-dino-identity-and-cosmetic-progression.md).
+> **New owner rule ([BD-059](kanban/rows/BD-0059.md)/064/065, 2026-10-08):** aura/trail Shop purchases are **per dinosaur instance**, with several styles owned/switched on that living dinosaur. **On fusion, every chosen input dinosaur and all its paid-for aura/trail items are consumed; nothing transfers to the NEW output.** The dedicated Fusion Menu must identify the selected recipients, calculate ingredient-dependent odds and show an itemized irreversible cosmetic-loss warning. Premium purchase/legacy migration needs explicit review. See [advanced fusion specification](46-pattern-fusion-dino-identity-and-cosmetic-progression.md).
 
 
 
-**BD-046 navigation:**
+**[BD-046](kanban/rows/BD-0046.md) navigation:**
 - Change the **navigation entry** currently labeled **AURAS** to **SHOP** and use the **already owned/uploaded crystal/amber icon** instead of the aura composition. Preserve **AURAS** as an internal shop tab, with TRAILS, EGGS, CONDITIONS and CRYSTALS. Do not rename the aura product category.
 - Tapping/clicking the top-right crystal **balance counter**, including its image where suitable, opens the same Crystal Shop landing page. Avoid two independently implemented shop surfaces. Insufficient-currency calls may deep-link into the shop while honoring paid-item restrictions.
 - Preserve navigation popup history, keyboard/gamepad selection, hide/close behavior and responsive layouts.
 
-**BD-047 shop presentation and art:**
+**[BD-047](kanban/rows/BD-0047.md) shop presentation and art:**
 1. **Main Crystal Shop landing**: replace the current horizontally packed row of shop category choices with **separate responsive illustrated tiles** (Auras, Trails, Eggs, Conditions, Crystals) with image, title and short live subtitle/status. Tiles navigate into categories; **retain category tabs** after entry for fast switching.
 2. Internal tabs use **small leading icon + readable text**; identify reusables vs missing before generating: AURAS = already assembled Meadow aura art; TRAILS = requires custom trail-art ID; EGGS = newly approved *green-spotted* egg illustration (not an unreviewed generic egg); CONDITIONS = icon based on modular condition-shell/rainbow art (new if current egg master unreadable); CRYSTALS = existing amber/currency icon. Consider a separate SHOP header icon only if reuse does not read clearly. Avoid duplicating one asset for every rarity.
 3. For the shop **EGGS product** tile/card, use the new **green-spotted egg icon**. Confirm whether a matching approved green-spotted Blender shell/transparent UI render already exists; if not, add a source/export/upload/binding subtask; do not misidentify the existing generic egg.png as the new asset. Keep *icon*, *model*, and *egg pattern/genetic outcome* distinct: this is a shop presentation choice, not a guarantee of green genes/species.
@@ -76,19 +76,19 @@ Current Build 020 exposes **all six** potion products (3 speed + 3 growth) and p
 
 ## E. Map props and traversal — BD-049, BD-050, BD-053
 
-**BD-049 varied reusable map set:**
+**[BD-049](kanban/rows/BD-0049.md) varied reusable map set:**
 - Blender collection of **multiple tree families** (e.g. conifer, wide-canopy, palm/cycad, dead tree), small/medium/large variants, bushes, ferns, grasses, flowers, vines, mushroom/prehistoric plants, mossy/bare boulders and rock formations; create **landmarks** (ancient dinosaur statue, fossil display, nest grove, stone arch, ruins/altar, lake overlook) with distinct silhouettes.
 - Build a biome/placement grammar (slope, height, wetness, distance to paths and sanctuary, density), deterministic seeds and art variants. Break up repeated props without random clutter, preserve navigation sightlines and readable dinosaur scale.
 - All editable Blender masters with consistent pivot, logical ID, bounding box, collider proxy/LOD decisions, material palette and exported MeshParts/optimized geometry. Reuse shared mesh/texture/material assets; avoid hundreds of unoptimized WedgeParts or requiring unapproved EditableMesh live permissions.
 - Food pickups and ambient foliage generally noncolliding; trees/large rocks use simplified aligned colliders; reserve enough space for BIG/max-size and prevent foot clipping.
 - Deploy progressive densities and test 8–12 players, physical phone and landscape tablet, with stable frame times and foliage visibility. Existing original procedural props remain fallbacks until imports are verified.
 
-**BD-050 richer food kit:**
+**[BD-050](kanban/rows/BD-0050.md) richer food kit:**
 - Create new **Blender food pickup models** for berry, fruit, food egg, amber/high-value food plus additional visually distinct variants/tiers as approved. Keep existing authoritative values **+1/+4/+15/+50** until rebalanced; don't conflate amber **food score** with wallet **crystals**.
 - Consistent readability at small world size, clear higher-value silhouettes, pickup bob/glint with reduced effects. Use common placement/pickup configuration and existing server validation/sector respawn; variants should not silently change score or grant crystal currency twice.
 - Test pickup visibility among foliage, raycast/surface offsets on slopes, no clipping, two-player contention and camera view at ordinary/BIG scale. Preserve origin/source files and attribution/binding manifests.
 
-**BD-053 terrain movement bug:**
+**[BD-053](kanban/rows/BD-0053.md) terrain movement bug:**
 - Reproduce reported **dino sliding and failure to climb hills** on current mountainous terrain; measure angle/friction/contact geometry vs `Config.MaxSlopeAngle = 46`, Humanoid/rig locomotion mode, controller velocity constraints, root-part collider, ground snap, animation/visual pivot and jump/leap.
 - Record representative slope coordinates, input and observed displacement, separate visual sliding/animation drift from actual physical slide. Diagnose rather than simply increasing speed/angle globally.
 - Rework walkable paths/slope grading and/or server-authoritative traction/ground logic to allow intended climbs without climbing near-vertical walls, flying, infinite jump or bypassing anti-speed/teleport validations. Avoid performance-costly per-frame corrective raycasts on every dino unless measured.
@@ -96,12 +96,12 @@ Current Build 020 exposes **all six** potion products (3 speed + 3 growth) and p
 
 ## F. Home/return, touch UI and HUD — BD-052, BD-054, BD-056
 
-**BD-052 return:**
+**[BD-052](kanban/rows/BD-0052.md) return:**
 - Replace duplicated Menu Home and bottom-right Home with **one clear Home icon near middle-bottom** (within a mobile-safe reachable area, not on top of joystick or Roblox core UI). Position responds to touch vs keyboard/controller.
 - Tapping prompts **“Return to Sanctuary? Your current run will end and rewards will be banked.”** with **Return / Cancel** and reward implications. **Remove the historical 3-second hold/channel** on confirmation for voluntary exit. The confirmation is not a shield from PvP: define server ordering so death and confirmation cannot duplicate rewards or let players escape unfairly. Existing server cooldown/idempotency remains.
 - If called already in Sanctuary, Home should not end another run or grant another reward. Ensure real Cancel closes modal without action, Escape/back are coherent, and jump/leap controls do not click through.
 
-**BD-054 mobile/tablet control audit:**
+**[BD-054](kanban/rows/BD-0054.md) mobile/tablet control audit:**
 - Study [Roblox official UI thumb zones / reserved zones](https://create.roblox.com/docs/ui/position-and-size) and [mobile input](https://create.roblox.com/docs/input/mobile), plus existing reference notes (images are local only, see [docs/202](202-ui-standards-from-steal-an-egg-and-ride-a-dino.md); notes in [the README](../resources/references/steal-an-egg/README.md)), [Pet Simulator 99 / RIVALS rationale](25-redesign.md), to design ***original*** touch placements. Reference patterns, never extract another game's assets.
 - **Do not pin all actions to the physical screen bottom**. Reserve the bottom-left for joystick and bottom-right for jump/core actions, place secondary action rail on easy-to-reach right-middle / upper-right and center-bottom Home only if unobstructed. Tablet has wider thumb travel than phone; avoid using one hardcoded 16:9 layout for everything.
 - Use `ScreenGui.ScreenInsets` and `GuiService.TopbarInset` to respect devices, notches/Roblox controls; `UserInputService.PreferredInput` or Input Action System for touch/keyboard/gamepad. Design scale-aware UDim2 anchors; minimum **44–48 effective-pixel target** is a provisional QA goal, verify physical touch usability rather than mistaking emulator pixels for DPI.
@@ -110,7 +110,7 @@ Current Build 020 exposes **all six** potion products (3 speed + 3 growth) and p
 
 **BD-056 gameplay HUD redesign:**
 - **Top center:** the only necessary live growth/survival numeric readout, large/legible, no competing catch text. Label plainly **GROWTH** or **SIZE** and display live validated gameplay value. Check threats and timer/HUD overlap, notch and other core UI.
-- **Bottom left (above/away from joystick):** **egg icon + Eggs caught: N** as a minimal single metric; use approved reusable spotted/generic egg art as appropriate and make number prominent. Target caught egg count equals run egg reward count under **BD-044**, not old bonus 1/2/3 egg thresholds; avoid misleading UI until economy migration.
+- **Bottom left (above/away from joystick):** **egg icon + Eggs caught: N** as a minimal single metric; use approved reusable spotted/generic egg art as appropriate and make number prominent. Target caught egg count equals run egg reward count under **[BD-044](kanban/rows/BD-0044.md)**, not old bonus 1/2/3 egg thresholds; avoid misleading UI until economy migration.
 - Remove redundant growth number from bottom left; balance icon size, hierarchy and animation vs performance; preserve optional weather, leap and currency HUD elsewhere. Test zero, 15, 150, >999 values, rapid pickups, event bonuses and returning to sanctuary.
 
 ## G. Full atmospheric weather — BD-055
@@ -142,17 +142,17 @@ Server already chooses events and computes perks/mutation eligibility. **Do not 
 
 | Task | Priority | Dependencies | Completion is NOT |
 | --- | --- | --- | --- |
-| BD-045 condition odds | P0 | BD-040 | Editing weights without shop disclosure/testing |
-| BD-046 shop entry/wallet | P1 | BD-029, BD-036, BD-043 | Renaming one string without route parity |
+| BD-045 condition odds | P0 | [BD-040](kanban/rows/BD-0040.md) | Editing weights without shop disclosure/testing |
+| BD-046 shop entry/wallet | P1 | [BD-029](kanban/rows/BD-0029.md), [BD-036](kanban/rows/BD-0036.md), [BD-043](kanban/rows/BD-0043.md) | Renaming one string without route parity |
 | BD-047 shop UI/art | P1 | BD-046 | Mockup without new egg icon/upload/real component test |
-| BD-048 trail rarities/art/VFX | P1 | BD-038, BD-034 | Recoloring current two native ribbons |
-| BD-049 world props | P1 | BD-016 | One repeated generic tree everywhere |
-| BD-050 food assets | P1 | BD-008 | New render with changed server pickup values |
-| BD-051 rotating potion stock | P1 | BD-032, BD-039 | Client-side timer or rerollable inventory |
-| BD-052 Home return | P1 | BD-009 | Instant client teleport or unprotected duplicate rewards |
-| BD-053 terrain movement | **P0** | BD-006, BD-008 | Arbitrarily raising max slope angle without validation |
+| [BD-048](kanban/rows/BD-0048.md) trail rarities/art/VFX | P1 | [BD-038](kanban/rows/BD-0038.md), [BD-034](kanban/rows/BD-0034.md) | Recoloring current two native ribbons |
+| BD-049 world props | P1 | [BD-016](kanban/rows/BD-0016.md) | One repeated generic tree everywhere |
+| BD-050 food assets | P1 | [BD-008](kanban/rows/BD-0008.md) | New render with changed server pickup values |
+| [BD-051](kanban/rows/BD-0051.md) rotating potion stock | P1 | [BD-032](kanban/rows/BD-0032.md), [BD-039](kanban/rows/BD-0039.md) | Client-side timer or rerollable inventory |
+| BD-052 Home return | P1 | [BD-009](kanban/rows/BD-0009.md) | Instant client teleport or unprotected duplicate rewards |
+| BD-053 terrain movement | **P0** | [BD-006](kanban/rows/BD-0006.md), BD-008 | Arbitrarily raising max slope angle without validation |
 | BD-054 touch layout | **P0** | BD-052, BD-046 | Desktop screenshots only |
-| BD-055 atmospheric weather | P1 | BD-031, BD-034 | Weather HUD icon/timer only |
+| [BD-055](kanban/rows/BD-0055.md) atmospheric weather | P1 | [BD-031](kanban/rows/BD-0031.md), BD-034 | Weather HUD icon/timer only |
 | BD-056 HUD labels | P1 | BD-044, BD-054 | Calling legacy catches `eggs` before counting is true |
 
-**Dependencies are hard blockers only.** BD-045 odds/config can be implemented on the current egg pipeline and later tested alongside BD-044's new run rewards; BD-052 can use the current settlement idempotency without waiting for BD-044; BD-047 UI mockups can begin before BD-035's final Blender layers. BD-049/050 Blender asset creation can progress independently of the terrain bug, but final placement/navigation acceptance must retest BD-053. **Suggested work order:** fix slipping/climbing and reward correctness; then layout/navigation/HUD, rotating shop and condition disclosure; parallelize original Blender prop/food/trail artwork and environment-preset authoring. Keep only one implementation task in-progress per the canonical board; unrelated asset production may prepare drafts concurrently. Mark as Done only with commit/build + physical/mobile and Studio evidence per existing gates.
+**Dependencies are hard blockers only.** BD-045 odds/config can be implemented on the current egg pipeline and later tested alongside BD-044's new run rewards; BD-052 can use the current settlement idempotency without waiting for BD-044; BD-047 UI mockups can begin before [BD-035](kanban/rows/BD-0035.md)'s final Blender layers. BD-049/050 Blender asset creation can progress independently of the terrain bug, but final placement/navigation acceptance must retest BD-053. **Suggested work order:** fix slipping/climbing and reward correctness; then layout/navigation/HUD, rotating shop and condition disclosure; parallelize original Blender prop/food/trail artwork and environment-preset authoring. Keep only one implementation task in-progress per the canonical board; unrelated asset production may prepare drafts concurrently. Mark as Done only with commit/build + physical/mobile and Studio evidence per existing gates.

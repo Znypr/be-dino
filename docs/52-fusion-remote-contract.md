@@ -7,7 +7,7 @@ Implementation notes and evidence: [53](53-bd064-fusion-server.md). Task status 
 only in [Kanban](07-kanban.md).
 
 **Status: implemented and offline-tested; no Studio or live-client verification yet.**
-The client (BD-065 Fusion Menu) is built by a separate agent against this document.
+The client ([BD-065](kanban/rows/BD-0065.md) Fusion Menu) is built by a separate agent against this document.
 
 ## Transport
 

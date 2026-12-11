@@ -2,7 +2,7 @@
 
 > **HISTORICAL Build 013 test evidence.** Its passes concern older procedural fallbacks, not full Build 020 art, published runtime or mobile performance. Current acceptance: [Kanban](07-kanban.md) and [Build 020 integration](44-main-integration-checklist.md).
 
-Build 013 validates BD-007 and BD-016 using the all-procedural fallback kit.
+Build 013 validates [BD-007](kanban/rows/BD-0007.md) and [BD-016](kanban/rows/BD-0016.md) using the all-procedural fallback kit.
 
 ## Test objectives
 

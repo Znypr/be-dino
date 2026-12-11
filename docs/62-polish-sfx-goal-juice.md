@@ -2,7 +2,7 @@
 
 > **Feel rule (2026-10-15):** sounds must be soft, calm and bubbly, never loud or sharp. See [docs/87](87-vision-and-feel-guide.md); it wins over older loudness values here.
 
-Follows the readiness audit (doc 61, items 2, 4, 5, 10, 11, 15). All numbers and sound ids are PROVISIONAL.
+Follows the readiness audit ([doc 61](61-release-readiness-audit.md), items 2, 4, 5, 10, 11, 15). All numbers and sound ids are PROVISIONAL.
 
 ## What was added
 - `src/shared/Sfx.luau`: one table of 15 named sounds (hatch_crack, hatch_common/rare/legendary, shiny_bang, big_thud, pickup, run_start, run_end, shop_buy, shop_refresh, weather_start, level_up, fusion_reveal, ui_click). Every `id` is an empty string, so the game stays silent and error-free. `Sfx.play(name)` is a no-op for empty/invalid ids, is pcall-wrapped, honors the SOUND ON/OFF setting (`Theme.HatchSoundEnabled`), reuses 3 pooled `Sound` instances per name under `SoundService.BeDinoSfx` and throttles repeats per sound (`gap`).

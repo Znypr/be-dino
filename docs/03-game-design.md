@@ -38,7 +38,7 @@ Disconnect proposal: finalize last validated checkpoint rewards without a volunt
 Proposed species: starter Compsognathus, Triceratops and Tyrannosaurus. All use the same movement controller and simple shared animation approach.
 Species identity is visual first. Trial growth multipliers 1.00 / 1.05 / 1.10; speed initially equal.
 Use three base tiers for three species initially; defer a full common-to-legendary catalog. More tiers with only three species would imply variety we do not have.
-**Historical initial scope:** one Gold tier originally cost 50 Base; Build 020 supports Gold/Diamond with 50 ingredients per stage. **Superseded target:** consume ten same-species/same-pattern Base donors to create one new Gold with rolled traits; subsequent Emerald and Diamond stages have unapproved ingredient counts. No selected hero or donor cosmetics survives. See BD-057–065.
+**Historical initial scope:** one Gold tier originally cost 50 Base; Build 020 supports Gold/Diamond with 50 ingredients per stage. **Superseded target:** consume ten same-species/same-pattern Base donors to create one new Gold with rolled traits; subsequent Emerald and Diamond stages have unapproved ingredient counts. No selected hero or donor cosmetics survives. See [BD-057](kanban/rows/BD-0057.md)–065.
 Keep species rarity and mutation separate data fields. Gold can add a small configured growth bonus with a total cap.
 
 ## Owner-confirmed reward vision (2026-10-08)
@@ -61,7 +61,7 @@ A player finishes or loses a run and banks **all caught run eggs** for individua
 
 The earlier three-species/no-paid-shop plan remains the **historical first private test scope**, not the desired long-term catalog. The new **Todo** direction includes crystals from the map and run-end rewards, optional Robux crystal packs, crystal-purchased random eggs in the existing hatch queue, level-gated priced speed trails, temporary potions and a progressively upgraded Condition Shop. Cracked/Dirty/Normal/Rainbow/Astra condition outcomes have requested base-stat factors 0.8/0.8/1.0/1.2/1.8, with Cracked additionally able to fail hatching. Exact probabilities and balancing remain open. Each egg has two rarity-weighted colour slots and a saved random blend, independent shiny status, and Normal/Big size; Big grows the dinosaur's appearance by 20% without intrinsic stat advantages.
 
-These are the owner's progression **goals**, with multiple systems already implemented in the Build 020 prototype. The corrected caught-egg/nest reward loop is **not yet implemented** and requires BD-044. See [full expanded spec](36-crystal-shops-egg-genetics-and-progression.md), [current implementation record](44-main-integration-checklist.md) and [task board](07-kanban.md).
+These are the owner's progression **goals**, with multiple systems already implemented in the Build 020 prototype. The corrected caught-egg/nest reward loop is **not yet implemented** and requires [BD-044](kanban/rows/BD-0044.md). See [full expanded spec](36-crystal-shops-egg-genetics-and-progression.md), [current implementation record](44-main-integration-checklist.md) and [task board](07-kanban.md).
 
 ## UI
 Lobby: Play, Collection, Eggs, Settings.

@@ -47,12 +47,19 @@ L.Spec = {
     square = {side = 20.5, w = 22.4, gap = 3, word = 4.8, minSide = 50},
     toast = {cap = 3.2, lines = 2, gap = 1, w = 100, share = 0.5},
     middle = {x0 = 0.33, x1 = 0.67, y0 = 0.31, y1 = 0.76}, -- v5: the mock's SIZE bar ends at 30.8 %, its squares start at 77 %
-    -- BD-1467 run HUD v3 (Config.RunHudV3Enabled, OWNER 2026-12-11 "Yes, build it", build/hud-mock): measured on the approved mock at 1280 x 720
-    -- (unit 5.6 px): the card tile 84 px = 15 % h (17 on touch: the mock's phone card is 1.2 x), name 30 px (cap 3.8), chips 32 px tall with
-    -- 18 px words (cap 2.25), chips start at 55 % of the tile, the card at most 60 % h wide; the event line 34 px words (cap 4.25) in a 58 px strip.
-    -- thumbPad: the clear ring (% h) kept around the touch thumbstick (BD-1447); minRow: the counters may shrink to this share of their row.
-    run = {tile = 15, tileTouch = 17, name = 3.8, chip = 2.25, chipH = 5.7, chipTight = 1.55, chipsAt = 0.52, gap = 1.8, cardW = 60, cardShare = 0.42,
-        event = {cap = 4.25, h = 10.4, pad = 3.2, icon = 8.2}, thumbPad = 2},
+    -- BD-1473 run HUD v2 (Config.RunHudV3Enabled, in a run only; OWNER 2026-12-11 "learn from ride a dino or steal an egg ... copy that here"):
+    -- measured on the Ride a Dino frames (1033 x 581, % of the screen height; layout reference only): stat plates 6.4 % tall, 1 % apart, number
+    -- cap 2.4 % (ours a bit bigger: kid text); hotbar slots 9 % square, 1 % apart, bottom 2.8 %; right buttons 8.3 %; biome strip at 18.6 %, 7 %
+    -- tall, 65 % wide; the angled banner about 40 % wide. row/rowGap/cap/icon: the stat stack (icon = share of the row, chars = number width);
+    -- slot/slotTouch: hotbar squares (a phone keeps them smaller), slotWord: the name cap, actionGap: the gap before LEAP / CHOMP; tile: the
+    -- right column squares; strip/big/tip: the top-centre messages; chip: the Studio test chip; thumbPad: the clear ring kept around the touch
+    -- thumbstick (BD-1447).
+    -- LEAD review of #806: plates wider, icon and number fill the plate height (fill = number size as a share of the row, Ride a Dino's
+    -- "100K"); the right column = small icon buttons (tileMax px on a desktop, like Ride a Dino's paw button); the phone test chip smaller
+    -- (chipTouch) and clear of the stack.
+    run = {row = 8.5, rowGap = 1.2, cap = 3.4, fill = 0.72, icon = 0.92, chars = 6.5, pad = 1.2, slot = 11.5, slotTouch = 14, slotGap = 1.1, actionGap = 2.5,
+        slotWord = 2.2, bottom = 3, tile = 11, tileMax = 56, strip = {top = 0.186, h = 7.5, share = 0.65, cap = 3.4, icon = 5.5},
+        big = {y = 0.2, h = 16, share = 0.46, w = 110, cap = 8.5}, tip = {cap = 3.2}, chip = {w = 160, h = 26}, chipTouch = {w = 112, h = 18, text = 11}, thumbPad = 2},
 }
 L.Stroke = {word = 3.5, counter = 4, button = 0.85} -- word/counter: design px; button: % h (min 3 px), black (Kit.Outline)
 L.CharW, L.CharWLower = 0.62, 0.44 -- FredokaOne width / TextSize of a capital and of a mixed-case word (estimates for box widths)
@@ -142,9 +149,11 @@ end
 -- p.star: BD-1283 growth-star plate (Config.GrowthStarEnabled): Spec.sizePlateStar instead of Spec.sizePlate.
 -- p.calm: BD-1385 (Config.HudCalmEnabled): the banner stays on the screen and the right tile column is centred vertically.
 -- p.minTile: BD-1394 (Config.MenuManagerEnabled) the smallest right tile side in px (MenuManagerRules.readableTile); the column still shrinks to fit.
--- p.runHud: BD-1467 (Config.RunHudV3Enabled) the run HUD v3 pieces (card, dinos, sizeCounter, thumbZone); p.thumb: the measured thumbstick ring
--- (nil = L.thumbGuess); p.dinos: the measured DINOS n/5 chip in canvas px (nil = WildTagClient's spot).
-function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?, star: boolean?, calm: boolean?, minTile: number?, runHud: boolean?, thumb: Rect?, dinos: Rect?}): any
+-- p.runHud: BD-1473 (Config.RunHudV3Enabled AND in a run) the run HUD v2: the stat stack (sizeCounter, crystals, eggs on dark plates; bottom-left
+-- on a desktop, top-left under Roblox's buttons on touch), the catch hotbar (p.slots squares, default 5) with LEAP / CHOMP at its right end,
+-- one column of small right squares, the top-centre strip / big banner / tip boxes, the test chip top-left. p.thumb: the measured thumbstick
+-- ring (nil = L.thumbGuess); on touch the hotbar sits between it and the jump button.
+function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles: number, chomp: boolean, timers: number?, inset: number?, star: boolean?, calm: boolean?, minTile: number?, runHud: boolean?, thumb: Rect?, slots: number?}): any
     local W, H, touch = p.W, p.H, p.touch
     local inset = p.inset or 0
     local Hs = H + inset -- the whole screen
@@ -222,37 +231,36 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     out.eggs = {x = m, y = H - my - counterRow, w = counterW, h = counterRow, icon = counterIcon}
     out.crystals = {x = m, y = out.eggs.y - S.counter.gap * u - counterRow, w = counterW, h = counterRow, icon = counterIcon}
 
-    -- BD-1467 run HUD v3 (p.runHud, Config.RunHudV3Enabled): the dino card top-left, the DINOS n/5 chip under it when it would touch it (always on
-    -- touch), the size number one row above CRYSTALS; BD-1447: on touch the counter column moves right of the thumbstick ring.
-    if p.runHud then
-        local R = S.run
-        t.cardName, t.cardChip, t.event = L.textSize(R.name, H, touch), L.textSize(R.chip, H, touch), L.textSize(R.event.cap, H, touch)
-        local chipH = math.max(math.ceil(t.cardChip * R.chipTight), math.floor(R.chipH * u + 0.5))
-        local nameH = lineH(t.cardName)
-        local tile = math.max(math.floor((if touch then R.tileTouch else R.tile) * u + 0.5), math.ceil(chipH / (1 - R.chipsAt)), nameH + chipH)
-        local chipsY = math.max(math.floor(tile * R.chipsAt + 0.5), nameH)
-        local cardW = math.floor(math.min(R.cardW * u, W * R.cardShare) + 0.5)
-        out.card = {x = m, y = chipY, w = cardW, h = tile, tile = tile, nameH = nameH, chipH = chipH, chipsY = chipsY, textX = tile + math.floor(R.gap * u + 0.5)}
-        -- WildTagClient's own spot for the DINOS chip (screen-anchored: 12 px in, middle of the screen - 90, 150 x 44), in canvas px
-        local dinos = p.dinos or {x = 12, y = Hs / 2 - 112 - inset, w = 150, h = 44}
-        out.dinosDefault = dinos
-        local gapY = R.gap * u
-        if touch or L.overlaps(dinos, out.card) then
-            out.dinos = {x = m, y = out.card.y + tile + gapY, w = dinos.w, h = dinos.h}
+    -- BD-1473 run HUD v2 (p.runHud): the stat stack. Each row is a dark see-through plate (icon + big outlined number), the rows tight
+    -- together. Desktop: bottom-left, size over crystals (EGGS above them while you carry eggs). Touch: top-left under Roblox's buttons (under
+    -- the Studio test chip), size, crystals, EGGS, so nothing sits under the thumbstick (BD-1447).
+    local run2 = p.runHud == true
+    local R2 = S.run
+    if run2 then
+        out.run2 = true
+        t.counter = math.max(L.textSize(R2.cap, H, touch), math.floor(R2.row * u * R2.fill + 0.5)) -- the number fills the plate height
+        t.slotName, t.strip, t.big, t.tip = L.textSize(R2.slotWord, H, touch), L.textSize(R2.strip.cap, H, touch), L.textSize(R2.big.cap, H, touch), L.textSize(R2.tip.cap, H, touch)
+        t.squareWord = math.min(t.squareWord, L.textSize(R2.slotWord, H, touch))
+        local chip = if touch then R2.chipTouch else R2.chip
+        -- text: the Studio-only test words (never in a live game) are smaller on a phone; nil = the chip's own size
+        out.testChip = {x = m, y = if touch then u else my, w = chip.w, h = chip.h, text = if touch then R2.chipTouch.text else nil} :: any
+        local row = math.floor(math.max(R2.row * u, lineH(t.counter) + 4) + 0.5)
+        local icon = math.floor(row * R2.icon + 0.5)
+        local pad = math.floor(R2.pad * u + 0.5)
+        local plateW = math.ceil(pad + icon + pad + R2.chars * L.CharW * t.counter + pad)
+        local gapR = math.max(2, math.floor(R2.rowGap * u + 0.5))
+        local function at(y: number): Rect return {x = m, y = y, w = plateW, h = row, icon = icon, pad = pad} :: any end
+        if touch then
+            local y0 = out.testChip.y + out.testChip.h + math.max(4, 1.5 * u) -- a clear gap under the chip
+            out.sizeCounter, out.crystals, out.eggs = at(y0), at(y0 + row + gapR), at(y0 + 2 * (row + gapR))
         else
-            out.dinos = dinos
+            local yb = H - R2.bottom * u - row
+            out.crystals, out.sizeCounter, out.eggs = at(yb), at(yb - row - gapR), at(yb - 2 * (row + gapR))
         end
-        out.sizeCounter = {x = m, y = out.crystals.y - S.counter.gap * u - counterRow, w = counterW, h = counterRow, icon = counterIcon}
         if touch then
             local th = p.thumb or L.thumbGuess(W, H)
-            local pad = R.thumbPad * u
-            local zone = {x = th.x - pad, y = th.y - pad, w = th.w + 2 * pad, h = th.h + 2 * pad}
-            out.thumbZone = zone
-            local column = {x = m, y = out.sizeCounter.y, w = counterW, h = out.eggs.y + counterRow - out.sizeCounter.y}
-            if L.overlaps(column, zone) then
-                local x = zone.x + zone.w + u
-                for _, r in {out.sizeCounter, out.crystals, out.eggs} do r.x = x end
-            end
+            local tp = R2.thumbPad * u
+            out.thumbZone = {x = th.x - tp, y = th.y - tp, w = th.w + 2 * tp, h = th.h + 2 * tp}
         end
     end
 
@@ -270,6 +278,10 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     -- unit is capped at DesignH, so the spec tile stays 73 px on a big screen). A touch canvas keeps the spec tile: five 85 px tiles do not fit a
     -- phone column and a second column would run into the banner. nil = the spec side.
     local specTile = math.max(S.tile.side * u, if touch then 0 else (p.minTile or 0))
+    if run2 then -- BD-1473: one column of small icon buttons (Ride a Dino's paw button; LEAD: about 56 px on a desktop)
+        specTile = math.max(S.run.tile * u, L.MinTarget)
+        if not touch then specTile = math.min(specTile, S.run.tileMax) end
+    end
     local timerRight = math.min(jump.x - u, W - mr - math.floor(specTile + 0.5) - S.timer.clear * u)
     out.timers = {x = timerRight - timerW, y = H - S.timer.bottom * u - timersH, w = timerW, h = timersH, row = timerRow, icon = timerIcon, gap = S.timer.gap * u}
 
@@ -284,23 +296,48 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
         table.insert(out.squares, {x = (W - rowW) / 2 + (i - 1) * (squareW + gap), y = H - my - side, w = squareW, h = side})
     end
     out.action = {x = (W - rowW) / 2, y = H - my - side, w = rowW, h = side}
-    if p.runHud then -- BD-1447: the counters moved right of the thumbstick; LEAP / CHOMP step right of them (never into the potion timers)
-        local need = out.crystals.x + out.crystals.w + u - out.action.x
-        if need > 0 then
-            local dx = math.min(need, math.max(0, out.timers.x - u - (out.action.x + out.action.w)))
-            out.action.x += dx
-            for _, r in out.squares do r.x += dx end
-            -- still short (a small phone): the counter words get smaller, never under the text floor
-            local over = out.crystals.x + out.crystals.w + u - out.action.x
-            if over > 0 then
-                local w = counterW - over
-                local size = math.floor((w - counterIcon - 1.4 * u) / (S.counter.chars * L.CharW))
-                if size >= (if touch then L.PhoneFloor else L.MinText) then
-                    t.counter = math.min(t.counter, size)
-                    for _, r in {out.sizeCounter, out.crystals, out.eggs} do r.w = math.floor(w) end
-                end
-            end
+    if run2 then
+        -- BD-1473: the catch hotbar bottom-centre (Ride a Dino's hotbar): p.slots dark squares, then LEAP / CHOMP after a wider gap, one row.
+        -- Desktop: centred on the screen. Touch: centred in the room between the thumbstick and the jump button, never under either.
+        local n = p.slots or 5
+        local slot = math.floor((if touch then R2.slotTouch else R2.slot) * u + 0.5)
+        local sg = math.max(3, math.floor(R2.slotGap * u + 0.5))
+        local ag = math.max(sg, math.floor(R2.actionGap * u + 0.5))
+        local wordW = math.ceil(5 * L.CharW * t.squareWord + 8) -- "CHOMP" fits on one line
+        local aw = math.max(slot, wordW)
+        local total = n * slot + (n - 1) * sg + ag + count * aw + (count - 1) * sg
+        local left, right = 0, W
+        if touch then
+            if out.thumbZone then left = out.thumbZone.x + out.thumbZone.w + u end
+            right = jump.x - u
         end
+        while total > right - left and slot > L.MinTarget do -- a narrow room: smaller slots first (never under the 44 px tap target)
+            slot -= 1
+            aw = math.max(slot, wordW)
+            total = n * slot + (n - 1) * sg + ag + count * aw + (count - 1) * sg
+        end
+        local x = math.clamp((W - total) / 2, left, math.max(left, right - total))
+        local y = H - R2.bottom * u - slot
+        out.hotbar = {}
+        for i = 1, n do table.insert(out.hotbar, {x = x + (i - 1) * (slot + sg), y = y, w = slot, h = slot}) end
+        out.squares = {}
+        local ax = x + n * slot + (n - 1) * sg + ag
+        for i = 1, count do table.insert(out.squares, {x = ax + (i - 1) * (aw + sg), y = y, w = aw, h = slot}) end
+        out.action = {x = x, y = y, w = total, h = slot}
+        -- the potion timers leave the row (a phone's row reaches the jump button): they sit right above it
+        if out.timers.h > 0 and L.overlaps(out.timers, {x = 0, y = y, w = W, h = slot}) and L.overlaps(out.timers, {x = x, y = 0, w = total, h = H}) then
+            out.timers.y = y - u - out.timers.h
+        end
+        -- the top-centre messages (transient): the biome strip, the big angled banner under it, the tip line under the strip
+        local stackRight = out.crystals.x + out.crystals.w + u
+        local sw = math.min(W * R2.strip.share, if touch then W - 2 * stackRight else W)
+        local sh = math.floor(math.max(R2.strip.h * u, lineH(t.strip) + 6) + 0.5)
+        local stripTop = math.max(u, R2.strip.top * Hs - inset, if touch then out.testChip.y + out.testChip.h + u else 0)
+        out.strip = {x = (W - sw) / 2, y = stripTop, w = sw, h = sh, icon = math.floor(math.min(R2.strip.icon * u, sh - 4) + 0.5)}
+        out.tip = {x = out.strip.x, y = out.strip.y + sh + u, w = sw, h = lineH(t.tip)}
+        local bw = math.min(R2.big.w * u, W * R2.big.share)
+        local bh = math.floor(math.max(R2.big.h * u, lineH(t.big) + 8) + 0.5)
+        out.big = {x = (W - bw) / 2, y = math.max(out.tip.y + out.tip.h + u, R2.big.y * Hs - inset), w = bw, h = bh}
     end
     -- as wide as the gap between the counters and the timers allows (a toast never covers either)
     local laneHalf = math.min(out.timers.x - u - W / 2, W / 2 - (out.crystals.x + out.crystals.w) - u)
@@ -354,44 +391,18 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
 
     -- the Studio-only "Test game: not saved" chip (HudCohesion) goes to the empty top-left corner
     -- Studio only: between the counters and LEAP, on the bottom line (no player ever sees it)
-    out.testChip = {x = out.crystals.x + out.crystals.w + u, y = H - my - 28, w = 176, h = 28}
+    if not run2 then out.testChip = {x = out.crystals.x + out.crystals.w + u, y = H - my - 28, w = 176, h = 28} end -- BD-1473: top-left in a run
 
     out.middle = {x = S.middle.x0 * W, y = S.middle.y0 * Hs - inset, w = (S.middle.x1 - S.middle.x0) * W, h = (S.middle.y1 - S.middle.y0) * Hs}
     return out
 end
 
--- BD-1467: the 4 s event line at the top middle (only with p.runHud). textW = the line's width at lay.text.event (TextService), cardRight =
--- the drawn card's right edge (nil = its reserved width). Centred on the screen; moved right when it would touch the card; the words shrink
--- (never under the text floor) when it does not fit beside the card; as a last resort it sits under the card row. Returns the strip box with
--- {size (TextSize), icon, pad}.
-function L.eventLine(lay: any, textW: number, cardRight: number?): any
-    local R = L.Spec.run.event
-    local u, W = lay.unit, lay.W
-    local size = lay.text.event
+-- BD-1473: the words of a top-centre message fit its box: the TextSize that keeps a line of textW (measured at `size`) inside `room`,
+-- never under the text floor (the caller then lets the box grow to the words).
+function L.fitText(lay: any, size: number, textW: number, room: number): number
     local floor = if lay.touch then L.PhoneFloor else L.MinText
-    local h = math.max(math.floor(R.h * u + 0.5), lineH(size) + 4)
-    local icon = math.floor(math.min(R.icon * u, h - 4) + 0.5)
-    local pad = math.floor(R.pad * u + 0.5)
-    local fixed = 2 * pad + icon + u
-    local left = (cardRight or (lay.card.x + lay.card.w)) + u
-    local right = W - lay.card.x
-    for _, t in lay.tiles do right = math.min(right, t.x - u) end -- never onto the right tile column
-    local tw = textW
-    local w = fixed + tw
-    if w > right - left then -- shrink the words to the room beside the card (TextService widths scale with the size)
-        local fit = math.floor(size * (right - left - fixed) / math.max(tw, 1))
-        if fit >= floor then
-            tw = tw * fit / size
-            size, w = fit, fixed + tw
-        end
-    end
-    local x, y = math.max(left, (W - w) / 2), lay.card.y
-    if x + w > right then -- still too wide: centred under the card row (and under the DINOS chip when that sits under the card)
-        x = math.max(lay.card.x, math.min((W - w) / 2, right - w))
-        y = lay.card.y + lay.card.h + u
-        if lay.dinos and L.overlaps({x = x, y = y, w = w, h = h}, lay.dinos) then y = lay.dinos.y + lay.dinos.h + u end
-    end
-    return {x = math.floor(x + 0.5), y = math.floor(y + 0.5), w = math.ceil(w), h = h, size = size, icon = icon, pad = pad}
+    if textW <= room or textW <= 0 then return size end
+    return math.max(floor, math.floor(size * room / textW))
 end
 
 -- Every persistent HUD piece with a name (the middle box must stay clear of all of them, and none may touch another).
@@ -410,24 +421,29 @@ function L.persistent(layout: any): {{name: string, rect: Rect}}
     return list
 end
 
--- BD-1467: what a run shows with the run HUD on (no banner, no SIZE plate, no hint; the Tell us chip hides in a run, Admin is off in the playtest).
+-- BD-1473: what a run shows with the run HUD v2 (no banner, no SIZE plate, no hint, no card, no DINOS chip; the Tell us chip hides in a run,
+-- Admin is off in the playtest). EGGS is listed: its row is reserved even while it is hidden.
 function L.runPieces(layout: any): {{name: string, rect: Rect}}
     local list = {
-        {name = "card", rect = layout.card}, {name = "dinos", rect = layout.dinos}, {name = "sizeCounter", rect = layout.sizeCounter},
-        {name = "crystals", rect = layout.crystals}, {name = "eggs", rect = layout.eggs}, {name = "jump", rect = layout.jump},
+        {name = "sizeCounter", rect = layout.sizeCounter}, {name = "crystals", rect = layout.crystals}, {name = "eggs", rect = layout.eggs},
+        {name = "jump", rect = layout.jump}, {name = "testChip", rect = layout.testChip},
     }
     if layout.timers.h > 0 then table.insert(list, {name = "timers", rect = layout.timers}) end
     if layout.thumbZone then table.insert(list, {name = "thumbstick", rect = layout.thumbZone}) end
+    for i, r in layout.hotbar or {} do table.insert(list, {name = "slot" .. i, rect = r}) end
     for i, r in layout.squares do table.insert(list, {name = "square" .. i, rect = r}) end
     for i, r in layout.tiles do table.insert(list, {name = "tile" .. i, rect = r}) end
     return list
 end
 
--- BD-1467: problems of a run HUD layout (empty = fine): two run pieces touch (the thumbstick and the jump button are Roblox's, they may sit
--- anywhere apart from each other), one is off the canvas, the card sits in the middle box, the toast lane covers a piece, a text is under the floor.
+-- BD-1473: problems of a run HUD v2 layout (empty = fine): two run pieces touch (the thumbstick and the jump button are Roblox's, they may sit
+-- anywhere apart from each other), one is off the canvas (y < 0 = under Roblox's top-left buttons), the toast lane covers a piece, a
+-- top-centre message covers a stat row or a tile, on touch the hotbar row leaves the room between the thumbstick and the jump button, a
+-- right square or a hotbar slot is under 44 px on touch, a text is under the floor.
 function L.runProblems(layout: any): {string}
     local out = {}
-    if not layout.card then return {"no run HUD in this layout"} end
+    if not layout.run2 then return {"no run HUD in this layout"} end
+    if layout.card or layout.dinos then table.insert(out, "the BD-1467 card or DINOS chip is back") end
     local items = L.runPieces(layout)
     local W, H = layout.W, layout.H
     local roblox = {jump = true, thumbstick = true}
@@ -439,10 +455,25 @@ function L.runProblems(layout: any): {string}
             if not (roblox[a.name] and roblox[b.name]) and L.overlaps(r, b.rect) then table.insert(out, a.name .. " overlaps " .. b.name) end
         end
         if not roblox[a.name] and L.overlaps(r, layout.lane) then table.insert(out, "the toast lane covers " .. a.name) end
+        if not roblox[a.name] and a.name ~= "testChip" then
+            for _, msg in {"strip", "tip", "big"} do
+                if L.overlaps(r, layout[msg]) then table.insert(out, "the " .. msg .. " covers " .. a.name) end
+            end
+        end
     end
-    if L.overlaps(layout.card, layout.middle) then table.insert(out, "the card is in the middle box") end
+    for _, msg in {"strip", "tip", "big"} do
+        local r = layout[msg]
+        if r.x < -0.5 or r.y < -0.5 or r.x + r.w > W + 0.5 then table.insert(out, "the " .. msg .. " is off the canvas") end
+    end
+    if layout.touch then
+        local row = layout.action
+        if layout.thumbZone and row.x < layout.thumbZone.x + layout.thumbZone.w then table.insert(out, "the hotbar reaches the thumbstick") end
+        if row.x + row.w > layout.jump.x then table.insert(out, "the hotbar reaches the jump button") end
+        for i, r in layout.tiles do if r.w < L.MinTarget then table.insert(out, "tile " .. i .. " is under 44 px") end end
+        for i, r in layout.hotbar do if r.w < L.MinTarget then table.insert(out, "slot " .. i .. " is under 44 px") end end
+    end
     local floor = if layout.touch then L.PhoneFloor else L.MinText
-    for _, name in {"cardName", "cardChip", "event", "counter"} do
+    for _, name in {"counter", "slotName", "strip", "big", "tip", "squareWord"} do
         local size = layout.text[name]
         if size < floor then table.insert(out, "text " .. name .. " is " .. size .. " (< " .. floor .. ")") end
     end

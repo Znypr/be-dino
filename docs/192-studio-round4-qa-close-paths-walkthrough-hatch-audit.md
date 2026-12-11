@@ -5,7 +5,7 @@ Label: **STUDIO EVIDENCE** (desktop Studio, one player, unpublished copy, memory
 ## 0. Which build was this (plain answer)
 
 * The screen label read **BUILD redesign-020 ff4116fc**. That is `origin/main` `ff4116fc` (the merge of #506) at the moment I built. `tools/playtest_freshness.py` said "up to date" at build time.
-* **It is not the newest any more.** While I tested, four more changes merged: `1da6adf5` (#513 colours on the rarity ladder, BD-1036), `819cd657` (#516 pattern and colour growth boost, BD-1038), `4028a941` (#509) and `84867868` (#514). So the colour tags and colour chips I judged in part C are the **old** colour odds, not the #513 ones. Defects below that do not depend on the colour odds (bucket, chips, egg size, layout, close paths) are unaffected.
+* **It is not the newest any more.** While I tested, four more changes merged: `1da6adf5` (#513 colours on the rarity ladder, [BD-1036](kanban/rows/BD-1036.md)), `819cd657` (#516 pattern and colour growth boost, [BD-1038](kanban/rows/BD-1038.md)), `4028a941` (#509) and `84867868` (#514). So the colour tags and colour chips I judged in part C are the **old** colour odds, not the #513 ones. Defects below that do not depend on the colour odds (bucket, chips, egg size, layout, close paths) are unaffected.
 * Release flags as built: playtest profile, `HatchV2` off (the "paint bucket" the owner sees is the normal hatch bucket, not the V2 one), `CrystalPacksEnabled` false, `PaidRandomItemsEnabled` false, `QaOverlayEnabled` false, `SecretSpeciesEnabled` true.
 * Windows: Studio was started with `tools/monitor4.py launch studio`. It opened on another screen first (the tool skips a window that has focus), later it was on the virtual 1280 x 720 monitor. Viewport was 1156 x 793, then 1488 x 793, and for the last 15 minutes **848 x 481** after the window landed on the virtual monitor. Input kept working. The owner's `Place1.rbxl` window was not running and was never touched. I closed only my own Studio at the end.
 
@@ -20,13 +20,13 @@ Label: **STUDIO EVIDENCE** (desktop Studio, one player, unpublished copy, memory
 | X on a splat, and backdrop tap on a splat | **PASS** (both) | closed | 242 |
 | X and backdrop on the last egg (splat with DONE and TRY AGAIN) | **PASS** | X closes; backdrop closes | 254 |
 | TRY AGAIN after the last splat | **PASS** | really starts a run (RunState Active, dino on the island) | 254, 255 |
-| Escape | **NOT TESTABLE with these tools** | the tool's Escape key never reaches the game (`UserInputService.InputBegan` sees the C key but never Escape; Studio keeps Escape for itself). So the BD-1027 question "does Roblox mark Escape as already used, so the code ignores it" is **still open**. Source: `Bootstrap.client.luau` line 1738 and `FusionMenu.luau` line 143 only react when `processed` is false; that is exactly the risk. A real keyboard test in a Studio window or a phone with a keyboard is needed | none |
+| Escape | **NOT TESTABLE with these tools** | the tool's Escape key never reaches the game (`UserInputService.InputBegan` sees the C key but never Escape; Studio keeps Escape for itself). So the [BD-1027](kanban/rows/BD-1027.md) question "does Roblox mark Escape as already used, so the code ignores it" is **still open**. Source: `Bootstrap.client.luau` line 1738 and `FusionMenu.luau` line 143 only react when `processed` is false; that is exactly the risk. A real keyboard test in a Studio window or a phone with a keyboard is needed | none |
 | Fusion menu X and backdrop | **PASS** (both) | closed | 262, 265 |
 | "Skip the rest" bottom right and readable | **PASS** | button at the bottom right, text clear, does not cover anything | 247, 248, 252 |
-| Run Complete OPEN EGGS opens the Eggs screen from the cave | **PASS** (BD-1055 fixed) | Eggs screen opened, no "Follow the glow" | 211, 212 |
+| Run Complete OPEN EGGS opens the Eggs screen from the cave | **PASS** ([BD-1055](kanban/rows/BD-1055.md) fixed) | Eggs screen opened, no "Follow the glow" | 211, 212 |
 | Skip the rest stops on a Legendary | **Legendary not seen** | 144 eggs hatched, no Legendary came; not forced. It stopped on Rainbow and BIG eggs only (eggs 8, 19, 34, 58, 64, 77, 87, 92 and more) | 248, 249, 251 |
 | `tools/qa/regression_walk` (step 7) | **does not run on this setup** | `VirtualInputManager` is blocked ("lacking capability RobloxScript"), as written on 2026-10-17; every tap step would only print NEEDS. I did the same checks by hand with real clicks, which is the stronger proof | none |
-| Phone landscape and gamepad | **not tested** | no phone, no gamepad. A small window (848 x 423 usable) showed layout problems (BD-1067) | 269 to 271 |
+| Phone landscape and gamepad | **not tested** | no phone, no gamepad. A small window (848 x 423 usable) showed layout problems ([BD-1067](kanban/rows/BD-1067.md)) | 269 to 271 |
 
 Headline A: the close-path fix and OPEN EGGS work in Studio. Open: Escape, Legendary stop, phone, gamepad.
 
@@ -44,11 +44,11 @@ Method: real clicks and keys through the Studio tools. I read the Food folder, w
 | Wild predator | works | 205 | two big predators; one bit me (HP 255 to 225 in seconds); camera went inside bushes |
 | Go home window (HOME) | works | 211 | X closes, backdrop closes (run goes on) |
 | Run Complete, OPEN EGGS | works | 211, 212, 231 | |
-| Eggs screen (nest station G, rail EGGS) | works, with a catch | 232, 238 | G works only from some sides of the nest (BD-1074) |
+| Eggs screen (nest station G, rail EGGS) | works, with a catch | 232, 238 | G works only from some sides of the nest ([BD-1074](kanban/rows/BD-1074.md)) |
 | Hatch several eggs, Skip the rest | works | 213 to 254 | see part C for looks |
 | Dino Index (key C, rail DINOS) | works | 204, 228, 263 | key C pressed twice stays open (no toggle) |
 | My dinos (species page) and BACK | works | 229, 265 | "Compy x 40" list, BACK and X close |
-| Equip a dino | works | 230, 237 | Raptor shows in the cave; **a charged (Mutant) Compy showed pure black in the cave** (BD-1066) |
+| Equip a dino | works | 230, 237 | Raptor shows in the cave; **a charged (Mutant) Compy showed pure black in the cave** ([BD-1066](kanban/rows/BD-1066.md)) |
 | Potion shop: open, buy, close | works | 206, 207, 208 | confirm: backdrop tap closes everything and buys nothing; "Your potions" row is cut at the bottom and needs a scroll (BD-1074) |
 | Crystal Shops: auras (buy, equip) | works | 219, 222, 258, 259 | Equip closes the shop; balance after buying reads 1,000,000 (test wallet floor) while the confirm said 1,000,255 |
 | Crystal Shops: eggs tab, crystals tab | works / "Coming soon" | 220, 221, 260 | Robux crystal packs stay hidden as intended |
@@ -57,7 +57,7 @@ Method: real clicks and keys through the Studio tools. I read the Food folder, w
 | Fusion menu | opens, closes | 262, 265 | I did not fuse (not asked) |
 | Goals panel (objectives) | works but one thing is off | 264 | tapping outside does **not** close it (the title toggles it); the line "Gold ready: fuse Compy" touches the right edge |
 | Weather events | seen | 211, 231 | rain, thunder, volcano, earthquake toasts |
-| Console | clean | none | no game error; only Roblox UIBlox warnings and two asset errors (BD-1068) |
+| Console | clean | none | no game error; only Roblox UIBlox warnings and two asset errors ([BD-1068](kanban/rows/BD-1068.md)) |
 
 The "every screen" test, per screen (X / tap outside / Escape / open key twice / second screen on top):
 
@@ -82,7 +82,7 @@ Headline B: nothing broken in the core loop. No blocker. The worst things seen: 
 
 Order of what the hatch screen shows for one egg (from the layout log with 0.1 s samples, window 1488 x 793, "cracked" eggs): start, the egg picture (`PremiumHatchEgg`, 304 x 260 flat picture) and the condition pill at the bottom; about 1.2 s later the left bucket and its colour chip (210 x 50 round pill); about 0.8 s later the right bucket and chip; about 0.2 s later the pattern pill (220 x 34) and the 3D egg (`NativeHatchEgg`, a 268 x 268 box that grows to 345 x 345 while it wobbles); then crack, dino, and the buttons or "Tap for next egg".
 
-| Piece | Picture | Judged against docs/114 s4, docs/72, docs/87 |
+| Piece | Picture | Judged against [docs/114](114-handbook.md) s4, [docs/72](72-ui-copy-and-asset-standards.md), [docs/87](87-vision-and-feel-guide.md) |
 | --- | --- | --- |
 | Start: egg picture + condition pill | 213, 243 | egg ok; pill is a thin outline pill with 14 px text, nothing like the chunky buttons |
 | Paint bucket | 213, 215, 243, 244 | flat grey rectangles at an angle, only a thin coloured band at the top. Does not read as paint, no splash of the colour. Not low-poly, not chunky, no outline |
@@ -100,12 +100,12 @@ Order of what the hatch screen shows for one egg (from the layout log with 0.1 s
 
 | # | Defect | Severity | Pictures | Suggested fix | Row |
 | --- | --- | --- | --- | --- | --- |
-| C1 | **Paint bucket looks cheap and its colour is hard to see.** Flat grey bucket, thin band only. Reproduced | P2 | 213, 215, 243, 244 | draw the bucket as a chunky low-poly / outlined icon (asset task, docs/72: Blender or owner ChatGPT, registry line) and tip it so the colour pours out with a real splash in the colour | BD-1069 |
+| C1 | **Paint bucket looks cheap and its colour is hard to see.** Flat grey bucket, thin band only. Reproduced | P2 | 213, 215, 243, 244 | draw the bucket as a chunky low-poly / outlined icon (asset task, docs/72: Blender or owner ChatGPT, registry line) and tip it so the colour pours out with a real splash in the colour | [BD-1069](kanban/rows/BD-1069.md) |
 | C2 | **Chip dot is not the colour named.** Measured: Blue chip dot RGB 141,183,203 (the colour is 36,132,211); Green dot 76,187,101 (the colour is 29,175,75); a second "Cream" chip had a darker dot 160,152,127. A "Cream" chip showed a green dot (243) | P2 | 243, 244, 245 | the dot always uses `EggColors` rgb, never the shell tint | BD-1069 |
-| C3 | **Round pill chips match nothing else in the game.** The game uses chunky rounded rectangles with 2 to 3 px outlines; these are fully round | P2 | 233, 243, 245 | one chip style for the whole game (section 4) | BD-1070 |
-| C4 | **Egg size jumps when the second colour arrives** (188 px to 114 px to 147 px) because a flat picture is swapped for a 3D viewport | P2 | 243, 246 | draw both with the same size and pivot (or use the 3D egg from the start); never change scale at a stage change | BD-1071 |
-| C5 | **Rainbow effect looks pale and old** (thin streaks, white crosses). Astra not seen | P3 | 239, 249 | a Blender-rendered rainbow sheen texture (docs/83); check Astra when one appears | BD-1072 |
-| C6 | **Reveal card layout:** "Egg N of M" lies over the dino's head, the head is cut at the card top, "BIG" prints over the plinth, "Skip the rest" stops without saying why (eggs that stop for being Rainbow show no Rainbow tag on the dino card) | P3 | 247, 248, 251, 252 | move the counter to the header, lower the dino, put the stop reason ("Rainbow egg!") on the card | BD-1073 |
+| C3 | **Round pill chips match nothing else in the game.** The game uses chunky rounded rectangles with 2 to 3 px outlines; these are fully round | P2 | 233, 243, 245 | one chip style for the whole game (section 4) | [BD-1070](kanban/rows/BD-1070.md) |
+| C4 | **Egg size jumps when the second colour arrives** (188 px to 114 px to 147 px) because a flat picture is swapped for a 3D viewport | P2 | 243, 246 | draw both with the same size and pivot (or use the 3D egg from the start); never change scale at a stage change | [BD-1071](kanban/rows/BD-1071.md) |
+| C5 | **Rainbow effect looks pale and old** (thin streaks, white crosses). Astra not seen | P3 | 239, 249 | a Blender-rendered rainbow sheen texture ([docs/83](83-playtest-asset-list.md)); check Astra when one appears | [BD-1072](kanban/rows/BD-1072.md) |
+| C6 | **Reveal card layout:** "Egg N of M" lies over the dino's head, the head is cut at the card top, "BIG" prints over the plinth, "Skip the rest" stops without saying why (eggs that stop for being Rainbow show no Rainbow tag on the dino card) | P3 | 247, 248, 251, 252 | move the counter to the header, lower the dino, put the stop reason ("Rainbow egg!") on the card | [BD-1073](kanban/rows/BD-1073.md) |
 
 Other new rows from the walkthrough (not hatch audit): BD-1066 (black charged dino), BD-1067 (small window layouts), BD-1068 (class icons do not load), BD-1074 (small things: key twice, Goals outside tap, potion row, hub prompt reach, rail "At home" labels).
 

@@ -37,6 +37,6 @@ In a small window (848 x 481, 423 high usable):
 
 ## Not verified (needs Studio)
 
-* **Nothing here is a Studio or phone picture.** The mock proves rectangles and numbers only. A real look at 848 x 423, 667 x 375, 844 x 390 and a dragged window is still needed (row BD-1085).
+* **Nothing here is a Studio or phone picture.** The mock proves rectangles and numbers only. A real look at 848 x 423, 667 x 375, 844 x 390 and a dragged window is still needed (row [BD-1085](kanban/rows/BD-1085.md)).
 * The mock drew no real font: tag text that is longer than the tag is shrunk by the engine, and only its largest size was judged.
 * Other screens that draw once (shops, Dino Index, settings) were **not** re-checked at these sizes here; they only got the two general fixes (cause 1 and cause 2).

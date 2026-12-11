@@ -6,7 +6,7 @@ Owner 2026-11-21: "fix the other menus as well and keep working on the queue ite
 - our menus as they are now (`docs/evidence/2026-11-17-menus-top-look/contact-sheet.jpg`, the MenusTopLook state after PR #630);
 - our own phone research captures (local only, `be-dino-reference-shots/mobile-2026-11-17/phone/`): Steal an Egg shop featured, shop stars, index, eggs drawer, pets drawer and settings, plus the PS99, Grow a Garden and Steal a Brainrot shops.
 
-We asked it to base every number on the research images. The owner's standard is Steal an Egg (docs/244: "clean, nice colours, easy to read, minimal").
+We asked it to base every number on the research images. The owner's standard is Steal an Egg ([docs/244](244-mobile-benchmark-2026-11-17.md): "clean, nice colours, easy to read, minimal").
 
 **Verdict: menu system 5.7/10.** It approves the art direction (headers, outlines, colour families, icon style) but not the layouts as final phone UI. The colours are no longer the problem; the amount of interface competing for attention is.
 
@@ -75,7 +75,7 @@ Our rules win over the audit: kid words only (it suggested "Grow faster!" / "Las
 
 ## How we build it (owner rule 2026-11-18: one small slice, owner OK before building more on it)
 
-- **Slice 1 (BD-1287):**
+- **Slice 1 ([BD-1287](kanban/rows/BD-1287.md)):**
   - The shared compact window and the outside rail, behind a new flag that is off by default and on in playtest.
   - The Shop landing rebuilt in it.
   - ChatGPT re-scores against the same research until 8+, then the owner sees Studio pictures.

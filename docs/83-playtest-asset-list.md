@@ -34,7 +34,7 @@ falloff, carved fantasy runes, magical but friendly (Mythic Glow board, `docs/ev
 | 9 | halo-ring.png | 256x256 | rune halo over the head (tier 3) | Thin glowing ring with 6 to 8 tiny rune marks, seen from slightly above (a flattened ellipse is fine). |
 | 10 | twinkle.png | 512x512, flipbook 4x4 | sparkle pops (Epic+ trails) | 16 frames of a 4-point star flash: grow, peak with a cross flare, shrink to nothing. |
 
-Acceptance (checked on the Blender render and again in Studio, BD-089): readable tinted green, blue and purple on
+Acceptance (checked on the Blender render and again in Studio, [BD-089](kanban/rows/BD-0089.md)): readable tinted green, blue and purple on
 **bright grass and on the navy under-layer**; no hard square edges in the alpha; the ribbons show no seam when tiled
 3 times; each flipbook cell stays inside its cell. The review sheet is regenerated next to the renders.
 
@@ -82,7 +82,7 @@ Drop the PNG and its `.json` into `resources/ui/v2/icons/` (or send them in the 
 
 | # | Asset | Maker | Priority | Notes |
 |---|---|---|---|---|
-| 25 | Berry and fruit food MeshParts (BD-050) | Upload | P0 | Already modelled in `assets/blender/world/BD050_FoodKit.blend`. Needs a MeshPart upload in Studio so the food pickups use the real models. |
+| 25 | Berry and fruit food MeshParts ([BD-050](kanban/rows/BD-0050.md)) | Upload | P0 | Already modelled in `assets/blender/world/BD050_FoodKit.blend`. Needs a MeshPart upload in Studio so the food pickups use the real models. |
 | 26 | Mythic Glow 3D pieces | none | none | Not needed: the effects are textures on Decals, Beams, Trails and particles. |
 | 27 | 17 species without an uploaded mesh | Blender | P2, owner decision | Only compy, triceratops, tyrannosaurus, raptor, stegosaurus and ankylosaurus have uploaded meshes. The other 17 draw from generated vertex data in `src/shared/CreatureData/`. They work for the playtest; proper Blender models are a larger job for after it. |
 | 28 | Fusion finish v2 (Blender study) | Blender | P2 | Study only, no runtime asset yet. |
@@ -118,7 +118,7 @@ Needs: the owner's PC with Blender open and the Blender MCP connected, and one R
 8. **Upload** the 10 PNGs through Studio (owner account), put the IDs in `src/shared/EffectAssets.luau` and docs/77
    (status: in game). v2 turns on by itself once all 10 are bound.
 9. **Studio check (BD-089).** One trail per class and one aura per tier on grass: brightness, sigil height on slopes,
-   halo height on big dinos, LOD switching. Screenshots go in `docs/evidence/`. Then a phone check (BD-097).
+   halo height on big dinos, LOD switching. Screenshots go in `docs/evidence/`. Then a phone check ([BD-097](kanban/rows/BD-0097.md)).
 
 ## 6. Status
 
@@ -132,4 +132,4 @@ Needs: the owner's PC with Blender open and the Blender MCP connected, and one R
 | Food MeshParts | 25 | modelled, upload pending |
 | Sfx | section 4 | files exist, upload pending |
 
-| 31 | paint-bucket-v1.png (`paint_bucket`) | P1 | BD-171: one cartoon steel paint bucket with a wire handle, seen from the side, slightly tilted, open top showing a flat paint surface in plain white (the game tints it per colour). Square canvas, transparent background. Replaces the UI-shape placeholder in the hatch paint-bucket reveal. |
+| 31 | paint-bucket-v1.png (`paint_bucket`) | P1 | [BD-171](kanban/rows/BD-0171.md): one cartoon steel paint bucket with a wire handle, seen from the side, slightly tilted, open top showing a flat paint surface in plain white (the game tints it per colour). Square canvas, transparent background. Replaces the UI-shape placeholder in the hatch paint-bucket reveal. |

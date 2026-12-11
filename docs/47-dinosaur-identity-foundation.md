@@ -16,7 +16,7 @@ Each instance stores species, current stage, a defensive copy of known genes
 (pattern, both color IDs, primary-color percentage and condition), BIG, Shiny,
 event mutation, origin and separate owned/equipped aura/trail fields. Multiple
 styles are supported by ownership sets. Account cosmetics are not copied to every
-individual, reassigned, or confiscated. Shops still operate as before (BD-059 pending).
+individual, reassigned, or confiscated. Shops still operate as before ([BD-059](kanban/rows/BD-0059.md) pending).
 A server-only `dinosaurDetails` accessor returns defensive copies, including the
 shared original egg snapshot, for later selection-menu integration; no menu added.
 
@@ -156,12 +156,12 @@ blocker rather than silently truncated accounts.
 
 ## Required BD-057 fusion integration
 
-> **Update 2026-10-13:** BD-057 Phase 1 ([49](49-identity-fusion-phase1.md))
+> **Update 2026-10-13:** [BD-057](kanban/rows/BD-0057.md) Phase 1 ([49](49-identity-fusion-phase1.md))
 > implements items 2, 3, 5, 6 and 7 for Gold, plus the Gold/Diamond part of item 1
 > (fused records project onto the plain stage bucket) and item 4 for ledger-backed
 > fusion origins. `reconcile()` now returns `missing_fusion_ledger` instead of
-> `fusion_not_integrated`. Emerald projection, odds (BD-064) and persistent rollout
-> remain open. The list below is the original BD-060 requirement, kept for traceability.
+> `fusion_not_integrated`. Emerald projection, odds ([BD-064](kanban/rows/BD-0064.md)) and persistent rollout
+> remain open. The list below is the original [BD-060](kanban/rows/BD-0060.md) requirement, kept for traceability.
 
 `fusionRecord()` is a bounded data-contract builder. Its result deliberately does
 not pass `reconcile()`: reconciliation now returns `fusion_not_integrated` explicitly.
@@ -188,7 +188,7 @@ BD-057 must change all of the following together before inserting such a record:
    profile growth, and retain resolvable placeholders when ancestor instances no
    longer live.
 7. Add stale-writer, concurrent fusion, retry/reconnect, capacity/byte-budget and
-   rollback tests. The RNG/odds policy work remains BD-064; reveal UI remains BD-065.
+   rollback tests. The RNG/odds policy work remains BD-064; reveal UI remains [BD-065](kanban/rows/BD-0065.md).
 
 Until those changes land, callers may construct and inspect a fusion record in tests
 but must not attach it to a live identity sidecar.
@@ -204,7 +204,7 @@ Competing-session tests for the future identity write path, byte preflight under
 final compressed/sharded representation, large-account rollout/rollback approval
 and owner review are pending. The current 150-egg test
 exercises identity storage directly; it does not change the existing run reward
-formula or prove 150 eggs can enter the current five-slot/overflow queue (BD-044).
+formula or prove 150 eggs can enter the current five-slot/overflow queue ([BD-044](kanban/rows/BD-0044.md)).
 Per-instance equip/selector, cosmetic purchase migration, full durable fusion ledger,
 atomic donor consumption, fresh fusion RNG and exact odds remain subsequent tasks.
 BD-060 remains Review / test. The PR is safe to review and merge only as a disabled

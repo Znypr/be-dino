@@ -9,7 +9,7 @@ The legacy notes below came from `redesign/resources-and-core-fixes` **before th
 1. Start from current **GitHub main**, using `build/BeDino-Latest.rbxlx` or `build/BeDino-Build020.rbxlx`; do not follow the archived Build 019 branch/download instructions below. Confirm the running version label **BUILD redesign-020**.
 2. Prefer an **unpublished disposable Studio copy** (GameId/PlaceId 0) to exercise rewards, eggs, shops and purchase restrictions without touching persistent players. Unpublished profiles are nonpersistent; test wallet behavior may be enabled. **Keep both paid release flags false.** No purchase/economy result from disposable fixtures establishes production drop rates.
 3. Check actual **22-creature** catalog, patterns/colors/genes, five-second sequential hatching, rarity/detail disclosure, level-gated ten trails, condition shop, weather/event state and visual fallbacks. Use [Build 020 evidence and current open gates](44-main-integration-checklist.md); do not misread older six-creature checks as today's full acceptance.
-4. Exercise sanctuary -> run -> return/death -> rewards -> hatch -> collection, including closing/reopening the queue, with **no persistent debug grants**. Note that the current payout still uses **direct copies + 1/2/3 threshold eggs**. The desired 15 catches = 15 run eggs is **BD-044, not verified gameplay**.
+4. Exercise sanctuary -> run -> return/death -> rewards -> hatch -> collection, including closing/reopening the queue, with **no persistent debug grants**. Note that the current payout still uses **direct copies + 1/2/3 threshold eggs**. The desired 15 catches = 15 run eggs is **[BD-044](kanban/rows/BD-0044.md), not verified gameplay**.
 5. Inspect actual UI/visual layouts on desktop, landscape phone emulator and tablets; separately validate physical phone, non-owner published asset permissions, max-size/BIG slope collisions, multiplayer/load and newest save migration before any release decision. Distinguish source compile, emulator success and published game evidence.
 6. Record each acceptance result under [Kanban](07-kanban.md), including commit/build, target place/profile mode, viewport/device, screenshots and limitations. Respect the published-player/release gates and don't mark a whole feature complete from isolated test fixtures.
 
@@ -54,7 +54,7 @@ Studio stopped/default viewport restored; published persistent profiles untouche
 
 Latest gameplay follow-up: [ordered hatching, Shiny/BIG and map leaderboards](37-hatching-traits-and-leaderboards.md).
 New eggs no longer incubate offline: they reveal for five seconds each after the
-run. Legacy timestamps are retained. The canonical BD-042 checklist records
+run. Legacy timestamps are retained. The canonical [BD-042](kanban/rows/BD-0042.md) checklist records
 desktop/phone passes and the still-unverified paid/persistent/global cases.
 
 - Nine verified PNG masters stay separate and reusable. `Artwork.luau` composes the three aura rings with a shared fossil, clips each ring into rear/front layers, overlays native speed/leaf symbols on bottles, and repeats the single catches footprint. Shops, confirmations, fusion and the catches HUD use the shared assembler. Empty uploaded IDs use native icons.
@@ -71,7 +71,7 @@ desktop/phone passes and the still-unverified paid/persistent/global cases.
 ## Archived Build 019 walkthrough: do not use for current Build 020
 
 **Build 019 period scope update:** Weather mutations, trails and textured
-visual overrides now exist. Read docs/35-event-mutations-and-visual-upgrade.md
+visual overrides now exist. Read [docs/35-event-mutations-and-visual-upgrade.md](35-event-mutations-and-visual-upgrade.md)
 and the newest canonical checklist in docs/07-kanban.md before the historical
 steps below. The user deferred the three release gates for now. Do not retry
 them as routine scope, do not mark them passed, and do not touch saved profiles.

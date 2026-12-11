@@ -3,7 +3,7 @@
 **Status: OFFLINE ONLY.** `python tools/verify_rollback.py --runner <luau>` runs the real current
 `ProfileRepository` and a frozen copy of the Build 020 reader against ONE mocked DataStore. It proves
 validation and transaction logic. It does **not** prove a real publish revert, real DataStore versioning,
-Studio behaviour or a phone. BD-320 stays open until the owner performs the steps in section 3.
+Studio behaviour or a phone. [BD-320](kanban/rows/BD-0320.md) stays open until the owner performs the steps in section 3.
 
 ## 1. What was compared
 
@@ -26,7 +26,7 @@ Studio behaviour or a phone. BD-320 stays open until the owner performs the step
 | Build 020 profile read by CURRENT code (no settings, no peaceful, no sidecar, no rarityScale) | Loads. Settings read as defaults; **no defaults are written back**; all counts, crystals, queue and operation log kept; `rarityScale` added once |
 | `metrics.rarest` 4 or 5 (an Epic or Legendary species was caught) | **Build 020 fails closed (`SchemaError`, no write).** The player is locked out until roll-forward. See risks |
 | Potions added after Build 020 in `progression.potions` or an active loot buff | **Build 020 fails closed**, same as above |
-| A dino, egg or discovery with one of the seven egg colours added after Build 020 (Stone, Clay, Lime, Sky, Lilac, Navy, Wine; BD-1037, [210](210-more-plain-colours.md)) | **Build 020 fails closed (`SchemaError`, no write).** Its `EggGenetics.valid` does not know the id. Same lock-out class as above; recovery is roll-forward. Proven in `verify_rarity.py`. The drills here (and `verify_skins`, `verify_secret_species` part B) now write their profiles with the nine Build 020 colours so they keep testing the other rows |
+| A dino, egg or discovery with one of the seven egg colours added after Build 020 (Stone, Clay, Lime, Sky, Lilac, Navy, Wine; [BD-1037](kanban/rows/BD-1037.md), [210](210-more-plain-colours.md)) | **Build 020 fails closed (`SchemaError`, no write).** Its `EggGenetics.valid` does not know the id. Same lock-out class as above; recovery is roll-forward. Proven in `verify_rarity.py`. The drills here (and `verify_skins`, `verify_secret_species` part B) now write their profiles with the nine Build 020 colours so they keep testing the other rows |
 | `emerald` counters, `progression.shop`, `revealSkip`, nest `weatherId`, extra settings keys, unknown nest fields | Build 020 accepts and preserves them |
 | Future `schemaVersion`, missing `schemaVersion`, missing `collection` / `recentOperations`, `eggs` as a string, truncated JSON string, number or `false` stored as the value, unknown equipped species, negative crystals, eggNests / runEggBank / pendingNests over their structural ceilings | Both readers: `SchemaError`, and **the stored value is byte-identical afterwards**, including after `commitRunSettlement`, `setSettings`, `renew` and `release` on the unloaded player |
 | DataStore outage on a new player | `LoadFailed`; **no defaults profile is written**. Existing player: `LoadFailed`, stored profile untouched; recovers when the store returns. Failed mid-session saves leave the last committed profile intact |
@@ -81,20 +81,20 @@ store it does read.
 
 | Field (profile) | Written by | Build 020 behaviour |
 | --- | --- | --- |
-| `settings` (`v`, `sound`, `effects`, `weather`, `calm`, `jumpSize`, `peaceful` (removed from the game 2026-10-16, old values only ignored), `teleportShops`) | BD-264/288, docs/101 | Ignored and kept. CURRENT reads missing or corrupt as defaults |
-| `rarityScale` = 5 | BD-044/rarity tiers | Ignored and kept |
+| `settings` (`v`, `sound`, `effects`, `weather`, `calm`, `jumpSize`, `peaceful` (removed from the game 2026-10-16, old values only ignored), `teleportShops`) | [BD-264](kanban/rows/BD-0264.md)/288, [docs/101](101-hp-combat-classes-animations.md) | Ignored and kept. CURRENT reads missing or corrupt as defaults |
+| `rarityScale` = 5 | [BD-044](kanban/rows/BD-0044.md)/rarity tiers | Ignored and kept |
 | `metrics.rarest` 4-5 | species tiers Epic/Legendary | **Build 020 rejects (> 3)** |
 | `revealSkip` (tiers 1-5) | BD-044 | Ignored and kept |
 | `runEggBank`, `eggNests` (nests v2, `weatherId`), `nests`, `pendingNests`, `settledRuns` | BD-044/090/156 | Ignored and kept. Build 020 cannot claim bank or v2 nests, so those eggs wait for roll-forward |
 | egg fields `kind`, `source`, `traitRollVersion` `bd045-genes-v2` | BD-044/045 | Ignored by validation; Build 020 can claim such queue eggs (tested) |
-| `dinosaurIdentity` sidecar (`instances`, `eggs`, `fusions` ledger with `parentIds`, `parentEggIds`, `nextId`, `ownerKey`, `suspendedReason`) | BD-060/064/057 | Ignored and kept. Build 020 edits grouped counts only, so the sidecar can go stale; CURRENT reconciles on the next load, or suspends identity without deleting it |
+| `dinosaurIdentity` sidecar (`instances`, `eggs`, `fusions` ledger with `parentIds`, `parentEggIds`, `nextId`, `ownerKey`, `suspendedReason`) | [BD-060](kanban/rows/BD-0060.md)/064/057 | Ignored and kept. Build 020 edits grouped counts only, so the sidecar can go stale; CURRENT reconciles on the next load, or suspends identity without deleting it |
 | `collection[species].emerald` | fusion ladder | Ignored and kept (a Build 020 player cannot use Emerald) |
-| `progression.shop` | BD-051 | Ignored and kept |
-| `progression.discovered` (`colours`, `patterns`, `mutations` id sets) | BD-436 | Ignored and kept (asserted: byte-identical after Build 020 load, claim, renew, release; roll-forward keeps every id) |
-| `progression.potions` / `buffs` with ids added after Build 020 (loot, uncommon, epic) | BD-051, docs/68 | **Build 020 rejects unknown potion ids** |
-| `claimedGifts` (`{[giftId] = unix time or "revoked"}`) and `ownedSkins` (`{[skinId] = true}`) | BD-451 gifting core (docs/134) | Ignored and kept. Created ONLY by the first applied gift (a load, renew or release never adds them, so a profile that never received a gift is unchanged); asserted by `verify_gifts` (RB1) and `verify_rollback`: Build 020 loads both kinds of profile and preserves the fields byte-for-byte |
-| `equippedVariantKey` | BD-150 | Ignored and kept |
-| `equippedSecret` (`{speciesId, variantKey?}`) | BD-606 (docs/115 SS7) | Ignored and kept. Created ONLY by equipping a found secret species (flag on, model ready, never the default); the stored `equippedSpeciesId` stays `"compy"`, so Build 020 loads the profile and plays the fallback Compy (asserted by `verify_secret_species` against the frozen reader) |
+| `progression.shop` | [BD-051](kanban/rows/BD-0051.md) | Ignored and kept |
+| `progression.discovered` (`colours`, `patterns`, `mutations` id sets) | [BD-436](kanban/rows/BD-0436.md) | Ignored and kept (asserted: byte-identical after Build 020 load, claim, renew, release; roll-forward keeps every id) |
+| `progression.potions` / `buffs` with ids added after Build 020 (loot, uncommon, epic) | BD-051, [docs/68](68-world-art-on-and-potion-catalog.md) | **Build 020 rejects unknown potion ids** |
+| `claimedGifts` (`{[giftId] = unix time or "revoked"}`) and `ownedSkins` (`{[skinId] = true}`) | [BD-451](kanban/rows/BD-0451.md) gifting core ([docs/134](134-gifting-spec.md)) | Ignored and kept. Created ONLY by the first applied gift (a load, renew or release never adds them, so a profile that never received a gift is unchanged); asserted by `verify_gifts` (RB1) and `verify_rollback`: Build 020 loads both kinds of profile and preserves the fields byte-for-byte |
+| `equippedVariantKey` | [BD-150](kanban/rows/BD-0150.md) | Ignored and kept |
+| `equippedSecret` (`{speciesId, variantKey?}`) | [BD-606](kanban/rows/BD-0606.md) ([docs/115](115-decisions-log.md) SS7) | Ignored and kept. Created ONLY by equipping a found secret species (flag on, model ready, never the default); the stored `equippedSpeciesId` stays `"compy"`, so Build 020 loads the profile and plays the fallback Compy (asserted by `verify_secret_species` against the frozen reader) |
 | low-poly / culling / world-kit settings | client only, **not persisted** | Nothing to roll back (no attribute or profile field) |
 
 `ProfileSchemaVersion` is still 1 everywhere. All changes are additive, which is why most data survives a rollback. The
@@ -102,13 +102,13 @@ two exceptions above come from Build 020 validating values (`rarest <= 3`, known
 
 ## 5. Risks and open items
 
-1. **Epic/Legendary and new-potion lock-out on Build 020** (BD-354). Fail-closed is safe but unusable. This only
+1. **Epic/Legendary and new-potion lock-out on Build 020** ([BD-354](kanban/rows/BD-0354.md)). Fail-closed is safe but unusable. This only
    matters for rollbacks past the tiers/potion work, which the previous-playtest-tag rule avoids.
 2. A rollback target older than the playtest profile reads a **different store**: progress looks reset until roll-forward.
 3. Build 020 operating on a new profile can desync the sidecar from the grouped counts. Reconcile handles it (tested
    once, for a claim). A bigger desync could suspend identity features for that player until counts match again.
 4. Eggs in the run bank and v2 nests are not claimable by Build 020, and a fusion result is only a grouped count there.
 5. When the next playtest tag is published, its reader becomes the real rollback target: vendor it into
-   `tools/fixtures/` and extend this drill (BD-355).
+   `tools/fixtures/` and extend this drill ([BD-355](kanban/rows/BD-0355.md)).
 6. Not covered offline: Roblox DataStore throttling and size (4 MB value limit; `IdentityProfileHardLimitBytes`
    guards the sidecar), real version restore, Studio, devices.

@@ -8,16 +8,16 @@ Owner, 2026-10-14: nests are an additional loot item at the end of a run, like c
 2. Extension of the existing nest system (**Seen**: `nests`, `ClaimNest`, banked-egg pipeline); the old Caught Eggs nest block is removed.
 3. Fit: run settlement -> `eggNests` -> menu -> `ClaimNest` -> banked eggs -> existing hatch pages/reveals. Off = no nests, run eggs unaffected.
 4. Placement: 7th nav rail entry, modal like the other menus; touch rail keeps 44 px targets (tests: `verify_movement_mobile`, `NAV = 7`).
-5. Visuals: v2 kit buttons/cards (`Theme.decorate`), green OPEN, native progress bar. The nest sprite is the v2 `egg-nest-v1.png` once bound; until then a code-drawn **PLACEHOLDER** (`egg_nest` in `UITheme`, BD-094).
+5. Visuals: v2 kit buttons/cards (`Theme.decorate`), green OPEN, native progress bar. The nest sprite is the v2 `egg-nest-v1.png` once bound; until then a code-drawn **PLACEHOLDER** (`egg_nest` in `UITheme`, [BD-094](kanban/rows/BD-0094.md)).
 6. Icons: one (nest). Nav and cards share it. No invented asset ids.
 7. Animation: none new; bars/text update once a second; motion off changes nothing.
-8. Audio: `shop_buy` when the player taps OPEN on a nest, `level_up` when the nest has opened. Silent while ids are empty. ~~`shop_buy` on the drop toast~~ (HISTORICAL: removed by BD-166 because it stacked with `run_end`; CURRENT BUILD: the "New Egg Nest!" toast plays no sound, corrected here 2026-11-11).
-9. Copy (docs/72): "Egg Nests", "Nest: 12 eggs", chips Ready / Incubating / Waiting, "Ready in 2 h", "New Egg Nest! Hatches in 3 h", "nest storage full". No requirement text anywhere.
+8. Audio: `shop_buy` when the player taps OPEN on a nest, `level_up` when the nest has opened. Silent while ids are empty. ~~`shop_buy` on the drop toast~~ (HISTORICAL: removed by [BD-166](kanban/rows/BD-0166.md) because it stacked with `run_end`; CURRENT BUILD: the "New Egg Nest!" toast plays no sound, corrected here 2026-11-11).
+9. Copy ([docs/72](72-ui-copy-and-asset-standards.md)): "Egg Nests", "Nest: 12 eggs", chips Ready / Incubating / Waiting, "Ready in 2 h", "New Egg Nest! Hatches in 3 h", "nest storage full". No requirement text anywhere.
 10. Server: authoritative, idempotent (`nestclaim:<nestId>` operation), additive `eggNests` field, a few hundred bytes (5 nests = 502 B tested), no extra UpdateAsync.
 11. Performance: at most 5 cards (migrated saves scroll), one 1 s text/size update loop that stops when the menu closes.
 12. Metric: sessions per day / runs per session; playtest question "did you open nests?".
 13. Checks below.
-14. Tasks: BD-090..094 in the Kanban.
+14. Tasks: [BD-090](kanban/rows/BD-0090.md)..094 in the Kanban.
 15. Open questions: (a) keep the drop gate numbers 120 s / 8 catches? (b) nest 3 h feels right for kids? (c) is luck strong enough? Defaults below.
 
 ## Design

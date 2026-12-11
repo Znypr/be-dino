@@ -1,9 +1,9 @@
 # 255 Biome look benchmark: our 5 looks vs top Roblox games (2026-12-03)
 
-Researcher, every-3rd-wave cadence (docs/254 s3, skill `genre-benchmark`). Desk research only; no game code changed. Extends [252](252-genre-benchmark-and-ai-tool-scan-2026-12.md) (Sonaria landmark + hazard + water rule) and [253](253-biome-identity-cards.md) (play rules). This page is about **how a biome looks and reads at a glance**: fog, saturation, landmarks, sky, HUD, spawn view.
+Researcher, every-3rd-wave cadence ([docs/254](254-autonomous-team-loop.md) s3, skill `genre-benchmark`). Desk research only; no game code changed. Extends [252](252-genre-benchmark-and-ai-tool-scan-2026-12.md) (Sonaria landmark + hazard + water rule) and [253](253-biome-identity-cards.md) (play rules). This page is about **how a biome looks and reads at a glance**: fog, saturation, landmarks, sky, HUD, spawn view.
 
 ## 1. Evidence and limits
-- Ours: Studio captures of the playtest place, 2026-12-03 (BD-1351 volcano mist, PR #694): `docs/evidence/2026-12-03-volcano-mist/` (volcano, jungle, tundra, desert; meadow was not captured, it is "already the lightest look" per that README). Numbers below come from that README.
+- Ours: Studio captures of the playtest place, 2026-12-03 ([BD-1351](kanban/rows/BD-1351.md) volcano mist, PR #694): `docs/evidence/2026-12-03-volcano-mist/` (volcano, jungle, tundra, desert; meadow was not captured, it is "already the lightest look" per that README). Numbers below come from that README.
 - Others: **no public source gives fog, haze or colour numbers for the named games.** Wikis and guides describe what a biome or weather *is*, rarely how it *looks*; no screenshots or video were judged (they are third-party, not committed, and not reachable through the text tools). Anything about a look that is not in a cited text is marked **unverified**. Sample size is small; treat as direction, not fact.
 
 ## 2. What the top games do (cited)
@@ -36,7 +36,7 @@ Seen in the four pictures (own eyes, at the size the owner sees):
 |---|---|---|---|---|
 | Fog and view distance | Fog is a *hazard or event* with its own colour (Grow a Garden acid rain: dark green, 50 studs less visibility); calm state is clear | Always-on haze in every biome, 90..520 studs, density .28-.3 | Fog is mood, never an event; no "storm" moment | Keep calm values; storm events only: fog 20..220 for 60 s with the biome colour (needs weather pool, docs/253) |
 | Saturation | One palette per zone, loud accents on food and interactables | Jungle path neon, others washed by fog colour | Ground competes with food; tundra too pale | Cap ground saturation (path S <= .55 HSV); keep food the most saturated thing |
-| Biome at a glance | Sky colour, landmark shape, name (Sonaria, Grow a Garden) | One tint over the same scene | Volcano vs desert confusable; landmarks identical | Sky colour per biome; one different far landmark per biome (BD-1317 landmark variants cover part) |
+| Biome at a glance | Sky colour, landmark shape, name (Sonaria, Grow a Garden) | One tint over the same scene | Volcano vs desert confusable; landmarks identical | Sky colour per biome; one different far landmark per biome ([BD-1317](kanban/rows/BD-1317.md) landmark variants cover part) |
 | Sky | Whole skybox colour swaps per event | Same blue sky, horizon band changes | Sky carries no identity | Per-biome sky top colour (section 5, #1) |
 | HUD over world | A strip or banner shows place; world stays visible | Banner good; dark ability boxes; sign mid-view | Bottom boxes and sign cover the view | Translucent ability buttons; move or hide "Eat me!" after first meal |
 | Spawn moment | Pet Simulator 99: hub with eggs and services first | Island view with sign, small landmark | Landmark not in view at spawn | Face the spawn camera so the biome landmark is in the upper third |
@@ -46,19 +46,19 @@ Effort S under a day, M days. **Taste** = needs the owner (colours, look). Cover
 
 | # | Proposal | Numbers | Effort | Taste | Row |
 |---|---|---|---|---|---|
-| 1 | **Per-biome sky colour** (top and horizon), like Grow a Garden's per-event skies. Keep it calm. | Volcano: ashen mauve top (about 120,96,104); Desert: pale gold; Tundra: pale lavender-blue; Jungle: deep teal-green; Meadow: current blue. Hue gap between volcano and desert sky at least 40 degrees. | S | yes (colours) | BD-1355 |
-| 2 | **Glance test as a check**: render the 5 captures at 64 px wide, compute mean colour per picture, fail if two biomes are closer than a set distance. Extends `verify_env_polish.py` (barrier, not a louder rule). | CIE or plain RGB distance at least 40 of 255 between every pair; today volcano and desert would likely fail (unverified, to be measured). | S | no | BD-1356 |
-| 3 | **Spawn view and HUD pass**: face spawn camera so the biome landmark sits in the top third; make LEAP and CHOMP translucent and smaller; "Eat me!" fades after the first bite. | Ability buttons height about 12% of screen, now about 20%; sign alpha 0 after first food. | S-M | yes (HUD look) | BD-1357 |
+| 1 | **Per-biome sky colour** (top and horizon), like Grow a Garden's per-event skies. Keep it calm. | Volcano: ashen mauve top (about 120,96,104); Desert: pale gold; Tundra: pale lavender-blue; Jungle: deep teal-green; Meadow: current blue. Hue gap between volcano and desert sky at least 40 degrees. | S | yes (colours) | [BD-1355](kanban/rows/BD-1355.md) |
+| 2 | **Glance test as a check**: render the 5 captures at 64 px wide, compute mean colour per picture, fail if two biomes are closer than a set distance. Extends `verify_env_polish.py` (barrier, not a louder rule). | CIE or plain RGB distance at least 40 of 255 between every pair; today volcano and desert would likely fail (unverified, to be measured). | S | no | [BD-1356](kanban/rows/BD-1356.md) |
+| 3 | **Spawn view and HUD pass**: face spawn camera so the biome landmark sits in the top third; make LEAP and CHOMP translucent and smaller; "Eat me!" fades after the first bite. | Ability buttons height about 12% of screen, now about 20%; sign alpha 0 after first food. | S-M | yes (HUD look) | [BD-1357](kanban/rows/BD-1357.md) |
 | 4 | **One distinct far landmark per biome** (frozen arch, banyan tower, red mesa, smoking cone, statue). Covered in part by BD-1317 landmark variants and docs/253 cards; this proposal says: finish them first because they matter more than fog. | 5 silhouettes, each readable at 100 px wide | M | yes (art) | covered: BD-1317 |
 | 5 | **Cap ground saturation** (jungle path, desert sand) so food stays the loudest colour. | Path HSV S at most .55; food S at least .75 | S | yes | none yet |
-| 6 | **Storm moments as fog events** (sandstorm, blizzard, ash): short visibility drop in the biome colour. | Fog 20..220 for 60 s; never in the first 20 s of a run; Reduce Motion: no camera shake | M | no | covered by weather pool in docs/253 and BD-1328 |
+| 6 | **Storm moments as fog events** (sandstorm, blizzard, ash): short visibility drop in the biome colour. | Fog 20..220 for 60 s; never in the first 20 s of a run; Reduce Motion: no camera shake | M | no | covered by weather pool in docs/253 and [BD-1328](kanban/rows/BD-1328.md) |
 | 7 | **Zone strip** (Ride a Dino) as an upgrade of the banner: five small icons, current lit, next greyed, timer. | Strip 5 icons, 28 px each on phone | M | yes (UI) | none yet |
-| 8 | **Dark "night" re-skin of each biome** for late game (Sonaria Hardcore). | Same layout, fog colour value x .6, sky dark | M | yes | covered: BD-1334 |
+| 8 | **Dark "night" re-skin of each biome** for late game (Sonaria Hardcore). | Same layout, fog colour value x .6, sky dark | M | yes | covered: [BD-1334](kanban/rows/BD-1334.md) |
 
 ## 6. Not recommended
 - Copying Grow a Garden's full sky swap with 60+ weather skies: cost and noise for kids; our 5 biomes need 5 skies, not 60.
 - Raising fog density for atmosphere: our .3 is already at the official "trees start to hide" range; more fog hides landmarks, the thing we need.
-- Pet Simulator 99 style gated linear worlds: our biomes rotate on one island (docs/250); a gate would break that.
+- Pet Simulator 99 style gated linear worlds: our biomes rotate on one island ([docs/250](250-biome-overhaul-and-rotation.md)); a gate would break that.
 
 ## 7. Owner questions
 1. **Sky colours per biome** (proposal 1): approve the direction (a clearly different sky per biome, calm) or keep one blue sky. Recommendation: yes.

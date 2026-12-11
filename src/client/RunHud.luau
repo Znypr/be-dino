@@ -1,20 +1,25 @@
 --!strict
--- BD-1467 run HUD v3 (Config.RunHudV3Enabled; OWNER 2026-12-11 "Yes, build it" for the mock build/hud-mock; lead answers in docs/115).
+-- BD-1473 run HUD v2 (Config.RunHudV3Enabled; OWNER 2026-12-11 rejected the BD-1467 card HUD: "really ugly and bad hud, just learn from ride a
+-- dino or steal an egg, and see exactly what they do, copy that here"). Their LAYOUT and BEHAVIOUR with our art (layout reference only).
 -- Required ONLY by client/PhoneHud while the flag is on (flag off: never loaded, the HUD is exactly as before). PhoneHud places every piece from
--- Shared/PhoneHudLayout (p.runHud) and hands the layout over in RunHud.layout; this file draws, in a run only:
---   * the dino card top-left: the uploaded Toybox kit card in the dino's RARITY colour (toybox_card_<rarity>, 9-sliced), a live 3D portrait of
---     the species (Shared/DinosaurPreview, the Index / hatch method), the name, the word chips that apply (size word, Shiny, mutation; kit buttons);
---   * the size number in PhoneHud's SizeCounter row = Shared/RunHudRules.number (WildCatchRules.playerNumber, BD-1452), a "+N" pop when it rises
---     and a "BIG!" pop on a new size step;
---   * the event line at the top middle for RunHudRules.EventSeconds: rare spawn news (the BD-1421 RareHatch "spawn" payload, rebuilt from checked
---     fields by WildRareRules.lineFromPayload) and weather news;
---   * the first-run world cue "Catch dinos smaller than you!" (a BillboardGui over the nearest smaller wild dino; starter run only, nothing stored);
---   * the DINOS n/5 chip (WildTagClient's WildCatchHud) moved under the card where the layout says so (WildTagClient itself is not changed).
+-- Shared/PhoneHudLayout (p.runHud, in a run) and hands the layout over in RunHud.layout; PhoneHud itself draws the stat stack plates. This file
+-- draws, in a run only:
+--   * the size number's value (Shared/RunHudRules.number = WildCatchRules.playerNumber, BD-1452) and a "+N" pop beside its plate;
+--   * the catch hotbar bottom-centre: one dark see-through square per carried catch slot (WildCatchRules CarryMax); a catch fills the next
+--     slot with the live 3D portrait (Shared/DinosaurPreview, the Index method), a short name and a border in the species rarity colour, with a
+--     small pop. It IS the catch progress: WildTagClient hides its DINOS n/5 plate while this flag is on;
+--   * the biome strip at the top middle when a run starts and when the island biome changes (BiomeRotation), then it fades;
+--   * the big angled banner for big moments: a new growth step ("BIG!") and a Rare-or-better catch ("EPIC!"), pops and fades;
+--   * tips as plain outlined words under the strip: rare spawn news (the BD-1421 RareHatch "spawn" payload); weather news stays the
+--     WeatherVisuals title card, and in a run the strip replaces its "<biome> time" card (WeatherVisuals skips it with the flag on);
+--   * the first-run world cue "Catch dinos smaller than you!" (a BillboardGui over the nearest smaller wild dino; starter run only).
 -- Everything lives under PhoneHud's layer, so MenuManager's HUD veil hides it while a menu is open; the cue also hides while a menu is open.
--- Code only places, slices and colours uploaded pictures (docs/72): no drawn art. Client presentation only: nothing is stored, sent or decided.
+-- Code only places uploaded pictures, flat see-through plates and outlined words (docs/72): no drawn art. Client presentation only: nothing
+-- is stored, sent or decided.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Rules = require(Shared:WaitForChild("RunHudRules"))
@@ -22,31 +27,32 @@ local L = require(Shared:WaitForChild("PhoneHudLayout"))
 local Wild = require(Shared:WaitForChild("WildCatchRules"))
 local HubScale = require(Shared:WaitForChild("HubScaleRules"))
 local Slots = require(Shared:WaitForChild("AssetSlots"))
-local Look = require(Shared:WaitForChild("MutationLook"))
+local Icons = require(Shared:WaitForChild("UIIconAssets"))
 local RarityWord = require(Shared:WaitForChild("RarityWord"))
 local Theme = require(Shared:WaitForChild("UITheme"))
 local Kit = require(Shared:WaitForChild("ToyboxKit"))
 local Preview = require(Shared:WaitForChild("DinosaurPreview"))
-local A = require(script.Parent:WaitForChild("KitArt"))
+local Biome = require(Shared:WaitForChild("BiomeRotation"))
 local PrivateState = require(script.Parent:WaitForChild("PrivateState"))
 
 local M = {}
+M.slots = Rules.Slots
+M.eggsShown = Rules.eggsShown
+M.oldBannerShown = Rules.oldBannerShown
+M.Plate, M.NumberRGB = Rules.Plate, Rules.NumberRGB
 local player = Players.LocalPlayer
 local IMG = Slots.Images :: any
 local INK = Color3.fromRGB(Kit.Outline[1], Kit.Outline[2], Kit.Outline[3])
+local PLATE = Color3.fromRGB(Rules.Plate.rgb[1], Rules.Plate.rgb[2], Rules.Plate.rgb[3]) -- near-black (LEAD review of #806)
+local EDGE = Color3.fromRGB(Rules.Plate.edge[1], Rules.Plate.edge[2], Rules.Plate.edge[3])
 local UPRIGHT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 local ITALIC = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+local GOLD = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF36A")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FFD522")),
+    ColorSequenceKeypoint.new(1, Color3.fromHex("#FF9D00"))})
+local biomeOn = Biome.enabled(Config)
 
 local ctx: any = nil
 local lay: any = nil
-local card: Frame? = nil
-local cardKey = ""
-local cardRight: number? = nil
-local eventBox: Frame? = nil
-local eventPlain = ""
-local eventSeq = 0
-local plusLabel: TextLabel? = nil
-local bigLabel: TextLabel? = nil
 
 local function textW(text: string, size: number): number
     local ok, b = pcall(function() return TextService:GetTextSize(text, size, Enum.Font.FredokaOne, Vector2.new(4000, 400)) end)
@@ -64,137 +70,220 @@ end
 local function motion(): boolean
     return Theme.MotionEnabled ~= false and player:GetAttribute("ReduceMotion") ~= true
 end
-
--- ================================================================ the dino card
-local function cardState(): any
-    local c = player.Character
-    local species = if c then c:GetAttribute("SpeciesId") else nil
-    if typeof(species) ~= "string" or species == "" then species = player:GetAttribute("EquippedSpeciesId") end
-    if typeof(species) ~= "string" or species == "" then species = "compy" end
-    local mutation = player:GetAttribute("EquippedEventMutation")
-    local entry = if typeof(mutation) == "string" then (Look.Entries :: any)[mutation] else nil
-    return {
-        species = species,
-        rank = (Config.SpeciesRarities :: any)[species],
-        word = Wild.playerWord(if c then c:GetAttribute("BigDinosaur") else nil, if c then c:GetAttribute("SizeTag") else nil),
-        shiny = player:GetAttribute("EquippedShiny") == true,
-        mutation = if entry then mutation else "",
-        mutationName = if entry then entry.name else "",
-    }
+local function place(o: GuiObject, r: any)
+    o.Position, o.Size = UDim2.fromOffset(math.floor(r.x + 0.5), math.floor(r.y + 0.5)), UDim2.fromOffset(math.floor(r.w + 0.5), math.floor(r.h + 0.5))
 end
-
-local function buildCard()
-    if not (ctx and lay and lay.card) then return end
-    local s = cardState()
-    local r = lay.card
-    local key = table.concat({s.species, tostring(s.rank), s.word, tostring(s.shiny), s.mutation, r.x, r.y, r.w, r.tile, lay.text.cardName, lay.text.cardChip}, "|")
-    if key == cardKey and card and card.Parent then return end
-    cardKey = key
-    if card then card:Destroy() end
+-- one HUD word: FredokaOne, white, a dark outline (the kit text style, Kit.stroke)
+local function label(parent: Instance, name: string, z: number, italic: boolean?): TextLabel
+    local t = Instance.new("TextLabel")
+    t.Name, t.BackgroundTransparency, t.FontFace, t.TextColor3, t.ZIndex = name, 1, if italic then ITALIC else UPRIGHT, Color3.new(1, 1, 1), z
+    t.TextWrapped, t.Text = false, ""
+    local s = Instance.new("UIStroke")
+    s.Color, s.Thickness, s.LineJoinMode, s.ApplyStrokeMode = INK, 3, Enum.LineJoinMode.Round, Enum.ApplyStrokeMode.Contextual
+    s.Parent = t
+    t.Parent = parent
+    return t
+end
+local function sizeText(t: TextLabel, size: number)
+    t.TextSize = size
+    local s = t:FindFirstChildOfClass("UIStroke")
+    if s then s.Thickness = math.max(3, Kit.stroke(size)) end
+end
+local function plate(parent: Instance, name: string, z: number, transparency: number): Frame
     local f = Instance.new("Frame")
-    f.Name, f.BackgroundTransparency, f.BorderSizePixel, f.ZIndex = "DinoCard", 1, 0, 5
-    f.Position, f.Size, f.Visible = UDim2.fromOffset(r.x, r.y), UDim2.fromOffset(r.w, r.tile), running()
-    -- the tile: the kit card in the rarity colour, the live 3D portrait on it
-    A.kit(f, "Tile", Rules.cardSlot(s.rank), 0, 0, r.tile, r.tile, 5)
-    local holder = A.box(f, "PortraitHolder", 4, 4, r.tile - 8, r.tile - 8, 6)
-    holder.ClipsDescendants = true
-    local view = Preview.add(holder, s.species, "base")
-    view.Name, view.Position, view.Size, view.ZIndex = "Portrait", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 7
-    -- the name: shrinks to fit the card (never under the text floor)
-    local x = r.textX
-    local room = math.max(20, r.w - x)
-    local nameText = Rules.name(s.species, Config.SpeciesDisplayNames)
-    local floor = if lay.touch then L.PhoneFloor else L.MinText
-    local size = lay.text.cardName
-    while size > floor and textW(nameText, size) > room do size -= 1 end
-    local name = A.words(f, "Name", nameText, x, 0, room, r.nameH, size, 7)
-    name.TextXAlignment = Enum.TextXAlignment.Left
-    local right = x + math.min(room, textW(nameText, size))
-    -- the chips that apply
-    local cx = x
-    local chipSize, chipH = lay.text.cardChip, r.chipH
-    for _, ch in Rules.chips(s) do
-        local w = math.floor(textW(ch.text, chipSize) + chipH * 0.9)
-        A.kit(f, "Chip_" .. ch.text, "toybox_button_" .. ch.colour, cx, r.chipsY, w, chipH, 7)
-        local t = A.words(f, "ChipText_" .. ch.text, ch.text, cx, r.chipsY - 2, w, chipH - 2, chipSize, 8)
-        t.TextXAlignment = Enum.TextXAlignment.Center
-        cx += w + math.floor(lay.unit + 0.5)
-        right = math.max(right, cx)
-    end
-    cardRight = r.x + right
-    f.Parent = ctx.root
-    card = f
+    f.Name, f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel, f.ZIndex = name, PLATE, transparency, 0, z
+    f.Parent = parent
+    return f
 end
 
--- ================================================================ the DINOS n/5 chip (WildTagClient's, moved only)
-local DINOS_HOME = UDim2.new(0, 12, 0.5, -90) -- WildTagClient's own spot (AnchorPoint 0, 0.5)
-local function placeDinos()
-    if not (ctx and lay and lay.dinos) then return end
-    local pg = player:FindFirstChildOfClass("PlayerGui")
-    local hud = pg and pg:FindFirstChild("WildCatchHud")
-    local chip = hud and hud:FindFirstChild("DinosCount")
-    if not (hud and hud:IsA("ScreenGui") and chip and chip:IsA("GuiObject")) then return end
-    local d, home = lay.dinos, lay.dinosDefault
-    if home and d.x == home.x and d.y == home.y then
-        if chip.Position ~= DINOS_HOME then chip.Position = DINOS_HOME end
+-- ================================================================ the catch hotbar
+type Slot = {frame: Frame, scale: UIScale, rim: UIStroke, holder: Frame, name: TextLabel, key: string}
+local slotUi: {Slot} = {}
+local filled: {{species: string?, word: string?}} = {}
+
+local function buildSlots()
+    for i = 1, Rules.Slots do
+        local f = plate(ctx.root, "HotbarSlot" .. i, 5, Rules.Plate.transparency)
+        f.Visible = false
+        local corner = Instance.new("UICorner") corner.CornerRadius = UDim.new(0, 6) corner.Parent = f
+        local rim = Instance.new("UIStroke") rim.Color, rim.Transparency, rim.Thickness, rim.ApplyStrokeMode = EDGE, Rules.Plate.edgeTransparency, Rules.Plate.edgePx, Enum.ApplyStrokeMode.Border
+        rim.Parent = f
+        local scale = Instance.new("UIScale") scale.Parent = f
+        local holder = Instance.new("Frame")
+        holder.Name, holder.BackgroundTransparency, holder.ClipsDescendants, holder.ZIndex = "Portrait", 1, true, 6
+        holder.Position, holder.Size = UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -4)
+        holder.Parent = f
+        local name = label(f, "Name", 8)
+        name.AnchorPoint, name.Position, name.TextXAlignment = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, 1), Enum.TextXAlignment.Center
+        table.insert(slotUi, {frame = f, scale = scale, rim = rim, holder = holder, name = name, key = ""})
+    end
+end
+
+local function drawSlot(i: number, pop: boolean)
+    local ui = slotUi[i]
+    if not ui then return end
+    local s = filled[i]
+    local r = lay and lay.hotbar and lay.hotbar[i]
+    local key = if s then tostring(s.species) .. "|" .. tostring(s.word) else ""
+    if r then key ..= "|" .. r.w .. "|" .. lay.text.slotName end
+    if key == ui.key then return end
+    ui.key = key
+    for _, child in ui.holder:GetChildren() do child:Destroy() end
+    if s == nil then -- empty: the dark see-through square
+        ui.rim.Color, ui.rim.Transparency, ui.rim.Thickness = EDGE, Rules.Plate.edgeTransparency, Rules.Plate.edgePx -- the thin light line
+        ui.name.Text = ""
         return
     end
-    local off = ctx.gui.AbsolutePosition - hud.AbsolutePosition
-    local want = UDim2.fromOffset(math.floor(d.x + off.X + 0.5), math.floor(d.y + off.Y + chip.AbsoluteSize.Y * chip.AnchorPoint.Y + 0.5))
-    if chip.Position ~= want then chip.Position = want end
-end
-
--- ================================================================ the event line
-local function placeEvent()
-    local box = eventBox
-    if not (box and lay and lay.card) then return end
-    local rect = L.eventLine(lay, textW(eventPlain, lay.text.event), cardRight)
-    box.Position, box.Size = UDim2.fromOffset(rect.x, rect.y), UDim2.fromOffset(rect.w, rect.h)
-    local icon = box:FindFirstChild("Icon") :: ImageLabel?
-    if icon then icon.Position, icon.Size = UDim2.new(0, rect.pad, 0.5, 0), UDim2.fromOffset(rect.icon, rect.icon) end
-    local line = box:FindFirstChild("Line") :: TextLabel?
-    if line then
-        line.TextSize = rect.size
-        line.Position, line.Size = UDim2.new(0, rect.pad + rect.icon + math.floor(lay.unit + 0.5), 0.5, 0), UDim2.fromOffset(rect.w - 2 * rect.pad - rect.icon - lay.unit, rect.h)
-        local stroke = line:FindFirstChildOfClass("UIStroke")
-        if stroke then stroke.Thickness = Kit.stroke(rect.size) end
+    local rank = Rules.slotRank(if s.species then (Config.SpeciesRarities :: any)[s.species] else nil)
+    ui.rim.Color, ui.rim.Transparency, ui.rim.Thickness = Theme.RarityColors[rank] or Color3.new(1, 1, 1), 0, 3
+    if s.species then
+        local view = Preview.add(ui.holder, s.species, "base")
+        view.Name, view.Position, view.Size, view.ZIndex = "View", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 7
+    end
+    local size = lay and lay.text.slotName or L.MinText
+    local full = if s.species then Wild.speciesName(s.species, Config.SpeciesDisplayNames) else "" -- the note names it a moment later
+    local room = (if r then r.w else 56) - 4
+    local chars = #full
+    while chars > 2 and textW(Rules.slotName(full, chars), size) > room do chars -= 1 end
+    ui.name.Text = Rules.slotName(full, chars)
+    sizeText(ui.name, size)
+    ui.name.Size = UDim2.fromOffset(room + 4, math.ceil(size * 1.15))
+    if pop and motion() then
+        ui.scale.Scale = 1.25
+        Theme.animate(ui.scale, 0.22, {Scale = 1})
     end
 end
 
-function M.event(plain: string, iconId: string?)
-    if not ctx or plain == "" then return end
-    if eventBox then eventBox:Destroy() end
-    eventSeq += 1
-    local seq = eventSeq
-    eventPlain = plain
-    -- the same see-through cyan capsule as the event banner it replaces (PhoneHud), one line, the rarity word in its colour
-    local box = Instance.new("Frame")
-    box.Name, box.BackgroundColor3, box.BackgroundTransparency, box.BorderSizePixel, box.ZIndex = "EventLine", Color3.fromHex("#149FC7"), 0.65, 0, 6
-    local corner = Instance.new("UICorner") corner.CornerRadius = UDim.new(0.5, 0) corner.Parent = box
-    local rim = Instance.new("UIStroke") rim.Color, rim.Transparency, rim.Thickness, rim.ApplyStrokeMode = Color3.fromHex("#C8FFFF"), 0.7, 1, Enum.ApplyStrokeMode.Border
-    rim.Parent = box
-    if iconId and string.match(iconId, "^rbxassetid://%d+$") then
-        local pic = Instance.new("ImageLabel")
-        pic.Name, pic.BackgroundTransparency, pic.Image, pic.ScaleType, pic.AnchorPoint, pic.ZIndex = "Icon", 1, iconId, Enum.ScaleType.Fit, Vector2.new(0, 0.5), 7
-        pic.Parent = box
+local function placeSlots()
+    for i, ui in slotUi do
+        local r = lay and lay.hotbar and lay.hotbar[i]
+        if r then place(ui.frame, r) end
+        drawSlot(i, false)
     end
-    local line = Instance.new("TextLabel")
-    line.Name, line.BackgroundTransparency, line.FontFace, line.TextColor3, line.ZIndex = "Line", 1, UPRIGHT, Color3.new(1, 1, 1), 8
-    line.AnchorPoint, line.TextXAlignment, line.TextWrapped = Vector2.new(0, 0.5), Enum.TextXAlignment.Left, false
-    RarityWord.set(line, plain)
-    local stroke = Instance.new("UIStroke")
-    stroke.Color, stroke.Thickness, stroke.LineJoinMode, stroke.ApplyStrokeMode = INK, 3, Enum.LineJoinMode.Round, Enum.ApplyStrokeMode.Contextual
-    stroke.Parent = line
-    line.Parent = box
-    box.Visible = running()
-    box.Parent = ctx.root
-    eventBox = box
-    placeEvent()
-    task.delay(Rules.EventSeconds, function()
-        if seq ~= eventSeq or box.Parent == nil then return end
-        Theme.animate(box, 0.3, {BackgroundTransparency = 1})
-        Theme.animate(line, 0.3, {TextTransparency = 1})
-        task.delay(0.35, function() if seq == eventSeq then box:Destroy() eventBox = nil end end)
+end
+
+-- ================================================================ the big banner
+local big: Frame? = nil
+local bigText: TextLabel? = nil
+local bigSeq = 0
+local function buildBig()
+    local f = Instance.new("Frame")
+    f.Name, f.BackgroundTransparency, f.ZIndex, f.Visible = "BigBanner", 1, 9, false
+    local band = plate(f, "Band", 9, 0.2) -- Ride a Dino 07: a black band behind the words, leaning with them
+    band.AnchorPoint, band.Position, band.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 0.62)
+    local t = label(f, "Words", 10, true)
+    t.AnchorPoint, t.Position, t.Size, t.TextXAlignment = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
+    t.TextScaled = false
+    local g = Instance.new("UIGradient") -- a UIGradient multiplies the text colour: the colour lives in the gradient
+    g.Color, g.Rotation, g.Parent = GOLD, 90, t
+    local scale = Instance.new("UIScale") scale.Parent = f
+    f.Rotation = Rules.BigTilt
+    f.Parent = ctx.root
+    big, bigText = f, t
+end
+function M.big(text: string)
+    local f, t = big, bigText
+    if not (f and t and lay and lay.big) or menuOpen() or not running() then return end
+    bigSeq += 1
+    local seq = bigSeq
+    place(f, lay.big)
+    t.Text = text
+    local size = L.fitText(lay, lay.text.big, textW(text, lay.text.big), lay.big.w * 0.9)
+    sizeText(t, size)
+    local band = f:FindFirstChild("Band") :: Frame
+    band.Size = UDim2.new(0, math.ceil(math.min(lay.big.w, textW(text, size) + size * 1.6)), 0.62, 0)
+    band.BackgroundTransparency = 0.2
+    t.TextTransparency = 0
+    local stroke = t:FindFirstChildOfClass("UIStroke")
+    if stroke then stroke.Transparency = 0 end
+    f.Visible = true
+    local scale = f:FindFirstChildOfClass("UIScale") :: UIScale
+    if motion() then
+        scale.Scale = 1.5
+        Theme.animate(scale, 0.18, {Scale = 1})
+    else
+        scale.Scale = 1
+    end
+    task.delay(Rules.BigSeconds, function()
+        if seq ~= bigSeq then return end
+        Theme.animate(t, 0.3, {TextTransparency = 1})
+        Theme.animate(band, 0.3, {BackgroundTransparency = 1})
+        if stroke then Theme.animate(stroke, 0.3, {Transparency = 1}) end
+        task.delay(0.32, function() if seq == bigSeq then f.Visible = false end end)
+    end)
+end
+
+-- ================================================================ the biome strip and the tips
+local strip: Frame? = nil
+local stripSeq = 0
+local function buildStrip()
+    local f = plate(ctx.root, "BiomeStrip", 6, 0.5)
+    f.Visible = false
+    local fade = Instance.new("UIGradient") -- soft ends, like Ride a Dino's zone strip
+    fade.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0), NumberSequenceKeypoint.new(0.88, 0), NumberSequenceKeypoint.new(1, 1)})
+    fade.Parent = f
+    local icon = Instance.new("ImageLabel")
+    icon.Name, icon.BackgroundTransparency, icon.ScaleType, icon.AnchorPoint, icon.ZIndex = "Icon", 1, Enum.ScaleType.Fit, Vector2.new(0, 0.5), 7
+    icon.Parent = f
+    local words = label(f, "Words", 8)
+    words.AnchorPoint, words.TextXAlignment = Vector2.new(0, 0.5), Enum.TextXAlignment.Left
+    strip = f
+end
+function M.strip(name: string, iconKey: string?)
+    local f = strip
+    if not (f and lay and lay.strip) then return end
+    stripSeq += 1
+    local seq = stripSeq
+    local r = lay.strip
+    place(f, r)
+    local words = f:FindFirstChild("Words") :: TextLabel
+    local icon = f:FindFirstChild("Icon") :: ImageLabel
+    local id = if iconKey then (Icons :: any)[iconKey] else nil
+    local hasIcon = typeof(id) == "string" and string.match(id, "^rbxassetid://%d+$") ~= nil
+    icon.Visible = hasIcon
+    if hasIcon then icon.Image = id end
+    local gap = math.floor(lay.unit + 0.5)
+    local size = L.fitText(lay, lay.text.strip, textW(name, lay.text.strip), r.w * 0.7 - r.icon - gap)
+    sizeText(words, size)
+    words.Text = name
+    local tw = math.ceil(textW(name, size))
+    local groupW = (if hasIcon then r.icon + gap else 0) + tw
+    local x0 = math.floor((r.w - groupW) / 2)
+    icon.Position, icon.Size = UDim2.new(0, x0, 0.5, 0), UDim2.fromOffset(r.icon, r.icon)
+    words.Position, words.Size = UDim2.new(0, x0 + (if hasIcon then r.icon + gap else 0), 0.5, 0), UDim2.fromOffset(tw + 8, r.h)
+    f.BackgroundTransparency, words.TextTransparency, icon.ImageTransparency = 0.5, 0, 0
+    local stroke = words:FindFirstChildOfClass("UIStroke")
+    if stroke then stroke.Transparency = 0 end
+    f.Visible = running()
+    task.delay(Rules.StripSeconds, function()
+        if seq ~= stripSeq then return end
+        Theme.animate(f, 0.5, {BackgroundTransparency = 1})
+        Theme.animate(words, 0.5, {TextTransparency = 1})
+        Theme.animate(icon, 0.5, {ImageTransparency = 1})
+        if stroke then Theme.animate(stroke, 0.5, {Transparency = 1}) end
+        task.delay(0.55, function() if seq == stripSeq then f.Visible = false end end)
+    end)
+end
+
+local tip: TextLabel? = nil
+local tipSeq = 0
+function M.tip(plain: string)
+    local t = tip
+    if not (t and lay and lay.tip) or plain == "" then return end
+    tipSeq += 1
+    local seq = tipSeq
+    place(t, lay.tip)
+    sizeText(t, L.fitText(lay, lay.text.tip, textW(plain, lay.text.tip), lay.tip.w))
+    RarityWord.set(t, plain) -- the rarity word in its colour (rare spawn news)
+    t.TextTransparency = 0
+    local stroke = t:FindFirstChildOfClass("UIStroke")
+    if stroke then stroke.Transparency = 0 end
+    t.Visible = running()
+    task.delay(Rules.TipSeconds, function()
+        if seq ~= tipSeq then return end
+        Theme.animate(t, 0.3, {TextTransparency = 1})
+        if stroke then Theme.animate(stroke, 0.3, {Transparency = 1}) end
+        task.delay(0.32, function() if seq == tipSeq then t.Visible = false end end)
     end)
 end
 
@@ -207,54 +296,40 @@ local function hookNews()
     remote.OnClientEvent:Connect(function(data)
         if typeof(data) ~= "table" or data.k ~= "spawn" or not running() then return end
         local line = Rare.lineFromPayload(data)
-        if line == nil then return end
-        local rarity = if typeof(data.rarity) == "string" then data.rarity else "legendary"
-        M.event(line, IMG["rarity_" .. rarity] or IMG.rarity_mythic)
+        if line then M.tip(line) end
     end)
 end
 
--- ================================================================ the size number and its pops
-local function popLabel(name: string, italic: boolean, colours: ColorSequence): TextLabel
-    local t = Instance.new("TextLabel")
-    t.Name, t.BackgroundTransparency, t.FontFace, t.TextColor3, t.ZIndex, t.Visible = name, 1, if italic then ITALIC else UPRIGHT, Color3.new(1, 1, 1), 9, false
-    t.TextXAlignment = Enum.TextXAlignment.Left
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness, s.LineJoinMode, s.ApplyStrokeMode = INK, 4, Enum.LineJoinMode.Round, Enum.ApplyStrokeMode.Contextual
-    s.Parent = t
-    local g = Instance.new("UIGradient") -- a UIGradient multiplies the text colour: the colour lives in the gradient
-    g.Color, g.Rotation, g.Parent = colours, 90, t
-    local scale = Instance.new("UIScale") scale.Parent = t
-    t.Parent = ctx.root
-    return t
-end
-
-local popSeq: {[TextLabel]: number} = {}
-local function showPop(label: TextLabel?, text: string, sizeShare: number)
-    local number = ctx and ctx.sizeText :: TextLabel?
-    if not (label and number) or menuOpen() then return end
-    popSeq[label] = (popSeq[label] or 0) + 1
-    local seq = popSeq[label]
+-- ================================================================ the size number and its "+N"
+local plusLabel: TextLabel? = nil
+local plusSeq = 0
+local function showPlus(text: string)
+    local p = plusLabel
+    local row = ctx and ctx.sizeRow :: Frame?
+    if not (p and row and lay) or menuOpen() then return end
+    plusSeq += 1
+    local seq = plusSeq
     local origin = ctx.root.AbsolutePosition
-    local size = math.max(if lay and lay.touch then L.PhoneFloor else L.MinText, math.floor(number.TextSize * sizeShare + 0.5))
-    local x = number.AbsolutePosition.X - origin.X + number.TextBounds.X + math.floor((lay and lay.unit or 5) * 1.5 + 0.5)
-    -- "+N" sits right after the number; "BIG!" right after a "+N" that is still up
-    if label == bigLabel and plusLabel and plusLabel.Visible then x = plusLabel.AbsolutePosition.X - origin.X + plusLabel.TextBounds.X + math.floor((lay and lay.unit or 5) + 0.5) end
-    label.Text, label.TextSize, label.TextTransparency = text, size, 0
-    label.Position = UDim2.fromOffset(x, number.AbsolutePosition.Y - origin.Y + math.floor((number.AbsoluteSize.Y - size * 1.15) / 2))
-    label.Size = UDim2.fromOffset(math.ceil(textW(text, size)) + 12, math.ceil(size * 1.15))
-    local stroke = label:FindFirstChildOfClass("UIStroke")
-    if stroke then stroke.Transparency, stroke.Thickness = 0, math.max(3, Kit.stroke(size)) end
-    label.Visible = true
-    local scale = label:FindFirstChildOfClass("UIScale")
+    local size = lay.text.counter
+    p.Text = text
+    sizeText(p, size)
+    p.Position = UDim2.fromOffset(row.AbsolutePosition.X - origin.X + row.AbsoluteSize.X + math.floor(lay.unit + 0.5),
+        row.AbsolutePosition.Y - origin.Y + math.floor((row.AbsoluteSize.Y - size * 1.15) / 2))
+    p.Size = UDim2.fromOffset(math.ceil(textW(text, size)) + 12, math.ceil(size * 1.15))
+    p.TextTransparency = 0
+    local stroke = p:FindFirstChildOfClass("UIStroke")
+    if stroke then stroke.Transparency = 0 end
+    p.Visible = true
+    local scale = p:FindFirstChildOfClass("UIScale")
     if scale and motion() then
         scale.Scale = 1.3
         Theme.animate(scale, 0.2, {Scale = 1})
     end
     task.delay(Rules.PopSeconds, function()
-        if popSeq[label] ~= seq then return end
-        Theme.animate(label, 0.3, {TextTransparency = 1})
+        if seq ~= plusSeq then return end
+        Theme.animate(p, 0.3, {TextTransparency = 1})
         if stroke then Theme.animate(stroke, 0.3, {Transparency = 1}) end
-        task.delay(0.32, function() if popSeq[label] == seq then label.Visible = false end end)
+        task.delay(0.32, function() if seq == plusSeq then p.Visible = false end end)
     end)
 end
 
@@ -283,17 +358,42 @@ local function watchCharacter(c: Model)
                     scheduled = false
                     local text = Rules.plusText(pending)
                     pending = 0
-                    if text and c.Parent then showPop(plusLabel, text, 0.8) end
+                    if text and c.Parent then showPlus(text) end
                 end)
             end
         end
-        local big = Rules.bigPop(lastGrowth, growth, lastWord, word, run)
-        if big then task.delay(Rules.MergeSeconds + 0.05, function() showPop(bigLabel, big, 1.05) end) end
+        local word2 = Rules.bigPop(lastGrowth, growth, lastWord, word, run)
+        if word2 then task.delay(Rules.MergeSeconds + 0.05, function() M.big(word2) end) end
         lastNumber, lastGrowth, lastWord = n, growth, word
-        buildCard() -- rebuilt only when what it shows changed (species, word, traits, layout)
     end
     for _, attr in {"GrowthScore", "SpeciesId", "BigDinosaur", "SizeTag", "RunState"} do c:GetAttributeChangedSignal(attr):Connect(refresh) end
     refresh()
+    -- the hotbar: catch notes fill the slots in order, the carried count trims them (HOME banks them, a new character starts empty)
+    filled = {}
+    local waiting: {any} = {} -- catch notes that came before the count opened their slot
+    local lastCount = 0
+    local seenSeq = c:GetAttribute("WildCatchNoteSeq")
+    local function catches()
+        local seq = c:GetAttribute("WildCatchNoteSeq")
+        local caught = nil
+        if typeof(seq) == "number" and seq ~= seenSeq then
+            seenSeq = seq
+            caught = Rules.parseCatch(c:GetAttribute("WildCatchNote"))
+            if caught and #waiting < Rules.Slots then table.insert(waiting, caught) end
+        end
+        filled = Rules.fill(filled, c:GetAttribute("WildCatchCount"), nil)
+        if #filled < lastCount then table.clear(waiting) end -- HOME banked them: old notes never fill the next bag
+        lastCount = #filled
+        while waiting[1] and Rules.place(filled, waiting[1]) do table.remove(waiting, 1) end
+        for i = 1, Rules.Slots do drawSlot(i, i <= #filled) end -- a slot pops only when what it shows changed
+        if caught then
+            local banner = Rules.catchBanner((Config.SpeciesRarities :: any)[caught.species])
+            if banner then M.big(banner) end
+        end
+    end
+    c:GetAttributeChangedSignal("WildCatchNoteSeq"):Connect(catches)
+    c:GetAttributeChangedSignal("WildCatchCount"):Connect(catches)
+    catches()
 end
 
 -- ================================================================ the first-run world cue
@@ -307,12 +407,15 @@ local function buildCue(): BillboardGui
     bb.Name, bb.AlwaysOnTop, bb.LightInfluence, bb.ResetOnSpawn, bb.Enabled = "RunHudCue", true, 0, false, false
     bb.Size = UDim2.fromOffset(w, h)
     local size = math.max(floor, math.floor(22 * k + 0.5))
-    local t = A.words(bb, "CueText", Rules.CueText, 0, 0, w, math.floor(size * 1.5), size, 3)
-    t.TextXAlignment = Enum.TextXAlignment.Center
+    local t = label(bb, "CueText", 3)
+    t.Text, t.Size, t.TextXAlignment = Rules.CueText, UDim2.fromOffset(w, math.floor(size * 1.5)), Enum.TextXAlignment.Center
+    sizeText(t, size)
     if IMG.objective_arrow then -- the uploaded objective arrow, turned to point down at the dino
         local s = math.floor(50 * k + 0.5)
-        local arrow = A.picture(bb, "CueArrow", IMG.objective_arrow, math.floor((w - s) / 2), math.floor(size * 1.6), s, s, 3)
-        arrow.Rotation = 90
+        local arrow = Instance.new("ImageLabel")
+        arrow.Name, arrow.BackgroundTransparency, arrow.Image, arrow.ScaleType, arrow.ZIndex = "CueArrow", 1, IMG.objective_arrow, Enum.ScaleType.Fit, 3
+        arrow.Position, arrow.Size, arrow.Rotation = UDim2.fromOffset(math.floor((w - s) / 2), math.floor(size * 1.6)), UDim2.fromOffset(s, s), 90
+        arrow.Parent = bb
     end
     bb.Parent = player:FindFirstChildOfClass("PlayerGui")
     return bb
@@ -362,39 +465,51 @@ end
 -- ================================================================ wiring
 function M.layout(newLay: any)
     lay = newLay
-    if not ctx then return end
-    buildCard()
-    placeDinos()
-    placeEvent()
+    if not ctx or not (lay and lay.run2) then return end
+    placeSlots()
     if cue then cue:Destroy() cue = nil end -- rebuilt at the new size on the next step
 end
 
 function M.start(c: any)
     ctx = c
-    plusLabel = popLabel("PlusPop", false, ColorSequence.new(Color3.fromHex("#C8FF7A"), Color3.fromRGB(93, 237, 31)))
-    bigLabel = popLabel("BigPop", true, ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF36A")),
-        ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FFD522")), ColorSequenceKeypoint.new(1, Color3.fromHex("#FF9D00"))}))
+    buildSlots()
+    buildBig()
+    buildStrip()
+    local t = label(ctx.root, "Tip", 8)
+    t.TextXAlignment, t.Visible = Enum.TextXAlignment.Center, false
+    tip = t
+    local p = label(ctx.root, "PlusPop", 9)
+    p.TextXAlignment, p.Visible = Enum.TextXAlignment.Left, false
+    local g = Instance.new("UIGradient")
+    g.Color, g.Rotation, g.Parent = ColorSequence.new(Color3.fromHex("#C8FF7A"), Color3.fromRGB(93, 237, 31)), 90, p
+    local scale = Instance.new("UIScale") scale.Parent = p
+    plusLabel = p
     player.CharacterAdded:Connect(watchCharacter)
     if player.Character then task.spawn(watchCharacter, player.Character) end
-    for _, attr in {"EquippedShiny", "EquippedEventMutation", "EquippedSpeciesId"} do player:GetAttributeChangedSignal(attr):Connect(buildCard) end
     task.spawn(hookNews)
     task.spawn(function()
-        local lastWeather: any = workspace:GetAttribute("WeatherId")
+        local wasRunning, lastBiome = false, nil :: string?
         local tick = 0.25
         while ctx.root.Parent do
             local run = running()
-            if card then card.Visible = run end
-            if eventBox then eventBox.Visible = run end
-            if not run then
+            local shown = run and lay ~= nil and lay.run2 == true
+            for _, ui in slotUi do ui.frame.Visible = shown end
+            if not shown then
                 if plusLabel then plusLabel.Visible = false end
-                if bigLabel then bigLabel.Visible = false end
+                if big then big.Visible = false end
+                if strip then strip.Visible = false end
+                if tip then tip.Visible = false end
             end
-            -- weather news (the banner is gone in a run): one line when an event starts
-            local id = workspace:GetAttribute("WeatherId")
-            local line = Rules.weatherLine(lastWeather, id, workspace:GetAttribute("WeatherName"))
-            lastWeather = id
-            if line and run then M.event(line, nil) end
-            placeDinos()
+            -- the biome strip: entering a run, and the island biome changing in a run
+            if biomeOn then
+                local bs = Biome.state(Biome.clock(workspace:GetServerTimeNow(), workspace:GetAttribute("BiomeTestOffset"), RunService:IsStudio()))
+                local id = if bs.phase ~= "storm" then bs.id else lastBiome -- announced when the storm has cleared (WeatherVisuals' old card moment)
+                local name = Rules.biomeStrip(wasRunning, shown, lastBiome, id, Biome.Names)
+                if name and id then M.strip(name, Rules.BiomeIcons[id]) end
+                lastBiome = id
+            end
+            wasRunning = shown
+            -- weather news stays WeatherVisuals' title card (one announcement per event, never two)
             local ok, err = pcall(cueStep, tick)
             if not ok then warn("[Be Dino] run HUD cue: " .. tostring(err)) end
             task.wait(tick)

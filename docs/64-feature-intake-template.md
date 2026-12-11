@@ -9,7 +9,7 @@ Owner request 2026-10-14: every new feature answers these questions BEFORE any b
 5. **UI visuals.** Backboard/frame/panel variants: reuse from `resources/ui/v2/components` (buttons, headers, cards common/rare/legendary, popup-body, progress-track, reward-burst) or new. List each new piece.
 6. **UI icons.** Count, purpose, rough look, v2 style (chunky, soft outline, flat 2-3 tone fill, transparent PNG, 1:1, readable at 32 px). List every icon; reuse from `resources/ui/v2/icons` and `scalable` first. IDs come only from the owner upload (`UIIconAssets`); never invent.
 7. **Animations.** Each one, its purpose, duration, and the motion-off alternative (`Theme.MotionEnabled` false: no tween, instant state change).
-8. **Audio.** Reuse from the 17-sound pack (`assets/audio/sfx`, doc 63) or genuinely new. Silent-safe: `Sfx.play` is a no-op while ids are empty. Respect throttle gaps.
+8. **Audio.** Reuse from the 17-sound pack (`assets/audio/sfx`, [doc 63](63-sfx-pack.md)) or genuinely new. Silent-safe: `Sfx.play` is a no-op while ids are empty. Respect throttle gaps.
 9. **Copy/tone.** Title max ~28 characters, body ~40, sentence case, verb first, no jargon, at most one exclamation mark and only for celebration, numbers with units, one fixed spelling per concept (Crystals, eggs, nests).
 10. **Data/server.** Server-authoritative? Idempotent (operation id / token like `ProfileRepository.recentOperations`)? Persistence: additive profile field, size in bytes, migration. Rate limits, abuse (client-sent progress, replay, multi-account), fail-closed behavior.
 11. **Performance.** Max live instances, per-frame cost (prefer tweens/pools, no per-frame loops), memory on low-end Android, behavior during 40-400 egg batches.

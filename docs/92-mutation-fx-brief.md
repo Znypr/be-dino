@@ -1,6 +1,6 @@
 # 92 Mutation FX brief and Blender sub-task list (BD-161 / BD-162 prep)
 
-Status: PREP. The brief for the lead to render the mutation effect art later. **2026-10-16: batch 1 (BD-186), batch 2 (BD-187 smoke flipbooks), batch 3 (BD-188) and batch 4 (BD-189 motif sheets) are rendered** (`resources/effects/fx-v2/`, [docs/77](77-asset-registry.md) `fx_glowPlate*`, `fx_ring*`; source `tools/blender/fx_glow_rings_v3.blend`, script `tools/blender/build_fx_glow_rings.py`; flipbooks `smokeSoft/Dense/Wispy` and `motif*` via `python tools/render_fx_sheets.py`, sources `tools/blender/fx_smoke_v1.blend` and `fx_motifs_v1.blend`); upload and binding pending ([docs/120](120-pending-owner-uploads-checklist.md)). **2026-10-16: the reader code is in** (section "Which texture each mutation reads" below): a slot is used only once it holds a valid upload, until then every mutation looks exactly as before. BD-190 (badge icons) is not rendered and no asset IDs exist yet.
+Status: PREP. The brief for the lead to render the mutation effect art later. **2026-10-16: batch 1 ([BD-186](kanban/rows/BD-0186.md)), batch 2 ([BD-187](kanban/rows/BD-0187.md) smoke flipbooks), batch 3 ([BD-188](kanban/rows/BD-0188.md)) and batch 4 ([BD-189](kanban/rows/BD-0189.md) motif sheets) are rendered** (`resources/effects/fx-v2/`, [docs/77](77-asset-registry.md) `fx_glowPlate*`, `fx_ring*`; source `tools/blender/fx_glow_rings_v3.blend`, script `tools/blender/build_fx_glow_rings.py`; flipbooks `smokeSoft/Dense/Wispy` and `motif*` via `python tools/render_fx_sheets.py`, sources `tools/blender/fx_smoke_v1.blend` and `fx_motifs_v1.blend`); upload and binding pending ([docs/120](120-pending-owner-uploads-checklist.md)). **2026-10-16: the reader code is in** (section "Which texture each mutation reads" below): a slot is used only once it holds a valid upload, until then every mutation looks exactly as before. [BD-190](kanban/rows/BD-0190.md) (badge icons) is not rendered and no asset IDs exist yet.
 Feel rules come from [docs/87](87-vision-and-feel-guide.md): **anime-inspired but gentle** (layered smoke, rim light, soft rings and sparkles with real depth and bright colour, soft edges, slow rhythm, "magical sparkle" not "explosion"), always readable, budgeted, with a Reduce Motion version. Task status lives only in [the Kanban](07-kanban.md) (BD-186 to BD-190). Art rule ([docs/83](83-playtest-asset-list.md)): textures are **Blender renders**, never code-drawn.
 
 ## What exists today (BD-155 / BD-156, this branch)
@@ -29,7 +29,7 @@ Weather (not the mutation art) keeps its own look in [docs/84](84-weather-events
 | World dino (equipped) | soft body tint (done), mist, 4 beams, up to 4 floating details, rim point light | at most 8 dinos with effects, nearest first (existing cap) |
 | Dino Index hero, My dinos cards, dino details | tint (done), badge dot (done), later a looping glow plate behind the dino | one animated plate per viewport, off-screen viewports unload |
 | Eggs screen cards, hatch egg | colour hint (done) now; later a soft surrounding smoke ring around the egg (docs/39: never paint the shell) | shell keeps gene colours and condition look separate |
-| Hatch reveal (BD-162) | one-time burst: ring + sparkle sheet + smoke puffs, then a calm loop | skippable, soft sound only |
+| Hatch reveal ([BD-162](kanban/rows/BD-0162.md)) | one-time burst: ring + sparkle sheet + smoke puffs, then a calm loop | skippable, soft sound only |
 
 ## Which texture each mutation reads (reader code, 2026-10-16)
 One table, `FxRecipes.MutationTex` (semantic `EffectAssets` keys, pure data). A mapped key is used **only while its slot holds a valid `rbxassetid://` upload**; an empty slot keeps exactly the old key and look (verified by `tools/verify_fx.py` and `tools/verify_mutation_reveal.py`). Smoke and motif sheets are 512 px, 4 x 4 cells of 128 px, played as a flipbook (OneShot over a particle's life; Aurora is a Loop). White and neutral art is tinted from `MutationLook` as before; the coloured `motifAurora` is drawn white (no tint).
@@ -72,5 +72,5 @@ Role for all: VFX artist (Claude, Blender via Blender MCP on the owner's PC). Ea
 
 ## Open questions for the owner
 - Should the mutation badge show the name as well as the colour on small cards, or colour/icon only? (children: short text)
-- Aurora and Blood Moon are the top-rarity events; should they get a richer hatch burst than Dewdrop (docs/88: rarity expressed by more sparkle, not loudness)?
-- Sounds for mutation reveals are a separate brief (docs/62, docs/63); nothing here is audio.
+- Aurora and Blood Moon are the top-rarity events; should they get a richer hatch burst than Dewdrop ([docs/88](88-exponential-rarity.md): rarity expressed by more sparkle, not loudness)?
+- Sounds for mutation reveals are a separate brief ([docs/62](62-polish-sfx-goal-juice.md), [docs/63](63-sfx-pack.md)); nothing here is audio.

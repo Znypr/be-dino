@@ -23,7 +23,7 @@ The build uses the isolated store name `BeDino_PrivateTest_v1`.
 - A load failure, schema error or lost lease fails closed instead of creating writable defaults.
 - Every run settlement uses `run:<runId>` as its immutable operation ID.
 - Immediate dinosaur rewards are computed server-side from catch score and committed with the profile.
-- Earned chests are recorded as `pendingChestGrants`; the actual queue/claim mechanic remains BD-013.
+- Earned chests are recorded as `pendingChestGrants`; the actual queue/claim mechanic remains [BD-013](kanban/rows/BD-0013.md).
 - The most recent 50 operation IDs/outcomes are retained for duplicate protection.
 - Build 006 deliberately retries the same settlement once after every successful run. HUD `Idempotency: duplicate-ok` proves the second request returned the stored result without granting again.
 - Same attacker/victim pair can add catch score only once per 60 seconds. Predation still works during the cooldown.
@@ -54,4 +54,4 @@ Znypr also confirmed the Compy count can continue above 3. An apparent stop at 3
 
 Tests 1–10 now establish load/save/rejoin, fail-closed loading, reset settlement and duplicate-settlement behavior.
 
-A separate competing-session/stale-lease test is still required before BD-011 can be marked fully Done.
+A separate competing-session/stale-lease test is still required before [BD-011](kanban/rows/BD-0011.md) can be marked fully Done.

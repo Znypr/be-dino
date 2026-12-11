@@ -2,7 +2,7 @@
 
 Status: **Review / test**. The code and the offline tests are done. **Not seen in Studio, not seen on a phone, nobody has looked at it in the game.** Reworked on 2026-11-14 to the owner target (section 2).
 
-Why: [228](228-ui-toybox-proposal.md) board 3 (Crystal Shop), built on the kit of [230](230-toybox-ui-kit.md) and on the price-on-button card of BD-1118 / BD-1144 (docs/202 R3, docs/213).
+Why: [228](228-ui-toybox-proposal.md) board 3 (Crystal Shop), built on the kit of [230](230-toybox-ui-kit.md) and on the price-on-button card of [BD-1118](kanban/rows/BD-1118.md) / [BD-1144](kanban/rows/BD-1144.md) ([docs/202](202-ui-standards-from-steal-an-egg-and-ride-a-dino.md) R3, [docs/213](213-shop-card-price-button.md)).
 
 Labels: everything below is **CURRENT BUILD BEHAVIOR of the playtest profile once the card ids are bound**. The default build is unchanged.
 
@@ -22,16 +22,16 @@ No new flag: the shop follows `Config.ToyboxUIEnabled` (default false, playtest 
 **Card** (`src/client/ShopToyboxCard.luau`), whole card = picture of its tier (`toybox_card_<tier>`), parts top to bottom, 16 px side inset:
 
 - name (outlined white), the rarity word in its tier colour on a cream pill, a **cream art box** (warm gradient, dark outline, clipped) with **slow rays** behind the art (three copies of the existing `shaftGradient`, one turn per 40 s, still under Reduce Motion, left out while not uploaded);
-- a **cream benefit band** with dark text ("Growth +15%", "Faster"), then **ONE wide button** at the foot: green with the crystal icon and the number ("60", "3,700": icon and number are one group, `PriceGroup`, BD-1192, so they never overlap, also with the skin's word label), grey UNEQUIP on the equipped card (gold ring + soft glow), grey LOCKED on a locked secret card;
+- a **cream benefit band** with dark text ("Growth +15%", "Faster"), then **ONE wide button** at the foot: green with the crystal icon and the number ("60", "3,700": icon and number are one group, `PriceGroup`, [BD-1192](kanban/rows/BD-1192.md), so they never overlap, also with the skin's word label), grey UNEQUIP on the equipped card (gold ring + soft glow), grey LOCKED on a locked secret card;
 - a **locked Legendary / Mythic** is a secret: name "???", a "?" in the art box, a short hint ("Reach level 30") in the band, LOCKED. A locked trail of a lower tier keeps its picture and says LEVEL n;
 - the old **Info** word is gone from the card (not in the target); a **tap on the art box** opens the same read-only details page.
 - The page is drawn again when the window is resized while it is open (ModalCompact.onLayout). Cream outlines use ApplyStrokeMode Border so they never stroke the words.
-- Art in the box today: the bound aura picture (the v2 ring alone, `AuraRing`, centred) / the trail icon; tab and Styling chip words are dark ink (#3A2F1E) on their own label, no outline. A live 3D preview of the player's dino wearing the aura is NOT done here (row BD-1203).
+- Art in the box today: the bound aura picture (the v2 ring alone, `AuraRing`, centred) / the trail icon; tab and Styling chip words are dark ink (#3A2F1E) on their own label, no outline. A live 3D preview of the player's dino wearing the aura is NOT done here (row [BD-1203](kanban/rows/BD-1203.md)).
 
 ## 3. Not done, and why (OWNER QUESTION in docs/116 C-59)
 
 - **Right-side tabs.** (HISTORICAL, replaced by the cream tab chips on top of the 2026-11-14 target.) docs/228 shows the tabs on the right. The shop body is a fixed 824 x 402 box and every other page (Eggs, Conditions, Crystals, odds) is laid out over its full width, so a side column would overlap them; moving it needs a re-layout of all five pages. LEAD decision: the tabs stay in the top row (they already carry the existing tab icons and become gloss buttons through the skin). A follow-up row can re-lay-out the pages.
-- **"Nests" tab.** The game has no Nests shop tab (tabs: Auras, Trails, Eggs, Conditions, Crystals; nests are claimed elsewhere and overflow into crystals, docs/72). Not invented.
+- **"Nests" tab.** The game has no Nests shop tab (tabs: Auras, Trails, Eggs, Conditions, Crystals; nests are claimed elsewhere and overflow into crystals, [docs/72](72-ui-copy-and-asset-standards.md)). Not invented.
 - **"Find it in Volcano" hint.** There is no data saying where a Legendary comes from; the hint says only what the code knows (the account level a trail needs).
 - **Real Legendary aura art** is an art task (the row says so); the card uses whatever `aura_<id>` / trail art exists.
 - The card is 264 x (270 or the phone height) design px as today, with 10 px margins; the picture is a 256 x 320 render sliced to that box.

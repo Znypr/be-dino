@@ -588,19 +588,16 @@ local crystalValue=Instance.new("NumberValue")
 crystalValue.Value=num("Crystals")
 crystalText.Text=math.round(crystalValue.Value).." Crystals"
 crystalValue.Parent=crystalHUD
-local crystalInitialized=false
-local lastCrystalAmount=num("Crystals")
+local crystalGain=require(script.Parent.CrystalGain).new(PrivateState,num("Crystals")) -- BD-1475
 crystalValue.Changed:Connect(function(value) crystalText.Text=math.round(value).." Crystals" end)
 local function refreshCrystals()
     local amount=num("Crystals")
-    local delta=amount-lastCrystalAmount
-    lastCrystalAmount=amount
+    local delta=crystalGain.observe(amount)
     Theme.animate(crystalValue,.28,{Value=amount})
-    if crystalInitialized and delta>0 then
+    if delta>0 then
         Sfx.playAlias("crystal_reward")
-        notify("+"..math.round(delta).." Crystals",C.gold,{key="crystals",icon="amber",amount=math.round(delta),format="+%d Crystals"})
+        notify("+"..UIFormat.number(math.round(delta)).." Crystals",C.gold,{key="crystals",icon="amber",amount=math.round(delta),format="+%d Crystals"})
     end
-    crystalInitialized=true
 end
 PrivateState.onChanged("Crystals", refreshCrystals)
 refreshCrystals()

@@ -2,7 +2,7 @@
 
 Owner 2026-11-17: "not all ui menus really look like the top famous roblox experiences, i want you to study like top 5 roblox famous games and their menus, like steal an egg, grow a garden, etc. we need menus looking like that, full indepth".
 
-Status: **study + spec + backlog.** The owner's message is the decision (newest owner statement wins over the cream pick of 2026-11-14); the body style is a LEAD decision (docs/115, BD-1252). Nothing in the game changed because of this page yet. It corrects [242](242-full-benchmark-2026-11-16.md) row 11, which called menus "covered": they follow our own style tile ([240](240-cohesion-style-bible.md)), not the top games.
+Status: **study + spec + backlog.** The owner's message is the decision (newest owner statement wins over the cream pick of 2026-11-14); the body style is a LEAD decision ([docs/115](115-decisions-log.md), [BD-1252](kanban/rows/BD-1252.md)). Nothing in the game changed because of this page yet. It corrects [242](242-full-benchmark-2026-11-16.md) row 11, which called menus "covered": they follow our own style tile ([240](240-cohesion-style-bible.md)), not the top games.
 
 **Full proposal sheet** (owner 2026-11-17: "build full proposal sheet of new menus"; decision aid, our own art only): `docs/evidence/2026-11-17-menu-study/menu-proposal-sheet-v2.jpg` (every window, section 4b), generator `tools/menu_study_mock.py`. First board (3 windows): `menu-mock-v1.jpg` in the same folder. Today's windows for comparison: `docs/evidence/2026-11-17-final-checks/phone-828x374-potion-shop.jpg` (PR #627; panel D of the board), `docs/evidence/2026-11-15-cohesion/current/index.jpg`.
 
@@ -35,7 +35,7 @@ Ten rules that hold in at least four of the six games. "Be Dino today" is the pl
 | G6 | **Tabs are big square icon tiles outside the window** (GAG left strip, SAE right Eggs/Pets/World) or pills above its top edge (BGSI) | GAG, SAE, BGSI | Tabs are flat chips inside the window | Med |
 | G7 | **Huge outlined progress**: "Unlocked: 14/55" with a fat bar, "COMPLETE! 6/6" bars, region reward boxes | SAE, PS99, BGSI | Index has "Found 1/22 * 5 more: +50" in a thin footer | Med |
 | G8 | **Live info in the header**: restock timer, currency chip, "Ends in 19 days" | GAG, PS99, BGSI, SAE | Potion Shop has "New in 1 min" as a chip; other windows none | Low |
-| G9 | **Locked things are silhouettes** ("???" on a coloured card) | SAE, PS99 | Silhouettes on cream (BD-1230) | Low (colour only) |
+| G9 | **Locked things are silhouettes** ("???" on a coloured card) | SAE, PS99 | Silhouettes on cream ([BD-1230](kanban/rows/BD-1230.md)) | Low (colour only) |
 | G10 | **Something breaks the frame**: a 3D icon over the top-left corner, a "Brand New!" ribbon, the X on the corner | PS99, SAE | Nothing breaks the frame | Low |
 
 What we already match: red square X, chunky outlined font, price on the button, rarity words, real item art, kid-safe shop rules (no Robux lines, odds shown).
@@ -76,13 +76,13 @@ Our Toybox kit (`resources/ui/v2/toybox/final/`) already IS this grammar: dark s
 | 15 | Buy confirm | amber | small window, the only one that dims the world; the egg as a picture, price, BUY / CANCEL |
 | 16 | Codes and gifts | purple | white type box + GO!, the group gift as a golden card |
 
-Not windows, so not on the sheet: the hatch (a full stage, BD-1179), HUD, toasts and world labels (cream plates stay, rule G3).
+Not windows, so not on the sheet: the hatch (a full stage, [BD-1179](kanban/rows/BD-1179.md)), HUD, toasts and world labels (cream plates stay, rule G3).
 
 Style-tile changes this needs (docs/240, done with BD-1252): R1 becomes "dark studded body, cream only for text plates", R3 becomes "one green button per card, the window's main action biggest", R4 becomes "rarity colour fills the card".
 
 ## 6. Asset audit for the new menus (owner 2026-11-17: "make sure to not use placeholder assets, find out which assets we have and which we might have to redo with chatgpt")
 
-Every picture the proposal sheet uses, checked against docs/77, AssetSlots / ProgressionConfig ids and a look at the files. Side-by-side of the weak ones: `docs/evidence/2026-11-17-menu-study/icons-today-vs-candidates.jpg`.
+Every picture the proposal sheet uses, checked against [docs/77](77-asset-registry.md), AssetSlots / ProgressionConfig ids and a look at the files. Side-by-side of the weak ones: `docs/evidence/2026-11-17-menu-study/icons-today-vs-candidates.jpg`.
 
 **A. Final, in game, keep (no redo)**
 
@@ -96,11 +96,11 @@ Every picture the proposal sheet uses, checked against docs/77, AssetSlots / Pro
 | 5 egg pictures (dirty, normal, rainbow, astra, cracked), nest | Blender renders | `resources/ui/v2/stage/eggs/`, `icons/egg-nest*` |
 | 4 food pictures | owner ChatGPT batch 1 | `items/food-*-v1.png` |
 | V3 dino cutouts | owner (Place1 v3) | main checkout `resources/ui/v2/dinos/v3/` (not in git yet: add them before the cards use them) |
-| 7 mutation badges | Blender (BD-190) | `icons/mutation-*-v1.png` |
+| 7 mutation badges | Blender ([BD-190](kanban/rows/BD-0190.md)) | `icons/mutation-*-v1.png` |
 
 **B. Placeholder-looking, replace with the ChatGPT candidates we already have (owner picks, then upload and bind)**
 
-| Pictures | Today | Ready candidates (docs/216, owner style) | Recommended |
+| Pictures | Today | Ready candidates ([docs/216](216-art-batch2-shop-mutation-chomp-other-icons.md), owner style) | Recommended |
 | --- | --- | --- | --- |
 | 10 trail icons (white, fern, tidal, ember, violet, electric, frost, solar, nova, astra) | flat Blender symbols (cloud, leaf, bubbles, flame, rings, sun, star) | `candidates/art-batch2/shop-trail-*-A..D.png` | **A** (a swoosh with its motif, reads as a trail) |
 | Shop tabs Auras / Trails / Colours / Eggs | flat Blender symbols | `shop-tab-*-A..D.png` | **A** for tabs, **C** (on a tile) for the Shop landing tiles |
@@ -119,7 +119,7 @@ Every picture the proposal sheet uses, checked against docs/77, AssetSlots / Pro
 | Shop featured banner | a wide banner background (sky + confetti) behind the featured egg | 3:1 banner, no text |
 | Big trail / shop cards | the picked trail / tab icons once more at full size (candidates are about 360 px stretched to 512) | "the chosen icon alone, 1024 px" (docs/216 size warning) |
 
-Code-drawn things that stay code (allowed, docs/72): the "?" on a locked card, bars, number plates, the dark tint on a locked silhouette.
+Code-drawn things that stay code (allowed, [docs/72](72-ui-copy-and-asset-standards.md)): the "?" on a locked card, bars, number plates, the dark tint on a locked silhouette.
 
 **Build order with art:** the window frame, header colours, dark body and rarity cards use only group A, so they start now. Trail cards, shop tabs and tiles switch to the picked group-B pictures once uploaded; until then those screens keep today's icons behind the flag-off path (no placeholder is shown in the new look: Trails and the Shop landing join the new look only after the pick).
 
@@ -128,13 +128,13 @@ Code-drawn things that stay code (allowed, docs/72): the "?" on a locked card, b
 | Row | What | Why first |
 | --- | --- | --- |
 | BD-1252 (P1) | Update docs/240 R1/R3/R4 for menu windows (decision recorded in docs/115) and re-judge the matrix rules | Every other row builds on the new rules |
-| BD-1253 (P1) | Window size: 65-75 % wide on desktop and phone, world visible, no scrim; same frame for every window | Biggest single difference (G1) |
-| BD-1254 (P1) | Dark studded body + per-menu header colour + rarity-filled cards in the kit (Layout.panel / card helpers), behind a new flag `MenusTopLookEnabled` | G2, G3, G4: most of the look |
-| BD-1255 (P2) | Tabs as icon tiles outside the window (Shop, Index, Eggs) | G6 |
-| BD-1256 (P2) | Index: fat "Found x / y" bar, biome reward card, CLAIM ALL | G7 (ties to BD-1230 milestones) |
-| BD-1257 (P3) | Header live info (timers, currency chip) and one frame-breaking icon per window | G8, G10 |
+| [BD-1253](kanban/rows/BD-1253.md) (P1) | Window size: 65-75 % wide on desktop and phone, world visible, no scrim; same frame for every window | Biggest single difference (G1) |
+| [BD-1254](kanban/rows/BD-1254.md) (P1) | Dark studded body + per-menu header colour + rarity-filled cards in the kit (Layout.panel / card helpers), behind a new flag `MenusTopLookEnabled` | G2, G3, G4: most of the look |
+| [BD-1255](kanban/rows/BD-1255.md) (P2) | Tabs as icon tiles outside the window (Shop, Index, Eggs) | G6 |
+| [BD-1256](kanban/rows/BD-1256.md) (P2) | Index: fat "Found x / y" bar, biome reward card, CLAIM ALL | G7 (ties to BD-1230 milestones) |
+| [BD-1257](kanban/rows/BD-1257.md) (P3) | Header live info (timers, currency chip) and one frame-breaking icon per window | G8, G10 |
 
-Phone rule stays: every window and tab tile checked at 634x344 and 828x374 (BD-1241 method), targets at least 44 px.
+Phone rule stays: every window and tab tile checked at 634x344 and 828x374 ([BD-1241](kanban/rows/BD-1241.md) method), targets at least 44 px.
 
 ## 7. Built (2026-11-17, owner "Yes, build it"): first slice behind `MenusTopLookEnabled` (playtest on)
 
@@ -151,4 +151,4 @@ Studio pictures (playtest build, 1274x481): `docs/evidence/2026-11-17-menus-top-
 | G7 fat progress | not yet | BD-1256 |
 | G8 / G10 | not yet | BD-1257 |
 
-Known gaps seen in the pictures: Shop landing and the first-eggs "Great job!" page still lay out for the old 824 px width (content sits left on a wide screen), toasts still cover a window's button (BD-1249), the Crystals tile keeps its old picture (section 6).
+Known gaps seen in the pictures: Shop landing and the first-eggs "Great job!" page still lay out for the old 824 px width (content sits left on a wide screen), toasts still cover a window's button ([BD-1249](kanban/rows/BD-1249.md)), the Crystals tile keeps its old picture (section 6).

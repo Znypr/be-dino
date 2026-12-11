@@ -1,14 +1,14 @@
 # 131 Food-only progression audit (owner correction 2026-10-16)
 
-**OWNER CORRECTION:** "PvP is an optional side" means hunting other players is each player's own choice and **food alone must give enough progression** (growth, eggs, crystals). It did NOT mean a Peaceful opt-out; Peaceful (BD-421) is removed, see [115](115-decisions-log.md). Hunting stays on for everyone.
+**OWNER CORRECTION:** "PvP is an optional side" means hunting other players is each player's own choice and **food alone must give enough progression** (growth, eggs, crystals). It did NOT mean a Peaceful opt-out; Peaceful ([BD-421](kanban/rows/BD-0421.md)) is removed, see [115](115-decisions-log.md). Hunting stays on for everyone.
 
 Status: audit of CURRENT BUILD BEHAVIOR, numbers read from `src/shared/Config.luau`, `ProgressionConfig.luau`, `RewardMath.luau`, `PredationService.luau`. Proposals below are PROVISIONAL and NOT applied.
 
 ## 1. What food gives (current)
 | Item | Value | Source |
 | --- | --- | --- |
-| Eggs per food | `FoodCatchRate = 12/500` = 0.024 egg per food point (1 egg = about 42 food) | Config, docs/119 |
-| Growth per food | `GrowthPerFood = 0.1` | Config (BD-386) |
+| Eggs per food | `FoodCatchRate = 12/500` = 0.024 egg per food point (1 egg = about 42 food) | Config, [docs/119](119-catch-rate-15-per-run.md) |
+| Growth per food | `GrowthPerFood = 0.1` | Config ([BD-386](kanban/rows/BD-0386.md)) |
 | Normal 5-minute run | 600-700 food = about 15 eggs, about 65 growth | docs/119 |
 | Crystals per run | 2.5 per egg up to 12 eggs, then 1.76 per egg, cap 300 (15 eggs = 35) | RewardMath.runCrystals |
 | Nests | 1 qualified nest, +1 per 30 further eggs | `NestEggsPerExtraNest` |
@@ -22,7 +22,7 @@ Status: audit of CURRENT BUILD BEHAVIOR, numbers read from `src/shared/Config.lu
 ## 3. Verdict
 - **A food-only player is fine.** Growth, eggs, crystals and nests all come from food (15 eggs, 35 crystals, 1 nest in a normal run). Nothing is locked behind kills.
 - **Kills are outsized for eggs.** One kill is worth about 42 food, about 20 seconds of a normal 130-food-per-minute pace. 5 kills add about a third more eggs, 15 kills double a run (the cap is 150 eggs, `RunEggMaxPerRun`). Growth from a kill is small next to food (2.5 against about 65 per run) and is not the problem.
-- The eaten player keeps all their eggs (BD-422), so a kill is a pure bonus for the hunter.
+- The eaten player keeps all their eggs ([BD-422](kanban/rows/BD-0422.md)), so a kill is a pure bonus for the hunter.
 
 ## 4. Decision taken 2026-10-16: option B (OWNER), implemented in BD-439
 The owner chose **B**: eating a PLAYER gives 0.25 run egg (fractional carry), at most 3 bonus eggs per run (`Config.PredationEggPerKill`, `PredationEggMaxPerRun`, PROVISIONAL). Growth from kills is unchanged (2.5), NPC kills stay growth only, the weather loot multiplier does not apply to kills, the 60 s repeat-victim cooldown stays. Code: `FoodCatchRules.awardKill` used by `PredationService.awardCatch`, written into the same `CatchScore` that settles exactly once; the per-run counters are the character attributes `PredationEggs` / `PredationEggCarry`, reset at run start. The legacy instant-eat path is the only kill egg source; `CombatService` (flag off) awards no eggs. Studio food-per-minute measurement is still open. The text below is the original proposal, kept for history.

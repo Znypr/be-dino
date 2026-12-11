@@ -11,9 +11,9 @@ Example for 5 tiers with r = 1/4: Common 75%, Uncommon 19%, Rare 4.7%, Epic 1.2%
 
 ## What is wrong today (audit of [docs/85](85-drop-odds.md) and [docs/82](82-species-rarity-tiers.md))
 - **Species base odds** are already close to exponential: 72 / 24 / 3.2 / 0.7 / 0.1 %. Good.
-- **Run-size boost** (`SpeciesRunBoost = {1, 1.9, 4.7, 4.5, 4}` and a 40-eggs-per-500-food rate) flattens the curve: with 50+ eggs per run the higher tiers get a 4-5x multiplier and Rare+ appears often. This is the main reason rares feel easy. With the planned 10x fewer eggs (BD-165) each egg must be rarer to feel special, but the boost must not erase the exponential shape: boosts must scale **tier weights by r-compatible factors** and be capped so the ratio between adjacent tiers never drops below about 1/3.
-- **Colours** use "uniform mixed-colour 1-99% shares": not exponential. Needs a tiered colour table (Cream/Blue Common up to Black/Double Black Mythic, see BD-171/172).
-- **Patterns** are uniform (12.5% each). Owner may keep patterns uniform for fusion reasons (docs/58); decision pending (dashboard d25). If rarity patterns are wanted, group them in tiers and keep fusion recipes unaffected.
+- **Run-size boost** (`SpeciesRunBoost = {1, 1.9, 4.7, 4.5, 4}` and a 40-eggs-per-500-food rate) flattens the curve: with 50+ eggs per run the higher tiers get a 4-5x multiplier and Rare+ appears often. This is the main reason rares feel easy. With the planned 10x fewer eggs ([BD-165](kanban/rows/BD-0165.md)) each egg must be rarer to feel special, but the boost must not erase the exponential shape: boosts must scale **tier weights by r-compatible factors** and be capped so the ratio between adjacent tiers never drops below about 1/3.
+- **Colours** use "uniform mixed-colour 1-99% shares": not exponential. Needs a tiered colour table (Cream/Blue Common up to Black/Double Black Mythic, see [BD-171](kanban/rows/BD-0171.md)/172).
+- **Patterns** are uniform (12.5% each). Owner may keep patterns uniform for fusion reasons ([docs/58](58-fusion-ladder-50-10-3.md)); decision pending (dashboard d25). If rarity patterns are wanted, group them in tiers and keep fusion recipes unaffected.
 - **Conditions** (Cracked 50, Dirty 30, Normal 15, Rainbow 4.5, Astra 0.5): steps are roughly exponential at the top. Check Rainbow/Astra against r.
 - **Mutations, weather events, potions, trail/aura prices:** need a tier table, probability or price per tier following the rule, and a visible rarity colour.
 
@@ -26,7 +26,7 @@ Example for 5 tiers with r = 1/4: Common 75%, Uncommon 19%, Rare 4.7%, Epic 1.2%
 
 ## Owner decisions (2026-10-15)
 - Steepness: **r = 1/5** (each tier 5 times rarer). Owner left 4/5/6 to the lead; 5 is the vision-compatible middle.
-- **Patterns stay equally likely** for now (fusion recipes need it). Revisit later. **HISTORICAL: replaced 2026-10-18 by the owner (BD-1033, [186](186-pattern-colour-indexes-and-slower-species.md)); fusion keys on the pattern id only, so it did not need equal odds.**
+- **Patterns stay equally likely** for now (fusion recipes need it). Revisit later. **HISTORICAL: replaced 2026-10-18 by the owner ([BD-1033](kanban/rows/BD-1033.md), [186](186-pattern-colour-indexes-and-slower-species.md)); fusion keys on the pattern id only, so it did not need equal odds.**
 - One **shared six-tier ladder** for every system, below.
 
 ## The tier ladder (PROPOSED, all systems use it)
@@ -46,8 +46,8 @@ A "normal" 5-egg run therefore has about a 0.6% chance of containing one Legenda
 | System | Today (code) | Proposed | Status |
 |---|---|---|---|
 | Dinosaur species (22) | Common 72%, Uncommon 24%, Rare 3.2%, Epic 0.7%, Legendary 0.1% (docs/85) | Already close; keep the five tier totals, check each species inside its tier. Legendary 0.1% = 3 species | OK, keep |
-| Run-size boost | Rare and above x4-4.7 at full boost; 40 eggs per 500 food | Cap so adjacent tier ratio never falls below 1/6; eggs per run 10x fewer (BD-165) | Change (BD-184) |
-| Egg colours (16, **BD-1037 2026-10-19: seven plain colours added, docs/210**; the 9-colour text below is the BD-1036 state) | **Updated 2026-10-18 (BD-1036): equal split inside a tier**: Cream 40%, Blue 40%, Green 16%, Pink 1.6%, Teal 1.6%, Amber 0.64%, Purple 0.128%, Red 0.0128%, Black 0.0128% per slot. Was: Cream 50%, Blue 26%, Green 12%, Pink 5%, Teal 4%, Amber 2.5%, Purple 0.45%, Red 0.04%, Black 0.01%. | Group: Common = Cream, Blue; Uncommon = Green; Rare = Pink, Teal; Epic = Amber; Legendary = Purple; Mythic = Red, Black. Tier chances from the ladder, split inside a tier. Colour growth bonus 1-5% rises by tier (BD-172) | Done (BD-184) |
+| Run-size boost | Rare and above x4-4.7 at full boost; 40 eggs per 500 food | Cap so adjacent tier ratio never falls below 1/6; eggs per run 10x fewer (BD-165) | Change ([BD-184](kanban/rows/BD-0184.md)) |
+| Egg colours (16, **[BD-1037](kanban/rows/BD-1037.md) 2026-10-19: seven plain colours added, [docs/210](210-more-plain-colours.md)**; the 9-colour text below is the [BD-1036](kanban/rows/BD-1036.md) state) | **Updated 2026-10-18 (BD-1036): equal split inside a tier**: Cream 40%, Blue 40%, Green 16%, Pink 1.6%, Teal 1.6%, Amber 0.64%, Purple 0.128%, Red 0.0128%, Black 0.0128% per slot. Was: Cream 50%, Blue 26%, Green 12%, Pink 5%, Teal 4%, Amber 2.5%, Purple 0.45%, Red 0.04%, Black 0.01%. | Group: Common = Cream, Blue; Uncommon = Green; Rare = Pink, Teal; Epic = Amber; Legendary = Purple; Mythic = Red, Black. Tier chances from the ladder, split inside a tier. Colour growth bonus 1-5% rises by tier ([BD-172](kanban/rows/BD-0172.md)) | Done (BD-184) |
 | Patterns (8) | 12.5% each | Superseded 2026-10-18 (owner, BD-1033): 3 Common / 2 Uncommon / 1 Rare / 1 Epic / 1 Legendary on the five-tier ladder, `ProgressionConfig.EggPatterns` | Done (BD-1033) |
 | Egg conditions (5) | Cracked 50%, Dirty 30%, Normal 15%, Rainbow 4.5%, Astra 0.5% (owner-approved 2026-10-08) | Keep for now (they limit dinos, owner design); Rainbow and Astra are Epic and Legendary-like top steps. Revisit with a 5-step r = 1/3.5 curve if owner wants strict exponential | Owner call later |
 | Mutations: BIG | 10% | Rare tier: about 3% (nest luck up to 6%) | Done (BD-184) |

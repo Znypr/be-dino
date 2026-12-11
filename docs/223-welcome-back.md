@@ -67,4 +67,4 @@ Also run on 2026-11-11: every `python tools/...` line of the CI workflow (all pa
 
 - **No X button and no Escape on the card.** The task text listed "tap, X, Escape, or it fades". A toast has no X or Escape in this game; the card fades and a tap opens the Nests screen, so there is no tap that only closes it. If the lead wants a close-only tap, the smallest change is a 48 px "X" zone at the right end of an action card (text, not art).
 - A "last seen" time in the save would make "while away" exact (section 2, known edge). It needs a stored field, so it was not done.
-- Telemetry: a `welcome_back` count on the anonymous session line (BD-1166) would show whether the card brings players into the Nests screen. Not built.
+- Telemetry: a `welcome_back` count on the anonymous session line ([BD-1166](kanban/rows/BD-1166.md)) would show whether the card brings players into the Nests screen. Not built.

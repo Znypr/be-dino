@@ -4,7 +4,7 @@ Written 2026-10-18. Label: **CURRENT BUILD** tooling (no game code, no Studio, n
 
 ## 1. The new layout
 
-- **Each task is one file:** `docs/kanban/rows/BD-NNNN.md`. The number is padded to 4 digits so the names sort like the numbers (BD-0004.md, BD-1061.md). A bigger number just has more digits.
+- **Each task is one file:** `docs/kanban/rows/BD-NNNN.md`. The number is padded to 4 digits so the names sort like the numbers ([BD-0004](kanban/rows/BD-0004.md).md, [BD-1061](kanban/rows/BD-1061.md).md). A bigger number just has more digits.
 - **The file holds the old table-row line and one newline**, nothing else, plain LF line endings (`.gitattributes` forces LF):
   `| BD-1061 | Status | P1 | Task text | Dependencies |`
 - **[07-kanban.md](07-kanban.md) stays** as the entry page (intro, owner decision logs, notes). It has a short "how the board works" section where the table used to be. **It must hold no task rows.** Many documents link to it, so the file name did not change.
@@ -30,7 +30,7 @@ python tools/kanban.py add --title "Short title" --priority P1 [--deps "BD-1, BD
 - Two PRs that change **different rows** never conflict. A new row is a new file.
 - Two PRs that change the **same row** conflict in that one file. `python tools/merge_main_into_pr.py <PR>` (and the merge train) merge the two edits with the rule of [166](166-merge-helper.md) section 3a: main's text stays, the PR's new outcome text is added. A row deleted on one side and edited on the other, or the same new number used for two different tasks, stops for a human.
 - The old accident "an older copy of a row was put back" cannot happen any more, because git merges each row on its own.
-- Text-only changes to 07 (the decision logs) behave like docs/115: when both sides only add text at the same place, the helper keeps both.
+- Text-only changes to 07 (the decision logs) behave like [docs/115](115-decisions-log.md): when both sides only add text at the same place, the helper keeps both.
 
 ## 4. Checks (CI)
 
