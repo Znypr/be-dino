@@ -72,6 +72,7 @@ local Rare = @@RARE@@
 local Rules = @@RULES@@
 local ORDER = @@ORDER@@
 local RARITIES = @@RARITIES@@
+local NAMES = @@NAMES@@
 local function lcg(seed)
     local s = seed
     return {NextNumber = function(_, lo, hi)
@@ -247,6 +248,26 @@ local long = table.clone(g) long.patternId = string.rep("x", 60)
 assert(R.cleanTraits({genes = long}, Genetics.valid).genes == nil, "an over-long gene string drops the genes")
 assert(R.cleanTraits({genes = setmetatable({}, {__index = function() error("boom") end})}, Genetics.valid).genes == nil, "a hostile genes table is dropped")
 assert(R.cleanTraits({mutationId = "frost"}, nil).mutationId == "frost" and R.cleanTraits("x", nil).stage == nil, "plain shapes")
+-- 7. BD-1471: the special catch toast (Gold / Emerald / Diamond / Shiny only, highest first, <= 30 characters, kid words)
+assert(R.CatchToastMax == 30, "toast length cap")
+assert(R.catchTrait({stage = "diamond", shiny = true}) == "diamond" and R.catchTrait({stage = "emerald", shiny = true}) == "emerald", "Diamond, Emerald first")
+assert(R.catchTrait({stage = "gold", shiny = true, mutationId = "ember"}) == "gold" and R.catchTrait({shiny = true, mutationId = "ember"}) == "shiny", "Gold, then Shiny")
+assert(R.catchTrait({mutationId = "ember"}) == nil and R.catchTrait({}) == nil and R.catchTrait(nil) == nil and R.catchTrait({stage = "platinum", shiny = "yes"}) == nil, "a mutation or a plain catch: no special toast")
+assert(R.traitCaughtText("gold", "Raptor") == "Caught a Gold Raptor!" and R.traitCaughtText("shiny", "Compy") == "Caught a Shiny Compy!", "Gold / Shiny words")
+assert(R.traitCaughtText("emerald", "Compy") == "Caught an Emerald Compy!" and R.traitCaughtText("diamond", "T-Rex") == "Caught a Diamond T-Rex!", "an Emerald")
+assert(R.traitCaughtText("gold", "Pachycephalosaurus") == "Caught a Gold dino!", "too long: the fallback")
+assert(R.traitCaughtText("ember", "Compy") == nil and R.traitCaughtText(nil, "Compy") == nil and R.traitCaughtText("base", "Compy") == nil, "only the four special traits")
+local names = 0
+for _, trait in R.CatchToastTraits do
+    for id, name in NAMES do
+        local text = R.traitCaughtText(trait, name) :: string
+        assert(#text <= R.CatchToastMax, "toast too long: " .. text)
+        assert(text == "Caught " .. (if trait == "emerald" then "an " else "a ") .. R.TraitNames[trait] .. " " .. name .. "!" or
+            (#("Caught a " .. R.TraitNames[trait] .. " " .. name .. "!") > R.CatchToastMax - (if trait == "emerald" then 1 else 0)), "the species name whenever it fits: " .. id)
+        names += 1
+    end
+end
+assert(names >= 4 * 20, "every species x every special trait checked")
 print("wild traits rules ok")
 '''
 
@@ -513,7 +534,8 @@ def head(rules_text=None, rare_text=None):
                         ('@@RARE@@', wrapped(rare_text if rare_text is not None else read(RARE))),
                         ('@@RULES@@', wrapped(rules_text if rules_text is not None else read(RULES))),
                         ('@@ORDER@@', config_block('SpeciesOrder')),
-                        ('@@RARITIES@@', config_block('SpeciesRarities'))]:
+                        ('@@RARITIES@@', config_block('SpeciesRarities')),
+                        ('@@NAMES@@', config_block('SpeciesDisplayNames'))]:
         s = s.replace(token, text)
     return s
 
@@ -559,7 +581,14 @@ MUTANTS = [
     ('forged stage kept', 'if validStage(c.stage) then out.stage = c.stage end', 'out.stage = c.stage'),
     ('truthy shiny', 'if c.shiny == true then out.shiny = true end', 'if c.shiny then out.shiny = true end'),
     ('genes unchecked', 'if valid and ok then out.genes = copy end', 'out.genes = g'),
-    ('traits leak with the flag off', 'if typeof(traits) == "table" then\n                local t = R.cleanTraits', 'if true then\n                local t = R.cleanTraits'),
+    ('toast 40 characters', 'R.CatchToastMax = 30', 'R.CatchToastMax = 40'),
+    ('toast never falls back', 'if #text > R.CatchToastMax then text = ', 'if false then text = '),
+    ('a Emerald', 'then "an" else "a"', 'then "a" else "a"'),
+    ('mutation toast', 'R.CatchToastTraits = {"diamond", "emerald", "gold", "shiny"}', 'R.CatchToastTraits = {"diamond", "emerald", "gold", "shiny", "ember"}'),
+    ('toast Shiny beats Gold', 'function R.catchTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if validStage(traits.stage) then return traits.stage end\n    if traits.shiny == true then return "shiny" end',
+     'function R.catchTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if traits.shiny == true then return "shiny" end\n    if validStage(traits.stage) then return traits.stage end'),
+    ('toast for a mutation catch', 'if traits.shiny == true then return "shiny" end\n    return nil\nend\nfunction R.traitCaughtText', 'if traits.shiny == true then return "shiny" end\n    return traits.mutationId\nend\nfunction R.traitCaughtText'),
+    ('traits leak with the flag off','if typeof(traits) == "table" then\n                local t = R.cleanTraits', 'if true then\n                local t = R.cleanTraits'),
 ]
 
 RARE_MUTANTS = [
@@ -704,6 +733,8 @@ def static_checks():
                    'Rare.roll(rng:NextNumber(), #secretReady > 0, boosted(Rare.Weights))',
                    'Rules.rollTier(rng:NextNumber(), boosted(Rules.TierWeights))',
                    'if traitsOn and w.traits then',
+                   'local special = if traitsOn then Rules.catchTrait(w.traits) else nil',  # BD-1471: the special toast's 4th note field
+                   'note(p, "caught|" .. w.word .. "|" .. w.species .. (if special then "|" .. special else ""), true)',
                    'Rules.wordBiome(Npc.biomeAt(terrain, x, z), if rotationOn then rotationBiome() else nil, false)',
                    'local traits = if (Config :: any).%s == true then {genesValid = require(ReplicatedStorage.Shared.EggGenetics).valid} else nil' % FLAG,
                    'workspace:GetAttribute("WeatherId")', 'workspace:GetAttribute("CurrentBiome")'):

@@ -339,7 +339,10 @@ function WildCatchService.start()
                             carried[p.runId], carriedAt[p.runId] = list, os.clock()
                             local character = p.character :: Model
                             character:SetAttribute("WildCatchCount", #list)
-                            note(p, "caught|" .. w.word .. "|" .. w.species, true)
+                            -- BD-1471: a Gold / Emerald / Diamond / Shiny catch adds its trait as a 4th field (the client's special toast);
+                            -- flag off or any other catch = the slice 1 note exactly
+                            local special = if traitsOn then Rules.catchTrait(w.traits) else nil
+                            note(p, "caught|" .. w.word .. "|" .. w.species .. (if special then "|" .. special else ""), true)
                             remove(id)
                         else
                             note(p, verdict)
