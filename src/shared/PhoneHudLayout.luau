@@ -54,9 +54,12 @@ L.Spec = {
     -- slot/slotTouch: hotbar squares (a phone keeps them smaller), slotWord: the name cap, actionGap: the gap before LEAP / CHOMP; tile: the
     -- right column squares; strip/big/tip: the top-centre messages; chip: the Studio test chip; thumbPad: the clear ring kept around the touch
     -- thumbstick (BD-1447).
-    run = {row = 8, rowGap = 1.2, cap = 3.4, icon = 0.8, chars = 5, pad = 1.2, slot = 11.5, slotTouch = 14, slotGap = 1.1, actionGap = 2.5,
-        slotWord = 2.2, bottom = 3, tile = 10, strip = {top = 0.186, h = 7.5, share = 0.65, cap = 3.4, icon = 5.5},
-        big = {y = 0.2, h = 16, share = 0.46, w = 110, cap = 8.5}, tip = {cap = 3.2}, chip = {w = 160, h = 26}, thumbPad = 2},
+    -- LEAD review of #806: plates wider, icon and number fill the plate height (fill = number size as a share of the row, Ride a Dino's
+    -- "100K"); the right column = small icon buttons (tileMax px on a desktop, like Ride a Dino's paw button); the phone test chip smaller
+    -- (chipTouch) and clear of the stack.
+    run = {row = 8.5, rowGap = 1.2, cap = 3.4, fill = 0.72, icon = 0.92, chars = 6.5, pad = 1.2, slot = 11.5, slotTouch = 14, slotGap = 1.1, actionGap = 2.5,
+        slotWord = 2.2, bottom = 3, tile = 11, tileMax = 56, strip = {top = 0.186, h = 7.5, share = 0.65, cap = 3.4, icon = 5.5},
+        big = {y = 0.2, h = 16, share = 0.46, w = 110, cap = 8.5}, tip = {cap = 3.2}, chip = {w = 160, h = 26}, chipTouch = {w = 112, h = 18, text = 11}, thumbPad = 2},
 }
 L.Stroke = {word = 3.5, counter = 4, button = 0.85} -- word/counter: design px; button: % h (min 3 px), black (Kit.Outline)
 L.CharW, L.CharWLower = 0.62, 0.44 -- FredokaOne width / TextSize of a capital and of a mixed-case word (estimates for box widths)
@@ -235,10 +238,12 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     local R2 = S.run
     if run2 then
         out.run2 = true
-        t.counter = L.textSize(R2.cap, H, touch)
+        t.counter = math.max(L.textSize(R2.cap, H, touch), math.floor(R2.row * u * R2.fill + 0.5)) -- the number fills the plate height
         t.slotName, t.strip, t.big, t.tip = L.textSize(R2.slotWord, H, touch), L.textSize(R2.strip.cap, H, touch), L.textSize(R2.big.cap, H, touch), L.textSize(R2.tip.cap, H, touch)
         t.squareWord = math.min(t.squareWord, L.textSize(R2.slotWord, H, touch))
-        out.testChip = {x = m, y = if touch then u else my, w = R2.chip.w, h = R2.chip.h}
+        local chip = if touch then R2.chipTouch else R2.chip
+        -- text: the Studio-only test words (never in a live game) are smaller on a phone; nil = the chip's own size
+        out.testChip = {x = m, y = if touch then u else my, w = chip.w, h = chip.h, text = if touch then R2.chipTouch.text else nil} :: any
         local row = math.floor(math.max(R2.row * u, lineH(t.counter) + 4) + 0.5)
         local icon = math.floor(row * R2.icon + 0.5)
         local pad = math.floor(R2.pad * u + 0.5)
@@ -246,7 +251,7 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
         local gapR = math.max(2, math.floor(R2.rowGap * u + 0.5))
         local function at(y: number): Rect return {x = m, y = y, w = plateW, h = row, icon = icon, pad = pad} :: any end
         if touch then
-            local y0 = out.testChip.y + out.testChip.h + u
+            local y0 = out.testChip.y + out.testChip.h + math.max(4, 1.5 * u) -- a clear gap under the chip
             out.sizeCounter, out.crystals, out.eggs = at(y0), at(y0 + row + gapR), at(y0 + 2 * (row + gapR))
         else
             local yb = H - R2.bottom * u - row
@@ -273,7 +278,10 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
     -- unit is capped at DesignH, so the spec tile stays 73 px on a big screen). A touch canvas keeps the spec tile: five 85 px tiles do not fit a
     -- phone column and a second column would run into the banner. nil = the spec side.
     local specTile = math.max(S.tile.side * u, if touch then 0 else (p.minTile or 0))
-    if run2 then specTile = math.max(S.run.tile * u, L.MinTarget) end -- BD-1473: one column of small squares (Ride a Dino's 8 % buttons)
+    if run2 then -- BD-1473: one column of small icon buttons (Ride a Dino's paw button; LEAD: about 56 px on a desktop)
+        specTile = math.max(S.run.tile * u, L.MinTarget)
+        if not touch then specTile = math.min(specTile, S.run.tileMax) end
+    end
     local timerRight = math.min(jump.x - u, W - mr - math.floor(specTile + 0.5) - S.timer.clear * u)
     out.timers = {x = timerRight - timerW, y = H - S.timer.bottom * u - timersH, w = timerW, h = timersH, row = timerRow, icon = timerIcon, gap = S.timer.gap * u}
 

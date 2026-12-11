@@ -71,6 +71,14 @@ for _, c in Canvases do
                 check(cr.y - (s.y + s.h) < lay.unit * 2, tag .. ": desktop rows tight")
             end
             check(s.x < W * 0.1, tag .. ": the stack is on the left")
+            -- LEAD review of #806: wide plates, the icon and the number fill the plate height
+            check(s.w >= 3.2 * s.h, tag .. ": stat plates are wide (" .. s.w .. " x " .. s.h .. ")")
+            check(s.icon >= 0.85 * s.h, tag .. ": the stat icon fills the plate height")
+            check(lay.text.counter >= 0.55 * s.h, tag .. ": the stat number fills the plate height (" .. lay.text.counter .. " in " .. s.h .. ")")
+            if touch then
+                check(lay.testChip.w <= 120 and lay.testChip.h <= 20 and (lay.testChip.text or 99) <= 12, tag .. ": the phone test chip is small")
+                check(lay.testChip.y + lay.testChip.h + 2 <= s.y, tag .. ": the phone test chip sits clear above the stack")
+            end
             -- the hotbar: 5 equal squares in one bottom row, LEAP / CHOMP after it
             check(#lay.hotbar == 5, tag .. ": five hotbar slots")
             for i, r in lay.hotbar do
@@ -89,6 +97,10 @@ for _, c in Canvases do
                 check(r.w <= math.max(11 * lay.unit, 44) + 0.5 and r.w >= 44 and r.x == lay.tiles[1].x, tag .. ": tile " .. i .. " is a small square in one column")
             end
             check(lay.tiles[1].w < old.tiles[1].w or touch, tag .. ": desktop tiles are smaller than the old big tiles")
+            if not touch then check(lay.tiles[1].w <= 56.5, tag .. ": desktop right buttons are about 56 px (" .. lay.tiles[1].w .. ")") end
+            local lastT = lay.tiles[#lay.tiles]
+            local mid = (lay.tiles[1].y + lastT.y + lastT.h) / 2
+            check(mid > H * 0.3 and mid < H * 0.7, tag .. ": the right buttons sit mid-right (centre " .. math.floor(mid) .. ")")
             -- the top-centre messages
             check(math.abs(lay.strip.x + lay.strip.w / 2 - W / 2) <= 1 and lay.strip.w >= W * 0.4, tag .. ": the biome strip is a wide centred band")
             check(lay.big.y >= lay.strip.y + lay.strip.h and lay.big.y + lay.big.h <= lay.hotbar[1].y, tag .. ": the big banner sits under the strip, over the hotbar")
@@ -185,6 +197,25 @@ check(R.oldBannerShown(false, false) == true, "home: a weather event still shows
 check(R.oldBannerShown(true, false) == false and R.oldBannerShown(true, true) == false, "in a run the old banner stays hidden")
 check(R.biomeCardShown(true, "warning") and not R.biomeCardShown(false, "warning"), "Storm incoming only in a run")
 check(not R.biomeCardShown(true, "arrival") and not R.biomeCardShown(false, "arrival"), "the <biome> time card never (the strip says it)")
+-- LEAD review of #806: the catch tip is short, names the species only and never ends in "..."
+local function roomFor(n) return function(text) return #text <= n end end
+check(R.catchTip("Compy", roomFor(40)) == "Caught a Compy!", "catch tip: Caught a Compy!")
+check(R.catchTip("Pachycephalosaurus", roomFor(20)) == "Caught a dino!", "catch tip: a long name that does not fit gives Caught a dino!")
+check(R.catchTip(nil, nil) == "Caught a dino!" and R.catchTip("", nil) == "Caught a dino!", "catch tip: no name gives Caught a dino!")
+for _, name in {"Compy", "Stegosaurus", "Quetzalcoatlus", "Pachycephalosaurus", "Parasaurolophus"} do
+    for _, room in {14, 20, 30, 60} do
+        local tip = R.catchTip(name, roomFor(room))
+        check(string.find(tip, "...", 1, true) == nil and string.find(tip, "…", 1, true) == nil, "catch tip never has an ellipsis (" .. name .. ")")
+        check(#tip <= room, "catch tip fits its room (" .. name .. ", " .. room .. ")")
+        check(string.find(tip, "Normal", 1, true) == nil, "catch tip has no size word")
+    end
+end
+-- the plate look: near-black, about half see-through, a thin light edge; white numbers
+local P = R.Plate
+check(P.rgb[1] <= 24 and P.rgb[2] <= 24 and P.rgb[3] <= 28 and math.abs(P.rgb[1] - P.rgb[2]) <= 6, "plates are near-black (not olive or khaki)")
+check(P.transparency >= 0.2 and P.transparency <= 0.55, "plates are see-through (20-55 %, never solid)")
+check(P.edge[1] >= 200 and P.edge[2] >= 200 and P.edge[3] >= 200 and P.edgePx <= 2 and P.edgeTransparency < 0.8, "plates and empty slots have a thin light edge")
+check(R.NumberRGB[1] == 255 and R.NumberRGB[2] == 255 and R.NumberRGB[3] == 255, "numbers are white")
 for id in names do check(R.BiomeIcons[id] ~= nil, "biome " .. id .. " has an icon") end
 -- the first-run cue
 local base = {starter = true, runState = "Active", caught = 0, shown = 0, menuOpen = false, done = false}
@@ -222,13 +253,24 @@ MUTANTS = {
     'cue every run': ('if s.starter ~= true or s.runState ~= "Active" then return false end', 'if s.runState ~= "Active" then return false end'),
     'cue after a catch': ('if typeof(s.caught) == "number" and s.caught > 0 then return false end', ''),
     'cue on bigger dinos': ('Wild.canCatch(mine, w.number)', 'Wild.canCatch(w.number, mine)'),
+    'catch tip keeps a long name': ('    if fits == nil or fits(full) then return full end', '    return full'),
+    'catch tip size word': ('local full = "Caught a " .. speciesName .. "!"', 'local full = "Caught a Normal " .. speciesName .. "!"'),
+    'olive plates': ('R.Plate = {rgb = {10, 10, 12}, transparency = 0.25', 'R.Plate = {rgb = {92, 88, 40}, transparency = 0.25'),
+    'solid plates': ('rgb = {10, 10, 12}, transparency = 0.25,', 'rgb = {10, 10, 12}, transparency = 0.05,'),
+    'gold numbers': ('R.NumberRGB = {255, 255, 255}', 'R.NumberRGB = {255, 220, 50}'),
     'parse any word': ('if kind ~= "caught" or not Wild.validWord(word) then return nil end', 'if kind ~= "caught" then return nil end'),
 }
 LAYOUT_MUTANTS = {
     'hotbar under the thumbstick': ('if out.thumbZone then left = out.thumbZone.x + out.thumbZone.w + u end', ''),
     'hotbar into the jump button': ('            right = jump.x - u\n', ''),
     'phone stack bottom-left': ('        if touch then\n            local y0', '        if false then\n            local y0'),
-    'big right tiles': ('if run2 then specTile = math.max(S.run.tile * u, L.MinTarget) end', ''),
+    'big right tiles': ('        specTile = math.max(S.run.tile * u, L.MinTarget)\n        if not touch then specTile = math.min(specTile, S.run.tileMax) end\n', ''),
+    'right buttons over 56 px': ('if not touch then specTile = math.min(specTile, S.run.tileMax) end', ''),
+    'thin stat numbers': ('math.floor(R2.row * u * R2.fill + 0.5)', '0'),
+    'narrow plates': ('R2.chars * L.CharW * t.counter', '3 * L.CharW * t.counter'),
+    'small stat icon': ('local icon = math.floor(row * R2.icon + 0.5)', 'local icon = math.floor(row * 0.7 + 0.5)'),
+    'big phone chip': ('local chip = if touch then R2.chipTouch else R2.chip', 'local chip = R2.chip'),
+    'phone chip on the stack': ('local y0 = out.testChip.y + out.testChip.h + math.max(4, 1.5 * u)', 'local y0 = out.testChip.y + out.testChip.h - 4'),
     'timers stay on the row': ('            out.timers.y = y - u - out.timers.h\n', ''),
     'strip over the phone stack': ('local sw = math.min(W * R2.strip.share, if touch then W - 2 * stackRight else W)', 'local sw = W * R2.strip.share'),
     'tiny slot words': ('L.textSize(R2.slotWord, H, touch), L.textSize(R2.strip.cap', 'math.floor(R2.slotWord * u), L.textSize(R2.strip.cap'),
@@ -300,6 +342,18 @@ def source_checks():
     if ('local hotbarOn = (Config :: any).RunHudV3Enabled == true and (Config :: any).PhoneHudZonesEnabled == true' not in wild
             or 'plate.Visible = not hotbarOn' not in wild):
         errors.append('WildTagClient: the DINOS n/5 plate hides only while the run HUD hotbar is on')
+    if 'notify(if hotbarOn then catchTip(name) else Rules.caughtText(word, name), C.gold, if hotbarOn then "wild_catch_" .. species else "wild_catch")' not in wild:
+        errors.append('WildTagClient: with the run HUD the catch toast is RunHudRules.catchTip ("Caught a Compy!", never cut off)')
+    for needle, why in (
+        ('runFace(o, lay.run2 == true)', 'the right buttons wear the run HUD plate in a run (no gradient tiles)'),
+        ('if shine then shine.Enabled = not lay.run2 end', 'the crystal number is white in a run (only the icon carries colour)'),
+        ('words.TextSize = lay.testChip.text or Cohesion.Text.chip', 'the phone test chip words are smaller'),
+        ('local look = RunHud.Plate', 'the stat plates use RunHudRules.Plate'),
+    ):
+        if needle not in phone:
+            errors.append('PhoneHud: ' + why)
+    if 'local f = plate(ctx.root, "HotbarSlot" .. i, 5, Rules.Plate.transparency)' not in read('src/client/RunHud.luau'):
+        errors.append('RunHud: the hotbar slots use RunHudRules.Plate')
     weather = read('src/client/WeatherVisuals.client.luau')
     for needle, why in (
         ('local stripInRun=(require(Shared.Config)::any).RunHudV3Enabled==true', 'the biome card rule keys on the flag'),
@@ -319,7 +373,7 @@ def source_checks():
         ('filled = Rules.fill(filled, c:GetAttribute("WildCatchCount"), nil)', 'the carried count trims the hotbar'),
         ('while waiting[1] and Rules.place(filled, waiting[1]) do table.remove(waiting, 1) end', 'a note that came before its count still names its slot'),
         ('Preview.add(ui.holder, s.species, "base")', 'the slot portrait is the 3D preview (Index method)'),
-        ('local f = plate(ctx.root, "HotbarSlot" .. i, 5, 0.45)', 'the slots live in the PhoneHud layer (MenuManager hides them with a menu)'),
+        ('local f = plate(ctx.root, "HotbarSlot" .. i, 5, Rules.Plate.transparency)', 'the slots live in the PhoneHud layer (MenuManager hides them with a menu)'),
         ('f.Parent = ctx.root', 'the big banner lives in the PhoneHud layer'),
         ('local f = plate(ctx.root, "BiomeStrip", 6, 0.5)', 'the biome strip lives in the PhoneHud layer'),
         ('local t = label(ctx.root, "Tip", 8)', 'the tips live in the PhoneHud layer'),

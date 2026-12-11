@@ -250,11 +250,12 @@ if runHud then
     local row, number = counter("SizeCounter", "egg", Color3.new(1, 1, 1), false, (Slots.Images :: any).notify_level)
     row.Visible = false -- a run only
     sizeRow, sizeText = row, number
-    for _, r in {crystalsRow, eggsRow, row} do -- the plate behind a row: black, see-through, small corners (shown in a run only)
+    for _, r in {crystalsRow, eggsRow, row} do -- the plate behind a row: near-black, half see-through, thin light edge (RunHudRules.Plate; a run only)
         local plateFrame = box(r, "Plate", 4)
-        plateFrame.BackgroundTransparency, plateFrame.BackgroundColor3, plateFrame.Visible = 0.35, Color3.fromRGB(20, 22, 28), false
+        local look = RunHud.Plate
+        plateFrame.BackgroundTransparency, plateFrame.BackgroundColor3, plateFrame.Visible = look.transparency, Color3.fromRGB(look.rgb[1], look.rgb[2], look.rgb[3]), false
         local corner = Instance.new("UICorner") corner.CornerRadius = UDim.new(0, 8) corner.Parent = plateFrame
-        local rim = Instance.new("UIStroke") rim.Color, rim.Transparency, rim.Thickness, rim.ApplyStrokeMode = Color3.new(0, 0, 0), 0.55, 2, Enum.ApplyStrokeMode.Border
+        local rim = Instance.new("UIStroke") rim.Color, rim.Transparency, rim.Thickness, rim.ApplyStrokeMode = Color3.fromRGB(look.edge[1], look.edge[2], look.edge[3]), look.edgeTransparency, look.edgePx, Enum.ApplyStrokeMode.Border
         rim.Parent = plateFrame
     end
 end
@@ -355,6 +356,21 @@ local function toy(o: Owned, r: any, stroke: number, corner: number)
     if s then s.Thickness, s.Transparency = stroke, 0 end
     local c = o.face:FindFirstChildOfClass("UICorner")
     if c then c.CornerRadius = UDim.new(0, math.floor(r.h * corner + 0.5)) end
+end
+-- BD-1473 (LEAD review of #806): in a run the right column is small icon buttons on the run HUD plate (near-black, half see-through, thin
+-- light edge; RunHudRules.Plate) instead of the gradient toy tiles; only the icon carries colour. on = false gives the toy face back.
+local function runFace(o: Owned, on: boolean)
+    local gloss = o.face:FindFirstChildOfClass("UIGradient")
+    if gloss then gloss.Enabled = not on end
+    local s = o.face:FindFirstChildOfClass("UIStroke")
+    if on and RunHud then
+        local look = RunHud.Plate
+        o.face.BackgroundColor3, o.face.BackgroundTransparency = Color3.fromRGB(look.rgb[1], look.rgb[2], look.rgb[3]), look.transparency
+        if s then s.Color, s.Transparency, s.Thickness = Color3.fromRGB(look.edge[1], look.edge[2], look.edge[3]), look.edgeTransparency, look.edgePx end
+    else
+        o.face.BackgroundColor3, o.face.BackgroundTransparency = Color3.new(1, 1, 1), 0
+        if s then s.Color = Color3.fromHex("#10100C") end -- OUTLINE (declared further down)
+    end
 end
 local function put(o: Owned, r: any)
     o.want = {pos = UDim2.fromOffset(math.floor(r.x + 0.5), math.floor(r.y + 0.5)), size = UDim2.fromOffset(math.floor(r.w + 0.5), math.floor(r.h + 0.5))}
@@ -615,6 +631,7 @@ local function layout()
         local r = lay.tiles[i]
         put(o, r)
         toy(o, r, lay.buttonStroke, 0.19)
+        runFace(o, lay.run2 == true)
         local iconS = r.h * 0.76 -- v4: the mock's icons fill about 80 % of the tile height, centred
         inner(o.holder :: Frame, {x = (r.w - iconS) / 2, y = (r.h - iconS) / 2, w = iconS, h = iconS})
         if o.word then
@@ -635,6 +652,12 @@ local function layout()
         inner(number, {x = pad + r.icon + 0.8 * u, y = 0, w = r.w - pad - r.icon - 0.8 * u, h = r.h})
         -- v8: the crystal value never looks lighter than EGGS (BD-1473 run rows: one size, like Ride a Dino's stack)
         number.TextSize = if number == crystalsText and not lay.run2 then math.floor(T.counter * 1.24 + 0.5) else T.counter
+        -- BD-1473 (LEAD review of #806): in a run every number is heavy WHITE with a dark outline; only the icon carries colour
+        if number == crystalsText then
+            local shine = number:FindFirstChildOfClass("UIGradient")
+            if shine then shine.Enabled = not lay.run2 end
+            number.FontFace = if lay.run2 then UPRIGHT else ITALIC
+        end
         local line = number:FindFirstChildOfClass("UIStroke")
         if line then line.Thickness = math.max(3, math.floor(0.62 * u + 0.5)) end -- 4.5 px at 720 p
     end
@@ -662,7 +685,11 @@ local function layout()
     gui:SetAttribute("ToastLaneText", T.toast)
     testChipRect = lay.testChip
     local chip = gui:FindFirstChild("TestChip")
-    if chip and chip:IsA("GuiObject") then place(chip, lay.testChip) end
+    if chip and chip:IsA("GuiObject") then
+        place(chip, lay.testChip)
+        local words = chip:FindFirstChild("Text")
+        if words and words:IsA("TextLabel") then words.TextSize = lay.testChip.text or Cohesion.Text.chip end -- BD-1473: smaller on a phone in a run
+    end
     -- FeedbackClient ("Tell us!") and AdminPanel follow these instead of Bootstrap's FeedbackRect / AdminRect
     for name, r in {PhoneHudFeedbackRect = lay.chips.tellUs, PhoneHudAdminRect = lay.chips.admin} do
         gui:SetAttribute(name, Rect.new(r.x, r.y, r.x + r.w, r.y + r.h))

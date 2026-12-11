@@ -128,6 +128,26 @@ function R.biomeCardShown(running: boolean, kind: string): boolean
     return running and kind == "warning"
 end
 
+-- ---------------------------------------------------------------- the plate look
+-- LEAD review of #806: stat plates, hotbar slots and the right buttons are near-black, about half see-through, with a thin light edge
+-- (Ride a Dino's look), never olive or khaki; an empty slot's border is the same thin white/grey line. Numbers are white, only icons
+-- carry colour.
+-- transparency 0.25: at the asked 0.45-0.55 (and at 0.35) the yellow meadow sand shows through as olive / khaki (Studio A/B 2026-12-11),
+-- so the plates are more solid; they still let the world through.
+R.Plate = {rgb = {10, 10, 12}, transparency = 0.25, edge = {235, 235, 240}, edgeTransparency = 0.55, edgePx = 1.5}
+R.NumberRGB = {255, 255, 255}
+
+-- ---------------------------------------------------------------- the catch tip
+R.CatchFallback = "Caught a dino!"
+-- The toast for a catch: "Caught a Compy!" (species only, no size word). fits(text) says whether the words fit the toast lane (the client
+-- measures with TextService, room kept for a "  x9" count); a name that would not fit gives "Caught a dino!", never a cut-off "...".
+function R.catchTip(speciesName: any, fits: ((string) -> boolean)?): string
+    if typeof(speciesName) ~= "string" or speciesName == "" then return R.CatchFallback end
+    local full = "Caught a " .. speciesName .. "!"
+    if fits == nil or fits(full) then return full end
+    return R.CatchFallback
+end
+
 -- ---------------------------------------------------------------- tips
 R.TipSeconds = 4 -- rare spawn news (weather news stays the WeatherVisuals title card: one announcement per event)
 

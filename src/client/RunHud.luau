@@ -39,10 +39,12 @@ local M = {}
 M.slots = Rules.Slots
 M.eggsShown = Rules.eggsShown
 M.oldBannerShown = Rules.oldBannerShown
+M.Plate, M.NumberRGB = Rules.Plate, Rules.NumberRGB
 local player = Players.LocalPlayer
 local IMG = Slots.Images :: any
 local INK = Color3.fromRGB(Kit.Outline[1], Kit.Outline[2], Kit.Outline[3])
-local PLATE = Color3.fromRGB(12, 14, 20)
+local PLATE = Color3.fromRGB(Rules.Plate.rgb[1], Rules.Plate.rgb[2], Rules.Plate.rgb[3]) -- near-black (LEAD review of #806)
+local EDGE = Color3.fromRGB(Rules.Plate.edge[1], Rules.Plate.edge[2], Rules.Plate.edge[3])
 local UPRIGHT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 local ITALIC = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
 local GOLD = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF36A")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FFD522")),
@@ -101,10 +103,10 @@ local filled: {{species: string?, word: string?}} = {}
 
 local function buildSlots()
     for i = 1, Rules.Slots do
-        local f = plate(ctx.root, "HotbarSlot" .. i, 5, 0.45)
+        local f = plate(ctx.root, "HotbarSlot" .. i, 5, Rules.Plate.transparency)
         f.Visible = false
         local corner = Instance.new("UICorner") corner.CornerRadius = UDim.new(0, 6) corner.Parent = f
-        local rim = Instance.new("UIStroke") rim.Color, rim.Transparency, rim.Thickness, rim.ApplyStrokeMode = Color3.new(1, 1, 1), 0.55, 1.5, Enum.ApplyStrokeMode.Border
+        local rim = Instance.new("UIStroke") rim.Color, rim.Transparency, rim.Thickness, rim.ApplyStrokeMode = EDGE, Rules.Plate.edgeTransparency, Rules.Plate.edgePx, Enum.ApplyStrokeMode.Border
         rim.Parent = f
         local scale = Instance.new("UIScale") scale.Parent = f
         local holder = Instance.new("Frame")
@@ -128,7 +130,7 @@ local function drawSlot(i: number, pop: boolean)
     ui.key = key
     for _, child in ui.holder:GetChildren() do child:Destroy() end
     if s == nil then -- empty: the dark see-through square
-        ui.rim.Color, ui.rim.Transparency, ui.rim.Thickness = Color3.new(1, 1, 1), 0.55, 1.5
+        ui.rim.Color, ui.rim.Transparency, ui.rim.Thickness = EDGE, Rules.Plate.edgeTransparency, Rules.Plate.edgePx -- the thin light line
         ui.name.Text = ""
         return
     end
