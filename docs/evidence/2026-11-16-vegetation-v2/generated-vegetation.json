@@ -2,10 +2,11 @@
   "note": "BD-1239 vegetation v2: Roblox Studio generate_mesh (text prompts written from the approved ChatGPT concept sheet, one magenta reference per object in refs/), published to the owner's account 2026-11-16 (publishedAssetId of each job). tris = the maxTriangles cap given to the generator. Follow-up 2026-11-16 (lead review): the three berry bushes regenerated with small berries; the earlier ids are kept as `replaces`; a blue bush with a stem (129160076759236) was rejected.",
   "items": {
     "veg2_tree_flower": {
-      "asset": 77092440397911,
+      "asset": 98626848596470,
       "maxTriangles": 1500,
       "reference": "refs/ref-tree_flower.png",
-      "what": "rounded flower tree, white blossoms, mushrooms at the foot"
+      "what": "rounded flower tree, white blossoms, roots straight into the ground (BD-1390 Blender rework, 1158 tris: turf disc and mushrooms removed, docs/evidence/2026-12-11-flower-tree-disc)",
+      "replaces": 77092440397911
     },
     "veg2_tree_twisty": {
       "asset": 76763874077682,

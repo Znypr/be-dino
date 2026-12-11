@@ -2700,5 +2700,15 @@
     "sha256": "9102a717af3f234119cd3e1454b10143ac67795f245e51a3341f7eaf705d5dbe",
     "moderation": "Approved",
     "uploaded": "2026-12-10T22:46:53Z"
+  },
+  {
+    "assetId": "98626848596470",
+    "assetType": "Model",
+    "displayName": "veg2_tree_flower_v2",
+    "file": "veg2_tree_flower_v2.fbx",
+    "bytes": 1371964,
+    "sha256": "3361a2b557f8be0e33f731f04ebc4bac9230af6e366f532ca3757db05367fa65",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:22:18Z"
   }
 ]
