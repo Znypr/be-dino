@@ -38,6 +38,7 @@ SKIP_STEMS = {"init", "main", "config", "init.client", "init.server"}  # too gen
 FAST = [
     "python tools/verify_no_conflict_markers.py",
     "python tools/verify_doc_ids.py",
+    "python tools/verify_doc_links.py",
     "python tools/verify_kanban_rows.py",
     "python tools/verify_handbook.py",
     "python tools/lint_kid_text.py --baseline",
