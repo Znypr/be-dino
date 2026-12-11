@@ -494,7 +494,7 @@ def static_checks():
     if life.count('snapshot.wildCatches = wildCatchesFor(snapshot.runId,') != 2 or life.count('snapshot.nestWeather, snapshot.wildCatches)') != 2:
         errors.append('RunLifecycle must take the bag once per end (tryEnd, disconnect) and pass it to both settle calls')
     eggs = read(EGGS)
-    for needle in ('maxAttempts: number?, wildCatches: any?)', 'and #catches == 0', 'entry.base += 1', 'DinosaurIdentity.catch(profileValue.dinosaurIdentity, c.speciesId, {kind = "catch", runId = runId, n = c.n}, c.sizeTag)',
+    for needle in ('maxAttempts: number?, wildCatches: any?)', 'and #catches == 0', 'entry.base += 1', 'DinosaurIdentity.catch(profileValue.dinosaurIdentity, c.speciesId, {kind = "catch", runId = runId, n = c.n}, c.sizeTag, if traitsOn then c else nil)',  # BD-1465: traits only with WildCatchTraitsEnabled
                    'nestWeather = nestWeather, wildCatches = wildCatches}'):
         if needle not in eggs:
             errors.append('ProfileEggs.luau is missing ' + needle)

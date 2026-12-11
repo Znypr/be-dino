@@ -168,10 +168,13 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
     -- ledger makes them exactly-once with the eggs. Flag off or no list = nothing here runs and the stored profile is byte-identical.
     local catches = {}
     local catchNames = ""
+    -- BD-1465 (docs/261 slice 5a): with Config.WildCatchTraitsEnabled the kept dinos carry their checked traits (stage, shiny, mutation,
+    -- genes: WildCatchRules.cleanTraits, never trusting the carried shapes); off = the slice 1 list, byte for byte.
+    local traitsOn = (Config :: any).WildCatchTraitsEnabled == true
     if (Config :: any).WildCatchEnabled == true and typeof(wildCatches) == "table" and #wildCatches > 0 then
         local okList, list, names = pcall(function()
             local W = require(game:GetService("ReplicatedStorage").Shared.WildCatchRules)
-            local kept = W.settlementList(wildCatches, "ManualExit")
+            local kept = W.settlementList(wildCatches, "ManualExit", if traitsOn then {genesValid = EggGenetics.valid} else nil)
             return kept, W.runNames(kept, Config.SpeciesDisplayNames)
         end)
         if okList and typeof(list) == "table" then catches = list end
@@ -282,10 +285,19 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
                 end
                 local entry = profileValue.collection[c.speciesId]
                 if typeof(entry) == "table" and typeof(entry.base) == "number" then
-                    entry.base += 1
+                    -- BD-1465 (OWNER D3): a wild Gold / Emerald / Diamond is a REAL fusion stage: it credits that existing counter instead of base
+                    -- (emerald is the additive optional counter: nil = 0). The identity record keeps shiny / mutation / genes as the additive
+                    -- field wildTraits. Flag off: c.stage is never set (settlementList strips it), so this is slice 1 exactly.
+                    local stage = if traitsOn then c.stage else nil
+                    if stage == "gold" or stage == "emerald" or stage == "diamond" then
+                        local have = entry[stage]
+                        entry[stage] = (if typeof(have) == "number" then have else 0) + 1
+                    else
+                        entry.base += 1
+                    end
                     credited += 1
                     if identityAvailable(profileValue.dinosaurIdentity) then
-                        DinosaurIdentity.catch(profileValue.dinosaurIdentity, c.speciesId, {kind = "catch", runId = runId, n = c.n}, c.sizeTag)
+                        DinosaurIdentity.catch(profileValue.dinosaurIdentity, c.speciesId, {kind = "catch", runId = runId, n = c.n}, c.sizeTag, if traitsOn then c else nil)
                     end
                 end
             end

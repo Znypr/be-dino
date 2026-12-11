@@ -393,7 +393,8 @@ def static_checks():
             'profileRepository.equipSpecies(player, speciesId, variantKey, inRun, sizeTag)',
             '{speciesId = speciesId, variantKey = variantKey, sizeTag = sizeTag}',
             'repository.equipSpecies(player, pick.speciesId, pick.variantKey, nil, pick.sizeTag)'],
-        'src/server/ProfileFusion.luau': ['sizeTag = if ' + gate + ' and type(d.sizeTag) == "string" then d.sizeTag else nil'],
+        # BD-1465: a caught Gold / Emerald / Diamond copy (slice 5a) lists no word: only a plain copy is equippable by its word
+        'src/server/ProfileFusion.luau': ['sizeTag = if ' + gate + ' and type(d.sizeTag) == "string" and (d.stage == nil or d.stage == "base") then d.sizeTag else nil'],
         'src/shared/PrivateStateCore.luau': ['EquippedSizeTag = "render",'],
         'src/client/DinoIndexScreens.luau': ['sizeTag=player:GetAttribute("EquippedSizeTag")', 'equip:FireServer(speciesId,Http:GenerateGUID(false),variantKey,sizeTag)'],
         'src/client/DinoIndexPanels.luau': ['local HubScale = require(Shared.HubScaleRules)', 'ctx.equip(request.speciesId, request.variantKey, request.sizeTag)', '"EquippedSizeTag"',

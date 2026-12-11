@@ -25,7 +25,9 @@ function WildCatchService.takeForSettlement(runId: any, reason: any): {any}
     if typeof(runId) ~= "string" then return {} end
     local list = carried[runId]
     carried[runId], carriedAt[runId] = nil, nil
-    return Rules.settlementList(list, reason)
+    -- BD-1465 (slice 5a): with Config.WildCatchTraitsEnabled each kept dino also carries its checked traits; off = slice 1 exactly
+    local traits = if (Config :: any).WildCatchTraitsEnabled == true then {genesValid = require(ReplicatedStorage.Shared.EggGenetics).valid} else nil
+    return Rules.settlementList(list, reason, traits)
 end
 
 function WildCatchService.carriedCount(runId: any): number
@@ -103,6 +105,27 @@ function WildCatchService.start()
 
     local terrain = Npc.newTerrain({half = Config.ArenaHalfWidth, seed = Config.WorldArtSeed})
     local rng = Random.new()
+    -- BD-1465 (docs/261 slice 5a, Config.WildCatchTraitsEnabled): traits per spawn, featured species x2 inside their tier, the rotation
+    -- biome's word row, the weather boost. Off = every branch that reads `traitsOn` is skipped: the same draws as slice 3.
+    local traitsOn = (Config :: any).WildCatchTraitsEnabled == true
+    local Genetics = if traitsOn then require(ReplicatedStorage.Shared.EggGenetics) else nil :: any
+    local weatherRows = if traitsOn then require(ReplicatedStorage.Shared.ProgressionConfig).Weather else nil
+    local Rotation = if traitsOn then require(ReplicatedStorage.Shared.BiomeRotation) else nil :: any
+    local rotationOn = traitsOn and Rotation.enabled(Config)
+    local featuredOn = traitsOn and require(ReplicatedStorage.Shared.BiomeFeatured).enabled(Config)
+    local function rotationBiome(): string?
+        local v = workspace:GetAttribute("CurrentBiome") -- set by BiomeService (the same attribute RewardMath.featuredWeights reads)
+        return if typeof(v) == "string" then v else nil
+    end
+    local function boosted(weights: {number}): {number}? -- the weather boost (s3.3): nil = the unchanged slice weights
+        if not traitsOn then return nil end
+        return Rules.boostWeights(weights, Rules.weatherActive(workspace:GetAttribute("WeatherId")))
+    end
+    local function pickFrom(pool: {string}): string
+        if not traitsOn then return pool[rng:NextInteger(1, #pool)] end
+        local biome = if featuredOn then rotationBiome() else nil
+        return Rules.pickSpecies(pool, if biome then Rotation.Featured[biome] else nil, rng:NextNumber()) :: string
+    end
     local byTier = Rules.speciesByTier(Config.SpeciesOrder, Config.SpeciesRarities)
     local folder = Instance.new("Folder")
     folder.Name = Rules.FolderName
@@ -115,7 +138,8 @@ function WildCatchService.start()
     type Wild = {id: number, model: Model, humanoid: Humanoid, root: BasePart, species: string, word: string, number: number,
         radius: number, x: number, y: number, z: number, homeX: number, homeZ: number, farSince: number?, flee: any,
         goal: Vector3?, goalAt: number, idleUntil: number, caught: boolean,
-        rarity: string?, colour: string?, announced: boolean, spawnedAt: number, claimedBy: number?} -- BD-1421 (slice 2 only)
+        rarity: string?, colour: string?, announced: boolean, spawnedAt: number, claimedBy: number?, -- BD-1421 (slice 2 only)
+        traits: any?} -- BD-1465 (slice 5a only): {stage, shiny, mutationId, genes}
     local wilds: {[number]: Wild} = {}
     local serial = 0
     local lastNote: {[Player]: number} = setmetatable({}, {__mode = "k"}) :: any
@@ -136,6 +160,9 @@ function WildCatchService.start()
 
     local function biomeAt(x: number, z: number): string
         if Npc.inSafeZone(x, z) then return "meadow" end -- the start meadow: Tiny / Small / Normal only (docs/261 s2.4)
+        if traitsOn then -- BD-1465: with rotation on, the island's rotation biome picks the row (WildCatchRules.RotationRow)
+            return Rules.wordBiome(Npc.biomeAt(terrain, x, z), if rotationOn then rotationBiome() else nil, false)
+        end
         return Npc.biomeAt(terrain, x, z)
     end
 
@@ -184,6 +211,22 @@ function WildCatchService.start()
             model:SetAttribute("WildRarity", rarity)
             if announced then model:SetAttribute("WildAnnounced", true) end
         end
+        -- BD-1465 (slice 5a): this spawn's traits (s3.3), rolled here so every spawn path (herd, announced, starter) gets them. Public,
+        -- read-only facts for the tag's trait line and the client body look (WildTagClient); the catch copies them from `traits` below.
+        local traits: any = nil
+        if traitsOn then
+            local row = biomeAt(x, z)
+            local mutation, chance = Rules.weatherMutation(workspace:GetAttribute("WeatherId"), weatherRows)
+            traits = Rules.rollTraits({stage = rng:NextNumber(), shiny = rng:NextNumber(), weather = rng:NextNumber(), biome = rng:NextNumber()},
+                {row = row, weatherMutation = mutation, weatherChance = chance})
+            traits.genes = Genetics.roll(0, rng, true) -- colour and pattern rolled exactly like an egg's (safe: never Cracked)
+            if traits.stage then model:SetAttribute("WildStage", traits.stage) end
+            if traits.shiny then model:SetAttribute("WildShiny", true) end
+            if traits.mutationId then model:SetAttribute("WildMutation", traits.mutationId) end
+            model:SetAttribute("WildTrait", Rules.tagTrait(traits)) -- the one tag word (nil = a plain dino)
+            local okJson, json = pcall(function() return HttpService:JSONEncode(traits.genes) end)
+            if okJson then model:SetAttribute("WildGenes", json) end
+        end
         model.Parent = folder
         pcall(function() root:SetNetworkOwner(nil) end) -- the server owns the physics: no client can steer it
         -- Same look path as the predator NPCs (low-poly clone with Config.LowPolyDinos, else the legacy visual), no wild tint:
@@ -215,18 +258,19 @@ function WildCatchService.start()
         if lowPoly then
             model:SetAttribute("NpcLowPoly", true)
         else
-            Visual.render(model, scale, species, "base")
+            Visual.render(model, scale, species, if traits and traits.stage then traits.stage else "base") -- BD-1465: the legacy stage look
             for _, item in model:GetDescendants() do
                 if item:IsA("BasePart") and item ~= root then
                     item.CanCollide, item.CanTouch, item.CanQuery, item.Massless = false, false, false, true
                 end
             end
+            if traits and traits.mutationId then require(ReplicatedStorage.Shared.MutationLook).apply(model, traits.mutationId) end -- BD-1465
         end
         local now = workspace:GetServerTimeNow()
         wilds[serial] = {id = serial, model = model, humanoid = humanoid, root = root, species = species, word = word, number = number,
             radius = math.clamp(wildRadius(model, species, scale), 0.8, 14), x = x, y = root.Position.Y, z = z, homeX = x, homeZ = z,
             farSince = nil, flee = Rules.newFlee(), goal = nil, goalAt = 0, idleUntil = now + rng:NextNumber(W.IdleMin, W.IdleMax), caught = false,
-            rarity = rarity, colour = colour, announced = announced == true, spawnedAt = now, claimedBy = nil}
+            rarity = rarity, colour = colour, announced = announced == true, spawnedAt = now, claimedBy = nil, traits = traits}
         if announced then news("spawn", wilds[serial]) end -- BD-1421: "Legendary T-Rex has spawned!" for everyone
         return true
     end
@@ -287,7 +331,11 @@ function WildCatchService.start()
                                 local player = p.player :: Player
                                 player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow())) -- no beam for 5 min
                             end
-                            table.insert(list, {speciesId = w.species, sizeTag = w.word, n = #list + 1})
+                            local kept: any = {speciesId = w.species, sizeTag = w.word, n = #list + 1}
+                            if traitsOn and w.traits then -- BD-1465: the caught copy keeps its traits (checked again at settlement)
+                                kept.stage, kept.shiny, kept.mutationId, kept.genes = w.traits.stage, w.traits.shiny, w.traits.mutationId, w.traits.genes
+                            end
+                            table.insert(list, kept)
                             carried[p.runId], carriedAt[p.runId] = list, os.clock()
                             local character = p.character :: Model
                             character:SetAttribute("WildCatchCount", #list)
@@ -373,7 +421,7 @@ function WildCatchService.start()
         if rareOn then -- BD-1421: roll the rarity first; an announced one goes to a fair random spot (s3.2)
             local alive = 0
             for _, w in wilds do if w.announced then alive += 1 end end
-            local rarity = Rare.limitAlive(Rare.roll(rng:NextNumber(), #secretReady > 0), alive)
+            local rarity = Rare.limitAlive(Rare.roll(rng:NextNumber(), #secretReady > 0, boosted(Rare.Weights)), alive) -- BD-1465: weather boost
             if Rare.isAnnounced(rarity) then
                 local numbers = {}
                 for _, a in active do table.insert(numbers, a.number) end
@@ -382,7 +430,7 @@ function WildCatchService.start()
                 if species == nil then
                     local pool = byTier[Rare.SpeciesTier[rarity]]
                     if not pool or #pool == 0 then return end
-                    species = pool[rng:NextInteger(1, #pool)]
+                    species = pickFrom(pool) -- BD-1465: featured x2 (flag off = the uniform pick as before)
                 end
                 local base = Rules.baseNumber(species, Config.SpeciesRarities)
                 local word = Rare.bandWord(base * scale, Rare.median(numbers), Rules.Words, Rules.Multiplier)
@@ -407,7 +455,7 @@ function WildCatchService.start()
                     local tier = Rare.SpeciesTier[rarity]
                     local pool = byTier[tier]
                     if pool and #pool > 0 then
-                        local species = pool[rng:NextInteger(1, #pool)]
+                        local species = pickFrom(pool)
                         local word = Rules.rollWord(biomeAt(x, z), tier, rng:NextNumber())
                         local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, wildSpawnScale()))
                         build(species, word, number, x, z, rarity, nil)
@@ -423,10 +471,10 @@ function WildCatchService.start()
             local a, r = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(W.SpawnRingMin, W.SpawnRingMax)
             local x, z = p.x + math.cos(a) * r, p.z + math.sin(a) * r
             if pointOk(x, z) and Rules.spawnAllowed(x, z, wildPts, playerPts) then
-                local tier = Rules.rollTier(rng:NextNumber())
+                local tier = Rules.rollTier(rng:NextNumber(), boosted(Rules.TierWeights)) -- BD-1465: weather boost (off = nil = as before)
                 local pool = byTier[tier]
                 if pool and #pool > 0 then
-                    local species = pool[rng:NextInteger(1, #pool)]
+                    local species = pickFrom(pool)
                     local word = Rules.rollWord(biomeAt(x, z), tier, rng:NextNumber())
                     local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, wildSpawnScale()))
                     build(species, word, number, x, z)

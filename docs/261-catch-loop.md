@@ -4,7 +4,8 @@ Written 2026-12-10. **Status: spec only, nothing built.** No game code, no Studi
 Built since: slice 1 (BD-1395, `WildCatchEnabled`); slice 2 (BD-1421, `WildRareSpawnsEnabled`, `Shared/WildRareRules`, `tools/verify_wild_rare.py`;
 LEAD picks inside it: one announced dino alive at a time (a second announced roll becomes Epic), the number band beats the "Epic and up at
 least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet);
-slice 3 (BD-1448, `WildCatchEquipSizeEnabled`, `tools/verify_wild_equip.py`, see the Slice 3 paragraph for what changed).
+slice 3 (BD-1448, `WildCatchEquipSizeEnabled`, `tools/verify_wild_equip.py`, see the Slice 3 paragraph for what changed);
+slice 5a (BD-1465, `WildCatchTraitsEnabled`, `tools/verify_wild_traits.py`, see the Slice 5a paragraph).
 Labels as in the handbook: **OWNER** (owner said it), **LEAD** (lead/designer proposal, owner may overrule), **CODE** (what the source does
 today), **PROVISIONAL** (number not final).
 
@@ -360,6 +361,37 @@ Files: `WildCatchRules.luau` (pure rolls), `WildCatchService.luau`, `WildTagClie
 `DinosaurIdentity.luau` (additive fields), Config + release profiles. **Done when:** verifier shows the trait odds, per-biome word odds
 and featured x2 within 1 % over 100k rolls, the weather boost, a stage catch credited to gold/emerald/diamond exactly once, flag off =
 slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and the caught Gold copy in My Dinos.
+**Built (BD-1465, `Config.WildCatchTraitsEnabled`, off by default, ON in the playtest profile; `tools/verify_wild_traits.py`):**
+- Rolls (pure, `WildCatchRules`: `rollTraits`, `rollStage`, `rollMutation`, `weatherMutation`, `pickSpecies`, `wordBiome`, `boostWeights`,
+  `tagTrait`, `cleanTraits`): one stage roll (Diamond 0.05 / Emerald 0.25 / Gold 1 %), Shiny 0.6 %, the active weather's mutation at its
+  `ProgressionConfig.Weather` chance first, else the biome's at 3 %, genes `EggGenetics.roll(0, rng, safe)` (never Cracked). LEAD: a
+  Gold / Emerald / Diamond dino has no mutation (MutationLook: fused tiers never get a mutation tint; the grouped stage counters hold none).
+- Rotation map (LEAD, with `BiomeRotationEnabled`, from the `CurrentBiome` attribute): meadow -> fern row, jungle -> marsh (Dewdrop),
+  desert -> badlands (Seismic), tundra -> conifer (Frost), volcano -> volcanic (Ember). The start meadow keeps the meadow row. Meadow is
+  mapped to fern so the whole-island meadow does not spawn only Tiny / Small dinos.
+- Featured: with `BiomeFeaturedEnabled` (and the biome rules live, `BiomeFeatured.enabled`) the rotation biome's
+  `BiomeRotation.Featured` species weigh x2 inside their tier pool. Weather: `WeatherId` not "clear" doubles the Rare-and-up weights of
+  `WildRareRules.Weights` (and of slice 1's tier weights); Common and Uncommon shrink in proportion, the total is unchanged (10 -> 20 %).
+- Server (`WildCatchService.build`): every spawn path (herd, announced, starter) rolls traits; public read-only model attributes
+  `WildStage`, `WildShiny`, `WildMutation`, `WildGenes` (JSON), `WildTrait` (the tag word id). Model attributes only, no player attribute,
+  so nothing new for PrivateStateCore. The legacy (non-low-poly) visual gets `DinosaurVisual.render(stage)` + `MutationLook.apply`.
+- Client (`WildTagClient`): the trait line under the tag (an uploaded icon: `tier_gold/emerald/diamond`, `mutation_*`, `notify_star` for
+  Shiny, + one word, 18 px, Diamond > Emerald > Gold > Shiny > mutation; "Blood Moon" keeps its two-word name); the body through
+  `LowPoly.tint` (genes + `LPTier` stage + baked `LPMutation`) and the `CosmeticEffects` shiny sparkle (none under Reduce Motion). A wild
+  Gold uses the Gold tier path; BD-1424's `GoldBakedTexturesEnabled` bakes are wired into that tier path, so no branch of its own here.
+- Settlement (`ProfileEggs.commitRunSettlement`): traits re-checked from the carried list (`cleanTraits`: known stage / mutation only,
+  shiny only when exactly true, genes = the known keys only and `EggGenetics.valid`); a stage catch credits `collection[species].gold /
+  emerald / diamond` (emerald nil = 0) instead of base; `DinosaurIdentity.catch` puts the record in that stage bucket and stores
+  shiny / mutation / genes in the ADDITIVE field `wildTraits` (never in the record's own shiny / mutationId / genes, which must match the
+  grouped bucket). Flag off = slice 1 byte for byte (verifier compares the stored collection and identities). My Dinos lists no size word
+  for a caught stage copy (only plain copies equip by word).
+- NOT built here: the caught copy's mutation perks in a run and its shiny / genes in My Dinos cards (stored in `wildTraits`, not yet read);
+  "Caught a Gold Raptor!" toast wording. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
+  Shiny and event mutation from `wildTraits`; its Gold / Emerald / Diamond is the record's own stage.
+- Files: `src/shared/WildCatchRules.luau`, `src/shared/WildRareRules.luau` (optional weights), `src/server/WildCatchService.luau`,
+  `src/client/WildTagClient.client.luau`, `src/server/ProfileEggs.luau`, `src/server/DinosaurIdentity.luau`, `src/server/ProfileFusion.luau`,
+  `src/shared/Config.luau`, `tools/release_profiles.py`, `tools/release_playtest.py`, `tools/verify_wild_traits.py` (+ CI line),
+  `tools/verify_wild_catch.py`, `tools/verify_wild_equip.py`, `tests/test_release.py`, `tests/test_rehearsal.py`.
 
 **Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
 **Pounce** (LEAP back as a catch lunge, gap 3): HOLD, parked with 5b (LEAD 2026-12-11: simplify and polish first; a new button breaks

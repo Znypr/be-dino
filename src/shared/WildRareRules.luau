@@ -54,12 +54,14 @@ end
 
 -- ---------------------------------------------------------------- the roll
 -- u in [0, 1). secretOk = Config.SecretSpeciesEnabled and a secret model is ready; otherwise a Secret roll counts as Common (s3.1).
-function R.roll(u: any, secretOk: any): string
+-- weights (BD-1465, optional): WildCatchRules.boostWeights(R.Weights, weather) during a weather event; nil = R.Weights exactly as before.
+function R.roll(u: any, secretOk: any, weights: any): string
+    local list: {number} = if typeof(weights) == "table" and #weights == #R.Weights then weights else R.Weights
     local total = 0
-    for _, w in R.Weights do total += w end
+    for _, w in list do total += w end
     local x = (if finite(u) then math.clamp(u :: number, 0, 0.999999) else 0) * total
     local pick = R.Rarities[#R.Rarities]
-    for i, w in R.Weights do
+    for i, w in list do
         if x < w then pick = R.Rarities[i] break end
         x -= w
     end
