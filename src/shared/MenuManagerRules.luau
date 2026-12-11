@@ -135,6 +135,17 @@ function R.tasksRow(tasks: any, goals: any, leftLimit: number?, gap: number?): a
     return {x = right - w, y = tasks.y, w = w, h = tasks.h}
 end
 
+-- BD-1483 (Studio QA 2026-12-11, build/bd-1477 pictures): with the run HUD v2 (RunHudV3Enabled) the phone HUD no longer shows the build banner or the
+-- SIZE plate, but it still publishes their rects (PhoneHud_banner 379-900 x 14-83, PhoneHud_sizePlate 460-819 x 88-141 at 1280 x 720). They reached
+-- down into the Goals row, rowLeftLimit counted them as left limits (x 912), the pill then had < TasksMinW of room and kept its TouchLayout place
+-- on top of the Goals header. A published rect only limits the pill when the piece is really drawn.
+R.HiddenWithRunHud = {banner = true, sizePlate = true}
+function R.rowPieceCounts(name: string, runHud: boolean?): boolean
+    local piece = if string.sub(name, 1, 9) == "PhoneHud_" then string.sub(name, 10) else name
+    if runHud == true and R.HiddenWithRunHud[piece] == true then return false end
+    return true
+end
+
 -- BD-1453: the right edge (+ gap) of the HUD pieces on the pill's row and left of `right` (boxes = {x, y, w, h}); 0 when none.
 function R.rowLeftLimit(row: any, boxes: {any}, right: number, gap: number?): number
     local left = 0
@@ -144,6 +155,27 @@ function R.rowLeftLimit(row: any, boxes: {any}, right: number, gap: number?): nu
         end
     end
     return left
+end
+
+-- BD-1483 (Studio QA 2026-12-11, 667 x 375 with the HUD v3 playtest): Shop / Index / Music fill the row left of the Goals header, so tasksRow finds
+-- under TasksMinW of room (100 px) and the pill kept its place ON the Goals header. Then the pill drops under the Goals header instead: right edges
+-- aligned, `gap` px below it, as wide as the free row allows (never wider than it was, never under TasksMinW, clear of every drawn HUD piece).
+-- Returns the new box, or `tasks` unchanged when it does not touch the Goals header or no clear spot exists.
+R.TasksBelowGap = 4
+function R.tasksBelow(tasks: any, goals: any, boxes: {any}, gap: number?): any
+    if typeof(tasks) ~= "table" or typeof(goals) ~= "table" then return tasks end
+    local touches = tasks.x < goals.x + goals.w and goals.x < tasks.x + tasks.w and tasks.y < goals.y + goals.h and goals.y < tasks.y + tasks.h
+    if not touches then return tasks end
+    local y = goals.y + goals.h + (gap or R.TasksBelowGap)
+    local right = goals.x + goals.w
+    local row = {x = 0, y = y, w = right, h = tasks.h}
+    local w = math.min(tasks.w, right - R.rowLeftLimit(row, boxes, right))
+    if w < R.TasksMinW then return tasks end
+    local moved = {x = right - w, y = y, w = w, h = tasks.h}
+    for _, b in boxes do
+        if R.overlaps(moved, b) then return tasks end
+    end
+    return moved
 end
 
 -- ------------------------------------------------------------------ the hatch reveal (lead 2026-12-11, play-mode picture 07-new-compy-hatch-reveal-play)

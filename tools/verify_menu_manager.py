@@ -129,6 +129,51 @@ do
     check(R.rowLeftLimit({x = 300, y = 79, w = 300, h = 44}, {{x = 20, y = 300, w = 200, h = 50}}, 500) == 0, "a piece on another row is no limit")
     local left = R.rowLeftLimit({x = 300, y = 79, w = 300, h = 44}, {{x = 20, y = 70, w = 200, h = 50}}, 500)
     check(left == 232, "a piece on the row: the pill starts a gap right of it (" .. left .. ")")
+    -- BD-1483: HUD v3 playtest, 1280 x 720 hub, measured in Studio: the Tasks pill sat ON the Goals header because the unseen banner / SIZE plate
+    -- rects (PhoneHud_banner, PhoneHud_sizePlate) were counted as limits. Folded and open pill both end a gap left of the Goals header.
+    local pill = {x = 691, y = 79.65, w = 300, h = 44}
+    local gh = {x = 915, y = 79, w = 260, h = 44}
+    local published = {
+        PhoneHud_banner = {x = 379.1, y = 14, w = 520.8, h = 68.6}, PhoneHud_sizePlate = {x = 460.3, y = 88.2, w = 358.4, h = 53.2},
+        PhoneHud_tellUs = {x = 31.9, y = 14, w = 100, h = 44}, PhoneHud_hud3_slot3 = {x = 568.5, y = 579.2, w = 64, h = 64},
+    }
+    for _, runHud in {true, false} do
+        local counted = {}
+        for name, b in published do if R.rowPieceCounts(name, runHud) then table.insert(counted, b) end end
+        local t = R.tasksRow(pill, gh, R.rowLeftLimit(pill, counted, gh.x - R.TasksGap))
+        if runHud then
+            check(t ~= pill and t.x + t.w <= gh.x - R.TasksGap + 0.01 and clearOf(t, gh), "run HUD v2 hub: ONE header, the pill ends a gap left of GOALS (tap) (" .. t.x .. " + " .. t.w .. ")")
+            local open = {x = t.x, y = t.y, w = t.w, h = 190}
+            check(t.x + open.w <= gh.x - R.TasksGap + 0.01, "the open pill stays left of the Goals header too")
+        else
+            check(t == pill, "flag off: the old banner / SIZE plate limits still count (pill keeps its place when squeezed)")
+        end
+    end
+    check(not R.rowPieceCounts("PhoneHud_banner", true) and not R.rowPieceCounts("PhoneHud_sizePlate", true), "undrawn pieces are no limit")
+    check(R.rowPieceCounts("PhoneHud_shop", true) and R.rowPieceCounts("PhoneHud_tellUs", true) and R.rowPieceCounts("PhoneHud_banner", false), "drawn pieces still limit")
+    -- BD-1483: 667 x 375 HUD v3 playtest (measured in Studio): Shop / Index / Music leave 100 px left of the Goals header, so the pill drops under it.
+    do
+        local phonePill = {x = 278.4, y = 72, w = 206.6, h = 44}
+        local phoneGoals = {x = 418, y = 65, w = 169, h = 44}
+        local phoneBoxes = {
+            {x = 20.2, y = 98, w = 116, h = 44}, {x = 20.2, y = 148, w = 116, h = 44}, {x = 142.2, y = 98, w = 104, h = 44}, {x = 250.2, y = 98, w = 44, h = 44},
+            {x = 20.2, y = 58, w = 103, h = 24}, {x = 126.2, y = 48, w = 44, h = 44}, {x = 448.5, y = 159.3, w = 119, h = 73.5}, {x = 599.3, y = 100.3, w = 44, h = 44},
+            {x = 599.3, y = 152.7, w = 44, h = 44}, {x = 571, y = 207, w = 70, h = 70}, {x = 162, y = 236.4, w = 50, h = 50},
+        }
+        local left = R.rowLeftLimit(phonePill, phoneBoxes, phoneGoals.x - R.TasksGap)
+        check(R.tasksRow(phonePill, phoneGoals, left) == phonePill, "phone: no room beside the Goals header (the old fix kept the pill on it)")
+        check(not clearOf(phonePill, phoneGoals), "phone: the unmoved pill really lies on the Goals header (the case is real)")
+        local below = R.tasksBelow(phonePill, phoneGoals, phoneBoxes)
+        check(below ~= phonePill and clearOf(below, phoneGoals), "phone: ONE header, the pill drops clear of the Goals header")
+        check(below.x + below.w <= phoneGoals.x + phoneGoals.w + 0.01 and below.y >= phoneGoals.y + phoneGoals.h, "phone: under the Goals header, right edges aligned")
+        check(below.w >= R.TasksMinW and below.w <= phonePill.w and below.h == phonePill.h, "phone: readable width, never wider")
+        for _, b in phoneBoxes do check(clearOf(below, b), "phone: the dropped pill stays clear of every HUD piece") end
+        check(R.tasksBelow(phonePill, {x = 700, y = 65, w = 169, h = 44}, phoneBoxes) == phonePill, "a pill clear of the Goals header does not move")
+        check(R.tasksBelow(phonePill, phoneGoals, {{x = 300, y = 113, w = 288, h = 44}}) == phonePill, "no clear spot under the header: it keeps its place")
+        check(R.tasksBelow(phonePill, nil, phoneBoxes) == phonePill, "no Goals header: no move")
+        local wide = R.tasksBelow({x = 278.4, y = 72, w = 400, h = 44}, phoneGoals, phoneBoxes)
+        check(wide.y > phoneGoals.y and wide.x >= 306 - 0.01 and wide.w <= 281.01, "a wide pill is squeezed between the Music gear and the header end, not dropped on them")
+    end
     local squeezed = R.tasksRow({x = 300, y = 79, w = 300, h = 44}, {x = 512, y = 79, w = 169, h = 44}, left)
     check(squeezed.x >= 232 and squeezed.x + squeezed.w <= 500, "squeezed between SHOP and the Goals header")
 end
@@ -205,6 +250,13 @@ MUTANTS = {
     'the Tasks pill runs over SHOP': ('            left = math.max(left, b.x + b.w + (gap or R.TasksGap))', '            left = left'),
     'the Tasks pill ignores the row': ('    if tasks.y >= goals.y + goals.h or goals.y >= tasks.y + tasks.h then return tasks end -- not on the Goals row\n', ''),
     'a sliver of a Tasks pill': ('    if w < R.TasksMinW then return tasks end\n', ''),
+    'the Tasks pill counts the undrawn banner (BD-1483)': ('    if runHud == true and R.HiddenWithRunHud[piece] == true then return false end\n', ''),
+    'the undrawn pieces list is empty (BD-1483)': ('R.HiddenWithRunHud = {banner = true, sizePlate = true}', 'R.HiddenWithRunHud = {}'),
+    'every piece is dropped (BD-1483)': ('    if runHud == true and R.HiddenWithRunHud[piece] == true then return false end\n    return true', '    return false'),
+    'the dropped pill lands on the Goals header (BD-1483)': ('    local y = goals.y + goals.h + (gap or R.TasksBelowGap)', '    local y = goals.y'),
+    'the dropped pill ignores the HUD pieces (BD-1483)': ('        if R.overlaps(moved, b) then return tasks end', '        if false then return tasks end'),
+    'the dropped pill ignores Shop / Music (BD-1483)': ('    local w = math.min(tasks.w, right - R.rowLeftLimit(row, boxes, right))', '    local w = tasks.w'),
+    'a pill that never touched the header drops (BD-1483)': ('    if not touches then return tasks end\n', ''),
     'the shield stays': ('R.GearIcon = "station_settings"', 'R.GearIcon = "shield"'),
     'the ribbon keeps its old size': ('    if bh > room then\n', '    if false then\n'),
     'the ribbon touches the head': ('R.RibbonGap = 8', 'R.RibbonGap = 0'),
@@ -259,7 +311,9 @@ def source_checks():
     objectives = read('src/client/ObjectivesPanel.luau')
     for needle in ('if ManagerRules and typeof(folded) == "Rect" then folded, openRect = besideGoals(gui, folded, openRect) end',
                    'local goals = Stack.fromRect(gui:GetAttribute("GoalsFoldedRect"))',
-                   'rules.tasksRow(box, goals, rules.rowLeftLimit(box, boxes, goals.x - rules.TasksGap))'):
+                   'rules.tasksRow(box, goals, rules.rowLeftLimit(box, boxes, goals.x - rules.TasksGap))',
+                   'if moved == box then moved = rules.tasksBelow(box, goals, boxes) end',
+                   'and rules.rowPieceCounts(name, runHud) then'): # BD-1483: undrawn banner / SIZE plate rects are no limit
         if needle not in objectives:
             errors.append('ObjectivesPanel BD-1453 wiring missing: ' + needle)
     stage = read('src/client/HatchStage.luau')

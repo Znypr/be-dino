@@ -34,15 +34,22 @@ local function besideGoals(gui: Instance, folded: Rect, openRect: any): (Rect, a
     if goals == nil then return folded, openRect end
     local box = {x = folded.Min.X, y = folded.Min.Y, w = folded.Width, h = folded.Height}
     local boxes = {}
+    local runHud = (require(Shared:WaitForChild("Config")) :: any).RunHudV3Enabled == true -- BD-1483: banner / SIZE plate rects stay published but are not drawn
     for name, value in gui:GetAttributes() do
-        if string.sub(name, 1, 9) == "PhoneHud_" then
+        if string.sub(name, 1, 9) == "PhoneHud_" and rules.rowPieceCounts(name, runHud) then
             local b = Stack.fromRect(value)
             if b then table.insert(boxes, b) end
         end
     end
     local moved = rules.tasksRow(box, goals, rules.rowLeftLimit(box, boxes, goals.x - rules.TasksGap))
+    if moved == box then moved = rules.tasksBelow(box, goals, boxes) end -- BD-1483: no room left of the Goals header (phone): drop under it
     if moved == box then return folded, openRect end
-    local open = if typeof(openRect) == "Rect" then Rect.new(moved.x, openRect.Min.Y, moved.x + moved.w, openRect.Max.Y) else openRect
+    local dy = moved.y - box.y -- 0 beside the Goals header; the open sheet moves with the pill when it dropped
+    local open = if typeof(openRect) == "Rect" then Rect.new(moved.x, openRect.Min.Y + dy, moved.x + moved.w, openRect.Max.Y + dy) else openRect
+    if dy ~= 0 and typeof(openRect) == "Rect" then -- dropped: the open sheet keeps its width (its title needs it), right edges aligned
+        local right = moved.x + moved.w
+        open = Rect.new(math.max(0, right - openRect.Width), openRect.Min.Y + dy, right, openRect.Max.Y + dy)
+    end
     return Rect.new(moved.x, moved.y, moved.x + moved.w, moved.y + moved.h), open
 end
 
