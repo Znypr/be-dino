@@ -60,10 +60,9 @@ VegetationV2.Assets = {
     veg2_volcano_boulder = {assetId = "93625416188101", tris = 700, ref = "kit_volcano", what = "ash-dusted pumice boulder with a fern sprout"},
     veg2_volcano_stump = {assetId = "99559384947949", tris = 798, ref = "kit_volcano", what = "charcoal stump with a green sprout"},
     veg2_volcano_fire_fern = {assetId = "117623704015728", tris = 900, ref = "kit_volcano", what = "fire-coloured fern shrub"},
-    veg2_volcano_crystals = {assetId = "119734351958287", tris = 700, ref = "kit_volcano", what = "amber stone crystals, lighter core, on charcoal basalt; no glow (BD-1390 Blender recolour of 107214976859144)"},
+    veg2_volcano_crystals = {assetId = "119734351958287", tris = 700, ref = "kit_volcano", sink = .4, what = "amber stone crystals, lighter core, on charcoal basalt; no glow (BD-1390 Blender recolour of 107214976859144)"},
     veg2_volcano_ash_grass = {assetId = "90131431323706", tris = 400, ref = "kit_volcano", what = "ash grass with warm tips"},
     veg2_volcano_fire_flowers = {assetId = "87669606566547", tris = 500, ref = "kit_volcano", what = "red-orange fire flowers"},
-    veg2_volcano_ledge = {assetId = "129149613550662", tris = 1000, ref = "kit_volcano", what = "cooled lava rock ledge with ash and a red-leaf plant"},
     veg2_jungle_ledge = {assetId = "79977803283463", tris = 1000, ref = "jungle_ledge", what = "mossy jungle rock ledge with vines"},
     veg2_bush_red = {assetId = "77978853272967", tris = 900, ref = "bush_berry_red", what = "green dome with small red berries"},
     veg2_bush_blue = {assetId = "99690382623326", tris = 900, ref = "bush_berry_blue", what = "green dome with small blueberries"},
@@ -216,8 +215,10 @@ local KITS = {
         small = {"veg2_volcano_stump", .5, "veg2_volcano_crystals", .3, "veg2_volcano_fire_fern"},
         leafy = {"veg2_volcano_ash_grass", .6, "veg2_volcano_fire_flowers"},
         flowers = {"veg2_volcano_fire_flowers"}, grass = {"veg2_volcano_ash_grass"},
-        boulder_s = {"veg2_volcano_boulder"}, boulder = {"veg2_volcano_boulder", .7, "veg2_volcano_ledge"},
-        ledge = {"veg2_volcano_ledge"}, -- spires keep today's grey rock pillar
+        boulder_s = {"veg2_volcano_boulder"}, boulder = {"veg2_volcano_boulder"},
+        -- BD-1390 (owner rule 2026-11-23: no stone rings or ground discs at plant bases): the ledge (a round stepped stone platform with a
+        -- plant on top) is retired; ledge slots show a boulder. Spires keep today's grey rock pillar.
+        ledge = {"veg2_volcano_boulder"},
     },
 }
 VegetationV2.Kits = KITS
