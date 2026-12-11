@@ -39,6 +39,7 @@ Everything above is switched by one flag, `CrystalPensEnabled` (default off; pla
   - the income in green under it, "+5 / min".
 
   The nearest label is readable; far ones are smaller.
+- **Built 2026-12-11 (BD-1442):** the server pays once a minute and on arrival through the one exactly-once transaction (`ProfilePens.collectPens`, one store write per player per minute); `client/PenIncomeFx` pops the green "+N" over each dino and shows the welcome line; the pad and heaps are gone.
 - **No collect pad: income comes in by itself.** Each dino sends a green "+5" floating up as it earns, and the crystal counter pops (juice rules, [245](245-juice-pass.md)). Credited by the server on its own clock, exactly once (`penClaimAt`).
 - **A sign over the pen** reads "<name>'s pen", the total "+94 / min", and "Earns while you're away (up to 4 h)".
 - **Pen spots** = how many dinos fit. Start with 4; buy more with crystals (s6), up to 12. When it is full, "Your pen is full!" shows in red.

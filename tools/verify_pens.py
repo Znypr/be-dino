@@ -327,6 +327,17 @@ def guards(t):
             continue
         if re.search(r'\.(pens|penClaimAt)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
             problems.append('pens / penClaimAt are written only by ProfilePens: ' + rel)
+    # BD-1442 (OWNER 2026-12-10 "income comes in by itself"): no collect pad, no heaps; the server pays through the one exactly-once
+    # transaction (collectPens) on its own minute and on arrival, nothing else ever adds pen crystals
+    for gone in ('CollectPad', 'Touched', 'heapShow', 'SharedCollectPad'):
+        if gone in service:
+            problems.append('BD-1442: no collect pad or heap in PenService: ' + gone)
+    if service.count('repository.collectPens(player)') != 1 or 'PenService.CreditSeconds = 60' not in t['service']:
+        problems.append('BD-1442: one credit path (collectPens) on a 60 s clock')
+    if 'PrivateState.set(player, "PenWelcomeCrystals", paid)' not in service:
+        problems.append('BD-1442: the time away is told privately on arrival')
+    if 'crystals' in code_only(t['service']).replace('PenWelcomeCrystals', ''):
+        problems.append('BD-1442: PenService never touches crystals itself')
     code = code_only(t['rules'] + t['part'] + t['service'])
     for banned in ('Robux', 'MarketplaceService', 'ProductId', 'PromptPurchase', 'DeveloperProduct', 'GetServerTimeNow', 'tick()'):
         if banned in code:

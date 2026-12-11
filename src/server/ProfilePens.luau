@@ -85,7 +85,9 @@ local function penState(profile: any)
     for i, id in best do bestDinos[i] = owned[id] end
     local live = {}
     for _, d in dinos do if d then table.insert(live, d) end end
-    return {ids = ids, dinos = dinos, rate = R.rate(live), best = best, bestDinos = bestDinos, bestRate = R.rate(bestDinos)}
+    local ownedCount = 0
+    for _ in owned do ownedCount += 1 end
+    return {ids = ids, dinos = dinos, rate = R.rate(live), best = best, bestDinos = bestDinos, bestRate = R.rate(bestDinos), full = ownedCount > R.StartPens}
 end
 
 -- What the plot shows, from the cached profile (no store request): {ids, dinos, rate, claimAt, heap, perPen}; nil while off or not loaded.
@@ -102,7 +104,7 @@ function ProfileRepository.penView(player: Player): any?
     for i, d in s.dinos do perPen[i] = if d then R.earned(R.income(d), seconds) else 0 end
     local incomes = {}
     for i, d in s.dinos do incomes[i] = if d then R.income(d) else 0 end
-    return {ids = s.ids, dinos = s.dinos, incomes = incomes, rate = s.rate, claimAt = claimAt, heap = R.earned(s.rate, seconds), perPen = perPen}
+    return {ids = s.ids, dinos = s.dinos, incomes = incomes, rate = s.rate, claimAt = claimAt, heap = R.earned(s.rate, seconds), perPen = perPen, full = s.full}
 end
 
 -- One pen transaction. collect = true pays the heap to the crystal counter; both kinds also fill the pens with the best dinos (auto-fill,
@@ -165,7 +167,7 @@ local function penTransaction(player: Player, collect: boolean): (boolean, strin
     return true, status, credit
 end
 
--- Collect every pen's crystals (the collect pad). Returns ok, status, credit.
+-- Pay every pen's grown crystals (BD-1442: called by PenService by itself once a minute and on arrival). Returns ok, status, credit.
 function ProfileRepository.collectPens(player: Player): (boolean, string, number)
     if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end
     return penTransaction(player, true)
