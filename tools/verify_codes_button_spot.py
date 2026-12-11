@@ -96,6 +96,31 @@ local spot = Spot.place({x = 666 - 128, y = 162, w = 110, h = 44}, all, 666, 317
 for _, t in tiles do assert(not overlaps(spot, t), "667x375: Codes on a right tile (a Potions tap opened Codes)") end
 for _, b in hard do assert(not overlaps(spot, b), "667x375: Codes on an always-shown HUD piece") end
 assert(spot.x >= 0 and spot.y >= 0 and spot.x + spot.w <= 666 and spot.y + spot.h <= 317, "667x375: Codes on the canvas")
+-- BD-1461 (Studio 848 x 423 = canvas 847 x 364, hub, no Tasks pill): the old HUD's TimersRect blocked the spot left of the tiles
+local m848 = {
+    ActionRect = {282.4, 265, 383.6, 309}, AdminRect = {136, 308, 256, 356}, BadgeRect = {8, 49.68, 144.6, 69.68}, ChipRect = {303.5, 220, 543.5, 268},
+    FeedbackRect = {8, 308, 128, 356}, HudRect = {8, 8, 138.2, 47.68}, NoticeRect = {8, 71.68, 137.6, 91.68}, PhoneHudAdminRect = {130.38, 10.55, 218.38, 54.55},
+    PhoneHudFeedbackRect = {24.05, 10.55, 124.05, 54.55}, PhoneHud_admin = {130.38, 10.55, 218.38, 54.55}, PhoneHud_banner = {227.27, -18.91, 619.73, 27.51},
+    PhoneHud_crystals = {24.05, 259.77, 190.05, 302.81}, PhoneHud_dinos = {24.05, 135.26, 195.05, 194.76}, PhoneHud_eggs = {24.05, 310.41, 190.05, 353.45},
+    PhoneHud_shop = {24.05, 60.58, 195.05, 120.08}, PhoneHud_sizePlate = {288.46, 31.73, 558.54, 71.82}, PhoneHud_square1 = {376.24, 266.94, 470.76, 353.45},
+    PhoneHud_tellUs = {24.05, 10.55, 124.05, 54.55}, PhoneHud_tile1 = {742.99, 11.57, 819.99, 88.57}, PhoneHud_tile2 = {742.99, 99.52, 819.99, 176.52},
+    PhoneHud_tile3 = {742.99, 187.48, 819.99, 264.48}, PhoneHud_tile4 = {742.99, 275.43, 819.99, 352.43}, PhoneHud_timers = {605.44, 262.72, 724.44, 350.07},
+    RailRect = {146.6, 8, 480.6, 68}, TimersRect = {448.27, 76, 658, 218}, ToastLaneRect = {245.78, 214.72, 601.22, 262.72}, WalletBlockRect = {489, 8, 658, 62.7},
+}
+local all8, hard8, core8, tiles8 = {}, {}, {}, {}
+for name, v in m848 do
+    assert(Spot.isBlockerName(name), name .. " is a blocker")
+    local r = {x = v[1], y = v[2], w = v[3] - v[1], h = v[4] - v[2]}
+    table.insert(all8, r)
+    if not Spot.isSoftBlockerName(name) then table.insert(hard8, r) end
+    if Spot.isCoreBlockerName(name) then table.insert(core8, r) end
+    if string.find(name, "PhoneHud_tile", 1, true) then table.insert(tiles8, r) end
+end
+assert(Spot.isCoreBlockerName("PhoneHud_tile2") and Spot.isCoreBlockerName("GoalsFoldedRect") and not Spot.isCoreBlockerName("TimersRect")
+    and not Spot.isCoreBlockerName("PhoneHud_codes"), "core = the phone HUD pieces and the hub pills")
+local spot8 = Spot.place({x = 847 - 128, y = 162, w = 110, h = 44}, all8, 847, 364, hard8, core8)
+for _, t in tiles8 do assert(not overlaps(spot8, t), "848x423: Codes on a right tile (a Fusion tap opened Codes)") end
+for _, b in core8 do assert(not overlaps(spot8, b), "848x423: Codes on a phone HUD piece") end
 local same = Spot.place({x = 300, y = 10, w = 110, h = 44}, {{x = 0, y = 0, w = 50, h = 50}}, 666, 317, {})
 assert(same.x == 300 and same.y == 10, "a clear default stays")
 print("CodesButtonSpot passed")
@@ -112,12 +137,15 @@ def scan():
     assert src.count("Spot.isBlockerName(name)") == 2, "GiftsPanel must use Spot.isBlockerName for the blockers AND the AttributeChanged re-place"
     assert 'if string.sub(name, -4) == "Rect" then' not in block, "the old Rect-only blocker filter is back (Codes sits on the right tiles)"
     # BD-1461: the hard list (no soft blockers) goes to Spot.place
-    assert 'if not Spot.isSoftBlockerName(name) then table.insert(hard, r) end' in block and 'size.X, size.Y, hard)' in block, \
+    assert 'if not Spot.isSoftBlockerName(name) then table.insert(hard, r) end' in block and 'size.X, size.Y, hard, core)' in block \
+        and 'if Spot.isCoreBlockerName(name) then table.insert(core, r) end' in block, \
         "GiftsPanel must pass the hard blockers (Codes fell onto the Potions tile at 667 x 375)"
 
 
 MUTANTS = {  # BD-1461, applied to src/shared/CodesButtonSpot.luau
-    'no second pass: Codes back on the tile': ('        local second = search(default, hard, width, height)\n        if second then return second, false end\n', ''),
+    'no fallback passes: Codes back on the tile': ('        local next = search(default, tier, width, height)\n        if next then return next, false end\n', ''),
+    'no core pass (848: on the Fusion tile)': ('for _, tier in {hard, core} do', 'for _, tier in {hard} do'),
+    'stale desktop rects are core': ('    return string.sub(name, 1, 9) == "PhoneHud_" and name ~= "PhoneHud_codes"', '    return true'),
     'the open Tasks list is hard again': ('Spot.SoftBlockers = {ObjectivesOpenRect = true}', 'Spot.SoftBlockers = {}'),
     'every piece is soft': ('return typeof(name) == "string" and Spot.SoftBlockers[name] == true', 'return typeof(name) == "string"'),
 }

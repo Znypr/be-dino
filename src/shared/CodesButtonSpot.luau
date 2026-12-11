@@ -28,19 +28,28 @@ local function clear(r: Rect, blockers: {Rect}, width: number, height: number): 
 end
 
 -- default: the old spot; blockers: HUD rectangles (canvas px); width / height: the canvas. Returns the spot and whether it is clear of every blocker.
--- BD-1461: hard = the blockers that are always on screen (blockers without the soft ones, Spot.isSoftBlockerName). When no spot is clear of
--- every blocker, the first spot clear of the hard ones is used before the default (which sat on the right tiles).
+-- BD-1461: hard = the blockers without the soft ones (Spot.isSoftBlockerName); core = only the pieces the phone HUD really draws
+-- (Spot.isCoreBlockerName). When no spot is clear of every blocker, the first spot clear of the hard ones, then of the core ones, is used
+-- before the default (which sat on the right tiles).
 local search: (Rect, {Rect}, number, number) -> Rect?
-function Spot.place(default: Rect, blockers: {Rect}, width: number, height: number, hard: {Rect}?): (Rect, boolean)
+function Spot.place(default: Rect, blockers: {Rect}, width: number, height: number, hard: {Rect}?, core: {Rect}?): (Rect, boolean)
     if clear(default, blockers, width, height) then return default, true end
     local found = search(default, blockers, width, height)
     if found then return found, true end
-    if hard then
-        if clear(default, hard, width, height) then return default, false end
-        local second = search(default, hard, width, height)
-        if second then return second, false end
+    for _, tier in {hard, core} do
+        if clear(default, tier, width, height) then return default, false end
+        local next = search(default, tier, width, height)
+        if next then return next, false end
     end
     return default, false
+end
+
+-- BD-1461 (848 x 423): the old HUD's TimersRect (448-658 x 76-218) is still published while the phone HUD draws its own timers
+-- (PhoneHud_timers), and it blocked the spot left of the tiles. Core = the phone HUD pieces and the two hub pills it draws.
+function Spot.isCoreBlockerName(name: any): boolean
+    if typeof(name) ~= "string" then return false end
+    if name == "GoalsFoldedRect" or name == "ObjectivesRect" then return true end
+    return string.sub(name, 1, 9) == "PhoneHud_" and name ~= "PhoneHud_codes"
 end
 
 -- BD-1461 (Studio QA 2026-12-11, 667 x 375 and 848 x 423 once the Tasks pill shows): the open Tasks list (ObjectivesOpenRect, 278-559 x 72-261
