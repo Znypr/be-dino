@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import profile_sources  # noqa: E402
+import rehearsal_env  # noqa: E402
 
 
 def module(path):
@@ -638,7 +639,8 @@ def script():
         ('@@COSMETIC_OWNERSHIP@@', 'src/server/CosmeticOwnership.luau'),
         ('@@REPO_MODULE@@', 'src/server/ProfileRepository.luau'),
     ]:
-        s = s.replace(token, module(path))
+        # the all-on rehearsal proves run crystals with the pens off (rehearsal_env.pens_off; empty in CI)
+        s = s.replace(token, module(path) + (rehearsal_env.pens_off() if token == '@@GAME_CONFIG@@' else ''))
     return s
 
 
