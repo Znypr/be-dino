@@ -12,7 +12,7 @@ Scope: docs/**/*.md except docs/evidence/, docs/catalog/ (generated) and docs/.o
 Paths: inside docs/kanban/rows/ a link is written relative to docs/ (the rows are rendered into docs/07-kanban.md, like
 the rows' existing links); everywhere else relative to the linking file.
 
-Never touched: code fences, `inline code`, text already inside a link, URLs and <...>, headings, YAML frontmatter, the
+Never touched: code fences, `inline code`, text already inside a link, URLs and <...>, headings, YAML frontmatter, tool-written blocks (<!-- name:begin --> ... <!-- name:end -->), the
 first table cell of a row file (tools/kanban.py parses it), the bold title at the start of a row's text cell (docs/191),
 a note's mention of itself. Only the FIRST mention per file and target is linked, and a file that already links to a
 target gets no extra link to it, so a second run changes nothing.
@@ -40,7 +40,8 @@ HEADING = re.compile(r"^\s{0,3}#{1,6}(\s|$)")
 ROW_PREFIX = re.compile(r"^(\|[^|]*\|[^|]*\|[^|]*\|)(\s*\*\*.*?\*\*)?")
 ROW_LINE = re.compile(r"^\|\s*BD-\d+\s*\|")
 ANY_MD_LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
-INLINE_CODE = re.compile(r"`+[^`\n]*?`+")
+GENERATED = re.compile(r"<!--\s*([\w-]+):(?:begin|start)\s*-->")
+INLINE_CODE =re.compile(r"`+[^`\n]*?`+")
 
 SCAN = re.compile(
     r"""
@@ -107,8 +108,19 @@ def code_free_lines(text: str):
         if j < len(lines):
             i = j + 1
     fence = None
+    generated = None  # name of a tool-written block <!-- name:begin --> ... <!-- name:end -->: a checker compares it byte for byte
     while i < len(lines):
         line = lines[i]
+        if generated:
+            if re.search(r"<!--\s*%s:end\s*-->" % re.escape(generated), line):
+                generated = None
+            i += 1
+            continue
+        gm = GENERATED.search(line)
+        if gm and fence is None:
+            generated = gm.group(1)
+            i += 1
+            continue
         m = FENCE.match(line)
         if m:
             marker = m.group(1)

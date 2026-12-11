@@ -74,6 +74,13 @@ class LinkMentionsTest(unittest.TestCase):
         b = self.read("docs/notes/b.md")
         self.assertNotIn("kanban/rows", b)
 
+    def test_generated_blocks_are_skipped(self):
+        src = "<!-- t:begin -->\nBD-227 generated\n<!-- t:end -->\nBD-227 after\n"
+        self.write("docs/notes/g.md", src)
+        lm.run(self.root, write=True)
+        self.assertEqual(self.read("docs/notes/g.md"),
+                         "<!-- t:begin -->\nBD-227 generated\n<!-- t:end -->\n[BD-227](../kanban/rows/BD-0227.md) after\n")
+
     def test_existing_link_counts_as_the_first_mention(self):
         self.write("docs/notes/c.md", "[the row](../kanban/rows/BD-0227.md) and later BD-227.\n")
         lm.run(self.root, write=True)
