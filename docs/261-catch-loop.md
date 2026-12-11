@@ -346,7 +346,8 @@ split. Everything that hurts, chases or drops is 5b and waits for the owner's fi
    (OWNER D3: a real fusion stage); the active weather's mutation at its own `chance` plus the biome mutation at 3 % (volcanic Ember,
    conifer Frost, marsh Dewdrop, badlands Seismic); colour and pattern genes rolled like an egg's. All PROVISIONAL.
 2. **The tag shows the trait** as the small second line (icon + one word, highest first: Diamond > Emerald > Gold > Shiny > mutation;
-   one word only, kid text docs/72). The wild body uses the existing looks (`MutationLook`, `LowPolyTier`, shiny sparkle).
+   one word only, kid text docs/72). The wild body uses the existing looks (`MutationLook`, `LowPolyTier`, shiny sparkle); a wild Gold
+   dino uses the baked gold textures when `GoldBakedTexturesEnabled` is on (BD-1424), else today's gold look (LEAD 2026-12-11).
 3. **The caught copy keeps its traits:** settlement credits a stage catch to `collection[species].gold/emerald/diamond` (the existing
    fusion counters) and the identity record stores shiny / mutation / genes as additive fields; plain catches stay exactly as slice 1.
    Nothing stored is rewritten; flag off = slice 1 settlement byte for byte.
@@ -361,7 +362,8 @@ and featured x2 within 1 % over 100k rolls, the weather boost, a stage catch cre
 slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and the caught Gold copy in My Dinos.
 
 **Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
-**Pounce** (LEAP back as a catch lunge, gap 3) needs an owner call too: CoreFocus hid that button on purpose (BD-1389).
+**Pounce** (LEAP back as a catch lunge, gap 3): HOLD, parked with 5b (LEAD 2026-12-11: simplify and polish first; a new button breaks
+"each UI one job" while catching is plain touch-to-catch; CoreFocus hid LEAP on purpose, BD-1389).
 
 **Slice 6: UI, feel, leaderboards.** SIZE plate with your number and word, run summary "You kept 4 dinos!", tutorial goals ("Catch a dino", "Bring
 3 dinos home" in ObjectiveConfig), leaderboards "Best catch today" and "Rare catches" (gap 10: existing `Leaderboards.luau` /
