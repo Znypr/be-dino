@@ -181,6 +181,9 @@ inside the run), so the size number stays the thing that matters.
   Raptor 78 is +20 % on the next start), repeat. Path (b) climbs without much eating; path (a) can skip ahead.
 - The HUD SIZE plate (GrowthStarEnabled, CODE) shows your number big ("SIZE 84") with your word under it; a "+N" pops as you eat (BD-1231
   growth pop, CODE). One HUD ladder only: with the catch loop on, the plate shows the number instead of BIGGER/BIG/HUGE/GIANT (slice 6).
+  BD-1467 (`RunHudV3Enabled`, OWNER 2026-12-11 "Yes, build it"): the SIZE plate and the grow hint leave the run HUD; your number
+  (`WildCatchRules.playerNumber`) sits bottom-left one row above CRYSTALS with a "+N" pop and a "BIG!" pop on a new step, and a dino card
+  top-left shows your portrait, name and word chips. See [115](115-decisions-log.md).
 - Single balance knob: an optional catch-mode food boost `WildCatchFoodBoost = 1.0` (slice 7 retunes from telemetry if runs drift past 3 minutes).
 - Eggs from food (owner decision BD-418, `FoodCatchRate = 12/500`) stay in slices 1-6 (section 5.7).
 
