@@ -17,6 +17,8 @@ numbers in Shared/SaeMenuRules (run here at 720 p against the docs/246 targets a
 ShopScreens and DinoIndexScreens hand over only with the flag on (flag off = the old pages: the hand-over line does nothing), kid words
 (no "%", no multiplier), kit pictures only, no remote and no Robux path in the screens; MUTANTS put each defect back and the checks must
 fail (--no-mutants skips them).
+BD-1455 (Studio QA 2026-12-11): canvases under the 58 px top bar (667 x 317, 844 x 332, 848 x 365): the Crystal Shop rail and the Potion Shop rail
+stay on screen with no tab over the next one (the icon may shrink to MinRailIcon, the tap slot stays 44+); FRAME_MUTANTS for SaeFrameRules.
 BD-1457 (lead 2026-12-11, ONE shop look): Auras / Trails / Eggs are the kit window with the whole rail (SaeFrameRules.category / pageButton,
 ShopSaeLanding.category), behind the same flag; SHOP_PAGE_MUTANTS.
 Usage: python tools/verify_sae_frame.py --runner luau.exe"""
@@ -101,7 +103,7 @@ local stripe = K.headerPieces(700, 95)[3]
 check(stripe.cropX == K.Header.stripes.x and math.abs(stripe.x + (K.Header.stripes.first - K.Header.stripes.x) * 95 / 85 - 0.38 * 700) <= 2, "the first shine stripe at 38 % of the header")
 
 -- every size: text floor, tap targets, inside the window / screen
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh = size[1], size[2]
     local tag = sw .. "x" .. sh
     local l = R.layout(sw, sh, 3, size[3])
@@ -109,7 +111,14 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
     for _, t in {l.titleSize, l.cardTitle, l.buttonText, l.rail.labelSize, l.rarityText} do check(t >= 19, tag .. ": text >= 19 px") end
     if l.line then check(l.lineText >= 19, tag .. ": card line >= 19 px") end
     check(l.close >= 48 and l.close <= l.headerH, tag .. ": X >= 48 px inside the header")
-    check(l.button >= 44 and l.rail.icon >= 44, tag .. ": buttons and tab icons >= 44 px")
+    -- BD-1455: on a canvas too short for five 44 px icons + words the icons give up height (>= MinRailIcon), the tap slot stays 44+
+    check(l.button >= 44 and l.rail.icon >= (if l.rail.squeezed then R.MinRailIcon else 44), tag .. ": buttons and tab icons >= 44 px")
+    if sw == 1280 and sh == 720 then check(not l.rail.squeezed and l.rail.icon >= 44, "1280x720: the approved rail, never squeezed") end
+    for i, s in l.rail.slots do
+        check(s.h >= 44, tag .. ": tab tap slot >= 44 px")
+        local nxt = l.rail.slots[i + 1]
+        if nxt then check(s.y + s.h <= nxt.y, tag .. ": tab " .. i .. " ends above the next one") end
+    end
     check(win.x >= 0 and win.y >= 0 and win.x + win.w <= sw and win.y + win.h <= sh, tag .. ": window on screen")
     for _, c in l.cards do
         check(c.x >= l.frameInset and c.y >= l.headerInset + l.headerH and c.x + c.w <= win.w - l.frameInset and c.y + c.h <= win.h - l.frameInset, tag .. ": card inside the frame")
@@ -288,7 +297,7 @@ check(f == 4 and l == 6 and n == 2, "page 2 of six offers = 4..6")
 f, l, n = M.page(6, 9, 3)
 check(f == 4 and n == 2, "a page past the end is the last page")
 -- every size: floors, inside the window and the screen
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh, inset = size[1], size[2], size[3]
     local tag = sw .. "x" .. sh
     for _, L in {M.indexLayout(sw, sh, inset)} do
@@ -316,7 +325,7 @@ local Zl = M.indexZonesLayout(1280, 720, 0, 3)
 check(near(Zl.window.h / 720, .62, .64) and near(Zl.window.w / Zl.window.h, 1.85, 1.95), "zones Index window 63 % H, about 1.9 x as wide as high")
 check(near(Zl.titleSize / math.floor(720 * 0.053 + 0.5), 1.15, 1.21), "zones Index title 15-20 % bigger")
 check(near(Zl.zonePanel.w / Zl.window.w, .15, .19) and near(Zl.panel.w / Zl.window.w, .21, .25), "zone panel about 17 %, right column about 23 % of the window")
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh, inset = size[1], size[2], size[3]
     local tag = "zones " .. sw .. "x" .. sh
     local L = M.indexZonesLayout(sw, sh, inset, 3)
@@ -397,7 +406,7 @@ for kind, word in M.SuperWords do check(not string.find(word, "[%d%%]"), "super 
 check(M.count(3) == "x3" and M.shortName("Swift Sip") == "Swift" and M.shortName("Titan") == "Titan" and M.lasts(300) == "Lasts 5 min", "x3, short names, Lasts 5 min")
 check(M.TimerColour[1] >= 240 and M.TimerColour[2] >= 200 and M.TimerColour[3] < 120, "the timer yellow (the picture)")
 -- every size: floors, everything fits, inside the window and the screen
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh, inset = size[1], size[2], size[3]
     local tag = sw .. "x" .. sh
     local p = M.potionLayout(sw, sh, inset)
@@ -415,9 +424,14 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
         local half = #M.TimerSample * 0.5 * t.size / 2
         check(t.x + t.w / 2 - half >= g.x + g.w and t.x + t.w / 2 + half <= cx, tag .. ": the timer words between the arrow and the X")
     end
-    for _, tab in M.PotionRail do
+    for i, tab in M.PotionRail do
         local s = p.rail[tab]
-        check(s.x >= win.w and win.x + s.x + s.w <= sw and win.y + s.y >= 0 and win.y + s.y + s.h <= sh and s.icon >= 44 and s.label >= 19, tag .. ": rail." .. tab .. " right of the window, on screen, icon 44+")
+        -- BD-1455: a short canvas may shrink the icon (>= MinRailIcon); the tap slot stays 44+ and never runs into the next tab
+        check(s.x >= win.w and win.x + s.x + s.w <= sw and win.y + s.y >= 0 and win.y + s.y + s.h <= sh and s.icon >= M.MinRailIcon and s.label >= 19 and s.h >= 44, tag .. ": rail." .. tab .. " right of the window, on screen, tap slot 44+")
+        check(s.icon + s.label + 2 <= s.h, tag .. ": rail." .. tab .. " icon and word inside its slot")
+        local nxt = M.PotionRail[i + 1]
+        if nxt then check(s.y + s.h <= p.rail[nxt].y, tag .. ": rail." .. tab .. " ends above rail." .. nxt .. " (the icon sat on the word above)") end
+        if sh >= 600 then check(s.icon >= 44, tag .. ": rail." .. tab .. " icon 44+ on a tall screen") end
     end
 end
 if #fails > 0 then error("potion shop FAILED:\n" .. table.concat(fails, "\n")) end
@@ -525,7 +539,16 @@ LUAU_MUTANTS = {
     'text under 19 px on a phone': ('local function text(capPct: number, fh: number): number return math.max(M.MinText,', 'local function text(capPct: number, fh: number): number return math.max(12,'),
     'the zone buttons inside the window': ('local railX = win.x + winW + railGap', 'local railX = win.x + winW - 60'),
     'the zones title not bigger': ('local titleSize = math.clamp(round(h * 0.063), 30, 46)', 'local titleSize = math.clamp(round(h * 0.053), 26, 40)'),
-    'the CLAIM button under 44 px': ('local rButton = math.max(M.MinTap, round(h * 0.062))', 'local rButton = round(h * 0.05)'),
+    'the potion rail keeps the picture pitch (icons over the words)': ('local railPitch = math.max(round(S.rail.pitch / 100 * winH), railSlotH + 2)', 'local railPitch = round(S.rail.pitch / 100 * winH)'),
+    'the potion rail runs off a short screen': ('    if (railCount - 1) * railPitch + railSlotH > railRoom then\n', '    if false then\n'),
+    'the potion rail icon fills the slot': ('math.min(math.max(M.MinTap, first.h - railLabel - 2), railSlotH - railLabel - 2))', 'math.max(M.MinTap, first.h - railLabel - 2))'),
+    'the CLAIM button under 44 px':('local rButton = math.max(M.MinTap, round(h * 0.062))', 'local rButton = round(h * 0.05)'),
+}
+
+
+FRAME_MUTANTS = {  # BD-1455, applied to src/shared/SaeFrameRules.luau
+    'the shop rail never squeezes (Potions off the bottom)': ('    local squeezed = railH > guiH - 8\n', '    local squeezed = false\n'),
+    'the squeezed rail keeps its 44 px icons': ('        icon = math.max(R.MinRailIcon, slotH - labelSize - 2)\n', ''),
 }
 
 
@@ -622,3 +645,18 @@ if __name__ == '__main__':
         if result.returncode or 'passed' not in result.stdout:
             print(result.stderr)
             sys.exit(1)
+        # BD-1455: the Crystal Shop rail on a short canvas (Studio 667 x 375 under the top bar: Potions ran off the bottom)
+        if not args.no_mutants:
+            frame = read('src/shared/SaeFrameRules.luau')
+            survived = []
+            for name, (old, new) in FRAME_MUTANTS.items():
+                assert old in frame, f'frame mutant {name!r}: the text is not in SaeFrameRules'
+                bad = '(function()\n' + frame.replace(old, new, 1).replace('export type', 'type') + '\nend)()\n'
+                path.write_text('local R=' + bad + 'local K=' + module('src/shared/ShopKit2.luau') + LUAU, encoding='utf-8')
+                r = subprocess.run([args.runner, str(path)], capture_output=True, text=True, encoding='utf-8')
+                if r.returncode == 0 and 'passed' in r.stdout:
+                    survived.append(name)
+            if survived:
+                print('sae frame: MUTANTS SURVIVED:\n' + '\n'.join(survived))
+                sys.exit(1)
+            print(f'sae frame: {len(FRAME_MUTANTS)} rail mutants caught')
