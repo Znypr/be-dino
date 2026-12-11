@@ -372,6 +372,15 @@ runScenario(function(env, server)
         check("no egg left in the queue after revealing " .. id, left == 0, left)
         report(string.format("hatch user %d: %d revealed, %d Cracked (failed)", id, s.revealed, s.failed))
     end
+    -- OWNER 2026-12-11 "Yes, turn pens on" (docs/266): with CrystalPensEnabled runs pay no crystals; the pens do. Here the pens open with
+    -- the first hatched dinos (the auto-fill PenService does on arrival); the shop phase collects what they earned over the session.
+    local PENS = PLAYTEST.CrystalPensEnabled == true
+    if PENS then
+        for _, id in ids do
+            local ok, status = Repo.refreshPens(players[id])
+            check("pens open with the first dinos " .. id, ok == true, status)
+        end
+    end
 
     -- phase 4: rare hatch through RareHatchService (real settled-outcome shape) and its rate limits
     local legendary
@@ -455,7 +464,11 @@ runScenario(function(env, server)
     end
     local big = env.committed[second[3004].runId].outcome
     check("the long run is capped at RunEggMaxPerRun", second[3004].catches <= Config.RunEggMaxPerRun and second[3004].catches >= 100, second[3004].catches)
-    check("nest overflow: nests beyond the five spots became crystals", (big.nestCrystals or 0) > 0 and big.nestFull == true, tostring(big.nestCrystals))
+    if PENS then -- docs/266 s3: with the pens on, nest overflow pays no crystals (the pens are the one crystal source)
+        check("nest overflow pays no crystals with the pens on", (big.nestCrystals or 0) == 0 and big.nestFull == true, tostring(big.nestCrystals))
+    else
+        check("nest overflow: nests beyond the five spots became crystals", (big.nestCrystals or 0) > 0 and big.nestFull == true, tostring(big.nestCrystals))
+    end
     check("nest overflow pays NestOverflowCrystals each", (big.nestCrystals or 0) % Config.NestOverflowCrystals == 0)
     local nestCount = #profileOf(3004).eggNests
     check("never more nests than the storage capacity", nestCount <= Config.NestStorageCapacity, nestCount)
@@ -471,6 +484,15 @@ runScenario(function(env, server)
     end
 
     -- phase 6: shops. crystals buy an aura; Fast travel needs 500
+    local function collectPens(id)
+            local ok, status, paid = Repo.collectPens(players[id])
+            local view = Repo.penView(players[id])
+            check("pens pay the session's income " .. id, ok == true and (paid or 0) > 0, tostring(status) .. " " .. tostring(paid))
+            report(string.format("pens user %d: +%d / min, %d crystals paid over the session", id, view and view.rate or 0, paid or 0))
+    end
+    -- the pens pay what they earned since they opened (the same exactly-once transaction PenService runs every minute); user 3003 is
+    -- the "not yet 500 crystals" player of the perk check, so its pens are collected right after that check
+    if PENS then for _, id in ids do if id ~= 3003 then collectPens(id) end end end
     local progress = server.Rules.upgrade(profileOf(3004))
     report(string.format("user 3004 crystals before shopping: %d (perk costs %d)", progress.crystals, server.require(node("src/shared/ProgressionConfig")).Perks[1].price))
     local hubStation = "nests"
@@ -482,6 +504,7 @@ runScenario(function(env, server)
     local PERK = PLAYTEST.FastTravelPerk == true
     local okPoor, statusPoor = Repo.progressionAction(p3, "buyPerk", "fastTravel", "smoke-poor")
     local p3Crystals = server.Rules.upgrade(profileOf(3003)).crystals
+    if PENS then collectPens(3003) end
     local okAura, statusAura = Repo.progressionAction(p1, "buyAura", "meadow", "smoke-aura", false)
     local crystals1 = server.Rules.upgrade(profileOf(3001)).crystals
     check("two normal runs buy a first aura (crystal shop)", okAura == true, statusAura)

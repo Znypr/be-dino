@@ -8,7 +8,9 @@
 --     player's pens by itself through ProfilePens.collectPens (exactly once by the stored clock; a minute of income = one store write), and
 --     bumps the plot's "CreditTick" so client/PenIncomeFx pops a green "+N" over each dino (the crystal counter pops by itself, JuicePass).
 --     On join the time away (up to 4 h) is credited at once and told by the private PenWelcomeCrystals ("Your dinos earned N crystals!");
---   * the sign's small line says "Your pen is full!" in red while the player owns more dinos than the pen has spots;
+--   * the sign's small line says "Earns while you're away (up to 4 h)" (docs/266 s6.1 B, LEAD 2026-12-11: no red "full" line; buying spots, slice 3,
+--     brings a green "More room" line shown only when the next spot is affordable);
+--   * the one-time starter gift (docs/266 s6.1 A) is told by the private PenStarterGift;
 --   * every RefreshSeconds a plot whose stored pens are not the best dinos any more asks refreshPens (auto-fill, docs/266 s4).
 -- BD-1437: the pens stand in the homes room behind the hub (CaveHubLayout.Homes, OWNER "Yes, room A"): one 44 x 32 pen per player with the
 -- Blender kit fence (BD-1438, Shared/PenKitArt), a grass floor, the kit sign board behind the pen ("<name>'s pen", "+N / min", away line) and
@@ -150,7 +152,7 @@ function PenService.start(repository: any)
     end
     -- Sign text on the kit board (both faces): the name big, "+N / min" big and green, the away line small (lead 2026-12-10: readable at the
     -- reference frame-01 distance).
-    local SignText = {name = Color3.new(1, 1, 1), rate = Color3.fromRGB(116, 236, 84), away = Color3.fromRGB(255, 246, 226), full = Color3.fromRGB(255, 92, 72), stroke = Color3.fromRGB(58, 34, 18)}
+    local SignText = {name = Color3.new(1, 1, 1), rate = Color3.fromRGB(116, 236, 84), away = Color3.fromRGB(255, 246, 226), stroke = Color3.fromRGB(58, 34, 18)}
     local function signLabel(parent: Instance, text: string, y: number, h: number, color: Color3, stroke: number): TextLabel
         local t = Instance.new("TextLabel")
         t.BackgroundTransparency, t.Size, t.Position = 1, UDim2.fromScale(0.9, h), UDim2.fromScale(0.05, y)
@@ -166,19 +168,23 @@ function PenService.start(repository: any)
     type Plot = {index: number, model: Model, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, signAway: {TextLabel}, owner: Player?, base: CFrame}
     local plots: {Plot} = {}
     local byPlayer: {[Player]: Plot} = {}
-    local AwayText, FullText = "Earns while you're away (up to 4 h)", "Your pen is full!"
-    -- BD-1443 (Studio 2026-12-11: the red line was unreadable in the away line's thin slot): a full pen gives "Your pen is full!" a big
-    -- slot under a smaller rate line; otherwise the rate is big and the away line small, as before.
-    local function setAway(plot: Plot, full: boolean)
+    local AwayText = "Earns while you're away (up to 4 h)"
+    -- docs/266 s6.1 B (LEAD 2026-12-11): no red "Your pen is full!" (a scolding first message, and nothing to buy yet). `more` (slice 3) is a
+    -- friendly green line in the big slot (BD-1443 layout) under a smaller rate line; nil = the rate big and the away line small.
+    local function setAway(plot: Plot, more: string?)
+        local big = more ~= nil
         for _, t in plot.signRate do
-            t.Size, t.Position = UDim2.fromScale(0.9, if full then 0.24 else 0.33), UDim2.fromScale(0.05, if full then 0.5 else 0.55)
+            t.Size, t.Position = UDim2.fromScale(0.9, if big then 0.24 else 0.33), UDim2.fromScale(0.05, if big then 0.5 else 0.55)
         end
         for _, t in plot.signAway do
-            t.Text, t.TextColor3 = if full then FullText else AwayText, if full then SignText.full else SignText.away
-            t.Size, t.Position = UDim2.fromScale(0.9, if full then 0.2 else 0.09), UDim2.fromScale(0.05, if full then 0.76 else 0.89)
+            t.Text, t.TextColor3 = if more then more else AwayText, if big then SignText.rate else SignText.away
+            t.Size, t.Position = UDim2.fromScale(0.9, if big then 0.2 else 0.09), UDim2.fromScale(0.05, if big then 0.76 else 0.89)
             local stroke = t:FindFirstChildOfClass("UIStroke")
-            if stroke then stroke.Thickness = if full then 2 else 1 end
+            if stroke then stroke.Thickness = if big then 2 else 1 end
         end
+    end
+    local function gifted(player: Player, gift: any) -- docs/266 s6.1 A: tell the one-time starter gift (the client shows it at the pens)
+        if type(gift) == "number" and gift > 0 then PrivateState.set(player, "PenStarterGift", gift) end
     end
     local nextCredit: {[Player]: number} = {}
 
@@ -347,7 +353,7 @@ function PenService.start(repository: any)
         if not view then return end
         for _, t in plot.signName do t.Text = player.DisplayName .. "'s pen" end
         for _, t in plot.signRate do t.Text = R.rateText(view.rate) end
-        setAway(plot, view.full == true)
+        setAway(plot, nil)
         for i, pen in plot.pens do
             local dino = view.dinos[i]
             local id = if dino then dino.id else nil
@@ -377,8 +383,9 @@ function PenService.start(repository: any)
     local function credit(player: Player): number
         local view = repository.penView(player) -- cached: nothing grown asks nothing (no store request)
         if not view or view.heap <= 0 then return 0 end
-        local ok, status, paid = repository.collectPens(player)
+        local ok, status, paid, gift = repository.collectPens(player)
         if not ok then warn("[Be Dino] pen credit: " .. tostring(status)) return 0 end
+        gifted(player, gift)
         if paid > 0 then player:SetAttribute("LastPenCollect", paid) end
         return paid
     end
@@ -386,7 +393,8 @@ function PenService.start(repository: any)
     local function joined(player: Player)
         local function ready()
             if player:GetAttribute("ProfileState") ~= "Loaded" or byPlayer[player] then return end
-            pcall(repository.refreshPens, player)
+            local _, _, _, gift = pcall(repository.refreshPens, player)
+            gifted(player, gift)
             claimPlot(player)
             -- BD-1442: the time away (up to 4 h, docs/266 s5.5) is credited at once on arrival and told once
             local ok, paid = pcall(credit, player)
@@ -422,7 +430,10 @@ function PenService.start(repository: any)
             for _, plot in plots do
                 local owner = plot.owner
                 if owner and owner.Parent then
-                    if refresh and repository.pensStale(owner) then pcall(repository.refreshPens, owner) end
+                    if refresh and repository.pensStale(owner) then
+                        local _, _, _, gift = pcall(repository.refreshPens, owner)
+                        gifted(owner, gift)
+                    end
                     pcall(showPlot, plot)
                 end
             end

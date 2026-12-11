@@ -14,12 +14,14 @@ def read(path):
 
 
 class PenTests(unittest.TestCase):
-    def test_flag_ships_off_in_every_profile(self):
+    def test_flag_off_by_default_on_in_playtest(self):
         import release_profiles as profiles
         text = read('src/shared/Config.luau')
         self.assertIn('    CrystalPensEnabled = false,\n', text)
-        for name in ('default', 'playtest'):
-            self.assertNotIn('CrystalPensEnabled = true', profiles.apply_profile(text, name)[0], name)
+        self.assertNotIn('CrystalPensEnabled = true', profiles.apply_profile(text, 'default')[0])
+        # OWNER 2026-12-11 "Yes, turn pens on": the playtest and the all-on rehearsal carry the pens
+        for name in ('playtest', 'all-on-rehearsal'):
+            self.assertIn('CrystalPensEnabled = true', profiles.apply_profile(text, name)[0], name)
 
     def test_source_guards(self):
         import verify_pens

@@ -11,7 +11,8 @@ local VegetationV2 = {}
 
 -- key -> published Model id (numeric string; nothing invented), triangles cap given to generate_mesh, reference picture, what it is.
 VegetationV2.Assets = {
-    veg2_tree_flower = {assetId = "77092440397911", tris = 1500, ref = "tree_flower", what = "rounded flower tree, white blossoms, mushrooms at the foot"},
+    -- BD-1390 (owner rule 2026-11-23, no ground discs at plant bases): Blender rework of 77092440397911 without the turf disc and mushrooms.
+    veg2_tree_flower = {assetId = "98626848596470", tris = 1500, ref = "tree_flower", what = "rounded flower tree, white blossoms, roots straight into the ground"},
     veg2_tree_twisty = {assetId = "76763874077682", tris = 2500, ref = "tree_twisty_landmark", what = "big twisty-trunk tree with vines and pink flowers"},
     veg2_tree_fruit = {assetId = "109141890199115", tris = 1500, ref = "tree_fruit_orange", what = "fruit tree with oranges"},
     -- BD-1311 (owner 2026-11-23: "more trees more variations and remodel some current trees that look too geometric"): the layered cone pines
