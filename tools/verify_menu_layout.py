@@ -111,7 +111,14 @@ MUTANTS = {
         'ShopCards': [('local rarityW = wide(data.chip.text, 104)', 'local rarityW = 104')],
     },
     'BUY and CANCEL touch on the aura confirm page': {
-        'ShopScreens': [('button(body,if toybox then toybox.cancel else "CANCEL",290,261+buyH+19,510,buttonH(45),', 'button(body,if toybox then toybox.cancel else "CANCEL",290,337,510,45,')],
+        'ShopScreens': [('button(body,if toybox then toybox.cancel else "CANCEL",290,261+buyH+19,510,cancelH,', 'button(body,if toybox then toybox.cancel else "CANCEL",290,337,510,45,')],
+    },
+    # BD-1463 (Studio QA 2026-12-11): CANCEL at y 338 of a 317 px canvas at 667 x 375
+    'the aura confirm always stacks (CANCEL below the visible body at 667 x 375)': {
+        'ShopScreens': [('local stacked=261+buyH+19+cancelH<=bodyH', 'local stacked=true')],
+    },
+    'the side-by-side row keeps the desktop y (CANCEL off screen)': {
+        'ShopScreens': [('local rowY=if stacked then 261 else math.min(261,bodyH-buyH-6)', 'local rowY=261')],
     },
     'BUY and CANCEL touch on the potion confirm page': {
         'ShopScreens': [('button(body,"CANCEL",290,263+buyH+18,510,buttonH(44),', 'button(body,"CANCEL",290,339,510,44,')],

@@ -277,7 +277,9 @@ def source_checks():
                    'coverButton.Activated:Connect(function() panel.Visible = false end)',
                    'release = require(script.Parent:WaitForChild("MenuManager")).acquire(u)',
                    'close.Activated:Connect(function() panel.Visible = false end)',
-                   'open.Visible = allowed and (Manager == nil or Manager.giftsState(true, panel.Visible).button)'):
+                   'open.Visible = allowed and (Manager == nil or Manager.giftsState(true, panel.Visible).button)',
+                   # BD-1463: the dim covers the 58 px top bar too
+                   'c.Position, c.Size = UDim2.fromOffset(0, -inset.Y), UDim2.new(1, 0, 1, inset.Y)'):
         if needle not in gifts:
             errors.append('GiftsPanel BD-1458 wiring missing: ' + needle)
     hs = read('src/client/HatchStageWatch.client.luau')
