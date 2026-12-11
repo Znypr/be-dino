@@ -44,7 +44,6 @@ VegetationV2.Assets = {
     veg2_desert_flowers = {assetId = "94345384129402", tris = 500, ref = "kit_desert", what = "pink and yellow desert flowers"},
     veg2_desert_bones = {assetId = "96210042686377", tris = 700, ref = "kit_desert", what = "bleached dino rib bones in a sand mound"},
     veg2_desert_spire = {assetId = "133332310281004", tris = 1198, ref = "kit_desert", what = "red striped mesa rock spire"},
-    veg2_desert_ledge = {assetId = "78999617003904", tris = 1000, ref = "kit_desert", what = "low sandstone ledge with a small cactus"},
     veg2_tundra_pine = {assetId = "119655066986735", tris = 1198, ref = "kit_tundra", what = "snowy pine with soft snow caps"},
     veg2_tundra_frost_tree = {assetId = "94552299953576", tris = 1500, ref = "kit_tundra", what = "frosted tree, white trunk, snowy teal crown"},
     veg2_tundra_berry_bush = {assetId = "84346387380367", tris = 900, ref = "kit_tundra", what = "snowy holly bush with red berries"},
@@ -198,8 +197,10 @@ local KITS = {
         small = {"veg2_desert_bones", .15, "veg2_desert_barrel", .5, "veg2_desert_grass"},
         leafy = {"veg2_desert_grass", .6, "veg2_desert_flowers"},
         flowers = {"veg2_desert_flowers"}, grass = {"veg2_desert_grass"},
-        boulder_s = {"veg2_desert_bones"}, boulder = {"veg2_desert_ledge"},
-        spire = {"veg2_desert_spire"}, ledge = {"veg2_desert_ledge"},
+        -- BD-1390 LEAD (owner rule 2026-11-23: no base plates at plant bases): the sandstone ledge (a slab with a cactus on top) is retired;
+        -- boulder and ledge slots show the bone mound or the mesa rock. Overturn: put veg2_desert_ledge back in these lists.
+        boulder_s = {"veg2_desert_bones"}, boulder = {"veg2_desert_bones", .5, "veg2_desert_spire"},
+        spire = {"veg2_desert_spire"}, ledge = {"veg2_desert_spire"},
     },
     tundra = {
         tree = {"veg2_tundra_pine", .6, "veg2_tundra_frost_tree"},
@@ -327,7 +328,7 @@ VegetationV2.LandmarkKit = table.freeze({
 -- The meadow is today's map (no entry). tools/verify_vegetation_v2.py checks every fill key is answered in every biome with a real key.
 VegetationV2.FillKit = table.freeze({
     jungle = table.freeze({fill_edge_stones = "own", fill_flower_patch = "own", fill_log = "own", fill_pebbles = "own"}),
-    desert = table.freeze({fill_edge_stones = "veg2_desert_ledge", fill_flower_patch = "veg2_desert_flowers", fill_log = "veg2_desert_bones", fill_pebbles = "own"}),
+    desert = table.freeze({fill_edge_stones = false, fill_flower_patch = "veg2_desert_flowers", fill_log = "veg2_desert_bones", fill_pebbles = "own"}),
     tundra = table.freeze({fill_edge_stones = "veg2_tundra_boulder", fill_flower_patch = "veg2_tundra_snowdrops", fill_log = "veg2_tundra_snow_mound", fill_pebbles = "own"}),
     volcano = table.freeze({fill_edge_stones = "veg2_volcano_boulder", fill_flower_patch = "veg2_volcano_fire_flowers", fill_log = "veg2_volcano_stump", fill_pebbles = "own"}),
 })
