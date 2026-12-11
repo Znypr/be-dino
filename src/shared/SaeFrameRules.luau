@@ -27,6 +27,7 @@ R.Top, R.Bottom = 0.16, 0.88
 R.MinText = 19
 R.MinTap = 44
 R.MinClose = 48
+R.MinRailIcon = 32 -- BD-1455: the smallest rail icon on a very short canvas (its tap slot, icon + word, is still >= 44 px)
 R.MaxCards = 3
 R.Title = "Crystal Shop"
 R.Ink = {13, 15, 20} -- ToyboxKit.Outline: every outline and word drop
@@ -123,11 +124,46 @@ function R.featured(d: any): {{tab: string, item: any?, price: number?, state: s
     return out
 end
 
+-- BD-1457 (Studio QA 2026-12-11, lead: ONE shop look): the Auras / Trails / Eggs pages are the same kit window as Featured, three cards a
+-- page, the rail outside (so Featured and Potions stay one tap away), a grey ">" page arrow left of the X when there is more than one page.
+-- d = {items, owned, equipped, level}. Each entry is {tab, item, price?, state, level?}: "equipped" (worn), "owned" (tap = wear it),
+-- "locked" (a trail above the player's level: grey "Level N"), "buy" (tap = the purchase confirm). Returns entries, page, pages.
+R.PerPage = 3
+R.ChancesTitle, R.ChancesLine = "Chances", "What can hatch?" -- the Eggs page: the odds card (opens the Chances page)
+R.PerkTitle, R.PerkLine = "Fast travel", "Zip to the shops!" -- the Eggs page: the fast travel perk card (as the old Eggs page)
+R.PageWord = ">" -- kidtext-ok: the page arrow (as the Potion Shop)
+function R.category(tab: string, d: any, page: number?): ({any}, number, number)
+    local items = d.items or {}
+    local pages = math.max(1, math.ceil(#items / R.PerPage))
+    local p = math.clamp(page or 1, 1, pages)
+    local out = {}
+    for i = (p - 1) * R.PerPage + 1, math.min(#items, p * R.PerPage) do
+        local item = items[i]
+        local mine = type(d.owned) == "table" and d.owned[item.id] == true
+        local state = if mine and d.equipped == item.id then "equipped" elseif mine then "owned"
+            elseif tab == "trails" and (item.level or 1) > (d.level or 1) then "locked" else "buy"
+        table.insert(out, {tab = tab, item = item, state = state, level = item.level,
+            price = if state == "buy" and type(item.price) == "number" and item.price > 0 then item.price else nil})
+    end
+    return out, p, pages
+end
+
 -- The word on a card's button for a state that is not "buy" (kid words).
 function R.buttonWord(entry: any): string
     if entry.state == "locked" then return "Level " .. tostring(entry.level or 1) end
     if entry.state == "soon" then return "Coming soon" end
+    if entry.state == "equipped" then return "Wearing" end
+    if entry.state == "owned" then return "Wear" end
+    if entry.state == "buy" and entry.price == nil and entry.item ~= nil then return "Free" end
     return "OPEN"
+end
+
+-- BD-1457: the page arrow in the header, left of the X (window px; lay = R.layout). Same 44 px grey kit button as the Potion Shop's.
+function R.pageButton(lay: any): {x: number, y: number, w: number, h: number}
+    local hi, headerW = lay.headerInset, lay.window.w - 2 * lay.headerInset
+    local xInset = math.floor((lay.headerH - lay.close) / 2)
+    local closeX = hi + headerW - xInset - lay.close
+    return {x = closeX - 8 - R.MinTap, y = hi + math.floor((lay.headerH - R.MinTap) / 2), w = R.MinTap, h = R.MinTap}
 end
 
 -- The rarity of a featured entry's card (kit 2 card colour): the item's rarity; the egg on the gold (Legendary) card.
@@ -156,7 +192,7 @@ export type Layout = {
     window: Rect, frameInset: number, headerInset: number, headerH: number, close: number, titleSize: number,
     pad: number, cards: {Rect}, edge: number, nameH: number, cardTitle: number, rarityText: number, rarityH: number, line: boolean, lineH: number,
     lineText: number, stripInset: number, innerGap: number, art: number, artTop: number, button: number, buttonInset: number, buttonText: number, priceIcon: number,
-    rail: {x: number, y: number, icon: number, selectedIcon: number, labelSize: number, gap: number, colW: number, slots: {Rect}},
+    rail: {x: number, y: number, icon: number, selectedIcon: number, labelSize: number, gap: number, colW: number, slots: {Rect}, squeezed: boolean},
 }
 
 -- The approved Aura Shop window (1544x720 phone shot), measured: window 725x517 from 16 % to 88 % of the screen (w / h = 1.40); header
@@ -226,6 +262,17 @@ function R.layout(w: number, guiH: number, cards: number, inset: number?): Layou
     local slotH = icon + labelSize + 2
     local n = #R.RailTabs
     local railH = n * slotH + (n - 1) * railGap
+    -- BD-1455 (Studio QA 2026-12-11, 667 x 375 under the 58 px top bar = a 317 px canvas): five 65 px slots need 341 px, so Potions ran
+    -- 28 px off the bottom. On a canvas that short the slots share the room: the gap drops to 2 px and the icon gives up height (never
+    -- under MinRailIcon); the tap slot (icon + word) stays >= 44 px.
+    local squeezed = railH > guiH - 8
+    if squeezed then
+        railGap = 2
+        slotH = math.floor((guiH - 8 - (n - 1) * railGap) / n)
+        icon = math.max(R.MinRailIcon, slotH - labelSize - 2)
+        slotH = icon + labelSize + 2
+        railH = n * slotH + (n - 1) * railGap
+    end
     local railY = winY + frameInset
     if railY + railH > guiH - 4 then railY = math.max(4, guiH - 4 - railH) end
     local slots: {Rect} = {}
@@ -235,7 +282,7 @@ function R.layout(w: number, guiH: number, cards: number, inset: number?): Layou
         titleSize = titleSize, pad = pad, cards = list, edge = edge, nameH = nameH, cardTitle = cardTitle, rarityText = rarityText, rarityH = rarityH,
         line = line, lineH = lineH, lineText = lineText, stripInset = round(cardW * C.stripInset), innerGap = gap, art = art, artTop = artTop, button = button,
         buttonInset = round(cardW * C.buttonInset), buttonText = buttonText, priceIcon = round(button * 0.72),
-        rail = {x = railX, y = railY, icon = icon, selectedIcon = round(icon * 1.12), labelSize = labelSize, gap = railGap, colW = colW, slots = slots},
+        rail = {x = railX, y = railY, icon = icon, selectedIcon = round(icon * 1.12), labelSize = labelSize, gap = railGap, colW = colW, slots = slots, squeezed = squeezed},
     }
 end
 

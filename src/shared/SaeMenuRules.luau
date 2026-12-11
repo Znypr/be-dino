@@ -14,6 +14,7 @@
 local M = {}
 
 M.MinText, M.MinTap, M.MinClose = 19, 44, 48
+M.MinRailIcon = 32 -- BD-1455: the smallest potion-rail icon on a very short canvas (the tap slot, icon + word, stays >= 44 px)
 M.Top = 0.215 -- the window top (21-22 % H)
 -- BD-1298: the Potion Shop is built from the element spec of the owner's PROPOSED PICTURE (docs/menu-specs/potion-shop/spec.json, the
 -- same numbers: boxes [x, y, w, h] in % of the window, card parts in % of the card; caps = letter heights in % of the window height
@@ -194,11 +195,25 @@ function M.potionLayout(w: number, guiH: number, inset: number?)
     art.h = math.max(0, math.min(art.h, strip.y - 4 - art.y))
     price.size = math.max(24, round(price.h * 0.6))
     -- the rail outside the window: one slot per tab (an icon with its word under it)
+    -- BD-1455 (Studio QA 2026-12-11, 848 x 423 and 667 x 375 under the 58 px top bar): the 44 px icon + word made a slot (65 px) taller than the
+    -- picture's pitch (17.5 % of a short window, 54 px), so each icon sat on the word above it. The pitch grows to the slot (+2 px) where the
+    -- screen has room; where it does not, the slots share the room down to the screen edge and the icon gives up height (never under
+    -- MinRailIcon; the tap slot stays >= 44 px). A tall window keeps the picture's boxes exactly.
+    local first = rect({S.rail.x, S.rail.y, S.rail.w, S.rail.h}, winW, winH)
+    local railLabel = math.max(M.MinText, round(first.h * 0.24))
+    local railSlotH = math.max(first.h, M.MinTap + railLabel + 2)
+    local railPitch = math.max(round(S.rail.pitch / 100 * winH), railSlotH + 2)
+    local railCount = #M.PotionRail
+    local railRoom = guiH - 4 - (win.y + first.y) -- the last slot ends on screen
+    if (railCount - 1) * railPitch + railSlotH > railRoom then
+        railPitch = math.floor((railRoom + 2) / railCount)
+        railSlotH = railPitch - 2
+    end
+    local railIcon = math.max(M.MinRailIcon, math.min(math.max(M.MinTap, first.h - railLabel - 2), railSlotH - railLabel - 2))
+    railSlotH = math.max(railSlotH, railIcon + railLabel + 2)
     local railSlots = {}
     for i, tab in M.PotionRail do
-        local r = rect({S.rail.x, S.rail.y + (i - 1) * S.rail.pitch, S.rail.w, S.rail.h}, winW, winH)
-        local label = math.max(M.MinText, round(r.h * 0.24))
-        railSlots[tab] = {x = r.x, y = r.y, w = r.w, h = math.max(r.h, M.MinTap + label + 2), icon = math.max(M.MinTap, r.h - label - 2), label = label}
+        railSlots[tab] = {x = first.x, y = first.y + (i - 1) * railPitch, w = first.w, h = railSlotH, icon = railIcon, label = railLabel}
     end
     return {
         window = win, headerInset = headerInset, headerH = headerH, close = close, titleSize = titleSize, stripeAt = S.stripeAt,
@@ -279,6 +294,24 @@ end
 M.IndexZones = {h = 0.63, hShort = 0.74, aspect = 1.91, left = 0.169, right = 0.23, button = 0.068, buttonW = 0.20, footer = 0.11, bar = 0.075}
 M.ZoneRailWords = {patterns = "Patterns", colours = "Colours", fusion = "Fusion"}
 M.SecretMark = "???"
+-- BD-1459 (Studio QA 2026-12-11, 667 x 375: "Dimorpho" ran past its card, the rail icons had no words): on a small phone (narrow) the rail
+-- words and the card names may go down to the TextStyle floor of a small window (TextStyle.Floors.note, 14 px); everything else keeps 19.
+M.SmallText = 14
+M.ZoneLongest = "Volcano" -- the longest zone name (Shared/IndexZones): a narrow zone button is just wide enough for it
+-- A card name: the full name when it fits at 19+ px; else the short name (IndexZones.CardNames, or the full name when there is none) shrunk
+-- to fit down to 14 px; still too wide at 14 = cut (the label truncates with "...", never past the card edge). Returns text, size, cut.
+function M.cardNameFit(full: string, short: string?, width: number, max: number): (string, number, boolean)
+    local function fit(text: string, floor: number): number
+        local size = max
+        while size > floor and M.textWidth(text, size) > width do size -= 1 end
+        return size
+    end
+    local size = fit(full, M.MinText)
+    if M.textWidth(full, size) <= width then return full, size, false end
+    local text = short or full
+    size = fit(text, M.SmallText)
+    return text, size, M.textWidth(text, size) > width
+end
 
 function M.indexZonesLayout(w: number, guiH: number, inset: number?, icons: number?)
     w, guiH = math.max(320, w), math.max(240, guiH)
@@ -286,15 +319,16 @@ function M.indexZonesLayout(w: number, guiH: number, inset: number?, icons: numb
     local h = guiH + top
     local Z = M.IndexZones
     -- the rail first: it decides how wide the window may be
-    local zoneW = math.max(110, round(h * Z.buttonW))
+    local zoneText = math.clamp(round(h * 0.034), M.MinText + 1, 26)
+    local narrow = w < 760 -- a small phone: narrower zone buttons and 14 px rail words, so the cards keep 44+ px
+    -- BD-1459: every rail icon has its word at every size (on a narrow phone at 14 px); the zone buttons there are just wide enough for "Volcano"
+    local zoneW = if narrow then math.max(88, M.textWidth(M.ZoneLongest, zoneText) + 14) else math.max(110, round(h * Z.buttonW))
     local zoneH = math.max(M.MinTap, round(h * Z.button))
     local zoneGap = math.max(6, round(h * 0.0186))
-    local zoneText = math.clamp(round(h * 0.034), M.MinText + 1, 26)
     local nIcons = icons or 3
     local icon = math.max(M.MinTap, round(h * 0.068))
-    local narrow = w < 760 -- a small phone: the icons without their words (the cards keep 44+ px)
-    local iconText = if narrow then 0 else M.MinText
-    local iconColW = if nIcons > 0 then (if narrow then icon else math.max(icon, M.textWidth("Patterns", iconText) + 4)) else 0
+    local iconText = if narrow then M.SmallText else M.MinText
+    local iconColW = if nIcons > 0 then math.max(icon, M.textWidth("Patterns", iconText) + 4) else 0
     local railGap = math.max(6, round(w * 0.006))
     local railW = zoneW + (if nIcons > 0 then railGap + iconColW else 0)
     -- a short screen (a phone held sideways) gets a taller window share so the selected dino is still big enough to read

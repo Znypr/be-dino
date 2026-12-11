@@ -18,6 +18,7 @@ local Chip = require(Shared.ChipStyle)
 local Preview = require(Shared.DinosaurPreview)
 local Sel = require(Shared.FusionSelection)
 local MyDinos = require(Shared.MyDinos)
+local HubScale = require(Shared.HubScaleRules) -- BD-1452: the card's start number uses the run's drawn growth (small spawn)
 local MutationLook = require(Shared.MutationLook)
 local MutationBadge = require(script.Parent.MutationBadge)
 local PreviewTraits = require(script.Parent.PreviewTraits)
@@ -276,17 +277,19 @@ function Panels.species(ctx)
             equipButton.BackgroundColor3 = if on then offColor else C.accent
         end
     end
-    for _, attribute in {"EquippedSpeciesId", "EquippedGenesJson", "EquippedShiny", "EquippedBig", "EquippedEventMutation"} do
+    for _, attribute in {"EquippedSpeciesId", "EquippedGenesJson", "EquippedShiny", "EquippedBig", "EquippedEventMutation", "EquippedSizeTag"} do
         table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(function() if st.loaded then refreshEquipped() end end))
     end
 
+    -- BD-1452: the picked copy wears a gold ring. Toybox cards are cream with no outline, so only the picked one shows its (border) stroke.
+    local function paintStroke(stroke: UIStroke, on: boolean)
+        stroke.Color, stroke.Thickness = if on then C.gold else C.outline, if on then 5 else 3
+        if TB then stroke.Transparency = if on then 0 else 1 end
+    end
     local function selectCopy(id: string)
         if st.selected == id then return end
         st.selected = id
-        for key, entry in cards do
-            entry.stroke.Color = if key == id then C.gold else C.outline
-            entry.stroke.Thickness = if key == id then 5 else 3
-        end
+        for key, entry in cards do paintStroke(entry.stroke, key == id) end
         buildLeft()
     end
 
@@ -314,6 +317,8 @@ function Panels.species(ctx)
         if d.big == true then table.insert(special, "BIG") end
         if type(d.mutationId) == "string" and d.mutationId ~= "" then table.insert(special, Sel.name(catalog, "mutations", d.mutationId)) end
         if #special > 0 then table.insert(rows, {"Special", table.concat(special, " • ")}) end
+        local sizeText = MyDinos.sizeLabel(d, Config, HubScale) -- BD-1452: "Big 47", the number the run really starts at
+        if sizeText then table.insert(rows, {"Size", sizeText}) end
         for i, row in rows do L.row(host, i, 296 - 2 * Kit.PanelPad, row[1], row[2]) end
     end
 
@@ -400,7 +405,7 @@ function Panels.species(ctx)
             if d then
                 if st.equippedId == d.instanceId then ctx.notify("Already equipped", C.gold) return end
                 local request = MyDinos.equipRequest(d)
-                if request then ctx.equip(request.speciesId, request.variantKey) end
+                if request then ctx.equip(request.speciesId, request.variantKey, request.sizeTag) end
             else
                 ctx.equip(speciesId, nil)
             end
@@ -447,7 +452,7 @@ function Panels.species(ctx)
             if d then
                 if st.equippedId == d.instanceId then ctx.notify("Already equipped", C.gold) return end
                 local request = MyDinos.equipRequest(d)
-                if request then ctx.equip(request.speciesId, request.variantKey) end
+                if request then ctx.equip(request.speciesId, request.variantKey, request.sizeTag) end
             else
                 ctx.equip(speciesId, nil)
             end
@@ -466,13 +471,15 @@ function Panels.species(ctx)
         if TB then
             button.BackgroundColor3 = L.tone("card", button.Parent) -- a cream card; the stage is the pill on it
             local round = Instance.new("UICorner") round.CornerRadius = UDim.new(0, Kit.CardCorner) round.Parent = button
-            stroke = Instance.new("UIStroke") stroke.Parent = button
+            -- BD-1452 (QA: no gold ring on the picked card): a new UIStroke defaults to Contextual, which on a TextButton strokes its (empty)
+            -- TEXT, not the card, so the ring never showed since the Toybox page (BD-1189). Border strokes the card edge.
+            stroke = Instance.new("UIStroke") stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border stroke.Parent = button
         else
             button.BackgroundColor3 = StageColors[d.stage] or StageColors.base
             Theme.decorate(button, 8)
             stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
         end
-        stroke.Color, stroke.Thickness = if d.instanceId == st.selected then C.gold else C.outline, if d.instanceId == st.selected then 5 else 3
+        paintStroke(stroke, d.instanceId == st.selected)
         button.Parent = parent
         button.Activated:Connect(function() selectCopy(d.instanceId) end)
         local g = d.genes or {}
@@ -487,6 +494,8 @@ function Panels.species(ctx)
             end
             if found then mutationId = found else table.insert(pills, text) end
         end
+        local sizeText = MyDinos.sizeLabel(d, Config, HubScale) -- BD-1452: a caught copy shows its real start, "Big 47" (nil for every other dino)
+        if sizeText then table.insert(pills, sizeText) end
         local rows = MyDinos.cardRows(#pills, mutationId ~= nil)
         local previewView: ViewportFrame? = nil
         local entryRef: any = nil
@@ -506,7 +515,7 @@ function Panels.species(ctx)
         -- BD-507: SHINY / BIG pills in one row, the mutation badge in its own row, both UNDER the thumbnail (never over the dino).
         local pillX = 4
         for _, text in pills do
-            local width = if text == "SHINY" then 54 else 40
+            local width = if text == "SHINY" then 54 elseif text == sizeText then math.min(MyDinos.Card.w - 8, 12 + 8 * #text) else 40
             pill(button, text, if text == "SHINY" then C.gold else C.purple, UDim2.fromOffset(width, MyDinos.Card.pillH), UDim2.fromOffset(pillX, rows.pillY), if text == "SHINY" then C.outline else C.text)
             pillX += width + 4
         end

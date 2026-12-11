@@ -54,6 +54,7 @@ FULL_SCREEN_REVIEWED = {
     ('Bootstrap.client.luau', 'crystalOpen'): 'OpenShop inside the crystal plate',
     ('DinoIndexPanels.luau', 'scrim'): 'EggPopup inside the Dino Index body (OK button + tap outside the card)',
     ('FusionMenu.luau', 'scrim'): 'FusionScrim (the Fusion menu itself; its panel and X sit above it)',
+    ('GiftsPanel.client.luau', 'c'): 'GiftsCover (BD-1458, MenuManagerEnabled): ZIndex 0 under the Gifts panel and its X in GiftsGui; shows only while the panel is open, a tap closes it',
     ('PatternColourCards.luau', 'hit'): 'BD-1065: CardHit covers ONE index card (a child of the card frame) so a tap opens its detail; it never reaches the header, X or the backdrop',
     ('PatternColourDetail.luau', 'scrim'): 'BD-1065: the card detail backdrop lives INSIDE the screen body (like the Dino Index egg popup); X, OK and a tap on it all close, the menu X and Escape sit outside it',
     ('HubWalkUpClient.luau', 'button'): 'the proximity prompt button inside its own prompt',
@@ -66,10 +67,12 @@ def module_part(name, source):
     Config has Config.HatchFastCommonsEnabled off whatever the tree says (the all-on rehearsal included, docs/152); the fast path runs
     in this same mock in tools/verify_hatch_pacing.py, which switches the flag on in that copy. BD-1237: MenusCohesionEnabled too: these
     smokes measure the old screens; the cohesive ones are proved by tools/verify_menus_cohesion.py. BD-1288: HatchStoryboardEnabled too
-    (its TAP wait is proved by tools/verify_hatch_storyboard.py in this same mock with the flag on)."""
+    (its TAP wait is proved by tools/verify_hatch_storyboard.py in this same mock with the flag on). BD-1449: MenuManagerEnabled too
+    (the one-screen manager is proved by tools/verify_menu_manager.py; these smokes have no MenuManager module). BD-1457: MenusSaeFrameEnabled
+    too (the kit shop pages are proved by tools/verify_sae_frame.py; these smokes have no kit window modules)."""
     if name == 'Config':
         return ('Config=function(script, require)\nlocal real = (function()\n' + source + '\nend)()\n'
-                'local copy = table.clone(real) copy.HatchFastCommonsEnabled = false copy.MenusCohesionEnabled = false copy.HatchStoryboardEnabled = false return copy\nend,\n')
+                'local copy = table.clone(real) copy.HatchFastCommonsEnabled = false copy.MenusCohesionEnabled = false copy.HatchStoryboardEnabled = false copy.MenuManagerEnabled = false copy.MenusSaeFrameEnabled = false return copy\nend,\n')
     return name + '=function(script, require)\n' + source + '\nend,\n'
 
 

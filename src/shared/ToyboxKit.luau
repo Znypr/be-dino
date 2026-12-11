@@ -325,7 +325,8 @@ end
 -- three tier chips do not fit above the list (`wide`) they take one row across the top and the panels start 12 px under it. Everything inside a
 -- panel sits 12 px from its edge; the bottom of the centre panel holds the two small grey buttons, the bottom of the result panel the ONE
 -- primary FUSE button. The dino list, the slot grid and the odds list scroll or share what is left, never overflow the body.
-Kit.Fusion = {headH = 28, noteH = 20, guaranteeH = 24, filterW = 96, leftFrac = 0.38, centreFrac = 0.28, fillFrac = 0.6, minResult = 48}
+Kit.Fusion = {headH = 28, noteH = 20, guaranteeH = 24, filterW = 96, leftFrac = 0.38, centreFrac = 0.28, fillFrac = 0.6, minResult = 48,
+    compactH = 300, compactGap = 4, noteH2 = 34, minOdds = 48, nameH = 22} -- BD-1460: a result panel under 300 px is the compact stack
 function Kit.fusionLayout(scale: number, bodyW: number?, bodyH: number?, wide: boolean?)
     local F = Kit.Fusion
     local W, H = bodyW or 1160, bodyH or 390
@@ -362,6 +363,21 @@ function Kit.fusionLayout(scale: number, bodyW: number?, bodyH: number?, wide: b
     local ri = {w = rightW - 2 * pad, h = PH - 2 * pad}
     layout.rightIn = ri
     layout.fuse = {x = 0, y = ri.h - big, w = ri.w, h = big}
+    if ri.h < F.compactH then
+        -- BD-1460 (Studio QA 2026-12-11, 667 x 375: NEW GOLD over "Your new dino", the "?" squashed, the odds line cut): a short result
+        -- panel stacks picture (the NEW / tier badge on its corner, the name under it), then the odds, then the calm note on two 14 px lines,
+        -- 4 px apart. No separate guarantee row: the badge on the picture says the tier, a locked tier says so in the odds message.
+        local g = F.compactGap
+        layout.compact = true
+        layout.note = {x = 0, y = ri.h - big - g - F.noteH2, w = ri.w, h = F.noteH2}
+        local free = math.max(layout.note.y - g, 0)
+        local resultH = math.max(F.minResult, math.min(math.floor((free - g) * 0.55), free - g - F.minOdds))
+        layout.result = {x = 0, y = 0, w = ri.w, h = math.min(resultH, free)}
+        layout.guarantee = {x = 0, y = layout.result.h, w = ri.w, h = 0}
+        local oddsY = layout.result.h + g
+        layout.odds = {x = 0, y = oddsY, w = ri.w, h = math.max(free - oddsY, 0)}
+        return layout
+    end
     layout.note = {x = 0, y = ri.h - big - gut - F.noteH, w = ri.w, h = F.noteH}
     local free = math.max(layout.note.y - gut, 0)
     local resultH = math.max(F.minResult, math.floor((free - F.guaranteeH - 2 * gut) * 0.5))

@@ -40,6 +40,7 @@ local PRIVATE = {
 local PUBLIC: {[string]: string} = {
     EquippedSpeciesId = "render", EquippedBig = "render", EquippedShiny = "render", EquippedGenesJson = "render",
     EquippedEventMutation = "render", EquippedAura = "render", AccountLevel = "render",
+    EquippedSizeTag = "render", -- BD-1448: the caught size word of the equipped dino (a short word or nil), only with Config.WildCatchEquipSizeEnabled
     ProfileState = "state", ProfileMode = "state", CharacterState = "state", Location = "state", WorldReady = "state",
     IsAdmin = "state", JoinedAt = "state", HubStation = "state",
     LastRunId = "run", LastRunEndAt = "run", LastRunEndReason = "run", LastRunCatchScore = "run", LastRunKillEggs = "run", LastRunGrowthScore = "run",

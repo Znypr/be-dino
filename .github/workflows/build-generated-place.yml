@@ -216,6 +216,7 @@ jobs:
             python tools/verify_pens.py --runner /tmp/luau/luau
             python tools/verify_homes_room.py --runner /tmp/luau/luau
             python tools/verify_wild_rare.py --runner /tmp/luau/luau
+            python tools/verify_wild_equip.py --runner /tmp/luau/luau
             python tools/verify_biome_sky.py --runner /tmp/luau/luau
             python tools/verify_skin_readability.py --runner /tmp/luau/luau
             python tools/verify_biome_glance.py --runner /tmp/luau/luau

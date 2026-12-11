@@ -22,6 +22,29 @@ local Chip = require(Shared:WaitForChild("ChipStyle"))
 local TouchLayout = require(Shared:WaitForChild("TouchLayout"))
 local PhoneScale = require(Shared:WaitForChild("PhoneScale"))
 local Stack = require(Shared:WaitForChild("HudPanelStack")) -- BD-1095: one of Goals / Tasks open at a time, the other hides if it is in the way
+-- BD-1453 (Config.MenuManagerEnabled only; nil = flag off, the pill sits exactly where TouchLayout puts it)
+local ManagerRules = if (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true then require(Shared:WaitForChild("MenuManagerRules")) else nil
+
+-- BD-1453 (Studio QA 2026-12-11): MenuManager moves the Goals header left of the right tiles (goalsShift), onto the spot TouchLayout gave this
+-- pill, so "GOALS (tap)" lay under "Finish a run  Done!" at every window size. The pill (folded and open) follows: it ends a gap left of the
+-- Goals header GoalsPanel publishes (GoalsFoldedRect), clear of the phone HUD pieces on its row (PhoneHud_<piece>, e.g. SHOP).
+local function besideGoals(gui: Instance, folded: Rect, openRect: any): (Rect, any)
+    local rules = ManagerRules :: any
+    local goals = Stack.fromRect(gui:GetAttribute("GoalsFoldedRect"))
+    if goals == nil then return folded, openRect end
+    local box = {x = folded.Min.X, y = folded.Min.Y, w = folded.Width, h = folded.Height}
+    local boxes = {}
+    for name, value in gui:GetAttributes() do
+        if string.sub(name, 1, 9) == "PhoneHud_" then
+            local b = Stack.fromRect(value)
+            if b then table.insert(boxes, b) end
+        end
+    end
+    local moved = rules.tasksRow(box, goals, rules.rowLeftLimit(box, boxes, goals.x - rules.TasksGap))
+    if moved == box then return folded, openRect end
+    local open = if typeof(openRect) == "Rect" then Rect.new(moved.x, openRect.Min.Y, moved.x + moved.w, openRect.Max.Y) else openRect
+    return Rect.new(moved.x, moved.y, moved.x + moved.w, moved.y + moved.h), open
+end
 
 local Panel = {}
 local state = {playActive = true, onTop = nil :: (() -> ())?, view = nil :: any, fetchedAt = 0, fetching = false, nextFetch = 0}
@@ -387,6 +410,7 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
         local inRun = character ~= nil and character:GetAttribute("RunState") == "Active"
         local folded = gui:GetAttribute("ObjectivesRect")
         local openRect = gui:GetAttribute("ObjectivesOpenRect")
+        if ManagerRules and typeof(folded) == "Rect" then folded, openRect = besideGoals(gui, folded, openRect) end -- BD-1453
         local hub = not inRun and anchor.Visible
         -- A view that cannot be fetched (server flag off, not loaded yet) keeps the panel hidden until the first answer.
         -- BD-1095: hidden while the Goals panel is open over this spot (the Goals panel publishes its folded rect; its open rect follows from it).
