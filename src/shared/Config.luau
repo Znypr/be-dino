@@ -462,6 +462,10 @@ return table.freeze({
     -- meets 2-3 Small wild dinos within 25 studs and the arrow points home after the first catch. Shared/WildRareRules.
     -- false = exactly slice 1. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildRareSpawnsEnabled = false,
+    -- BD-1424 (docs/265 s9, gold look fix C): true = a low-poly dino at the Gold tier wears its offline-baked gold texture (shared/GoldTextures,
+    -- generated from tools/gold_bake_images.json) with SmoothPlastic + Reflectance 0.12 and no gloss shell. A species or part with no baked id keeps
+    -- today's Gold look. Needs LowPolyDinos. false = exactly today. Pinned off in the default profile, ON in the playtest profile (docs/157).
+    GoldBakedTexturesEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,
