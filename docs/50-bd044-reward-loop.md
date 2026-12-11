@@ -198,7 +198,7 @@ Seeded draws passed: 20000 tier-0 rolls Cracked 50.11% Dirty 30.21% Normal 14.71
 
 Also updated: `verify_eggs.py` (exact enumeration of all seven tiers at 1/10,000
 resolution, monotonic upgrades, exactly 20% Cracked success), `verify_outcomes.py`
-(BD-045 disclosure: 40% tier-0 failure, every tier sums to 100%, version string, one
+([BD-045](kanban/rows/BD-0045.md) disclosure: 40% tier-0 failure, every tier sums to 100%, version string, one
 dinosaur per egg), `verify_progression.py` (existing repository flows on the new
 contract: one copy per egg, one identity per hatch, bank FIFO, crystals 429/149) and
 `verify_gameplay.py` (run-start gate). The full CI command set, `bind_artwork.py --check`,

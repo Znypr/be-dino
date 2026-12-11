@@ -30,7 +30,7 @@ How rarity scales in every style: class 0-1 plain ribbon + dots/confetti; class 
 | `Trail` with texture | 2 per side, opaque, LightEmission 0.2, `Texture` 256x64 (plain/dots/stripe/rainbow), outline baked into the texture | 2-3, additive (LightEmission 1), gradient texture, braid via `Trail`s with different attachment offsets | 1-2, opaque banded texture with ink edge, LightEmission 0 |
 | `Beam` | orbit ribbon loop (tier 2+), 4 segments, textured | comet arcs (4, tier 2+), thin, additive | wind curl (1-2, tier 2+), textured |
 | `ParticleEmitter` | bubbles, motifs, star pops (3 emitters, flipbook sheets) | motes, glyphs, sparks (3 emitters) | leaves/confetti, puffs (3 emitters, flipbooks) |
-| Ground disc | thin `Part` + `Decal` ring (rotated per frame via one CFrame write) | same disc; sigil also tried as one big ParticleEmitter particle (spike in BD-089) | same disc with paper/dashed ring decal |
+| Ground disc | thin `Part` + `Decal` ring (rotated per frame via one CFrame write) | same disc; sigil also tried as one big ParticleEmitter particle (spike in [BD-089](kanban/rows/BD-0089.md)) | same disc with paper/dashed ring decal |
 | Billboard sprites | star crown, tier 3 (5 `BillboardGui`s or 1 emitter) | halo ring above head (1) | sunburst behind dino, tier 3 (1) |
 | `SurfaceGui` | not needed | not needed | not needed |
 | Lights | none | none (existing mutation `PointLight` stays) | none |
@@ -47,7 +47,7 @@ How rarity scales in every style: class 0-1 plain ribbon + dots/confetti; class 
 
 ## d. Ten trails in six rarity classes, and the auras
 
-The ten trails keep ids, levels, prices and speed multipliers (`ProgressionConfig`). The six classes are the provisional taxonomy from doc 45 (needs owner review); renaming a class never changes speed.
+The ten trails keep ids, levels, prices and speed multipliers (`ProgressionConfig`). The six classes are the provisional taxonomy from [doc 45](45-owner-feedback-shop-hud-world-weather-tasks.md) (needs owner review); renaming a class never changes speed.
 
 | Class | Trails (catalog rarity today) | Motif | Complexity rule |
 |---|---|---|---|
@@ -82,24 +82,24 @@ The ten trails keep ids, levels, prices and speed multipliers (`ProgressionConfi
 12. **Metrics:** more AURAS/TRAILS shop visits and equips; playtest question "which look do you want to earn?"; attribute counter for equipped class.
 13. **Acceptance:** owner picks one style (or a hybrid); Studio check of 1 trail + 1 aura per class with 12 simulated players; Android phone-landscape FPS check; motion-off and Effects Off check; sound-off check. Evidence goes to the Kanban.
 14. **Tasks:** section f.
-15. **Open questions (recommended answer):** (1) Which style? Candy Pop as the base, with Mythic accents for the top two trail classes. (2) Approve the six class names and the aura tier thresholds? Yes, provisional. (3) Approve three new auras and their prices? Yes, prices decided in BD-098.
+15. **Open questions (recommended answer):** (1) Which style? Candy Pop as the base, with Mythic accents for the top two trail classes. (2) Approve the six class names and the aura tier thresholds? Yes, provisional. (3) Approve three new auras and their prices? Yes, prices decided in [BD-098](kanban/rows/BD-0098.md).
 
 ## f. Task breakdown (Backlog, IDs from BD-086)
 
 | ID | Role | Size | Task |
 |---|---|---|---|
-| BD-086 | design | S | Owner picks style/hybrid; freeze the per-class spec sheet from the boards |
-| BD-087 | art | L | Sprite sheets and textures for the chosen style (list in section c) |
-| BD-088 | art | M | Ribbon textures for the ten colors and ground-disc decals |
+| [BD-086](kanban/rows/BD-0086.md) | design | S | Owner picks style/hybrid; freeze the per-class spec sheet from the boards |
+| [BD-087](kanban/rows/BD-0087.md) | art | L | Sprite sheets and textures for the chosen style (list in section c) |
+| [BD-088](kanban/rows/BD-0088.md) | art | M | Ribbon textures for the ten colors and ground-disc decals |
 | BD-089 | tech art | M | Studio spike: one trail + one aura per tier, ground-sigil technique, additive vs opaque on grass |
-| BD-110 | client | L | `CosmeticEffects` v2: aura tiers, textured ribbons, orbit beams, pooled emitters |
-| BD-111 | client | L | Trail v2: textured trails, motif emitters, six-class complexity |
-| BD-112 | design/shared | M | Config: class per trail, aura tier from growth, three new auras (ids, prices TBD) |
-| BD-113 | UI art | M | 16 shop icons + 6 rarity badges |
-| BD-114 | UI | M | Shop previews use real sprites/loops instead of `TrailArtwork` flat lines |
-| BD-095 | client | M | Effects Full/Lite/Off setting, distance LOD, motion-off behavior |
-| BD-096 | audio | S | Equip shimmer wiring from the existing pack |
-| BD-097 | QA | M | 12-player phone performance and Studio/Android acceptance |
+| [BD-110](kanban/rows/BD-0110.md) | client | L | `CosmeticEffects` v2: aura tiers, textured ribbons, orbit beams, pooled emitters |
+| [BD-111](kanban/rows/BD-0111.md) | client | L | Trail v2: textured trails, motif emitters, six-class complexity |
+| [BD-112](kanban/rows/BD-0112.md) | design/shared | M | Config: class per trail, aura tier from growth, three new auras (ids, prices TBD) |
+| [BD-113](kanban/rows/BD-0113.md) | UI art | M | 16 shop icons + 6 rarity badges |
+| [BD-114](kanban/rows/BD-0114.md) | UI | M | Shop previews use real sprites/loops instead of `TrailArtwork` flat lines |
+| [BD-095](kanban/rows/BD-0095.md) | client | M | Effects Full/Lite/Off setting, distance LOD, motion-off behavior |
+| [BD-096](kanban/rows/BD-0096.md) | audio | S | Equip shimmer wiring from the existing pack |
+| [BD-097](kanban/rows/BD-0097.md) | QA | M | 12-player phone performance and Studio/Android acceptance |
 | BD-098 | design | S | Prices and level gates for the three new auras (owner approval) |
 
 Regenerate boards: `PYTHONPATH=<Pillow+numpy site-packages> python tools/design/aura_trail_concepts.py [--styles candy mythic ink] [--no-sheet] [--out DIR]` (deterministic, no clock or network).

@@ -23,13 +23,13 @@ Tool shortlist (best first): a-B1, b-A1, b-C1, a-C3, b-A3, a-A3, b-B1, a-C4, b-D
 
 ## 3. The owner's own check
 Owner looked at the first sheet: a-A2 (waves), a-D3 (zig-zag) and a-D4 (honeycomb) look really similar. **The machine agrees for two of three**: a-A2 and a-D3 are 0.76 alike by "feel" (both fine two-colour lines). **It does not see a-D4**: honeycomb is thin white lines on black (22 % white) against 50 % bold bands, shape match 0.19 to 0.47, feel 0.00 to 0.10; no honest setting joins it without joining half the sheet. The owner's call wins: `resources/patterns/owner-groups.json` ties the three together, so only one (a-A2) can be on the tool shortlist. The "feel" number was tuned with this one statement; treat the shortlist as advice.
-Also found: the existing patterns are not all different either: horizontal bands and wavy stripes are 0.81 alike, round spots and diamond scales 0.73. That feeds BD-1033 (rarity per existing pattern).
+Also found: the existing patterns are not all different either: horizontal bands and wavy stripes are 0.81 alike, round spots and diamond scales 0.73. That feeds [BD-1033](kanban/rows/BD-1033.md) (rarity per existing pattern).
 
 ## 4. What part 2 needs (Studio, BD-1034 part 2, not done here)
 1. Put the recommended tiles (repaired copies) on the same dino at the sizes a player sees (HUD dino, index card, dino across the cave), two colour pairs, and look. The 16 px numbers only say "too fine for a tile that small"; the tile scale on the dino is a free knob.
 2. The seam test cannot see **how the tile lands on the dino's UV islands**: a perfect tile still shows a seam where two islands meet. Only Studio shows that.
 3. A proper seamless source for the keepers (mirrored tiles are a stand-in): ask ChatGPT again for "exactly repeating, one tile, edges must continue", or accept the mirror look.
-4. Then one docs/77 line per surviving tile, names, tiers and boost (BD-1033, BD-1035).
+4. Then one [docs/77](77-asset-registry.md) line per surviving tile, names, tiers and boost (BD-1033, [BD-1035](kanban/rows/BD-1035.md)).
 
 ## 5. Tools (all offline, Pillow and numpy only)
 `tools/cut_pattern_sheet.py` (cut a sheet), `tools/tile_seam_check.py` (seam test, picture, repair), `tools/pattern_similarity.py` (similarity table, shortlist, contact sheet), `tools/label_grid_sheet.py` (ruler on a sheet), `tools/render_existing_patterns.py` (existing masks to pictures). Tests: `tests/test_tile_seam_check.py`, `tests/test_pattern_similarity.py`, `tests/test_label_grid_sheet.py`.

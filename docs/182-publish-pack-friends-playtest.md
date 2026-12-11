@@ -55,7 +55,7 @@ Not read (not found or not asked): the Avatar and Chat settings (the Chat page t
 ### 2b. Experience settings
 - **Private:** already so (table). Leave "Release publicly on Roblox" alone.
 - **Permissions:** Permissions > Early testers > Add early testers (see step 5). Friends only. UNVERIFIED which of "Early testers" or "Access > Playtest" is the right door for a friend; Early testers exists and says "up to 10 friends to preview your game" (SEEN); your alt already uses Access.
-- **Devices:** Computer + Phone. UNVERIFIED place. Mismatch: [148](148-publish-runbook.md) step 2 says "Computer only" for session 1, the owner decision above wins. The phone numbers are still unmeasured (BD-085); tell the friends the phone is experimental.
+- **Devices:** Computer + Phone. UNVERIFIED place. Mismatch: [148](148-publish-runbook.md) step 2 says "Computer only" for session 1, the owner decision above wins. The phone numbers are still unmeasured ([BD-085](kanban/rows/BD-0085.md)); tell the friends the phone is experimental.
 - **Avatar / Chat:** keep Roblox defaults (basic chat). The game has no custom chat. UNVERIFIED, I saw only the Quick Words page.
 - **Max players:** 4 (Places > newbuild > Access > Maximum Visitor Count).
 - **Mesh / Image APIs:** see step 1 and 2. [105](105-lowpoly-patterns-and-tiers.md) and [125](125-friends-playtest-go-no-go.md) s6 say it must be ON; the page says it needs ID verification. If you cannot verify: the game has fallbacks (plain egg tint, kit models), so a friend can still play, but the playtest then shows fallback looks (UNVERIFIED live).
@@ -83,11 +83,11 @@ The playtest names are different from the Build 020 name, so the playtest never 
 | `python tools/verify_release_ids.py` (CI form, repo slot empty) | passes: "Release id slot ok (empty)" |
 | `python tools/verify_release.py --profile playtest` | **passes**, 40 keys enforced; one WARNING that `DeveloperProducts` still lists 6 Robux product ids (inert, see below) |
 | `python tools/verify_load.py --runner <luau> --gate-playtest` | **passes** (8 and 12 players, playtest flags, 40 and 400 egg bursts, equip spam; no throttle drops) |
-| `python tools/release_playtest.py --dry-run` (first 24 of 160 CI commands read before the pipe I used closed it) | the **only BLOCK is the empty BD-004 slot** (plus "working tree is clean" while my evidence folder was uncommitted); both builds, both `verify_release` runs, the session-1 smoke and every CI verifier shown passed |
+| `python tools/release_playtest.py --dry-run` (first 24 of 160 CI commands read before the pipe I used closed it) | the **only BLOCK is the empty [BD-004](kanban/rows/BD-0004.md) slot** (plus "working tree is clean" while my evidence folder was uncommitted); both builds, both `verify_release` runs, the session-1 smoke and every CI verifier shown passed |
 | Slot filled with these ids, kind "legacy" (rehearsal in a scratch copy, not committed) | **HARD STOP**: Config.DeveloperProducts lists 6 product ids |
 | Slot filled, kind "new" | error: those ids are the "legacy" experience of docs/55 s2 |
 
-**DONE 2026-10-18 (BD-1030, LEAD decision in [115](115-decisions-log.md)).** The slot is now filled: `tools/release_ids.json` holds `"PlaytestUniverseId": 10769812255, "PlaytestPlaceId": 111259822927673, "ExperienceKind": "legacy", "AnsweredOn": "2026-10-18"` and the new optional pair `"ProductsConfirmedOffSale": true, "ProductsOffSaleConfirmedOn": "2026-10-18"`. Config already held both numbers, so nothing in `src/` changed, and the six product ids STAY in `Config.DeveloperProducts` (option (b) of the first draft of this section, with the field made explicit). `tools/verify_release_ids.py` accepts the products for a "legacy" experience only when the pair is present, and only while `CrystalPacksEnabled` and `PaidRandomItemsEnabled` are both false; with the pair missing or half-filled, a paid line on, kind "new", or an id/Config mismatch it still stops. Six new test cases in `tests/test_release_playtest.py` prove this. The table above is the state BEFORE this change (repo slot empty); now `verify_release_ids.py` prints "ok (filled)" with one warning that names the off-sale confirmation, and `release_playtest.py` no longer blocks on BD-004. If the owner ever puts a pack back on sale, remove the two fields first (section 7).
+**DONE 2026-10-18 ([BD-1030](kanban/rows/BD-1030.md), LEAD decision in [115](115-decisions-log.md)).** The slot is now filled: `tools/release_ids.json` holds `"PlaytestUniverseId": 10769812255, "PlaytestPlaceId": 111259822927673, "ExperienceKind": "legacy", "AnsweredOn": "2026-10-18"` and the new optional pair `"ProductsConfirmedOffSale": true, "ProductsOffSaleConfirmedOn": "2026-10-18"`. Config already held both numbers, so nothing in `src/` changed, and the six product ids STAY in `Config.DeveloperProducts` (option (b) of the first draft of this section, with the field made explicit). `tools/verify_release_ids.py` accepts the products for a "legacy" experience only when the pair is present, and only while `CrystalPacksEnabled` and `PaidRandomItemsEnabled` are both false; with the pair missing or half-filled, a paid line on, kind "new", or an id/Config mismatch it still stops. Six new test cases in `tests/test_release_playtest.py` prove this. The table above is the state BEFORE this change (repo slot empty); now `verify_release_ids.py` prints "ok (filled)" with one warning that names the off-sale confirmation, and `release_playtest.py` no longer blocks on BD-004. If the owner ever puts a pack back on sale, remove the two fields first (section 7).
 
 Mismatch between docs: [55](55-playtest-release-runbook.md) s2 says the newbuild ids are NOT the Milestone 1 place; [42](42-live-multiplayer-test.md), [78](78-lead-handoff.md) and Config say they are; the owner's decision today settles it for newbuild (note added to docs/55 s2).
 
@@ -131,7 +131,7 @@ After: the lead runs `python tools/playtest_report.py server.log --out report.md
 3. **Server management > Restart Servers** (SEEN). A hard "shut down all servers" is the Roblox.com game page > Configure/Shut down (UNVERIFIED; the Creator Hub Server management page only showed "Restart Servers" and a server browser).
 4. If saves are corrupted: rotate the store (RB1, 2d), never edit profiles.
 
-**Bring the crystal packs back later** (not before the shop is ready and the owner says go): Creator Hub > newbuild > Monetization > Developer products > a pack > switch **Item for sale** ON > Save, one at a time, and the build must have `CrystalPacksEnabled` true (a separate owner go-ahead, paid flags stay off now). BD-612 (receipts honoured when the flag is off) should be fixed first. Ids: 3717200374 (500), 3717200467 (1500), 3717200523 (4000), 3717200920 (10000), 3717200940 (25000), 3717200979 (90000), in `resources/monetization/crystal-products.json`.
+**Bring the crystal packs back later** (not before the shop is ready and the owner says go): Creator Hub > newbuild > Monetization > Developer products > a pack > switch **Item for sale** ON > Save, one at a time, and the build must have `CrystalPacksEnabled` true (a separate owner go-ahead, paid flags stay off now). [BD-612](kanban/rows/BD-0612.md) (receipts honoured when the flag is off) should be fixed first. Ids: 3717200374 (500), 3717200467 (1500), 3717200523 (4000), 3717200920 (10000), 3717200940 (25000), 3717200979 (90000), in `resources/monetization/crystal-products.json`.
 
 ## 8. Mismatches found (all become questions, none decided silently)
 1. **Mesh / Image APIs is OFF and cannot be turned on until you verify your ID.** Docs say ON.
@@ -148,7 +148,7 @@ After: the lead runs `python tools/playtest_report.py server.log --out report.md
 
 Label: **CURRENT BUILD BEHAVIOR, offline audit** on `origin/main` `d1325ba0`. Nothing was published or changed in Roblox; no flag, id or profile was changed. Studio, phone and a real server were not used.
 
-**Plain answer: the build is ready for you to publish.** Every offline gate passed (list in 209 section 1). Nothing that must stay off is on. Five switches want your yes first (209 section 2.2): fights (Combat), the nine secret creatures, Fusion, per-dino auras and trails, and the movement check. If you say nothing, they stay on, because the standing rule (docs/157) puts new built features into test builds.
+**Plain answer: the build is ready for you to publish.** Every offline gate passed (list in 209 section 1). Nothing that must stay off is on. Five switches want your yes first (209 section 2.2): fights (Combat), the nine secret creatures, Fusion, per-dino auras and trails, and the movement check. If you say nothing, they stay on, because the standing rule ([docs/157](157-playtest-profile-newest-features.md)) puts new built features into test builds.
 
 ### 9.1 What friends will see that was not in the picture on 2026-10-18
 - A new **Patterns** tab and **Colours** tab in the dino Index, with "New!" ribbons and a red dot on the Dinos button when something new was found. Tiles are plain tinted squares (no pattern pictures yet).
@@ -170,7 +170,7 @@ Label: **CURRENT BUILD BEHAVIOR, offline audit** on `origin/main` `d1325ba0`. No
 ### 9.3 What to look at in the first session (owner, in order)
 1. **Can everyone get in?** If a friend sees "not available", write the exact words and the friend's age (the page says "Ages 16+ and trusted friends").
 2. **No admin panel for friends** (no F2 panel, no FOOD counter, no test wallet). You will see yours, because you made the game. **Do not move the F2 sliders while friends play**: they change the whole server.
-3. **Pace**: one friend plays a real 5-minute run with no tricks. Write down the eggs on the Run Complete screen. The expected number is about 40 for 500 food; the bot got 6 to 7 times that, so a human number is needed (BD-575).
+3. **Pace**: one friend plays a real 5-minute run with no tricks. Write down the eggs on the Run Complete screen. The expected number is about 40 for 500 food; the bot got 6 to 7 times that, so a human number is needed ([BD-575](kanban/rows/BD-0575.md)).
 4. **Fights**: does the bite work? Can a friend still be eaten and still eat? (Combat is on; never tried by two people.)
 5. **Movement**: does anyone get pulled back ("rubber band") while walking, jumping, dashing? That is the movement check (switch 5 in 209).
 6. **Pictures and sounds**: no grey boxes, the cave opens, the Index tabs show, sounds play.
@@ -180,13 +180,13 @@ Label: **CURRENT BUILD BEHAVIOR, offline audit** on `origin/main` `d1325ba0`. No
 
 ### 9.4 The order of your clicks: what changed
 The ten clicks in section 0 stay in the same order. New or clarified:
-- **Step 0 (new, two minutes, no clicking in Roblox):** say yes or no to the five switches (209 section 2.2, BD-1138). "Yes to all" is fine. Nothing else changes for you.
+- **Step 0 (new, two minutes, no clicking in Roblox):** say yes or no to the five switches (209 section 2.2, [BD-1138](kanban/rows/BD-1138.md)). "Yes to all" is fine. Nothing else changes for you.
 - **Studio window size, maximise, the virtual monitor and the "three Studio windows" noise are not your job.** The lead handles them. You only need one Studio window and the file.
 - **Step 6 (the label):** it now reads `BUILD redesign-020 <8 letters>`. The lead tells you the 8 letters. The lead rebuilds the file from the newest `main` right before and checks it with `python tools/playtest_freshness.py`; if you merged something after that, ask for a new file.
 - **Step 7 (Publish):** after it, do not press Play in that Studio window (Studio access to API services is ON, so Play there can write to the real playtest store). Close it.
 - **Step 9 (rollback drill):** the first release still has no earlier playtest version, so use the two-versions way of section 5. Remember: Creator Hub "Restore" only saves the old version; publish it from Studio to make it live.
 - **Step 5 (early testers):** if a friend is under 16 and not a trusted friend, they may be blocked (section 1, "Audience reach").
-- **New question for you (not a click now):** the content questionnaire in Creator Hub lists "Paid Random Items" as non-compliant for Australia, Belgium, Brazil (under 18), the UK (under 18) and the Netherlands. The playtest build has no paid random items and nothing for sale, so the answer may be out of date; a friend in one of those places could be blocked. Check the answer when you are in Creator Hub (BD-1136).
+- **New question for you (not a click now):** the content questionnaire in Creator Hub lists "Paid Random Items" as non-compliant for Australia, Belgium, Brazil (under 18), the UK (under 18) and the Netherlands. The playtest build has no paid random items and nothing for sale, so the answer may be out of date; a friend in one of those places could be blocked. Check the answer when you are in Creator Hub ([BD-1136](kanban/rows/BD-1136.md)).
 
 Everything else in sections 1 to 8 still holds (the Mesh / Image APIs, max players 4, Devices, the stop button in section 7).
 

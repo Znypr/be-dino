@@ -49,7 +49,7 @@ Paid random items (egg hatches, wheels, chests, luck boosts, **consuming or synt
 
 | Topic | What popular games do (observed or labelled) | Be Dino! stance |
 | --- | --- | --- |
-| HUD | Left-edge shop button; currency at top; counters (wiki text only) | Few big buttons; already planned in BD-056/080 |
+| HUD | Left-edge shop button; currency at top; counters (wiki text only) | Few big buttons; already planned in [BD-056](kanban/rows/BD-0056.md)/080 |
 | Shop structure | Sections per NPC/shop (Seeds, Gear, Eggs, Cosmetics, Limited Robux); stock and restock timers; grey "NO STOCK" | Copy sections and the clear sold-out state. Not Robux restock or stacked timers |
 | Cards | Icon, name, price button, rarity (colour unverified), hover/expand preview | One card pattern, price button always at the card bottom, rarity colour from our palette |
 | Currency | Money + Robux + tokens mixed on one card | One currency per card; crystals separate from Robux ([43](43-player-access-and-paid-random-policy.md)) |
@@ -89,7 +89,7 @@ Paid random items (egg hatches, wheels, chests, luck boosts, **consuming or synt
 | Calm motion | Fade only, 100 ms, no overshoot or shake |
 
 ## Settings menu spec proposal
-Fits BD-095 (Effects Full/Lite/Off), BD-202 (audio mixer, session-only today) and BD-081 (sound style). Four tabs, big toggles and segment buttons, short words.
+Fits [BD-095](kanban/rows/BD-0095.md) (Effects Full/Lite/Off), [BD-202](kanban/rows/BD-0202.md) (audio mixer, session-only today) and [BD-081](kanban/rows/BD-0081.md) (sound style). Four tabs, big toggles and segment buttons, short words.
 
 | Section | Option | Control | Notes |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Fits BD-095 (Effects Full/Lite/Off), BD-202 (audio mixer, session-only today) an
 | Sound | Weather | slider | ambience beds |
 | Sound | Music | slider | hide until music exists |
 | Look | Effects | Full / Lite / Off | BD-095; Lite halves particles, Off keeps only essentials |
-| Look | Weather look | Full / Lite / Off | weather particles and haze (docs/84); readability radius unchanged |
+| Look | Weather look | Full / Lite / Off | weather particles and haze ([docs/84](84-weather-events-v2.md)); readability radius unchanged |
 | Look | Calm motion (Reduce Motion) | toggle | fade-only menus, no camera shake/zoom |
 | Look | Camera shake | toggle | off with Calm motion |
 | Look | Fast mode | toggle | one switch that sets Effects Lite and Weather Lite, for phones |
@@ -111,7 +111,7 @@ Fits BD-095 (Effects Full/Lite/Off), BD-202 (audio mixer, session-only today) an
 Rules: settings save per player (not session-only), apply instantly, one fact per line, no hidden thresholds.
 
 ## Recommendations
-Added to the Kanban as BD-263 to BD-274 ([07](07-kanban.md)).
+Added to the Kanban as [BD-263](kanban/rows/BD-0263.md) to [BD-274](kanban/rows/BD-0274.md) ([07](07-kanban.md)).
 
 | BD | P | Task | Acceptance | Related |
 | --- | --- | --- | --- | --- |
@@ -119,16 +119,16 @@ Added to the Kanban as BD-263 to BD-274 ([07](07-kanban.md)).
 | 264 | P1 | Persist settings per player | Survive rejoin, default Full, bad values fall back | BD-202 |
 | 265 | P1 | Effects and Weather Full/Lite/Off plus Fast mode | Particle counts lower in Lite (counted), Off keeps essential cues | BD-095 |
 | 266 | P1 | Calm motion switch for menus, camera, hatch | Fade-only menus, no shake, hatch readable | BD-095, BD-202 |
-| 267 | P1 | One shared shop card component | All shops use it; grey "Sold out"; copy per docs/72 | BD-051, BD-260 |
-| 268 | P1 | Menu open/close motion pass | Owner approves by eye; Calm variant exists | BD-266 |
-| 269 | P1 | Index screen with silhouettes and percent milestones | Paginated, no lag at 200 entries | BD-062 |
+| 267 | P1 | One shared shop card component | All shops use it; grey "Sold out"; copy per docs/72 | [BD-051](kanban/rows/BD-0051.md), [BD-260](kanban/rows/BD-0260.md) |
+| 268 | P1 | Menu open/close motion pass | Owner approves by eye; Calm variant exists | [BD-266](kanban/rows/BD-0266.md) |
+| 269 | P1 | Index screen with silhouettes and percent milestones | Paginated, no lag at 200 entries | [BD-062](kanban/rows/BD-0062.md) |
 | 270 | P1 | "Odds / Details" word button before any random action | Odds sum 100%, luck effects explained, no bare (i) | docs/43 |
-| 271 | P2 | Hatch batch skip-all and summary card | Counts by rarity, one reward cue only | BD-069, BD-262 |
+| 271 | P2 | Hatch batch skip-all and summary card | Counts by rarity, one reward cue only | [BD-069](kanban/rows/BD-0069.md), [BD-262](kanban/rows/BD-0262.md) |
 | 272 | P2 | Calm restock copy and timers | "Back in 3 min", no paid skips, no pressure countdowns | BD-051 |
-| 273 | P2 | Gentle daily gift, no streak loss (owner to confirm) | One claim per day, toast v2 message | BD-067 |
-| 274 | P2 | Card preview on hover/long-press | Touch and mouse, phone screenshot | BD-267 |
+| 273 | P2 | Gentle daily gift, no streak loss (owner to confirm) | One claim per day, toast v2 message | [BD-067](kanban/rows/BD-0067.md) |
+| 274 | P2 | Card preview on hover/long-press | Touch and mouse, phone screenshot | [BD-267](kanban/rows/BD-0267.md) |
 
 ## Open questions for the owner
 1. Can the owner share screens or a recording of Grow a Garden / Pet Simulator 99 so colours and timings can be checked (not observed here)?
 2. One "Fast mode" switch, or only the separate Full/Lite/Off toggles?
-3. Is a daily gift wanted at all (BD-273)?
+3. Is a daily gift wanted at all ([BD-273](kanban/rows/BD-0273.md))?

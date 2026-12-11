@@ -2,7 +2,7 @@
 
 Owner 2026-12-03: "take full autonomy and direct a team of fully responsible roles ... evaluating the backlog, adding / updating / working on tasks, docs, drafts, the dashboard; keep researching, comparing, testing our game and others; learn from others and the newest tech; find weaknesses of our approach, roles or system and propose improvements. A fully autonomous workflow with high quality and fast development."
 
-This page is how the team works. The handbook (docs/114) says what the game must be; this page says who does what, in which order, and how work is checked. Skill: `.claude/skills/be-dino-team/SKILL.md` (every helper brief points at it).
+This page is how the team works. The handbook ([docs/114](114-handbook.md)) says what the game must be; this page says who does what, in which order, and how work is checked. Skill: `.claude/skills/be-dino-team/SKILL.md` (every helper brief points at it).
 
 ## 1. Roles
 
@@ -12,15 +12,15 @@ The lead session plays Lead and runs the others as helpers (sub-agents in their 
 |---|---|---|
 | **Lead / producer** | goal, wave plan, priorities, merges (CLAUDE.md: own PRs once checks pass), the Design Board, owner asks | wave plan, merged PRs, one short report |
 | **Backlog triage** | the board (`docs/kanban/rows`): stale rows, duplicates, priority, "Done needs evidence" | ranked top 10 + row updates PR |
-| **Game designer** | loop, balance, biome identity, retention; docs/119 egg pace | spec doc + backlog rows |
+| **Game designer** | loop, balance, biome identity, retention; [docs/119](119-catch-rate-15-per-run.md) egg pace | spec doc + backlog rows |
 | **Art director** | look vs approved references (storyboards, kit, Blender); never code-drawn final art | side-by-side sheets (storyboard vs ours), verdict |
-| **UX / UI** | phone layout, text rules (docs/72, kid text), Toybox kit | parts sheet + mock on the board |
+| **UX / UI** | phone layout, text rules ([docs/72](72-ui-copy-and-asset-standards.md), kid text), Toybox kit | parts sheet + mock on the board |
 | **Engineer** (1-2 slots) | Luau + Python tools, one PR per slice | PR with its checks run |
 | **QA / verifier** | every claim has a check; mutants; fixes brittle pins | verifier diff, mutants caught |
 | **Researcher** | other games (genre-benchmark skill), what top games do | doc with source URLs |
 | **Tech scout** | newest tools: Roblox Studio MCP tools, generation, capture | trial notes + what we adopt or drop |
 | **Process auditor** | weaknesses of our roles, tools, CI, briefs; proposals | ranked findings + fixes |
-| **Phone / performance** | parts, triangles, join size (`verify_world_budget`, docs/107) | measured numbers |
+| **Phone / performance** | parts, triangles, join size (`verify_world_budget`, [docs/107](107-offline-mobile-budget.md)) | measured numbers |
 
 ## 2. The wave
 
@@ -54,7 +54,7 @@ One wave = up to 3 helpers at once (owner 2026-11-20 cap, non-overlapping files)
 ## 5. Tech we use now (2026-12)
 
 - **Roblox Studio MCP** (connected 2026-12-03): `screen_capture`, `video_capture` (motion checks), `character_navigation` + `user_*_input` (scripted playtest walks), `execute_luau`, `get_console_output`, `script_grep`. Generation tools (`generate_mesh`, `generate_procedural_model`, `generate_scene`, `generate_texture`, `generate_material`, `segment_mesh`) are blockout/drafts only (final art = Blender or owner, docs/114 8.4.2). A Studio needs the 1280x720 virtual monitor (`tools/studio_cycle.py`).
-- Offline Luau runner checks (about 190 verifiers), CI shards (BD-1302), `tools/placement_map.py`, `build/hatch-mock` mock + `fonttest.py` side-by-side sheets.
+- Offline Luau runner checks (about 190 verifiers), CI shards ([BD-1302](kanban/rows/BD-1302.md)), `tools/placement_map.py`, `build/hatch-mock` mock + `fonttest.py` side-by-side sheets.
 
 ## 6. Known weaknesses (first audit list; the Process auditor owns it)
 
@@ -62,4 +62,4 @@ One wave = up to 3 helpers at once (owner 2026-11-20 cap, non-overlapping files)
 2. Source-string pins in verifiers break on harmless edits (2026-12-03: `verify_colossal_lod` broke on a new argument). Prefer behaviour checks.
 3. Helpers sometimes edit with scripts instead of the Edit tool (three reports on 2026-12-03). Fix candidate: a pre-tool hook in helper sessions.
 4. Local checks miss CI-only flag variants (`verify_food_hosts --veg2` on 2026-12-03). Shipped: `python tools/checks_for.py [files]` lists every check (and flag variant) CI will run for a diff, with `--run` to execute them; it reads the CI list in the workflow, so it cannot drift.
-5. Mock vs game drift: the hatch mock and the game use different art; the text rule was ported by hand (BD-1340). Fix candidate: one shared numbers file both read.
+5. Mock vs game drift: the hatch mock and the game use different art; the text rule was ported by hand ([BD-1340](kanban/rows/BD-1340.md)). Fix candidate: one shared numbers file both read.

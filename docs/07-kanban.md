@@ -9,39 +9,39 @@ Updated 2026-10-18. This page is the entry to the canonical task tracker. **The 
 
 Task counts are **not stored here**. A generated table inside the one file every PR edits conflicted on almost every merge, and the refresh bot could not push to the protected `main`. Run `python tools/board_summary.py` for the live table; CI also prints it in each run's job summary. Never paste counts into this file.
 
-**Next 10 P0/P1 Backlog items (hand-ordered 2026-10-16).** Order follows the owner vision ([114](114-handbook.md) s1.1: food, eggs, growing; short runs plus a hatch party; cosy cave hub) and the session-1 readiness list ([125](125-friends-playtest-go-no-go.md)). New gifting rows BD-450..453 (open PR #288) and the cave rework (open PR #286) are not on main yet; add them here once merged.
+**Next 10 P0/P1 Backlog items (hand-ordered 2026-10-16).** Order follows the owner vision ([114](114-handbook.md) s1.1: food, eggs, growing; short runs plus a hatch party; cosy cave hub) and the session-1 readiness list ([125](125-friends-playtest-go-no-go.md)). New gifting rows [BD-450](kanban/rows/BD-0450.md)..453 (open PR #288) and the cave rework (open PR #286) are not on main yet; add them here once merged.
 
-1. **BD-317** (P0) Friends playtest gate: owner publish, rollback drill, smoke run, two-player check.
-2. **BD-085** (P0) Phone measurement pass, the biggest unmeasured risk in 125.
-3. **BD-322** (P0) docs/107 s5 phone checklist, run together with BD-085.
-4. **BD-293** (P0) Cave acceptance on a phone and with 12 players (the cave hub is on in the playtest profile).
-5. **BD-441** (P0) Playtest feedback button hidden until the first run ends.
-6. **BD-364** (P1) Owner runs the multi-client script (docs/111 s5) and records the result.
-7. **BD-319** (P1) Re-test multiplayer after the settings, odds panel, culling and mesh changes.
-8. **BD-208** (P1) Eggs page uses the official egg art (first-session screen).
-9. **BD-296** (P1) Cave look pass against docs/87 (calm, bubbly, readable); revisit after cave rework #286.
-10. **BD-021** (P0) Observe the community test and triage (follows BD-317).
+1. **[BD-317](kanban/rows/BD-0317.md)** (P0) Friends playtest gate: owner publish, rollback drill, smoke run, two-player check.
+2. **[BD-085](kanban/rows/BD-0085.md)** (P0) Phone measurement pass, the biggest unmeasured risk in 125.
+3. **[BD-322](kanban/rows/BD-0322.md)** (P0) [docs/107](107-offline-mobile-budget.md) s5 phone checklist, run together with BD-085.
+4. **[BD-293](kanban/rows/BD-0293.md)** (P0) Cave acceptance on a phone and with 12 players (the cave hub is on in the playtest profile).
+5. **[BD-441](kanban/rows/BD-0441.md)** (P0) Playtest feedback button hidden until the first run ends.
+6. **[BD-364](kanban/rows/BD-0364.md)** (P1) Owner runs the multi-client script (docs/111 s5) and records the result.
+7. **[BD-319](kanban/rows/BD-0319.md)** (P1) Re-test multiplayer after the settings, odds panel, culling and mesh changes.
+8. **[BD-208](kanban/rows/BD-0208.md)** (P1) Eggs page uses the official egg art (first-session screen).
+9. **[BD-296](kanban/rows/BD-0296.md)** (P1) Cave look pass against docs/87 (calm, bubbly, readable); revisit after cave rework #286.
+10. **[BD-021](kanban/rows/BD-0021.md)** (P0) Observe the community test and triage (follows BD-317).
 
 ## Owner decisions log 2026-10-16
 
 Dated decisions from this session (sources in brackets). "Lead decision" means made on the owner's behalf; the owner may overrule. Everything below is OFF by default behind flags and is **Review / test or Backlog, never Done**: no phone, 12-player or owner-playtest evidence exists yet.
 
-- **Low-poly base dinos** (BD-224, BD-225, BD-232): one faceted low-poly base look per species from Roblox's mesh generator, split into parts; first spike Compy/Raptor/Triceratops, registry now covers all 22 species. Flag off. Skins (Plushy, Clay, Bricks) are a later paid cosmetic layer with gentle defeat animations ([97](97-dino-skins.md)).
-- **Generated meshes only**: no code-built 3D models as final art; 2D art from Blender or the owner ([87](87-vision-and-feel-guide.md), [72](72-ui-copy-and-asset-standards.md)). **Scoped exception (owner 2026-10-16, BD-462, [140](140-tree-quality-test.md)):** the three Blender-scripted V3 trees (broadleaf, conifer, palm) are approved as final world art after the owner saw the renders; the exception covers ONLY those three meshes and is not a general permission. The owner also allows Blender for world and colossal-tree art.
-- **Classes** Ground / Fly / Water plus a fourth, Armored (Ankylosaurus, Sauropelta, Styracosaurus; Triceratops/Stegosaurus stay Ground) (BD-231, BD-232; [101](101-hp-combat-classes-animations.md) s16). Roster target 5 Fly + 5 Water + 5 more Ground.
-- **Secret silly bird dinos** (Chickosaurus, Pigeon, Dodo, Duck, Penguin) stay hidden secrets (BD-228); more silly ones are paused. Compy stays the first dino.
-- **HP combat** replaces instant "bigger eats smaller" (BD-230): hearts/bars only, no damage numbers, PvP on in the arena for everyone (~~Peaceful option~~ SUPERSEDED 2026-10-16, docs/115), no revive in v1, defeat keeps everything earned, assist bonus only (docs/101 s16). `Config.CombatEnabled=false`.
-- **Cave hub**: Sanctuary becomes a big cave (260 x 220) with physical shops, teleport-to-station menus (default ON, Settings toggle to walk), in-run rail dims DINOS/EGGS/FUSION/SHOP, POTIONS/SETTINGS stay usable, lava scenic only, existing 2D hatch reveal kept ([104](104-cave-hub-design.md) s15.1/16). `Config.CaveHub=false`. BD-254 / PR #147 (never merged, still open) is superseded by docs/104.
-- **UI research** ([103](103-ui-research-popular-games.md)): settings menu v2, shared shop card, odds buttons, Index progress (BD-263..274).
+- **Low-poly base dinos** ([BD-224](kanban/rows/BD-0224.md), [BD-225](kanban/rows/BD-0225.md), [BD-232](kanban/rows/BD-0232.md)): one faceted low-poly base look per species from Roblox's mesh generator, split into parts; first spike Compy/Raptor/Triceratops, registry now covers all 22 species. Flag off. Skins (Plushy, Clay, Bricks) are a later paid cosmetic layer with gentle defeat animations ([97](97-dino-skins.md)).
+- **Generated meshes only**: no code-built 3D models as final art; 2D art from Blender or the owner ([87](87-vision-and-feel-guide.md), [72](72-ui-copy-and-asset-standards.md)). **Scoped exception (owner 2026-10-16, [BD-462](kanban/rows/BD-0462.md), [140](140-tree-quality-test.md)):** the three Blender-scripted V3 trees (broadleaf, conifer, palm) are approved as final world art after the owner saw the renders; the exception covers ONLY those three meshes and is not a general permission. The owner also allows Blender for world and colossal-tree art.
+- **Classes** Ground / Fly / Water plus a fourth, Armored (Ankylosaurus, Sauropelta, Styracosaurus; Triceratops/Stegosaurus stay Ground) ([BD-231](kanban/rows/BD-0231.md), BD-232; [101](101-hp-combat-classes-animations.md) s16). Roster target 5 Fly + 5 Water + 5 more Ground.
+- **Secret silly bird dinos** (Chickosaurus, Pigeon, Dodo, Duck, Penguin) stay hidden secrets ([BD-228](kanban/rows/BD-0228.md)); more silly ones are paused. Compy stays the first dino.
+- **HP combat** replaces instant "bigger eats smaller" ([BD-230](kanban/rows/BD-0230.md)): hearts/bars only, no damage numbers, PvP on in the arena for everyone (~~Peaceful option~~ SUPERSEDED 2026-10-16, docs/115), no revive in v1, defeat keeps everything earned, assist bonus only (docs/101 s16). `Config.CombatEnabled=false`.
+- **Cave hub**: Sanctuary becomes a big cave (260 x 220) with physical shops, teleport-to-station menus (default ON, Settings toggle to walk), in-run rail dims DINOS/EGGS/FUSION/SHOP, POTIONS/SETTINGS stay usable, lava scenic only, existing 2D hatch reveal kept ([104](104-cave-hub-design.md) s15.1/16). `Config.CaveHub=false`. [BD-254](kanban/rows/BD-0254.md) / PR #147 (never merged, still open) is superseded by docs/104.
+- **UI research** ([103](103-ui-research-popular-games.md)): settings menu v2, shared shop card, odds buttons, Index progress ([BD-263](kanban/rows/BD-0263.md)..274).
 - **Process**: keep 3-4 agents running; QA agents must not touch Place1.rbxl; flag-off-by-default for combat, cave and low-poly.
-- **Giant dinos vs jungle** (docs/139, owner answers 2026-10-16): Q1 KEEP current growth pacing (a normal 5-minute run stays at size 1.5; gigantic is a rare long-run reward); Q2 AWE ONLY (size, footsteps, shadow, camera framing; no fear mechanics, no small-dino reactions); Q5 Blender is ALLOWED for colossal and redesigned tree art (V3 broadleaf/conifer/palm approved as a scoped exception, docs/140-tree-quality-test.md). Q3, Q4, Q6-Q12 were later decided by the LEAD (next bullet). BD-470..BD-478 re-prioritised: no P1 left, camera, colossal art, LOD, giant collision and test pass are P3.
-- **LEAD decisions, owner delegated ("just merge, take full autonomy, do decisions for me")** (docs/115 "LEAD decisions 2026-10-16 (owner delegated)"; the owner may overrule; Robux items are decided in principle, enabling needs the owner go-ahead and all flags stay off): **Skins** (docs/137 s15) one purchase per style for the whole account, equip per dino plus an account default, Anime/Movie crystals only and later, all four Robux skins one price tier (amount set by the owner), a skin survives fusion, tier look is an overlay on any skin, order Compy then Raptor/Triceratops then one per class, a style is sold only once one species per class has it, Balloon is a treatment of the generated Base mesh, admin may revoke, per-skin sounds only after the owner listens, others see your skin (nearest 8 full), no extra free or seasonal skin, Compy pilot may run in parallel. **Gifting** (docs/134 s10) ~~friends only (Settings "From friends / Nobody")~~ **(friends-only OVERTURNED by the owner 2026-10-17, see "Owner decisions log 2026-10-17" below: anyone can be gifted)**, skins first, same price, sender name shown, preset messages only, "from the Be Dino team" admin label, products only when BD-453 starts. **Giant dinos** (docs/139 Q3, Q4, Q6-Q12) only a long-run giant outgrows ordinary trees, mix 68 / 27 / 5 start, trample only if a giant wedges, camera distance/aim/FOV first, fill 38% to 55%, fog from the dino when zoomed out, scale table folded into BD-471, hills stay, larger colossal radius only if the phone numbers pass. BD-450, BD-454 and BD-470 are Done; BD-224 and BD-455 P1 -> P2; BD-453 also waits for BD-459.
-- **Mutation audit decisions** (BD-235, owner 2026-10-16, [115](115-decisions-log.md)): (a) a Cracked egg that fails to hatch during weather gives NOTHING, its weather mutation is simply gone, no consolation (code already does this, [99](99-mutation-audit.md) G2); (b) a nest carries the weather from the moment it was FOUND during the run. The owner believed this was current behaviour, but the code uses the weather at SETTLEMENT (`Bootstrap.server.luau` passes `workspace.WeatherId` to `commitRunSettlement`), so the code change is BD-479.
-- **BD-004 playtest experience** (owner 2026-10-16): the owner is NOT sure whether experience 10769812255 / place 111259822927673 is the new playtest experience or the legacy one. BD-004 stays Blocked on that; no id was changed. How to check is in the BD-004 row.
+- **Giant dinos vs jungle** ([docs/139](139-giant-dino-vegetation-scale.md), owner answers 2026-10-16): Q1 KEEP current growth pacing (a normal 5-minute run stays at size 1.5; gigantic is a rare long-run reward); Q2 AWE ONLY (size, footsteps, shadow, camera framing; no fear mechanics, no small-dino reactions); Q5 Blender is ALLOWED for colossal and redesigned tree art (V3 broadleaf/conifer/palm approved as a scoped exception, docs/140-tree-quality-test.md). Q3, Q4, Q6-Q12 were later decided by the LEAD (next bullet). [BD-470](kanban/rows/BD-0470.md)..BD-478 re-prioritised: no P1 left, camera, colossal art, LOD, giant collision and test pass are P3.
+- **LEAD decisions, owner delegated ("just merge, take full autonomy, do decisions for me")** (docs/115 "LEAD decisions 2026-10-16 (owner delegated)"; the owner may overrule; Robux items are decided in principle, enabling needs the owner go-ahead and all flags stay off): **Skins** ([docs/137](137-dino-skins-spec.md) s15) one purchase per style for the whole account, equip per dino plus an account default, Anime/Movie crystals only and later, all four Robux skins one price tier (amount set by the owner), a skin survives fusion, tier look is an overlay on any skin, order Compy then Raptor/Triceratops then one per class, a style is sold only once one species per class has it, Balloon is a treatment of the generated Base mesh, admin may revoke, per-skin sounds only after the owner listens, others see your skin (nearest 8 full), no extra free or seasonal skin, Compy pilot may run in parallel. **Gifting** (docs/134 s10) ~~friends only (Settings "From friends / Nobody")~~ **(friends-only OVERTURNED by the owner 2026-10-17, see "Owner decisions log 2026-10-17" below: anyone can be gifted)**, skins first, same price, sender name shown, preset messages only, "from the Be Dino team" admin label, products only when [BD-453](kanban/rows/BD-0453.md) starts. **Giant dinos** (docs/139 Q3, Q4, Q6-Q12) only a long-run giant outgrows ordinary trees, mix 68 / 27 / 5 start, trample only if a giant wedges, camera distance/aim/FOV first, fill 38% to 55%, fog from the dino when zoomed out, scale table folded into [BD-471](kanban/rows/BD-0471.md), hills stay, larger colossal radius only if the phone numbers pass. BD-450, [BD-454](kanban/rows/BD-0454.md) and BD-470 are Done; BD-224 and [BD-455](kanban/rows/BD-0455.md) P1 -> P2; BD-453 also waits for [BD-459](kanban/rows/BD-0459.md).
+- **Mutation audit decisions** ([BD-235](kanban/rows/BD-0235.md), owner 2026-10-16, [115](115-decisions-log.md)): (a) a Cracked egg that fails to hatch during weather gives NOTHING, its weather mutation is simply gone, no consolation (code already does this, [99](99-mutation-audit.md) G2); (b) a nest carries the weather from the moment it was FOUND during the run. The owner believed this was current behaviour, but the code uses the weather at SETTLEMENT (`Bootstrap.server.luau` passes `workspace.WeatherId` to `commitRunSettlement`), so the code change is [BD-479](kanban/rows/BD-0479.md).
+- **[BD-004](kanban/rows/BD-0004.md) playtest experience** (owner 2026-10-16): the owner is NOT sure whether experience 10769812255 / place 111259822927673 is the new playtest experience or the legacy one. BD-004 stays Blocked on that; no id was changed. How to check is in the BD-004 row.
 
 ## Owner decisions log 2026-10-17
 
-- **Gifting to ANYONE** (owner 2026-10-17, overturns the LEAD's docs/134 Q1 "friends only"; [115](115-decisions-log.md) "OWNER decision 2026-10-17: gifting to anyone", [134](134-gifting-spec.md) s10 Q1): a player can gift any Roblox user, in the lobby, online elsewhere, offline by username, or someone who has never played Be Dino. Recipient picker = server players plus a username search (`Players:GetUserIdFromNameAsync`, display name + avatar confirm before paying). Offline delivery = server-side Gifts inbox claimed on next join, exactly once and idempotent; a never-played recipient's gift waits with no expiry (LEAD recommendation). Safety recheck for strangers (docs/134 s2.1): preset messages only, recipient setting "Gifts from: Everyone (default) / Friends / Nobody" with an easy off (Settings, popup, Mute sender), blocked users cannot gift, rate limits, sender display name shown (no anonymity), receipt-idempotent gift product, admin Revoke for refunds, audit by UserId. **All Robux flags stay off; enabling needs the owner's explicit go-ahead** (docs/134 s12 go-live list). Rows BD-451, BD-452, BD-453 updated; priorities unchanged (P2, P2, P3).
+- **Gifting to ANYONE** (owner 2026-10-17, overturns the LEAD's docs/134 Q1 "friends only"; [115](115-decisions-log.md) "OWNER decision 2026-10-17: gifting to anyone", [134](134-gifting-spec.md) s10 Q1): a player can gift any Roblox user, in the lobby, online elsewhere, offline by username, or someone who has never played Be Dino. Recipient picker = server players plus a username search (`Players:GetUserIdFromNameAsync`, display name + avatar confirm before paying). Offline delivery = server-side Gifts inbox claimed on next join, exactly once and idempotent; a never-played recipient's gift waits with no expiry (LEAD recommendation). Safety recheck for strangers (docs/134 s2.1): preset messages only, recipient setting "Gifts from: Everyone (default) / Friends / Nobody" with an easy off (Settings, popup, Mute sender), blocked users cannot gift, rate limits, sender display name shown (no anonymity), receipt-idempotent gift product, admin Revoke for refunds, audit by UserId. **All Robux flags stay off; enabling needs the owner's explicit go-ahead** (docs/134 s12 go-live list). Rows [BD-451](kanban/rows/BD-0451.md), [BD-452](kanban/rows/BD-0452.md), BD-453 updated; priorities unchanged (P2, P2, P3).
 
 ## Board
 
@@ -54,7 +54,7 @@ Evidence and limits: [multiplayer results](42-live-multiplayer-test.md).
 Maximum player access/policy work remains in progress:
 [paid-random access plan](43-player-access-and-paid-random-policy.md).
 
-The old hand-kept ID-list table (Backlog / Ready / In progress / Review / test / Blocked / Done) was removed on 2026-10-17: it listed only BD-001 to BD-065 from 2026-10-16 and had been stale for weeks. The board (the row files in `docs/kanban/rows/`) is the only source of truth: each row has its own status and priority. For counts run `python tools/board_summary.py`. No board rows were deleted.
+The old hand-kept ID-list table (Backlog / Ready / In progress / Review / test / Blocked / Done) was removed on 2026-10-17: it listed only [BD-001](kanban/rows/BD-0001.md) to [BD-065](kanban/rows/BD-0065.md) from 2026-10-16 and had been stale for weeks. The board (the row files in `docs/kanban/rows/`) is the only source of truth: each row has its own status and priority. For counts run `python tools/board_summary.py`. No board rows were deleted.
 
 Backlog means dependencies are not yet satisfied. `Review / test` means code exists but acceptance evidence is still required. `Done` requires a recorded artifact, decision or live test result. Keep at most one implementation task active at a time.
 
@@ -63,7 +63,7 @@ Backlog means dependencies are not yet satisfied. `Review / test` means code exi
 Unpublished copy of `main` (`9a9b1ee`, GameId/PlaceId 0), Studio Play, one player. Floor food built
 (1,536 pickups, status Ready); a run started; 3 of 3 pickups eaten with growth 0 â†’ 7; an eaten pickup
 respawned after the 8 s configured delay; the Home request returned the dino to the Sanctuary.
-BD-027 stays Review / test pending phone and multi-client evidence. With the fusion flag on in that
+[BD-027](kanban/rows/BD-0027.md) stays Review / test pending phone and multi-client evidence. With the fusion flag on in that
 copy only, the real `FusionAction` remote answered over a real client connection: list, details,
 `wrong_donor_count`, `bad_request` for unknown actions and extra fields, and Emerald refusal.
 Not yet checked: Fusion Menu on screen, 1 s reveal and rarity-skip UI, Android layout, hill traction,
@@ -73,8 +73,8 @@ world-art mode, a real 10-donor fusion through the game's own repository instanc
 
 Znypr set the first milestone and handed project lead to Claude:
 - **Milestone 1 = private playtest including fusion** (10 â†’ Gold with odds, Fusion Menu,
-  persistent identities). Public launch is a later, evidence-based decision (BD-022).
-- **BD-044: exactly one dinosaur per successfully hatched egg**; the 1â€“3 copy split is retired
+  persistent identities). Public launch is a later, evidence-based decision ([BD-022](kanban/rows/BD-0022.md)).
+- **[BD-044](kanban/rows/BD-0044.md): exactly one dinosaur per successfully hatched egg**; the 1â€“3 copy split is retired
   for new eggs. Failed Cracked eggs still yield nothing.
 - **Unapproved numbers** (run crystals, bonus nests, fusion trait odds, caps) may use
   provisional defaults, kept in config and labelled `PROVISIONAL` for later tuning.
@@ -83,8 +83,8 @@ Znypr set the first milestone and handed project lead to Claude:
 - **All Robux / paid-random features stay off** for the playtest.
 - **Devices:** desktop plus one Android phone; iOS and tablet are untested.
 
-Parallel workstreams (one branch and PR each): BD-044/045 reward loop; BD-052/053/054
-movement and mobile; BD-064 fusion server, odds and persistence; BD-062/065 Fusion Menu
+Parallel workstreams (one branch and PR each): BD-044/045 reward loop; [BD-052](kanban/rows/BD-0052.md)/053/054
+movement and mobile; [BD-064](kanban/rows/BD-0064.md) fusion server, odds and persistence; [BD-062](kanban/rows/BD-0062.md)/065 Fusion Menu
 and Dino Details. Studio/Blender verification is run centrally.
 
 ### BD-060 foundation â€” updated 2026-10-13
@@ -101,7 +101,7 @@ Roblox JSON sizing measured 468,320 / 938,806 / 4,722,389 / 9,472,285 bytes at
 500 / 1,000 / 5,000 / 10,000 identities. The fail-closed ceiling is now 3,000;
 large-profile compaction/sharding, final migration rollout/rollback approval and
 competing-session verification remain open. `fusionRecord()` is explicitly rejected
-by reconciliation until BD-057 adds the atomic identity-aware inventory transaction.
+by reconciliation until [BD-057](kanban/rows/BD-0057.md) adds the atomic identity-aware inventory transaction.
 Persistent rollout remains disabled; no real profiles were accessed or migrated.
 Actual fusion RNG and per-instance shop/selector integration remain separate tasks.
 **2026-10-13 (BD-064 branch):** a default-off `IdentityPersistentEnabled` flag now runs
@@ -194,10 +194,10 @@ The newer owner's reward intent supersedes the 2026-09-17 test economy's `N(c)=c
 
 **Status:** all Backlog/TODO. The **task index above is authoritative** for status, priority, dependencies and ownership. Rather than duplicate every subtask here, use the detailed [categorized owner feedback specification](45-owner-feedback-shop-hud-world-weather-tasks.md) for acceptance checklists, source references and design constraints.
 
-- **BD-045 status (2026-10-13): Review / test.** Tier 0 = 50/30/15/4.5/0.5 as integer weights /10,000 (`bd045-conditions-v1`), PROVISIONAL monotonic tiers 1-6, Cracked 20% hatch success kept, new eggs versioned `bd045-genes-v2`, disclosure (`EggOutcomeOdds`/`ShopOdds`, Condition Shop) normalized and tested offline. Studio verification pending. [Evidence](50-bd044-reward-loop.md#bd-045-condition-odds-bd045-conditions-v1).
-- **Economy/shops:** BD-045 conditions (new starting odds **50/30/15/4.5/0.5**), BD-046 Shop entry, BD-047 category cards/icons and aura previews, BD-051 five-minute randomized potion offers.
-- **Art/world:** BD-048 ten trail assets and six proposed rarity classes, BD-049 reusable world props and landmarks, BD-050 food models, BD-055 environment-wide weather.
-- **Movement/UX:** BD-052 return confirmation, BD-053 terrain/sliding defect, BD-054 mobile/tablet touch placement, BD-056 growth and caught-egg HUD.
+- **[BD-045](kanban/rows/BD-0045.md) status (2026-10-13): Review / test.** Tier 0 = 50/30/15/4.5/0.5 as integer weights /10,000 (`bd045-conditions-v1`), PROVISIONAL monotonic tiers 1-6, Cracked 20% hatch success kept, new eggs versioned `bd045-genes-v2`, disclosure (`EggOutcomeOdds`/`ShopOdds`, Condition Shop) normalized and tested offline. Studio verification pending. [Evidence](50-bd044-reward-loop.md#bd-045-condition-odds-bd045-conditions-v1).
+- **Economy/shops:** BD-045 conditions (new starting odds **50/30/15/4.5/0.5**), [BD-046](kanban/rows/BD-0046.md) Shop entry, [BD-047](kanban/rows/BD-0047.md) category cards/icons and aura previews, [BD-051](kanban/rows/BD-0051.md) five-minute randomized potion offers.
+- **Art/world:** [BD-048](kanban/rows/BD-0048.md) ten trail assets and six proposed rarity classes, [BD-049](kanban/rows/BD-0049.md) reusable world props and landmarks, [BD-050](kanban/rows/BD-0050.md) food models, [BD-055](kanban/rows/BD-0055.md) environment-wide weather.
+- **Movement/UX:** BD-052 return confirmation, [BD-053](kanban/rows/BD-0053.md) terrain/sliding defect, [BD-054](kanban/rows/BD-0054.md) mobile/tablet touch placement, [BD-056](kanban/rows/BD-0056.md) growth and caught-egg HUD.
 - **Update 2026-10-13 â€” BD-052/053/054 are `Review / test`** ([implementation and evidence](51-bd053-054-movement-mobile.md)): root cause of sliding was the low torso collider wedging into slopes (now slope-clearance lifted, guard envelope shares `MaxSlopeAngle`); touch layout moved to `shared/TouchLayout` with safe insets and Roblox thumbstick/jump reserved zones; one bottom-center Home with Return/Cancel settles immediately through idempotent `tryEnd` (provisional predator-nearby refusal). Offline tests only; Studio checks and the owner Android checklist in doc 51 are the remaining gates. BD-054 dependency BD-046 (Shop entry) is not required for this layout pass.
 - **Critical interaction:** BD-044 egg-per-catch target is not shipped. Do not label old catches/threshold eggs as equivalent, or unlock paid random items. New **Cracked 50%** selection combined with existing **80% failure on cracked** implies **40% total failed eggs at tier 0**, a high-risk balancing review.
 - **Completion gate:** each task requires its own code/assets, Studio/device/runtime acceptance and evidence. Neither planning text nor a similarly named pre-existing Build 020 feature closes it.
@@ -208,7 +208,7 @@ The newer owner's reward intent supersedes the 2026-09-17 test economy's `N(c)=c
 
 Each hatched dinosaur keeps **its immutable originating egg record**, but the **NEW fusion output** instead stores **a parent-dino/source-egg lineage** and freshly rolled traits. A living dino can purchase many aura/trail options and switch between them; on fusion **all input dinos and their aura/trail purchases are consumed, with explicit loss confirmation**, and no bought cosmetics transfer to the new result. A dedicated **Fusion Menu** must sort/filter by species, Shiny, mutation, colors, pattern, condition and other traits, display selected ingredients, exact chances and input loss, then reveal each **server-committed trait** via entertaining, skippable wheel animations. **2/10 Shiny ingredients â†’ 10% Shiny on result** is a **proposed formula**, not approved balance. Show true **hatch odds only for hatched dinos** versus **conditional fusion-outcome odds for fused ones**; earned tier is not a random drop %. Bought cosmetics are excluded. Blender Gold/Emerald/Diamond subtle/medium surfaces must preserve **the newly rolled output** DNA and support stacked new effects.
 
-Complete ownership, recipes, safe handling of valuable donors/purchased cosmetics, **ingredient-dependent RNG and transparent wheel reveal (BD-064â€“065)**, deterministic duplicate-sink proposal (BD-063), lineage/migration, earned stats, Blender materials, multi-week balancing and tests are specified **only** in [the advanced fusion specification](46-pattern-fusion-dino-identity-and-cosmetic-progression.md). Roblox [paid-random rules](https://create.roblox.com/docs/production/monetization/paid-random-items) can cover synthesis when ingredients are Robux-linked; trace and restrict eligible inputs and keep paid flags disabled until approved. Build 020's 50/50 fusion remains current code, not new owner goal.
+Complete ownership, recipes, safe handling of valuable donors/purchased cosmetics, **ingredient-dependent RNG and transparent wheel reveal (BD-064â€“065)**, deterministic duplicate-sink proposal ([BD-063](kanban/rows/BD-0063.md)), lineage/migration, earned stats, Blender materials, multi-week balancing and tests are specified **only** in [the advanced fusion specification](46-pattern-fusion-dino-identity-and-cosmetic-progression.md). Roblox [paid-random rules](https://create.roblox.com/docs/production/monetization/paid-random-items) can cover synthesis when ingredients are Robux-linked; trace and restrict eligible inputs and keep paid flags disabled until approved. Build 020's 50/50 fusion remains current code, not new owner goal.
 
 ### Crystal Shops and Genetics, 2026-10-08 (BD-036â€“041)
 
@@ -320,7 +320,7 @@ crystal shops/genetics; do not replace whole client files with older copies.
   mesh templates already cache geometry. No unbounded pool is added.
 
 This is UI presentation work, not proof of frame-rate improvement or completion of
-BD-019. Studio tests used an unpublished in-memory preview profile; no persistent profiles
+[BD-019](kanban/rows/BD-0019.md). Studio tests used an unpublished in-memory preview profile; no persistent profiles
 or published place were changed. The Studio snapshot includes other agents' local shop/genetics
 work excluded from this UI-only PR. A concurrent GeneTextures module appeared after the
 57-script sync and is not certified by these tests.
@@ -359,22 +359,22 @@ Only the verified unpublished Build 019 copy was modified/tested in Studio.
 
 Mechanics: [current hatching notes](37-hatching-traits-and-leaderboards.md).
 Evidence: [screenshots and fixture boundaries](evidence/2026-10-08-hatching-and-leaderboards/README.md).
-BD-042 remains Review / test. The concurrently added BD-035-041 planning tasks
+[BD-042](kanban/rows/BD-0042.md) remains Review / test. The concurrently added BD-035-041 planning tasks
 retain their IDs and scope; this local gameplay pass does not complete those plans.
 
 ### New proposed shop/egg systems, 2026-10-08 (BD-035â€“041)
 
 **Shared visual reference:** [Egg appearance vision](39-egg-appearance-shared-vision.md) consolidates the owner review and archives pattern/color/condition/aura previews. Matte shell, tile/grass grounding and reusable Cracked/Dirty overlays are accepted directions; exact art-authoring weights are provisional; latest seven engulfing smoke/anime auras are review drafts. Rainbow/Astra rework resumed and the owner accepted Astra's brighter curved-vertical opal direction. [Combined-condition review evidence](evidence/2026-10-08-egg-condition-combinations/README.md) tests selected patterned/color/condition/Magma stacks. Local 1024-to-512 RGBA/alpha and camera/mesh checks are authoring evidence only; they do not close missing authored-runtime layers, uploads or Studio/device acceptance. Existing gameplay acceptance is recorded separately above.
 
-- [ ] **BD-035:** Replace draft/Microsoft-Paint-quality egg art with a high-quality Blender master, fixed mesh and camera; export true transparent 512x512 RGBA base, patterns, conditions and separate mutation passes. Prove matching masks/preview alignment, then test in Studio. No finished art is claimed.
-- [ ] **BD-036:** Add crystals awarded/unboxed at run end alongside map pickups; design Robux crystal packs with server-authoritative idempotent receipt grants, persistence and purchase restrictions. Crystal award quantities remain configurable.
-- [ ] **BD-037:** Let players buy random eggs with crystals to join sequential hatching without losing purchases on full queues. Validate random-paid-item policy/disclosure before monetized release.
-- [ ] **BD-038:** Replace/extend three cosmetic trails with **ten** crystal-priced tiered coloured walking trails, from free normal white to highest **Astra glitter**. Prices, speed buffs and required **persistent account levels** increase by tier; cap aggregate speed and migrate existing ownership.
-- [ ] **BD-039:** Crystal-priced 5-minute Speed Potion, reusing the existing potion inventory/expiry and server multipliers; avoid duplicate shops.
-- [ ] **BD-040:** Condition Shop progressively reduces Cracked odds/increases Rainbow/Astra odds with escalating level and crystal gates. User-confirmed 2026-10-08: Cracked **20% hatch success** and **80% speed/growth** if successful; Dirty 80%; Normal 100%; Rainbow 120%; Astra 180%. Factors affect **both movement speed and growth intake**, before final shared caps. Implementation, failed-hatch consolation and interaction tests remain Todo; this specification confirmation is not an acceptance pass.
-- [ ] **BD-041:** Two server-selected rarity-weighted egg colors and saved random visible coverage share, inherited by dinosaur; preserve tonal pattern contrast for matching genes. Vivid red is rare and pure black exceptionally rare. Reconcile percentage endpoints with that hierarchy; the shared art draft uses 1â€“99% for mixed genes and 100% for matching pairs, not approved public odds. Independent Normal/Big eggs (Big visuals 1.2x proposed, same stats), Shiny sparkle and immutable persistence remain in scope; see the existing tested BIG baseline before changing scale.
+- [ ] **[BD-035](kanban/rows/BD-0035.md):** Replace draft/Microsoft-Paint-quality egg art with a high-quality Blender master, fixed mesh and camera; export true transparent 512x512 RGBA base, patterns, conditions and separate mutation passes. Prove matching masks/preview alignment, then test in Studio. No finished art is claimed.
+- [ ] **[BD-036](kanban/rows/BD-0036.md):** Add crystals awarded/unboxed at run end alongside map pickups; design Robux crystal packs with server-authoritative idempotent receipt grants, persistence and purchase restrictions. Crystal award quantities remain configurable.
+- [ ] **[BD-037](kanban/rows/BD-0037.md):** Let players buy random eggs with crystals to join sequential hatching without losing purchases on full queues. Validate random-paid-item policy/disclosure before monetized release.
+- [ ] **[BD-038](kanban/rows/BD-0038.md):** Replace/extend three cosmetic trails with **ten** crystal-priced tiered coloured walking trails, from free normal white to highest **Astra glitter**. Prices, speed buffs and required **persistent account levels** increase by tier; cap aggregate speed and migrate existing ownership.
+- [ ] **[BD-039](kanban/rows/BD-0039.md):** Crystal-priced 5-minute Speed Potion, reusing the existing potion inventory/expiry and server multipliers; avoid duplicate shops.
+- [ ] **[BD-040](kanban/rows/BD-0040.md):** Condition Shop progressively reduces Cracked odds/increases Rainbow/Astra odds with escalating level and crystal gates. User-confirmed 2026-10-08: Cracked **20% hatch success** and **80% speed/growth** if successful; Dirty 80%; Normal 100%; Rainbow 120%; Astra 180%. Factors affect **both movement speed and growth intake**, before final shared caps. Implementation, failed-hatch consolation and interaction tests remain Todo; this specification confirmation is not an acceptance pass.
+- [ ] **[BD-041](kanban/rows/BD-0041.md):** Two server-selected rarity-weighted egg colors and saved random visible coverage share, inherited by dinosaur; preserve tonal pattern contrast for matching genes. Vivid red is rare and pure black exceptionally rare. Reconcile percentage endpoints with that hierarchy; the shared art draft uses 1â€“99% for mixed genes and 100% for matching pairs, not approved public odds. Independent Normal/Big eggs (Big visuals 1.2x proposed, same stats), Shiny sparkle and immutable persistence remain in scope; see the existing tested BIG baseline before changing scale.
 
-These are **planned**, not implemented or approved public balance. The earlier three-size proposal is superseded by **Normal and Big only**; shiny is not a stat condition. Existing BD-028/029/032/034 test evidence remains historical and does not certify these additions. [Detailed mechanics, proposed starting trail catalog, unresolved decisions and acceptance criteria](36-crystal-shops-egg-genetics-and-progression.md).
+These are **planned**, not implemented or approved public balance. The earlier three-size proposal is superseded by **Normal and Big only**; shiny is not a stat condition. Existing [BD-028](kanban/rows/BD-0028.md)/029/032/034 test evidence remains historical and does not certify these additions. [Detailed mechanics, proposed starting trail catalog, unresolved decisions and acceptance criteria](36-crystal-shops-egg-genetics-and-progression.md).
 
 ### Weather, trails and visual upgrade, 2026-10-08
 
@@ -418,7 +418,7 @@ profile was changed. Work used a separate unpublished Build 019 copy.
 
 Design/configuration: [event and visual notes](35-event-mutations-and-visual-upgrade.md).
 Exact fixture boundaries and screenshots: [evidence](evidence/2026-10-08-events-and-cosmetics/README.md).
-BD-034 stays Review / test, not Done.
+[BD-034](kanban/rows/BD-0034.md) stays Review / test, not Done.
 
 ## Build 017 and next features
 
@@ -451,7 +451,7 @@ upload/integration/Studio-pending entries below, not the remaining release gates
 Weather attributes were temporary server fixtures to exercise UI state transitions,
 not proof of random scheduling/bonuses. No persistent player data changed and no
 experience was published. The published Studio instance was not connected in this
-pass; only the connected local copy was synced. BD-033 remains Review / test for
+pass; only the connected local copy was synced. [BD-033](kanban/rows/BD-0033.md) remains Review / test for
 non-owner published permissions and physical-phone checks; BD-019 remains open.
 
 ### Weather artwork drafts, 2026-10-08
@@ -524,7 +524,7 @@ layout/geometry, six-species camera and artwork harnesses pass; 21 Python tests 
 bindings check and deterministic Build 019 packaging pass. The artwork verifier now
 explicitly empties its test mapping to test fallback after real IDs are recorded.
 This does not certify engine physics, live saves/fusion/hatching or device performance.
-BD-023 through BD-033 retain their existing review/test status; BD-019 remains open.
+[BD-023](kanban/rows/BD-0023.md) through BD-033 retain their existing review/test status; BD-019 remains open.
 
 ### Build 019 illustrated icons and disposable acceptance follow-up
 
@@ -597,14 +597,14 @@ Source mapping, dependency-free Python packager and generated `.rbxlx` are worki
 2026-10-13 (Milestone 1): the playtest uses a **new** private experience with a fresh DataStore; IDs are pending from Znypr. Record them in `PlaytestUniverseId` / `PlaytestPlaceId` in `src/shared/Config.luau` (placeholders marked `TODO(BD-004)`, right after `ProfileDataStoreName`) and in the release record of the [playtest runbook](55-playtest-release-runbook.md) Â§2/Â§6. `tools/verify_release.py --profile playtest` and `tools/build.py --profile playtest` fail until both are positive. Move to Done when that commit lands.
 
 ### BD-005 â€” persistence and remote contracts
-Done as a specification. `docs/13-persistence-remote-contracts.md` chooses a project-owned `DataStoreService`/`UpdateAsync` repository with leases, revisions, immutable operation outcomes and explicit remote validation. Durable implementation remains BD-011.
+Done as a specification. `docs/13-persistence-remote-contracts.md` chooses a project-owned `DataStoreService`/`UpdateAsync` repository with leases, revisions, immutable operation outcomes and explicit remote validation. Durable implementation remains [BD-011](kanban/rows/BD-0011.md).
 
 ### BD-006 â€” controller/camera
 **Done when:** desktop and touch movement work, min/max visual-size behavior is usable and two clients replicate correctly.
 
 Desktop evidence passed: movement, camera, dinosaur visibility, size behavior, reset isolation and two-client replication. Mobile/touch is still untested, so the task remains `Review / test`.
 
-2026-10-13 note: the touch HUD/control layout (BD-054), hill traction (BD-053) and Home (BD-052) changes in [51](51-bd053-054-movement-mobile.md) include the owner Android checklist that can also supply BD-006 mobile evidence.
+2026-10-13 note: the touch HUD/control layout (BD-054), hill traction (BD-053) and Home (BD-052) changes in [51](51-bd053-054-movement-mobile.md) include the owner Android checklist that can also supply [BD-006](kanban/rows/BD-0006.md) mobile evidence.
 
 ### BD-007 â€” asset kit
 **Done when:** one original dinosaur silhouette/palette, manifest template and procedural fallback are reviewable.
@@ -632,22 +632,22 @@ Build 007 completed the final acceptance case. Znypr confirmed the lease test pa
 ### BD-012 â€” collection/equip
 **Done when:** three species definitions, owned/locked counts and equip survive reconnect; invalid equip is rejected.
 
-Build 008 passed all eight runtime checks. Owned/locked counts, server rejection of locked T-Rex, one-time Triceratops test unlock, visual switching, Reset Character persistence and full reconnect persistence all worked. BD-012 is Done.
+Build 008 passed all eight runtime checks. Owned/locked counts, server rejection of locked T-Rex, one-time Triceratops test unlock, visual switching, Reset Character persistence and full reconnect persistence all worked. [BD-012](kanban/rows/BD-0012.md) is Done.
 
 ### BD-013 â€” earned chest queue
 **Done when:** server timestamps, offline elapsed time, duplicate claims and capacity/overflow policy pass. Chest loot remains independent from immediate run loot.
 
-Build 009 passed all eight runtime checks. The five-slot active queue, two-item overflow case, absolute offline timestamps, claim persistence, duplicate-claim protection and duplicate test-grant protection all worked. BD-013 is Done.
+Build 009 passed all eight runtime checks. The five-slot active queue, two-item overflow case, absolute offline timestamps, claim persistence, duplicate-claim protection and duplicate test-grant protection all worked. [BD-013](kanban/rows/BD-0013.md) is Done.
 
 ### BD-014 â€” Gold mutation
 **Done when:** atomic 50-copy conversion handles 49/50/51 copies, duplicate requests and equipped-copy semantics without negative counts.
 
-Build 010 passed all eight runtime checks. The 49-copy rejection, exact 50 and 51 conversions, duplicate mutation replay, equipped Gold-only semantics, Gold visual and reconnect persistence all worked. BD-014 is Done.
+Build 010 passed all eight runtime checks. The 49-copy rejection, exact 50 and 51 conversions, duplicate mutation replay, equipped Gold-only semantics, Gold visual and reconnect persistence all worked. [BD-014](kanban/rows/BD-0014.md) is Done.
 
 ### BD-015 â€” core UI
 **Done when:** lobby, HUD, run summary, collection and chest queue are usable on desktop/touch and large duplicate stacks render as grouped counts rather than hundreds of cards.
 
-Build 011 passed all eight checks. Tutorial, compact HUD, grouped collection rows, chest UI, Home, run summary and phone-landscape emulator layout/actions all worked, with development grant/setup controls absent. BD-015 is Done.
+Build 011 passed all eight checks. Tutorial, compact HUD, grouped collection rows, chest UI, Home, run summary and phone-landscape emulator layout/actions all worked, with development grant/setup controls absent. [BD-015](kanban/rows/BD-0015.md) is Done.
 
 ### BD-016 â€” dinosaur/map kit
 **Done when:** three distinct original dinosaurs, one arena and Gold treatment pass collision/camera/permission checks. Procedural fallback is acceptable for the private test.
@@ -660,7 +660,7 @@ Build 013 integrates the original procedural Compy, Triceratops, T-Rex, Gold tre
 ### BD-018 â€” multiplayer/security/persistence suite
 Execute the verification matrix from `docs/06-roadmap-and-testing.md`. Source inspection is not runtime evidence.
 
-Build 012 passed all eight runtime checks. Malformed/flooded remotes, impossible movement correction, normal gameplay after attacks, two-client isolation, equal-size safety, one predation outcome, end-run-vs-predation terminal race and post-restart inventory persistence all passed. BD-018 is Done.
+Build 012 passed all eight runtime checks. Malformed/flooded remotes, impossible movement correction, normal gameplay after attacks, two-client isolation, equal-size safety, one predation outcome, end-run-vs-predation terminal race and post-restart inventory persistence all passed. [BD-018](kanban/rows/BD-0018.md) is Done.
 
 ### BD-019 â€” device/load/published assets
 Requires a real target phone plus the agreed multiplayer/pickup load test and non-owner asset checks.
@@ -673,15 +673,15 @@ Requires a known-good commit/build, private access settings, no public debug gra
 2026-10-13 â€” **Review / test, owner publish pending.** `python tools/build.py --profile playtest` produces a reproducible playtest place (playtest store name, `ReleaseProfile = "playtest"`, manifest with commit/dirty flag) and `tools/verify_release.py` enforces paid/test/debug flags off (default profile in CI). [Playtest runbook](55-playtest-release-runbook.md) holds gates, owner Studio publish steps, tagging (`playtest-m1-bNNN-rK`), release record, known-issues template, rollback/store-rotation and data-reset policy. Done requires the actual private publish, the recorded release row and a performed rollback drill.
 
 ### BD-021 â€” observed community test
-Run the small invited session only after BD-020. Capture friction, repeat-run behavior and defects separately from suggestions.
+Run the small invited session only after [BD-020](kanban/rows/BD-0020.md). Capture friction, repeat-run behavior and defects separately from suggestions.
 
 ### BD-022 â€” public-alpha decision
 Public scope is an evidence-based later decision. Passing code generation alone never triggers launch.
 
 ## Session log
-- 2026-10-16 (claude/lowpoly-clickthrough): low-poly click-through QA of the playtest build in an own Studio window (BD-323/BD-325 to Review / test, new rows BD-326..BD-332). Screenshots in `docs/evidence/2026-10-16-lowpoly-clickthrough/`. Shop/Fusion findings predate PR #181. No game code changed.
+- 2026-10-16 (claude/lowpoly-clickthrough): low-poly click-through QA of the playtest build in an own Studio window ([BD-323](kanban/rows/BD-0323.md)/BD-325 to Review / test, new rows [BD-326](kanban/rows/BD-0326.md)..BD-332). Screenshots in `docs/evidence/2026-10-16-lowpoly-clickthrough/`. Shop/Fusion findings predate PR #181. No game code changed.
 - 2026-10-16: BD-216 / BD-219 (cube eggs and cube dinos): root cause proven in Studio and fixed on `claude/no-more-cubes` ([docs/96](98-no-more-cubes.md)). `CreateMeshPartAsync(Content.fromObject)` keeps a live link to the EditableMesh; destroying it after the build made every authored part and clone render as a box of the right size (size-only MeshSanity passed). Now: one persistent template mesh per species, clones per instance, a content-level loaded guard, 2D egg/dino picture fallbacks in every preview, a repair watchdog, and an empty uploaded-mesh binding table (`CreatureMeshAssets`) for the FBX exports. Before: 9/9 authored previews were cubes; after: 0/16. Not verified: published place / phone budgets, full hand click-through of the hatch screen.
-- 2026-09-18: Znypr reported Build 012 tests 1â€“8 passing; per-run Growth/Size/Catches correctly reset while persistent inventory remained. BD-018 moved to Done. BD-007 asset specification completed and Build 013 visual kit prepared for BD-016 testing.
+- 2026-09-18: Znypr reported Build 012 tests 1â€“8 passing; per-run Growth/Size/Catches correctly reset while persistent inventory remained. BD-018 moved to Done. [BD-007](kanban/rows/BD-0007.md) asset specification completed and Build 013 visual kit prepared for [BD-016](kanban/rows/BD-0016.md) testing.
 - 2026-09-18: Znypr reported all Build 011 core UI tests passing, including phone-landscape emulator interaction. BD-015 moved to Done. Build 012 security/multiplayer regression prepared for BD-018.
 - 2026-09-18: Znypr reported all Build 010 Gold mutation tests passing. BD-014 moved to Done. Build 011 core UI prepared for desktop and phone-landscape emulator verification.
 - 2026-09-18: Znypr reported all Build 009 chest queue tests passing. BD-013 moved to Done. Build 010 Gold mutation prepared for BD-014 runtime verification.
@@ -689,10 +689,10 @@ Public scope is an evidence-based later decision. Passing code generation alone 
 - 2026-09-18: Znypr reported Build 007 checks passing in a new private test experience: Profile Loaded, fresh starter state, lease test PASS, reward gain, full restart and persisted copy count. BD-011 moved to Done. Build 008 collection/equip prepared for runtime verification.
 - 2026-09-17: Build 007 prepared for final BD-011 runtime verification. Added a temporary DataStore lease/stale-writer probe and HUD `Lease test` status. Final Build 007 CI passed and generated the test artifact.
 - 2026-09-17: Znypr reported Build 006 tests 1â€“10 passing. Rejoin persistence, duplicate settlement, Reset Character settlement, anti-farm behavior and fail-closed API/DataStore behavior passed. Compy copies were confirmed to continue above 3. BD-011 moved to Review / test pending the competing-session/stale-lease case.
-- 2026-09-17: Znypr reported Build 005 tests 1â€“9 all passing. BD-009 moved to Done for desktop multiplayer.
-- 2026-09-17: BD-010 economy simulation completed. Six deterministic tests pass across catch scores 0â€“5000. Private-test thresholds and chest grants are recorded in `docs/15-economy-simulation.md`; 50-copy Gold is flagged as intentionally fast test pacing.
-- 2026-09-17: Build 005 prepared. BD-005 specification completed. Added `RunLifecycle` and `PredationService`, one no-payload/rate-limited `RequestEndRun` remote, spawn protection, score-gated PvP, deterministic victim claim, temporary catch score, manual exit channel and a shared terminal guard. Generated build packages 8 scripts.
-- 2026-09-17: Znypr reported all Build 004 food/growth checklist cases working. BD-008 moved to Done.
+- 2026-09-17: Znypr reported Build 005 tests 1â€“9 all passing. [BD-009](kanban/rows/BD-0009.md) moved to Done for desktop multiplayer.
+- 2026-09-17: [BD-010](kanban/rows/BD-0010.md) economy simulation completed. Six deterministic tests pass across catch scores 0â€“5000. Private-test thresholds and chest grants are recorded in `docs/15-economy-simulation.md`; 50-copy Gold is flagged as intentionally fast test pacing.
+- 2026-09-17: Build 005 prepared. [BD-005](kanban/rows/BD-0005.md) specification completed. Added `RunLifecycle` and `PredationService`, one no-payload/rate-limited `RequestEndRun` remote, spawn protection, score-gated PvP, deterministic victim claim, temporary catch score, manual exit channel and a shared terminal guard. Generated build packages 8 scripts.
+- 2026-09-17: Znypr reported all Build 004 food/growth checklist cases working. [BD-008](kanban/rows/BD-0008.md) moved to Done.
 - 2026-09-17: Znypr reported all v003 desktop single-player checks and four two-client checks passed. Mobile remains untested, so BD-006 remains `Review / test`.
 - 2026-09-17: Build 003 fixed the character-parenting race after earlier dinosaur/pad failures.
 - 2026-09-17: Build 002 removed the protected Workspace startup assignment after Build 001 failed at server startup.
@@ -702,11 +702,11 @@ Public scope is an evidence-based later decision. Passing code generation alone 
 Paid products/gems, trading, auto-farm, daily/group rewards, global leaderboards, extra maps, more mutations, advanced combat, console certification and realistic art. Reassess after BD-021.
 
 ## Redesign request, 2026-10-04
-BD-023 (Review / test): startup/collision/food fixes and resource-based visual redesign. User feedback supersedes acceptance of the procedural fallback as finished art. Build 013 is the repository baseline; screenshot shows newer local work. See docs/25-redesign.md.
+BD-023 (Review / test): startup/collision/food fixes and resource-based visual redesign. User feedback supersedes acceptance of the procedural fallback as finished art. Build 013 is the repository baseline; screenshot shows newer local work. See [docs/25-redesign.md](25-redesign.md).
 
-- 2026-10-04: Build 014 source fixes, shared dimensional UI, mesh-aware rendering and resources prepared. Automated checks recorded in docs/26-redesign-test.md; Studio import/runtime remains pending. BD-023 moved to Review / test, not Done.
+- 2026-10-04: Build 014 source fixes, shared dimensional UI, mesh-aware rendering and resources prepared. Automated checks recorded in [docs/26-redesign-test.md](26-redesign-test.md); Studio import/runtime remains pending. BD-023 moved to Review / test, not Done.
 
-- 2026-10-04: Build 015 incorporates the user-selected mountainous island direction, jumping, +50 crystal/+15 egg food, large terrain and complete inspectable 2D exports. Client-local mesh/icon generation added with explicit permission-aware fallback. Source/numeric checks pass; Studio verification pending. BD-023 remains Review / test. See docs/27-mountain-island.md.
+- 2026-10-04: Build 015 incorporates the user-selected mountainous island direction, jumping, +50 crystal/+15 egg food, large terrain and complete inspectable 2D exports. Client-local mesh/icon generation added with explicit permission-aware fallback. Source/numeric checks pass; Studio verification pending. BD-023 remains Review / test. See [docs/27-mountain-island.md](27-mountain-island.md).
 
 ### Proposed: notification system and mini objectives (2026-10-14, Backlog)
 Feature-intake analysis only; nothing built. See [65](65-intake-notifications.md) and [66](66-intake-mini-objectives.md).
@@ -725,13 +725,13 @@ Label: **BOARD AUDIT.** Rows only (no game code). Method: each row's own text ag
 | Superseded | 10 | 31 |
 | Parked / Spike | 4 | 4 |
 
-(Counts are `python tools/kanban.py board`, which also counts the legacy "Review / test (...)" spellings; the new row BD-1350 is in the after column.) 141 rows touched: 8 to Done (tooling rows whose criterion is proven by files, tests and green CI: BD-1052, BD-1060, BD-1061, BD-1062, BD-1302, BD-1303, BD-993, BD-1324), 21 to Superseded (BD-1118, BD-397, BD-206, BD-195 to BD-199, BD-462 to BD-464, BD-167, BD-1186, BD-1188, BD-1197, BD-1255, BD-1256, BD-1266, BD-1267, BD-1274, BD-1285, each with the replacing id in its note), 1 Backlog to Review / test (BD-1191, polish loop merged #582), 96 Review / test tagged, 12 In progress marked STALE, 1 umbrella note (BD-1206). Not touched: the 400+ older Review / test rows without a git-visible PR; they already carry "Left" notes from docs/141 s8 and need Studio or phone eyes, not a status change. Priority fixes: BD-1172 (game icon) P1 to P2, it is a public-launch task, not a private playtest one.
+(Counts are `python tools/kanban.py board`, which also counts the legacy "Review / test (...)" spellings; the new row [BD-1350](kanban/rows/BD-1350.md) is in the after column.) 141 rows touched: 8 to Done (tooling rows whose criterion is proven by files, tests and green CI: [BD-1052](kanban/rows/BD-1052.md), [BD-1060](kanban/rows/BD-1060.md), [BD-1061](kanban/rows/BD-1061.md), [BD-1062](kanban/rows/BD-1062.md), [BD-1302](kanban/rows/BD-1302.md), [BD-1303](kanban/rows/BD-1303.md), [BD-993](kanban/rows/BD-0993.md), [BD-1324](kanban/rows/BD-1324.md)), 21 to Superseded ([BD-1118](kanban/rows/BD-1118.md), [BD-397](kanban/rows/BD-0397.md), [BD-206](kanban/rows/BD-0206.md), [BD-195](kanban/rows/BD-0195.md) to [BD-199](kanban/rows/BD-0199.md), BD-462 to [BD-464](kanban/rows/BD-0464.md), [BD-167](kanban/rows/BD-0167.md), [BD-1186](kanban/rows/BD-1186.md), [BD-1188](kanban/rows/BD-1188.md), [BD-1197](kanban/rows/BD-1197.md), [BD-1255](kanban/rows/BD-1255.md), [BD-1256](kanban/rows/BD-1256.md), [BD-1266](kanban/rows/BD-1266.md), [BD-1267](kanban/rows/BD-1267.md), [BD-1274](kanban/rows/BD-1274.md), [BD-1285](kanban/rows/BD-1285.md), each with the replacing id in its note), 1 Backlog to Review / test ([BD-1191](kanban/rows/BD-1191.md), polish loop merged #582), 96 Review / test tagged, 12 In progress marked STALE, 1 umbrella note ([BD-1206](kanban/rows/BD-1206.md)). Not touched: the 400+ older Review / test rows without a git-visible PR; they already carry "Left" notes from docs/141 s8 and need Studio or phone eyes, not a status change. Priority fixes: [BD-1172](kanban/rows/BD-1172.md) (game icon) P1 to P2, it is a public-launch task, not a private playtest one.
 
-Supersede calls are judgment from row text, flags and the V3 / biome-kit / storyboard work; each is reversible with `set-status`. The weakest: BD-397 (HatchV2 code and `Config.HatchV2` still exist, flag off) and BD-195 to BD-198 (the kit v2 FBX files stay as archive).
+Supersede calls are judgment from row text, flags and the V3 / biome-kit / storyboard work; each is reversible with `set-status`. The weakest: BD-397 (HatchV2 code and `Config.HatchV2` still exist, flag off) and BD-195 to [BD-198](kanban/rows/BD-0198.md) (the kit v2 FBX files stay as archive).
 
 ### Stale In progress (no commit naming the id for 7 days or more)
 
-BD-1222 (never committed), BD-1241, BD-1243 (2026-11-17), BD-1252, BD-1253, BD-1265 (2026-11-21), BD-1286, BD-1287, BD-1292, BD-1296 (2026-11-22), BD-1288 (slice 1 merged 2026-11-22, only BD-1340 since), BD-1311 (2026-11-23). BD-1321 is live (slice 3 merged today). Each row got a STALE note.
+[BD-1222](kanban/rows/BD-1222.md) (never committed), [BD-1241](kanban/rows/BD-1241.md), [BD-1243](kanban/rows/BD-1243.md) (2026-11-17), [BD-1252](kanban/rows/BD-1252.md), [BD-1253](kanban/rows/BD-1253.md), [BD-1265](kanban/rows/BD-1265.md) (2026-11-21), [BD-1286](kanban/rows/BD-1286.md), [BD-1287](kanban/rows/BD-1287.md), [BD-1292](kanban/rows/BD-1292.md), [BD-1296](kanban/rows/BD-1296.md) (2026-11-22), [BD-1288](kanban/rows/BD-1288.md) (slice 1 merged 2026-11-22, only [BD-1340](kanban/rows/BD-1340.md) since), [BD-1311](kanban/rows/BD-1311.md) (2026-11-23). [BD-1321](kanban/rows/BD-1321.md) is live (slice 3 merged today). Each row got a STALE note.
 
 ### Backlog top 15 for the private friends playtest
 
@@ -739,26 +739,26 @@ Ranked by value for the playtest, then effort (S under 1 h, M about half a day).
 
 | Rank | Row | Pri | Who | Effort | Why |
 | --- | --- | --- | --- | --- | --- |
-| 1 | BD-1021 publish the playtest build to newbuild | P0 | owner | S | nothing else can be played by friends before this |
-| 2 | BD-612 six Robux crystal products still exist and are enabled | P1 | owner | S | paid line must be closed before any publish (docs/224 A1); 2 min in Creator Hub |
-| 3 | BD-1136 Creator Hub questionnaire answer for Paid Random Items | P1 | owner | S | friends cannot join cleanly without it |
-| 4 | BD-085 + BD-1004 phone measurement pass (BD-322 checklist) | P0 | owner phone | M | frame time and parts on a real phone were never measured; the old phone kit waits |
-| 5 | BD-317 friends playtest gate (docs/145) | P0 | lead | S | one go / no-go list over rows 1-4 and the Studio checks |
-| 6 | BD-1283 growth as the star: SIZE bar with next milestone, GROWN! pulse | P1 | agent | M | the core loop's reward moment (docs/245 #2); one small slice, owner approves the look |
-| 7 | BD-1085 + BD-1111 Studio checks: small windows, screens moved out of Bootstrap | P1 | agent (Studio) | S | closes about 20 "NOT verified: Studio" notes at once |
-| 8 | BD-1165 juice on bite, grow-up, egg crack (sound first) | P1 | agent | M | retention feel (docs/221); overlaps BD-1286 (in progress), fold it in |
-| 9 | BD-1281 spawn landmark and busy foreground | P1 | agent | M | first 10 seconds of a new player (docs/245 #1) |
-| 10 | BD-1316 biome rotation S3: featured dinos per biome boost | P2 | agent | M | gives the biome clock (BD-1314, merged) a reason to matter (docs/250) |
-| 11 | BD-1322 biome craft: shared core kit batch 1 | P1 | agent + Blender | M | docs/251 art gap, no pots or base plates (docs/250 rule) |
-| 12 | BD-1173 gentle daily free egg (absorbed BD-1197) | P2 | agent | M | return reason for day 2 (docs/221); no sold streak repair |
-| 13 | BD-1326 name clash with the live "Be Dino" game | P1 | owner | S | docs/252 adoption 1; decide before the icon (BD-1172) and any public step |
-| 14 | BD-502 StreamingEnabled for the playtest profile | P1 | lead + phone | M | biggest phone-join cost lever (docs/147); needs the phone run of row 4 |
-| 15 | BD-1187 make five more species playable | P1 | agent | M | content for the first hour; owner said yes 2026-11-14 |
+| 1 | [BD-1021](kanban/rows/BD-1021.md) publish the playtest build to newbuild | P0 | owner | S | nothing else can be played by friends before this |
+| 2 | [BD-612](kanban/rows/BD-0612.md) six Robux crystal products still exist and are enabled | P1 | owner | S | paid line must be closed before any publish ([docs/224](224-paid-random-release-checklist.md) A1); 2 min in Creator Hub |
+| 3 | [BD-1136](kanban/rows/BD-1136.md) Creator Hub questionnaire answer for Paid Random Items | P1 | owner | S | friends cannot join cleanly without it |
+| 4 | BD-085 + [BD-1004](kanban/rows/BD-1004.md) phone measurement pass (BD-322 checklist) | P0 | owner phone | M | frame time and parts on a real phone were never measured; the old phone kit waits |
+| 5 | BD-317 friends playtest gate ([docs/145](145-session1-readiness-2026-10-17.md)) | P0 | lead | S | one go / no-go list over rows 1-4 and the Studio checks |
+| 6 | [BD-1283](kanban/rows/BD-1283.md) growth as the star: SIZE bar with next milestone, GROWN! pulse | P1 | agent | M | the core loop's reward moment ([docs/245](245-chatgpt-game-critique-2026-11-21.md) #2); one small slice, owner approves the look |
+| 7 | [BD-1085](kanban/rows/BD-1085.md) + [BD-1111](kanban/rows/BD-1111.md) Studio checks: small windows, screens moved out of Bootstrap | P1 | agent (Studio) | S | closes about 20 "NOT verified: Studio" notes at once |
+| 8 | [BD-1165](kanban/rows/BD-1165.md) juice on bite, grow-up, egg crack (sound first) | P1 | agent | M | retention feel ([docs/221](221-po-plan-team-and-research-2026-11-10.md)); overlaps BD-1286 (in progress), fold it in |
+| 9 | [BD-1281](kanban/rows/BD-1281.md) spawn landmark and busy foreground | P1 | agent | M | first 10 seconds of a new player (docs/245 #1) |
+| 10 | [BD-1316](kanban/rows/BD-1316.md) biome rotation S3: featured dinos per biome boost | P2 | agent | M | gives the biome clock ([BD-1314](kanban/rows/BD-1314.md), merged) a reason to matter ([docs/250](250-biome-overhaul-and-rotation.md)) |
+| 11 | [BD-1322](kanban/rows/BD-1322.md) biome craft: shared core kit batch 1 | P1 | agent + Blender | M | [docs/251](251-biome-craft-and-map-plan.md) art gap, no pots or base plates (docs/250 rule) |
+| 12 | [BD-1173](kanban/rows/BD-1173.md) gentle daily free egg (absorbed BD-1197) | P2 | agent | M | return reason for day 2 (docs/221); no sold streak repair |
+| 13 | [BD-1326](kanban/rows/BD-1326.md) name clash with the live "Be Dino" game | P1 | owner | S | [docs/252](252-genre-benchmark-and-ai-tool-scan-2026-12.md) adoption 1; decide before the icon (BD-1172) and any public step |
+| 14 | [BD-502](kanban/rows/BD-0502.md) StreamingEnabled for the playtest profile | P1 | lead + phone | M | biggest phone-join cost lever ([docs/147](147-streaming-experiment-2026-10-17.md)); needs the phone run of row 4 |
+| 15 | [BD-1187](kanban/rows/BD-1187.md) make five more species playable | P1 | agent | M | content for the first hour; owner said yes 2026-11-14 |
 
-Already in flight, so not ranked: BD-1327 (biome identity card, worktree bd-identity), BD-1330 (grown dino never reverts, merged), BD-1331 (skin readability, worktree bd-skins), BD-1321 slice 3 and the rest of docs/252 rows 1-10 as they land.
+Already in flight, so not ranked: [BD-1327](kanban/rows/BD-1327.md) (biome identity card, worktree bd-identity), [BD-1330](kanban/rows/BD-1330.md) (grown dino never reverts, merged), [BD-1331](kanban/rows/BD-1331.md) (skin readability, worktree bd-skins), BD-1321 slice 3 and the rest of docs/252 rows 1-10 as they land.
 
 ### Rows that need an owner decision
 
-BD-1021 (publish), BD-612 (delete or archive the Robux products), BD-1136 (questionnaire answer), BD-1326 (name clash) and BD-182 (project name), BD-004 (Blocked: which experience the recorded ids belong to), BD-317 and BD-535 (go / no-go and the LEAD decisions audit), BD-502 (streaming flip), BD-1294 (kit 2 versus Toybox, waits on the Desk rating), BD-1206 (close the cohesion umbrella when the look is accepted), BD-1172 (icon pick), BD-1094 and BD-1151 (art batch picks), BD-997 (listen, then upload two sounds), BD-1004 and BD-364 (old phone, 4-player script). Flag changes that move the default / Build 020 line stay release decisions (docs/254 s4).
+BD-1021 (publish), BD-612 (delete or archive the Robux products), BD-1136 (questionnaire answer), BD-1326 (name clash) and [BD-182](kanban/rows/BD-0182.md) (project name), BD-004 (Blocked: which experience the recorded ids belong to), BD-317 and [BD-535](kanban/rows/BD-0535.md) (go / no-go and the LEAD decisions audit), BD-502 (streaming flip), [BD-1294](kanban/rows/BD-1294.md) (kit 2 versus Toybox, waits on the Desk rating), BD-1206 (close the cohesion umbrella when the look is accepted), BD-1172 (icon pick), [BD-1094](kanban/rows/BD-1094.md) and [BD-1151](kanban/rows/BD-1151.md) (art batch picks), [BD-997](kanban/rows/BD-0997.md) (listen, then upload two sounds), BD-1004 and BD-364 (old phone, 4-player script). Flag changes that move the default / Build 020 line stay release decisions ([docs/254](254-autonomous-team-loop.md) s4).
 
 Not verified: no Studio, no phone; Review / test "waits" tags come from each row's own last 500 characters, not from a re-check of the game.

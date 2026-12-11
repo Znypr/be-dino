@@ -1,6 +1,6 @@
 # 181 UI close paths audit (BD-1019)
 
-Written 2026-10-18. Label: **CURRENT BUILD BEHAVIOR** read from source (every row below comes from the code of this branch, `origin/main` `84001c99` plus the fix), plus **OWNER BUG** from the playtest. Nothing here was seen in Studio, on a phone or with a gamepad: the Studio check is BD-1027. The offline proof is `tools/verify_close_paths.py` (a mock GUI with geometry and Roblox's sibling ZIndex rules runs the real hatch screen) plus extra checks in the Fusion smoke, the regression walk, the Eggs and Inspect verifiers and the session smoke.
+Written 2026-10-18. Label: **CURRENT BUILD BEHAVIOR** read from source (every row below comes from the code of this branch, `origin/main` `84001c99` plus the fix), plus **OWNER BUG** from the playtest. Nothing here was seen in Studio, on a phone or with a gamepad: the Studio check is [BD-1027](kanban/rows/BD-1027.md). The offline proof is `tools/verify_close_paths.py` (a mock GUI with geometry and Roblox's sibling ZIndex rules runs the real hatch screen) plus extra checks in the Fusion smoke, the regression walk, the Eggs and Inspect verifiers and the session smoke.
 
 ## 1. The owner bug in plain words
 
@@ -30,7 +30,7 @@ No server code, remote, flag or profile changed. The server still decides every 
 
 | Moment | X, Escape, B, tap outside | Result |
 | --- | --- | --- |
-| The egg is being opened, the answer from the server has not arrived yet | X, Escape and B close the menu at once. A tap outside does nothing (it could be a finger meant for the egg). | The egg was already claimed when OPEN was pressed. When its answer arrives the egg shows once (it is already hatched and saved, so you never miss a dino); press X again to leave. See BD-1028. |
+| The egg is being opened, the answer from the server has not arrived yet | X, Escape and B close the menu at once. A tap outside does nothing (it could be a finger meant for the egg). | The egg was already claimed when OPEN was pressed. When its answer arrives the egg shows once (it is already hatched and saved, so you never miss a dino); press X again to leave. See [BD-1028](kanban/rows/BD-1028.md). |
 | Egg wobbling or cracking (build-up) | X, Escape, B close. A tap outside counts exactly like a tap on the egg did before this change (the game ignores it while a normal egg is being built; a splat speeds up). It never closes. | The egg on screen is hatched and saved. |
 | Dino shown, first 0.6 s | X, Escape, B close. A tap outside is ignored (a kid's last quick tap must not close the dino). | |
 | Dino shown, after 0.6 s | X, Escape, B and a tap outside all close. | The dino is in the collection. |
@@ -54,7 +54,7 @@ Shared by every screen below: **X** `closeButton` (built 80x76; `ModalCompact` k
 | Screen (`open(name)`) | Back / Close inside | Hit? before | Hit? now | Notes |
 | --- | --- | --- | --- | --- |
 | Sanctuary (`home`) | Explore button | no | no | |
-| Dino Index (`collection`) and species page (`detail`) | BACK (species page) | no | no | Egg origin popup: OK button, and a tap on the dark area or the card closes it (`DinoIndexPanels.eggPopup`). Sort and filter sheet: DONE only (no Out; Esc closes the whole menu) -> BD-1029. |
+| Dino Index (`collection`) and species page (`detail`) | BACK (species page) | no | no | Egg origin popup: OK button, and a tap on the dark area or the card closes it (`DinoIndexPanels.eggPopup`). Sort and filter sheet: DONE only (no Out; Esc closes the whole menu) -> [BD-1029](kanban/rows/BD-1029.md). |
 | Eggs (`eggs`) with nest slots and Next egg card | OPEN, Settings, Explore | no | no | OPEN starts a hatch. Cards sit below X. |
 | **Hatch (`hatch`)** | NEXT EGG / DONE / TRY AGAIN, Skip the rest | **YES: full-screen catcher above X, the backdrop and the end buttons** | **no** (fixed, section 2) | The only screen with a cover. |
 | Auto-opened eggs (`batchSummary`) | COLLECTION, DONE | no | no | |
@@ -75,7 +75,7 @@ Shared by every screen below: **X** `closeButton` (built 80x76; `ModalCompact` k
 | Fusion confirm | yes | Not now | new (cancels, fuses nothing) | yes | new | no | Tested: a backdrop tap on confirm sends no fuse. |
 | Fusion reveal (wheels) | yes | Skip, Next, See my dino | ignored on purpose (do not cut the ceremony short) | yes | new | no | |
 | Egg origin popup (Dino Index) | none (card) | OK | tap anywhere | via the menu | via the menu | no | |
-| Pattern / colour detail (Index Patterns and Colours tabs, BD-1065; `PatternColourDetail.luau`) | yes (56 px) | OK (48 px) | tap anywhere on the backdrop or the card | via the menu (closes the whole menu) | via the menu | no: it lives inside the screen body, never over the header or the menu X | Closing only hides it; nothing is claimed or sent. The card button that opens it (`CardHit`) covers one card only. Both are on the reviewed list in `tools/verify_close_paths.py`. |
+| Pattern / colour detail (Index Patterns and Colours tabs, [BD-1065](kanban/rows/BD-1065.md); `PatternColourDetail.luau`) | yes (56 px) | OK (48 px) | tap anywhere on the backdrop or the card | via the menu (closes the whole menu) | via the menu | no: it lives inside the screen body, never over the header or the menu X | Closing only hides it; nothing is claimed or sent. The card button that opens it (`CardHit`) covers one card only. Both are on the reviewed list in `tools/verify_close_paths.py`. |
 | Objectives (tasks) panel | none | header tap folds / opens, CLAIM per row | none | none | none | no | A HUD panel, not a modal: nothing to close. |
 | Goals panel | none | header tap folds / opens | none | none | none | no | HUD panel. |
 | Gift popup (`GiftPopup`) | none | OK ("ack"), Mute, Turn off | none | none | none | no | Hidden while a menu is open. Not a modal. |
@@ -112,4 +112,4 @@ Shared by every screen below: **X** `closeButton` (built 80x76; `ModalCompact` k
 
 ## 8. Rows
 
-BD-1019 (this change, Review / test, offline), BD-1027 (Studio / phone / gamepad check), BD-1028 (quiet arrival of an egg opened just before X), BD-1029 (sheets and sub-pages without a backdrop tap).
+[BD-1019](kanban/rows/BD-1019.md) (this change, Review / test, offline), BD-1027 (Studio / phone / gamepad check), BD-1028 (quiet arrival of an egg opened just before X), BD-1029 (sheets and sub-pages without a backdrop tap).

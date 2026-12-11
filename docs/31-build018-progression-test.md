@@ -7,7 +7,7 @@
 - `build/BeDino-Build017-Final.rbxlx`, badge `BUILD redesign-017-final`: isolated menu/icon/egg/dinosaur-preview fixes. Historical Build017 is retained unchanged.
 - `build/BeDino-Build018.rbxlx`, badge `BUILD redesign-018`: those fixes plus crystal currency, Aura Shop, leap, weather and Potion Shop. This is the current full build.
 
-Source implementation is complete for BD-023–026 and BD-028–033. Tasks remain Review / test until Roblox Studio acceptance. BD-027 still requires live floor-food and sanctuary-return evidence. Local stubs do not establish that the user's no-food issue is resolved in the engine.
+Source implementation is complete for [BD-023](kanban/rows/BD-0023.md)–026 and [BD-028](kanban/rows/BD-0028.md)–033. Tasks remain Review / test until Roblox Studio acceptance. [BD-027](kanban/rows/BD-0027.md) still requires live floor-food and sanctuary-return evidence. Local stubs do not establish that the user's no-food issue is resolved in the engine.
 
 ## Implemented behaviour
 

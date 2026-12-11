@@ -1,6 +1,6 @@
 # 213 The shop card with the price on the button (BD-1118 / BD-1144, R3 of docs/202)
 
-Written 2026-10-19. Label: **CURRENT BUILD behind a flag**, proved **offline only** (a layout mock and pure words, no Studio, no phone). Source: [docs/202](202-ui-standards-from-steal-an-egg-and-ride-a-dino.md) section 4 and R3 ("card = art, name, ONE benefit line, ONE wide button with the price written on it; details and odds behind an Info word; sold out is a grey button"). The Studio look is the new row BD-1160. The default build is unchanged.
+Written 2026-10-19. Label: **CURRENT BUILD behind a flag**, proved **offline only** (a layout mock and pure words, no Studio, no phone). Source: [docs/202](202-ui-standards-from-steal-an-egg-and-ride-a-dino.md) section 4 and R3 ("card = art, name, ONE benefit line, ONE wide button with the price written on it; details and odds behind an Info word; sold out is a grey button"). The Studio look is the new row [BD-1160](kanban/rows/BD-1160.md). The default build is unchanged.
 
 ## 1. What a player sees (flag on = the playtest build)
 
@@ -8,7 +8,7 @@ Only the Aura and Trail cards of the Crystal Shops change. The Eggs, Conditions,
 
 | | Before (flag off, Build 020 look) | Now (`ShopCardPriceButtonEnabled` on) |
 | --- | --- | --- |
-| Top row | name, then two chips (rarity, tier or level) | **the name in its rarity colour** (grey, green, blue, purple, gold: the one palette of docs/114) and an **Info** button |
+| Top row | name, then two chips (rarity, tier or level) | **the name in its rarity colour** (grey, green, blue, purple, gold: the one palette of [docs/114](114-handbook.md)) and an **Info** button |
 | Picture | a stage about a third of the card | the stage takes **more than half the card** on a desktop window; the benefit ("Growth +15%", "Faster") sits as a **dark band along its bottom** |
 | Under the picture | the benefit line, then a price caption ("470 Crystals" / "Owned" / "Equipped") | nothing: the price moved onto the button |
 | Button | BUY / EQUIP / UNEQUIP / LEVEL 3, 240 px wide | **one button as wide as the card**: **"470 Crystals"** with the crystal icon while it can be bought (green); **EQUIP** (green) when owned; **UNEQUIP** (card colour) on the equipped one; **LEVEL 3** (grey) on a locked trail, no price; SOLD OUT (grey) |
@@ -26,7 +26,7 @@ What a tap does is unchanged: the price button opens the **same confirm page** (
 | The details page | `src/client/ShopScreens.luau`: page `auraInfo` (in `Shop.names`); the card spec gains `onInfo` |
 | The flag | `Config.ShopCardPriceButtonEnabled`: false in Config and in the default profile, true in the playtest profile ([157](157-playtest-profile-newest-features.md)), in the rehearsal list |
 
-Sizes: the Info button is at least 44 px on screen (it grows with the window scale like the other buttons of BD-1103); the one wide button keeps the height the shop already computes (`targetHeight`); the name is 25 px, the Info word 20 px, the benefit 20 px (all at or above the 16 px card floor of docs/202 R4 on a desktop window, 14 px in a small window). The crystal icon on the price button is the existing `amber` art; a `UIPadding` keeps the price text off the icon.
+Sizes: the Info button is at least 44 px on screen (it grows with the window scale like the other buttons of [BD-1103](kanban/rows/BD-1103.md)); the one wide button keeps the height the shop already computes (`targetHeight`); the name is 25 px, the Info word 20 px, the benefit 20 px (all at or above the 16 px card floor of docs/202 R4 on a desktop window, 14 px in a small window). The crystal icon on the price button is the existing `amber` art; a `UIPadding` keeps the price text off the icon.
 
 ## 3. Evidence (offline, not Studio)
 
@@ -39,6 +39,6 @@ NOT checked: how it draws in Studio (the icon on the button, the band over a rea
 
 ## 4. Open and follow-ups
 
-- Eggs and Potions cards (BD-1118 says "one component for Auras, Trails, Eggs, Potions"): not in this change; the potion card keeps its BD-1103 layout. A follow-up can reuse `P.priceCard` once the potion stock ("3 left") has a place on the button or the band.
+- Eggs and Potions cards ([BD-1118](kanban/rows/BD-1118.md) says "one component for Auras, Trails, Eggs, Potions"): not in this change; the potion card keeps its BD-1103 layout. A follow-up can reuse `P.priceCard` once the potion stock ("3 left") has a place on the button or the band.
 - The old card stays in code for the default build; remove it after the Studio look and the owner's OK.
 - To overturn: set the playtest rule of `ShopCardPriceButtonEnabled` to false (one line in `tools/release_profiles.py`).

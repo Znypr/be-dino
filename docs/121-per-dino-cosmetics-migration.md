@@ -3,7 +3,7 @@
 Label: **OWNER DECISION 2026-10-16 (lead, owner's delegation) implemented as OFFLINE, flag-off phases 1-2 (phase 2 wires the shops, section 5).** No real profile was read or written. Sources: [46](46-pattern-fusion-dino-identity-and-cosmetic-progression.md), [49](49-identity-fusion-phase1.md), [53](53-bd064-fusion-server.md), [111 rollback drill](111-rollback-drill.md), [114](114-handbook.md), [115](115-decisions-log.md), [116](116-handbook-conflicts.md).
 
 ## 1. Decision
-Auras and trails belong to ONE dino instance and are lost when that dino is fused (docs/46). Today purchases are account-wide in `profile.progression.auras` / `.trails` (+ `equippedAura` / `equippedTrail`); shops already say "For: <dino>" (BD-393). The identity sidecar (`dinosaurIdentity.instances[id].cosmetics = {ownedAuraIds, ownedTrailIds, equippedAuraId, equippedTrailId}`, docs/47) already has the per-instance field, so phase 1 adds **no new persisted field and no schema change**.
+Auras and trails belong to ONE dino instance and are lost when that dino is fused (docs/46). Today purchases are account-wide in `profile.progression.auras` / `.trails` (+ `equippedAura` / `equippedTrail`); shops already say "For: <dino>" ([BD-393](kanban/rows/BD-0393.md)). The identity sidecar (`dinosaurIdentity.instances[id].cosmetics = {ownedAuraIds, ownedTrailIds, equippedAuraId, equippedTrailId}`, [docs/47](47-dinosaur-identity-foundation.md)) already has the per-instance field, so phase 1 adds **no new persisted field and no schema change**.
 
 ## 2. Phase 1 (this PR)
 - `Config.PerDinoCosmeticsEnabled = false` (default build rule in `release_profiles.py` keeps it off).
@@ -38,4 +38,4 @@ Label: CURRENT CODE BEHAVIOUR with `PerDinoCosmeticsEnabled = true`; default bui
 ## 6. Still not done
 1. Optional voluntary legacy-to-dino move.
 2. Studio and phone verification; owner decision to enable the flag.
-Status lives only in [Kanban](07-kanban.md) BD-059.
+Status lives only in [Kanban](07-kanban.md) [BD-059](kanban/rows/BD-0059.md).

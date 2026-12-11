@@ -2,7 +2,7 @@
 
 Status: **rules set, owner picked A (bright cream panels) on 2026-11-14** (first said "dark", then "actually bright"). The pilot page is being built (flag-gated).
 
-Why: the owner saw the Toybox skin in Studio (BD-1177, docs/230) on the Compy detail page and said: "it really looks off, like the padding and buttons, the overall menu looks vibe coded not clean like other top tier roblox experiences". The skin changed the pictures, but every screen still had its old hand-placed layout. This page sets the layout rules every Toybox screen follows. Label: **OWNER TARGET** (clean like top Roblox games); the numbers below are **LEAD proposals (PROVISIONAL)** until the owner has seen them in Studio.
+Why: the owner saw the Toybox skin in Studio ([BD-1177](kanban/rows/BD-1177.md), [docs/230](230-toybox-ui-kit.md)) on the Compy detail page and said: "it really looks off, like the padding and buttons, the overall menu looks vibe coded not clean like other top tier roblox experiences". The skin changed the pictures, but every screen still had its old hand-placed layout. This page sets the layout rules every Toybox screen follows. Label: **OWNER TARGET** (clean like top Roblox games); the numbers below are **LEAD proposals (PROVISIONAL)** until the owner has seen them in Studio.
 
 ## 1. What was wrong (Compy detail page, `docs/evidence/2026-11-14-toybox-studio/`)
 
@@ -21,7 +21,7 @@ Why: the owner saw the Toybox skin in Studio (BD-1177, docs/230) on the Compy de
 | Gutter | 12 px between panels, cards and buttons |
 | Studs | only the window background and margin. **No text on studs.** |
 | Panels | content sits on flat inner panels: 14 px corners, 3 px dark outline, one panel tone per screen (A cream or B dark) |
-| Type scale | 28 window title, 20 section heading and button words, 16 body, 14 small (floor, docs/72). Body text has no outline on a panel; titles and button words keep the 3 px outline |
+| Type scale | 28 window title, 20 section heading and button words, 16 body, 14 small (floor, [docs/72](72-ui-copy-and-asset-standards.md)). Body text has no outline on a panel; titles and button words keep the 3 px outline |
 | Label / value rows | label left in a muted tone, value right in bold; no inline coloured words |
 | Buttons | one height (48 px, small 40 px), full width of their column or a fixed width; at most **one** coloured (primary) button per screen, every other button grey; red only for the X |
 | Header | title vertically centred on the strip, 16 px from the left; small rarity pill after the title; **the X fully inside the strip, vertically centred, equal 8 px inset right / top / bottom, never over the strip outline or the frame** (owner 2026-11-14: "make sure to fix the exit button"), at least 48 px |
@@ -32,7 +32,7 @@ Why: the owner saw the Toybox skin in Studio (BD-1177, docs/230) on the Compy de
 
 `docs/evidence/2026-11-14-toybox-layout/mock.html` (real kit pictures) and `compare-now-A-B.jpg` (now / A / B).
 
-- **A, cream panels, dark text:** warm, calm, closest to the docs/87 "matte warm" feel and the cream rarity header.
+- **A, cream panels, dark text:** warm, calm, closest to the [docs/87](87-vision-and-feel-guide.md) "matte warm" feel and the cream rarity header.
 - **B, dark panels, white text:** closer to many simulator games, stronger contrast for the dino colours.
 
 Same grid, same buttons, same content in both. **Owner pick 2026-11-14: "actually bright" = A on every Toybox screen** (~~"dark" = B~~, changed minutes later). Panel tone: cream panels #FFF7E3, cards #FFFDF6, preview box warm gradient #FFE9B8 to #F6D58C, muted labels #7A6A4E, dark values #3A2F1E, body text without outline.
@@ -46,6 +46,6 @@ Same grid, same buttons, same content in both. **Owner pick 2026-11-14: "actuall
 5. Then **every** menu on the same rules (owner 2026-11-14: "apply the same to the other menus and such. it should be able to compete with the top roblox experiences"): Crystal Shop (PR #580), Eggs and nests, hatch reveal panels, Index list, Patterns / Colours, Settings, Potions, Fusion, Run Complete, popups / confirms, HUD tiles. One screen per change, Studio pictures for each. The window inset (18 / 20 px today) moves to 16 with the first of these.
 6. ~~Preload the kit pictures~~ Done in `ToyboxSkin`.
 
-7. Fusion Menu (finding "Fusion Menu still the old layout"): built behind `ToyboxUIEnabled` (`FusionMenu`, rects `Kit.fusionLayout`): three cream panels (dino list | slots | result), tier tabs as chips, instructions as dark text in the panel, dashed empty slots, Fill for me / Clear / Filter small grey, FUSE the one green button (grey until ready). Also: an empty nest slot on Eggs shows the cropped nest without the egg (BD-1202 finding P-dbfb7f); an undiscovered Index dino is a soft brown silhouette (0.35) with the rarity colour on the card edge. **Studio pictures: not taken yet (lead).**
+7. Fusion Menu (finding "Fusion Menu still the old layout"): built behind `ToyboxUIEnabled` (`FusionMenu`, rects `Kit.fusionLayout`): three cream panels (dino list | slots | result), tier tabs as chips, instructions as dark text in the panel, dashed empty slots, Fill for me / Clear / Filter small grey, FUSE the one green button (grey until ready). Also: an empty nest slot on Eggs shows the cropped nest without the egg ([BD-1202](kanban/rows/BD-1202.md) finding P-dbfb7f); an undiscovered Index dino is a soft brown silhouette (0.35) with the rarity colour on the card edge. **Studio pictures: not taken yet (lead).**
 
-8. Crystal Shop (BD-1178, owner target 2026-11-14, `docs/231`): built behind `ToyboxUIEnabled` (`ShopToyboxPage`, `ShopToyboxCard`, rects `ToyboxShop.layout` / `grid`): wallet pill in the header, cream tab chips + "Styling: <dino>" chip, a card grid that fills the body width (4 columns, 3 on a narrow window, 12 px gaps, scrolls), one wide button per card (green with the crystal group, grey UNEQUIP / LOCKED), cream panels behind Eggs / Conditions / Crystals and the popup. **Studio pictures: not taken yet (lead).**
+8. Crystal Shop ([BD-1178](kanban/rows/BD-1178.md), owner target 2026-11-14, `docs/231`): built behind `ToyboxUIEnabled` (`ShopToyboxPage`, `ShopToyboxCard`, rects `ToyboxShop.layout` / `grid`): wallet pill in the header, cream tab chips + "Styling: <dino>" chip, a card grid that fills the body width (4 columns, 3 on a narrow window, 12 px gaps, scrolls), one wide button per card (green with the crystal group, grey UNEQUIP / LOCKED), cream panels behind Eggs / Conditions / Crystals and the popup. **Studio pictures: not taken yet (lead).**

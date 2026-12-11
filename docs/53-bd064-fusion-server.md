@@ -4,7 +4,7 @@ Implemented 2026-10-13 on `claude/bd-064-fusion-server`, based on main `18856b4`
 Task status lives only in [Kanban](07-kanban.md). Owner intent:
 [fusion specification](46-pattern-fusion-dino-identity-and-cosmetic-progression.md)
 sections 1, 4, 6 and 7. Builds on [BD-060](47-dinosaur-identity-foundation.md) and
-[BD-057 Phase 1](49-identity-fusion-phase1.md). Remote contract for the BD-065 UI:
+[BD-057 Phase 1](49-identity-fusion-phase1.md). Remote contract for the [BD-065](kanban/rows/BD-0065.md) UI:
 [52](52-fusion-remote-contract.md).
 
 **Scope:** server code for the Milestone 1 private playtest. Owner decisions
@@ -92,7 +92,7 @@ certification.
   (keys next to `IdentityFusionPreviewEnabled`), `src/server/Bootstrap.server.luau`
   (start FusionService), `tools/verify_fusion.py`, `tools/verify_progression.py`,
   rebuilt `build/BeDino-Build020.*`.
-- Not changed: client files, run settlement/chest economy logic (BD-044), RewardMath.
+- Not changed: client files, run settlement/chest economy logic ([BD-044](kanban/rows/BD-0044.md)), RewardMath.
 
 ## Verification (2026-10-13, offline)
 
@@ -175,7 +175,7 @@ DataStore with repeated transforms):
 - `encodedSize` matched Roblox for identity data in Studio; non-ASCII strings could be
   underestimated (the 3.8 MB ceiling leaves ~390 KB headroom).
 - Locked/favorited fields have no setter yet; consent for Shiny/BIG/mutation donors
-  remains a working default (BD-057).
+  remains a working default ([BD-057](kanban/rows/BD-0057.md)).
 
 > **2026-10-15: the ladder is now 6 / 3 / 2 with an any-pattern Gold ([90](90-fusion-ladder-v2.md)); counts below are history.**
 >

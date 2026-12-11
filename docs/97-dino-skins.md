@@ -20,11 +20,11 @@
 Later candidates: low-poly crystal, golden statue (fusion reward), glow/neon (Mythic).
 
 ## Rules that keep it fair and on-vision
-- **Cosmetic only.** Skins never change stats, growth or odds (docs/88 rarity stays about genes and fusion). This keeps them safe to sell and keeps the game fair for kids.
+- **Cosmetic only.** Skins never change stats, growth or odds ([docs/88](88-exponential-rarity.md) rarity stays about genes and fusion). This keeps them safe to sell and keeps the game fair for kids.
 - **Direct purchase, not random.** A skin is bought outright (crystals for common skins, Robux later behind the existing release flags), so no paid-random policy issues (docs/43).
 - **Genes still matter.** Colours and patterns from the egg must stay visible on every skin, in the skin's own way (bricks recoloured by gene colour per brick region, plush fabric tinted, clay tinted). Technique to prove on one species first.
 - **Per species.** A skin is bought per species (or per dino copy, decision open). 22 species x 3 skins = 66 models plus the 22 base models; the generator makes this feasible, each model split into body parts (body, head, tail, legs) for walking animation.
-- **Defeat animations are short (about 1.5 s), funny and soft** (docs/87): no gore, no harsh sounds; Reduce Motion shows a simple fade.
+- **Defeat animations are short (about 1.5 s), funny and soft** ([docs/87](87-vision-and-feel-guide.md)): no gore, no harsh sounds; Reduce Motion shows a simple fade.
 - **Fusion tiers** (Gold, Emerald, Diamond) layer on top of any skin as a sheen or trim, so a Gold brick dino looks like gold bricks.
 
 ## Open decisions

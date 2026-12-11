@@ -1,6 +1,6 @@
 # Build 008: collection and equip test
 
-Build 008 validates BD-012. Prefer the current private test experience, but if Roblox Studio overwrite hangs again, creating another new private test experience is acceptable. In a new experience, expect a fresh profile with 1 Compy.
+Build 008 validates [BD-012](kanban/rows/BD-0012.md). Prefer the current private test experience, but if Roblox Studio overwrite hangs again, creating another new private test experience is acceptable. In a new experience, expect a fresh profile with 1 Compy.
 
 ## What changed
 

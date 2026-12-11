@@ -1,8 +1,8 @@
 # 258 Anime FX research: aura, footsteps, trails (BD-1372, owner ask 2026-12-03)
 
-Scope: what is NEW beyond docs 87 / 93 / 123 / 144 / 256, plus a build plan per effect. Labels: **WEB** (a source says it, cited inline), **INFERENCE** (my reading, not stated by a source), **SEEN** (checked in the repo today). Free routes only. No Studio or phone run was made for this note.
+Scope: what is NEW beyond [docs 87](87-vision-and-feel-guide.md) / 93 / 123 / 144 / 256, plus a build plan per effect. Labels: **WEB** (a source says it, cited inline), **INFERENCE** (my reading, not stated by a source), **SEEN** (checked in the repo today). Free routes only. No Studio or phone run was made for this note.
 
-Owner ask 2026-12-03: "research anime effects and how we can build them for aura; footsteps; trails. so they are fitting our theme, really vibrant and animated". Follow-up rows: BD-1374 (A1 scrolling bands), BD-1375 (F1 footsteps), BD-1376 (T1 candy ribbon). The Pack 1 property recipe from [144](144-vfx-packs-trial.md) is already built as BD-1372 (`FxRecipes.PackLook`, flag `FxPackLookEnabled`).
+Owner ask 2026-12-03: "research anime effects and how we can build them for aura; footsteps; trails. so they are fitting our theme, really vibrant and animated". Follow-up rows: [BD-1374](kanban/rows/BD-1374.md) (A1 scrolling bands), [BD-1375](kanban/rows/BD-1375.md) (F1 footsteps), [BD-1376](kanban/rows/BD-1376.md) (T1 candy ribbon). The Pack 1 property recipe from [144](144-vfx-packs-trial.md) is already built as [BD-1372](kanban/rows/BD-1372.md) (`FxRecipes.PackLook`, flag `FxPackLookEnabled`).
 
 Note: the three owner reference images (`docs/reference/vfx-fire-*-ref.webp`) are NOT in this worktree or the main checkout (Glob found nothing; they look untracked or ignored). Their look is taken from the description in doc 144 (bold orange cel tongues, hot yellow core, ground fire ring, cream puffs, glowing foot pads).
 
@@ -10,7 +10,7 @@ Note: the three owner reference images (`docs/reference/vfx-fire-*-ref.webp`) ar
 
 - Layer kinds in `FxRecipes`: `glow`, `emitter` (4x4 sheets), `pillar` (rays), `ring` and `spiral` (orbiting Beams), `trail`, `burst`, plus the Epic+ `shell` and the equip `dome` meshes in `FxRig`.
 - `FxRig` never sets `Beam.TextureSpeed` (grep: no hit). Every ring, spiral and ribbon is moved only by orbiting its attachments, so the texture itself never flows. This is the cheapest "make it animated" win in this note.
-- There is no footstep FX kind. `DinoMotion` already has a footfall bob (`MaxBob`), and the fire lab kept F3 prints (decal + ember burst) and the tan dust puff (doc 143).
+- There is no footstep FX kind. `DinoMotion` already has a footfall bob (`MaxBob`), and the fire lab kept F3 prints (decal + ember burst) and the tan dust puff ([doc 143](143-vfx-lab-fire.md)).
 
 ## 1. Findings: techniques
 
@@ -85,7 +85,7 @@ Searches for how popular games build auras came back thin: no developer write-up
 
 ## 2. Build plan
 
-Rules applied: Blender or owner art only; white-on-alpha textures tinted from `FxRecipes` palettes; Full / Lite / Off + Reduce Motion; phone cap 100 particles/s per emitter, phone budget doc 93 s5 (3 emitters, 3 beams, 2 trails, 18 alive on the own dino). Costs are **ESTIMATES** on the doc 123 scale. Bright, bubbly theme: rounded shapes, candy palette, no dark smoke, no jagged lightning, no cracks that look like damage.
+Rules applied: Blender or owner art only; white-on-alpha textures tinted from `FxRecipes` palettes; Full / Lite / Off + Reduce Motion; phone cap 100 particles/s per emitter, phone budget doc 93 s5 (3 emitters, 3 beams, 2 trails, 18 alive on the own dino). Costs are **ESTIMATES** on the [doc 123](123-anime-3d-fx-research-and-plan.md) scale. Bright, bubbly theme: rounded shapes, candy palette, no dark smoke, no jagged lightning, no cracks that look like damage.
 
 ### 2.1 Aura
 
@@ -97,14 +97,14 @@ Rules applied: Blender or owner art only; white-on-alpha textures tinted from `F
 - Map: `FxRecipes` layer fields `tex`, `scroll` (TextureSpeed), `texLen`; `FxRig` sets `TextureSpeed` / `TextureLength` / `SetTextureOffset` when building `ring` / `spiral`. Reduce Motion: `scroll = 0`. Add a `verify_fx.py` limit (scroll <= 1.5).
 
 **A2 "Bubble shell + tongues" (Epic+ upgrade on top of A1).**
-- Layers: the bound `aura_shell_mesh` (box-fitted, doc 256 s7) with a cel **rim texture** (fresnel-like ring, white edge, clear centre) instead of the soft edge; 4-6 tongue MeshParts (Blender low-poly teardrops, ~40 tris each) placed round the feet, each tweened: scale Y 0.7 -> 1.15 -> 0.7 over 0.9-1.3 s, random phase, slow yaw 0.3 rad/s; tongue texture = Constant ColorRamp three bands (no scroll possible, motion from scale/tilt).
+- Layers: the bound `aura_shell_mesh` (box-fitted, [doc 256](256-aura-fx-import-study.md) s7) with a cel **rim texture** (fresnel-like ring, white edge, clear centre) instead of the soft edge; 4-6 tongue MeshParts (Blender low-poly teardrops, ~40 tris each) placed round the feet, each tweened: scale Y 0.7 -> 1.15 -> 0.7 over 0.9-1.3 s, random phase, slow yaw 0.3 rad/s; tongue texture = Constant ColorRamp three bands (no scroll possible, motion from scale/tilt).
 - Blender: tongue = cone, proportional-edit pull to a teardrop, bend with Simple Deform, export unit scale 0.01 (doc 256 lesson); rim texture rendered from a sphere with Layer Weight -> Fresnel -> Constant ramp, baked to a 512 equirect.
 - Phone cost: M (shell overdraw + 4-6 transparent meshes; tween CPU in one Heartbeat loop). Phone: shell only, no tongues.
 - Map: new `kind = "tongues"` (count, height, hz) driven in `Rig:update`; shell texture key swap in `EffectAssets`.
 
 **A3 "Flipbook hero" (Legendary/Mythic only).** One big 8x8 or Custom-layout flame body flipbook (Blender toon-fire render, Constant ramp, 64 frames of 128) on a single emitter, rate 1.5/s, life 1.2 s, `FlipbookMode` Loop, plus A1. Cost S at runtime, M memory (1024 sheet; low-memory phones drop flipbooks, doc 144). Custom layout is still beta: stay on Grid8x8.
 
-Recommendation: **A1 now** (pure property work on existing assets, biggest "animated" gain per cost), A2 for Epic+ after the owner picks a style (BD-086), A3 only if the top tier lacks wow.
+Recommendation: **A1 now** (pure property work on existing assets, biggest "animated" gain per cost), A2 for Epic+ after the owner picks a style ([BD-086](kanban/rows/BD-0086.md)), A3 only if the top tier lacks wow.
 
 ### 2.2 Footsteps
 
@@ -128,7 +128,7 @@ Recommendation: **F1** as the base for every dino (it is the biggest "alive" sig
 - Speed lines (existing `lines`): swap to the bound `speedStreaks` texture (unread today) and only show above a speed threshold.
 - Blender: a 1024x128 strip, capsules along X spaced for a clean wrap; second strip with a white centre line and soft edge for `lines`.
 - Phone cost: S (2 trails + 1 emitter, as today).
-- Map: `FxRecipes` trail layers get `tex`, `texLen`, `wrap = true`, `minSpeed`; `FxRig` reads them where it builds `kind = "trail"`; `speedStreaks` gets its reader (closes the BD-432 leftover).
+- Map: `FxRecipes` trail layers get `tex`, `texLen`, `wrap = true`, `minSpeed`; `FxRig` reads them where it builds `kind = "trail"`; `speedStreaks` gets its reader (closes the [BD-432](kanban/rows/BD-0432.md) leftover).
 
 **T2 "Beam comet tail".** A Beam from the tail attachment to a lagging attachment (spring-follow 0.25 s) with a scrolling texture (`TextureSpeed` 1-2) so the tail visibly flows even at walking speed; curve via `CurveSize` from the dino's turn rate. Cost S (1 beam). Good for Epic+ because it animates even when the dino is slow, which trails cannot do.
 

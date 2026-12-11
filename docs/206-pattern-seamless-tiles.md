@@ -40,13 +40,13 @@ Files: `resources/patterns/seamless/seamless-<idea>-<n>.png` (256 px, white = co
 - **At the 16 px size a player sees on a dino, most shape grids are one look**: dots, plus signs, stars, hearts, paws, triangles and leaves all score 0.9 and above against each other ("blobs on black"). The shape only shows when the tile is big. Tile size is a free knob, so this is a warning for the owner's choice, not a bug.
 - **Really different families** (by the machine and by eye): (1) shapes on black (pick one or two), (2) checks and diamonds (hard two-tone squares; checks and diamonds-2 are 0.94 alike), (3) giraffe network (0.56 to the nearest tile, but turns grey at 16 px), (4) speckles (0.61 to the nearest, almost all black).
 - Tool shortlist (clean and different from the game's 7 and from each other): **speckles, stars-3, plus-2, hearts-2, checks-2**. Giraffe is left out only because it turns grey when tiny (flag GREY), not because of its seam.
-- The 7 patterns in the game are not all different either (bands and wavy stripes 0.81, feeds BD-1033).
+- The 7 patterns in the game are not all different either (bands and wavy stripes 0.81, feeds [BD-1033](kanban/rows/BD-1033.md)).
 
 ## 5. Recommendation
 1. **Owner picks by the contact sheet (ids like E3 = speckles-1, A2 = giraffe-1).** My suggestion for 4 to 6 really different looks: **giraffe-1, speckles-1, checks-2 (or diamonds-1, not both), stars-3, one of plus-2 / hearts-2.** Paws and leaves only if the owner likes the shapes (small detail, check in Studio).
 2. Part 2 (Studio): the picked tiles on one dino at HUD, index and cave sizes, two colour pairs; look at the UV-island seams; choose tile scale per pattern.
 3. For any wanted look that failed (staggered shapes, perfect checks): **needs owner / Blender**, not a script.
-4. Then one docs/77 line per tile that stays (the set has one line already), names and tiers (BD-1033, BD-1035).
+4. Then one [docs/77](77-asset-registry.md) line per tile that stays (the set has one line already), names and tiers (BD-1033, [BD-1035](kanban/rows/BD-1035.md)).
 
 ## 6. Tools (offline, Pillow and numpy only)
 `tools/tile_window_cut.py` (new: cut a sheet by the repeating window), `tools/tile_seam_strict.py` (new: shape and frame test), plus the earlier `tile_seam_check.py`, `pattern_similarity.py`, `label_grid_sheet.py`, `cut_pattern_sheet.py`. Example: `python tools/tile_window_cut.py docs/reference/pattern-tiles-chatgpt-v2-c.png out v2c-` then `python tools/tile_seam_strict.py out`.

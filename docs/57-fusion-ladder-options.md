@@ -18,7 +18,7 @@ Source rules: [46](46-pattern-fusion-dino-identity-and-cosmetic-progression.md) 
 | A5 | Egg supply per run: **15** eggs (500 food) or **150** eggs (5,000 food) | AGENTS.md owner examples |
 | A6 | **Casual** = 1 session/day = 3 runs x 15 = **45 eggs/day**. **Heavy** = 10 runs/day (7 x 15 + 3 x 150) = **555 eggs/day** | ASSUMPTION (CLI parameters) |
 | A7 | Every fusion needs same species AND same pattern; the output keeps both, so d Gold per Emerald and e Emerald per Diamond cost exactly **10 x d x e Base dinos of one species+pattern** | doc 46 recipe lock |
-| A8 | **Baseline only**: no pattern research (BD-063), no trading, no Robux, no weather/species-boost effects, no donors lost to protection/locks, condition upgrade tier 0 (sensitivity in section 5) | scope |
+| A8 | **Baseline only**: no pattern research ([BD-063](kanban/rows/BD-0063.md)), no trading, no Robux, no weather/species-boost effects, no donors lost to protection/locks, condition upgrade tier 0 (sensitivity in section 5) | scope |
 | A9 | A player fuses as soon as a cell reaches the needed count; nothing wasted | simplification |
 | A10 | "Days" = eggs / eggs per day, play every day | simplification |
 
@@ -129,7 +129,7 @@ Upgrades shorten everything by at most about 40%; pacing is dominated by Base co
 * Emerald d=2 (20 Base): about 17 days (13-19) any-one, 23 days targeted-Compy, casual; about 1.3 days heavy. d=3 is about 4 weeks; d=4-5 is 5-7+ weeks casual.
 * Diamond d=2,e=2 (40 Base): about 37 days (33-42) casual any-one, 47 days targeted-Compy; about 3 days heavy. d=2,e=3 (60 Base): about 59 days casual, 4.8 days heavy. 80+ Base is 80+ days casual.
 * Any-one spread is narrow (about +-15% p10-p90); targeted Gold is wide (p90 about 1.5x p50).
-* Heavy vs casual is about 12x (555 vs 45 eggs/day): a milestone for casual players is quick for heavy ones, so BD-058 caps/weekly rules must be set with that gap in mind.
+* Heavy vs casual is about 12x (555 vs 45 eggs/day): a milestone for casual players is quick for heavy ones, so [BD-058](kanban/rows/BD-0058.md) caps/weekly rules must be set with that gap in mind.
 
 ## 7. Recommendation (PROPOSED, NOT owner-approved)
 
@@ -150,11 +150,11 @@ emerald = {targetStage = "emerald", sourceStage = "gold", donorCount = <d>, vers
 diamond = {targetStage = "diamond", sourceStage = "emerald", donorCount = <e>, version = "diamond-same-species-pattern-<e>-v1"},
 ```
 
-Recommended candidate would be `<d> = 2`, `<e> = 2` (or `<e> = 3`). Before enabling Emerald also: the additive grouped-collection change noted at `Fusion.GroupedProjection` (Emerald is not representable yet), updated donor-count expectations in `tools/verify_fusion.py` / `tools/verify_fusion_ui.py`, and the BD-064 odds disclosure for the new donor counts. `Config.DiamondMutationCost = 50` is the older Build 020 mutation path and needs its own owner decision.
+Recommended candidate would be `<d> = 2`, `<e> = 2` (or `<e> = 3`). Before enabling Emerald also: the additive grouped-collection change noted at `Fusion.GroupedProjection` (Emerald is not representable yet), updated donor-count expectations in `tools/verify_fusion.py` / `tools/verify_fusion_ui.py`, and the [BD-064](kanban/rows/BD-0064.md) odds disclosure for the new donor counts. `Config.DiamondMutationCost = 50` is the older Build 020 mutation path and needs its own owner decision.
 
 ## 9. Caveats
 
-* **Model, not measured gameplay.** Real eggs/run depend on the unmeasured BD-044 run loop; rare-species boosts for 15+ egg batches lower Compy's share and are not modelled; weather, events, bonus nests and trading are omitted (nests would shorten real times).
+* **Model, not measured gameplay.** Real eggs/run depend on the unmeasured [BD-044](kanban/rows/BD-0044.md) run loop; rare-species boosts for 15+ egg batches lower Compy's share and are not modelled; weather, events, bonus nests and trading are omitted (nests would shorten real times).
 * Players do not fuse optimally or concentrate on one cell: targeted tables are pessimistic, any-one tables optimistic.
 * Pattern research, vouchers and Robux are excluded by design (A8).
 * Percentiles are across simulated players, not across days for one player.

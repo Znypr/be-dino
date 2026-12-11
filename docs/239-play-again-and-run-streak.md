@@ -24,7 +24,7 @@ Labels: the behaviour below is **CURRENT BUILD BEHAVIOR of the playtest profile 
 2. `RunLifecycle.tryEnd` (flag on) tells `onEnd` the end time and the owner-only `LastRunStreak` for Run Complete.
 3. `ProfileEggs.commitRunSettlement` (flag on) asks `bonusFor(player, runId, catchScore, runSeconds)` BEFORE the transaction and adds it to `outcome.crystals`, so the stored outcome carries it and the existing run-id ledger makes it **exactly once**: a replay of the same run id is answered "duplicate" with the original outcome and pays nothing more. After a committed (not duplicate) settlement `committed` marks the run paid (a second belt) and sets the owner-only `LastRunStreakCrystals` for display.
 4. The bonus needs a **real run**: one or more eggs and at least `RunStreakMinRunSeconds = 60` s (PROVISIONAL), so starting and ending runs at once never pays.
-5. The call is protected (`pcall`): a bug in this optional bonus never blocks a settlement (BD-1096 rule); the result is then simply no bonus.
+5. The call is protected (`pcall`): a bug in this optional bonus never blocks a settlement ([BD-1096](kanban/rows/BD-1096.md) rule); the result is then simply no bonus.
 6. **The client cannot claim**: `commitRunSettlement` has no streak argument, the client never sends a streak or a bonus, `RequestStartRun` still accepts no argument, the three new names are owner-only values set only by the server.
 
 ## 3. Saved data
@@ -53,4 +53,4 @@ Studio and phone look of the two buttons on the 824 x 402 card (row at y 334, th
 
 ## 7. Not built
 
-Lobby goals (the third part of the BD-1199 row), a PLAY AGAIN on the Run Complete window itself (the hatch end is where the child looks next), a streak display that lasts (HUD), any sound for the streak.
+Lobby goals (the third part of the [BD-1199](kanban/rows/BD-1199.md) row), a PLAY AGAIN on the Run Complete window itself (the hatch end is where the child looks next), a streak display that lasts (HUD), any sound for the streak.

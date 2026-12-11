@@ -13,7 +13,7 @@ Label: **CURRENT BUILD** (the tools exist and are tested). Whether every flagged
 | TIME_NOISE | "5m 0s", "2h 0m", "1:02:03" | "5 min", "2 h" |
 | MULTIPLIER | "1.25x", "x2" | "Speed +25%" |
 | DECIMAL | "2.5", `%.1f` | a whole number |
-| RAW_ID | `rbxassetid`, "BD-12", `save_failed`, `CamelCaseName`, 7+ digit numbers | plain words |
+| RAW_ID | `rbxassetid`, "[BD-12](kanban/rows/BD-0012.md)", `save_failed`, `CamelCaseName`, 7+ digit numbers | plain words |
 | SHOUTING | ALL CAPS beyond a short word, "!!!" | normal capitals |
 | LONG_TEXT | too many words, letters or sentences for the place it sits | shorter |
 | JARGON | server, profile, revision, lease, DataStore, cooldown, RNG, probability, request... | plain words |
@@ -46,7 +46,7 @@ Files players never see (admin, QA, demo, sound lab) are skipped; the list and t
 
 **First run.** 387 files scanned, 94 old problems in 15 files. Worst files: `Bootstrap.client.luau` (30), `FusionSelection.luau` (21), `ShopOdds.luau` (12), `FusionMenu.luau` (8). The list is in [the evidence report](evidence/2026-10-18-kid-text/report.md). No "5m 0s" times were found.
 
-**After the rewrite (BD-998, same day).** The 94 texts were rewritten in plain words (wording only; every odds number unchanged). 5 old problems are left on purpose (a wide Food guide line, the fusion "check result" reassurance, the owner-reviewed secret-dino sentence, and two cheerful cries); 2 more texts are allowed with a reason (`LEAP [E] ready`, the first half of the gift title). The baseline file now holds those 5. Before and after numbers, 8 example rewrites and the reason for each leftover are in the evidence report. Offline evidence only: the new texts have not been looked at in Studio at real sizes or on a phone yet.
+**After the rewrite ([BD-998](kanban/rows/BD-0998.md), same day).** The 94 texts were rewritten in plain words (wording only; every odds number unchanged). 5 old problems are left on purpose (a wide Food guide line, the fusion "check result" reassurance, the owner-reviewed secret-dino sentence, and two cheerful cries); 2 more texts are allowed with a reason (`LEAP [E] ready`, the first half of the gift title). The baseline file now holds those 5. Before and after numbers, 8 example rewrites and the reason for each leftover are in the evidence report. Offline evidence only: the new texts have not been looked at in Studio at real sizes or on a phone yet.
 
 ## 2. Screenshot diff: `tools/compare_screenshots.py` (BD-656)
 

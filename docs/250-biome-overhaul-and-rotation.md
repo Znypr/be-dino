@@ -5,7 +5,7 @@ Owner 2026-11-23:
 - Earlier the same day: "instead of having differnet biomes on the map, how about every few minutes - similar to steal an egg where there is night and everything is closed up and reset - we have an event where the map is updated from 1 biome to another, which mean during biome events different dinos are hatchable or so. like we go from a desert biome, to a quick storm, which updates the map to a jungle biome or so."
 
 Craft layer (what each biome kit needs, placement, ground patches, shared core kit): [251](251-biome-craft-and-map-plan.md).
-Identity cards (landmark, play rule, water and weather per biome, BD-1327): [253](253-biome-identity-cards.md).
+Identity cards (landmark, play rule, water and weather per biome, [BD-1327](kanban/rows/BD-1327.md)): [253](253-biome-identity-cards.md).
 
 Status: PLAN, owner picks done (section 7). Colours, timings and boosts stay PROVISIONAL until Studio tuning. Board: the Design Board, Map page ("Biome overhaul").
 
@@ -49,7 +49,7 @@ These are concept sheets from ChatGPT (`docs/evidence/2026-11-23-biome-overhaul/
   - Storm: 20 to 25 s, themed by where it is going (sandstorm into desert, blizzard into tundra, ash storm into volcano, warm rain into jungle, pollen breeze into meadow).
   - Title card: "JUNGLE TIME!".
 - **Clock:** server time, the same on every server (`os.time()` modulo the loop). Then a player who rejoins lands in the same biome, and the HUD can show the time left.
-- **Weather:** the existing weather events (docs/84) keep running inside a biome, drawn from that biome's pool.
+- **Weather:** the existing weather events ([docs/84](84-weather-events-v2.md)) keep running inside a biome, drawn from that biome's pool.
 - **HUD:** the existing weather chip becomes the biome chip: biome icon, name, time left, and the next biome icon.
 
 ## 4. What changes and what stays
@@ -67,11 +67,11 @@ Client-side swap: the server sets `CurrentBiome`, `NextBiome` and `ChangeAt` att
 ChatGPT proposed hex colours, fog, grade, bloom, particles and sound per biome. They are on the board and become `BiomeLooks` (a sibling of `WeatherLooks.luau`). Studio checks every preset against the readability rule: the near area (25 studs) stays clear.
 
 ## 6. Slices (backlog rows BD-1314 to BD-1318)
-1. **S1, clock and atmosphere (BD-1314)** (cheap; it proves the feel): biome clock, HUD chip, warning and title card, the storm transition from the existing weather rigs, terrain colour swap, sky, fog and grade presets for 5 biomes. No new meshes.
-2. **S2, vegetation kits (BD-1315)**: per-biome visuals for the existing slots (trees, bushes, cover, rocks), made in Blender, Hunyuan or generate_mesh from ChatGPT sheets. Coordinate with the tree-variety session (jungle kit first).
-3. **S3, hatching (BD-1316)**: featured dinos per biome get a hatch boost (proposal: x2 chance), a biome badge on the egg card, and every dino stays available.
-4. **S4, polish (BD-1317)**: storm sound and music per biome, biome food skins, landmark variants (snow-capped volcano, desert arch).
-5. **S5, rare special (BD-1318)**: the Misty Swamp as a surprise biome with its own dino.
+1. **S1, clock and atmosphere ([BD-1314](kanban/rows/BD-1314.md))** (cheap; it proves the feel): biome clock, HUD chip, warning and title card, the storm transition from the existing weather rigs, terrain colour swap, sky, fog and grade presets for 5 biomes. No new meshes.
+2. **S2, vegetation kits ([BD-1315](kanban/rows/BD-1315.md))**: per-biome visuals for the existing slots (trees, bushes, cover, rocks), made in Blender, Hunyuan or generate_mesh from ChatGPT sheets. Coordinate with the tree-variety session (jungle kit first).
+3. **S3, hatching ([BD-1316](kanban/rows/BD-1316.md))**: featured dinos per biome get a hatch boost (proposal: x2 chance), a biome badge on the egg card, and every dino stays available.
+4. **S4, polish ([BD-1317](kanban/rows/BD-1317.md))**: storm sound and music per biome, biome food skins, landmark variants (snow-capped volcano, desert arch).
+5. **S5, rare special ([BD-1318](kanban/rows/BD-1318.md))**: the Misty Swamp as a surprise biome with its own dino.
 
 ## 7. Owner decisions (2026-11-23, all four picked as recommended)
 1. **Whole island** in one biome at a time. Today's five side-by-side zones go away once S1 ships.
@@ -106,7 +106,7 @@ How games handle depth (research 2026-11-23):
 - tall landmarks as scale cues.
 
 What we do:
-1. **Built (BD-1319):** a soft fog band (`src/client/HorizonSkirt.luau`). Twenty-four bands stand at 0.9 x FogEnd around the camera in the live fog colour. They are solid below eye level and fade out up to 12 degrees above it, so land and sea dissolve into haze and the sky line disappears. Client only; no collisions or shadows.
+1. **Built ([BD-1319](kanban/rows/BD-1319.md)):** a soft fog band (`src/client/HorizonSkirt.luau`). Twenty-four bands stand at 0.9 x FogEnd around the camera in the live fog colour. They are solid below eye level and fade out up to 12 degrees above it, so land and sea dissolve into haze and the sky line disappears. Client only; no collisions or shadows.
 2. **Next:** a skybox per biome with a horizon band in the fog colour (one texture set each).
 3. **Next:** a ring of far island and mountain silhouettes beyond the coast, each layer paler than the one in front (low-poly, flat colour).
 4. **Later (layout):** ridges and tree belts at the rim to block long sightlines, plus one tall landmark per biome as a scale cue.

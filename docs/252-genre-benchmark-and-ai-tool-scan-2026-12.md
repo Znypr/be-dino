@@ -37,16 +37,16 @@ Effort: S under a day, M a few days. Order = recommendation.
 
 | # | Adopt | Why (source) | Effort | Row |
 | --- | --- | --- | --- | --- |
-| 1 | **Name clash: decide title and icon** (owner decision, section 4) | A ~4K-player game has our name and a similar Size/hunt loop (rowatcher, allthings) | S | BD-1326 |
-| 2 | **Biome identity card**: landmark + hazard + water rule per biome | Sonaria separates 12 land biomes this way (bloxodes); we have landmarks (docs/251), no hazard or water rule | S doc, M build | BD-1327 |
-| 3 | **More sky events** (meteor, aurora, ash fall) with their own mutation, plus a visible schedule | Ride a Dino's hook, 97% likes (rowatcher); we have weather eggs only | M | BD-1328 |
-| 4 | **Growth stages with visible abilities** (e.g. swim or glide at a stage) | Sonaria, Prior Extinction (sportskeeda, namu) | M | BD-1329 |
-| 5 | **Never revert a grown dino**: test stage-threshold saves in the rollback and profile checks | Top Prior Extinction complaint (namu) | S | BD-1330 |
-| 6 | **Skin readability gate**: every mutation skin checked at night and in every biome | Dark skins hard to see (namu) | S | BD-1331 |
-| 7 | **Trial the official Studio MCP** (screen_capture, playtest input, execute_luau) against our current Studio route | Official, free, 30 tools, Claude Code listed (https://create.roblox.com/docs/studio/mcp) | S | BD-1332 |
-| 8 | **generate_mesh triangle cap** (100-1,000 simple props, up to 2,000 plants) for props and plants | Update 2026-03-19 adds cap and box fit (https://devforum.roblox.com/t/assistant-updates-mesh-generation-new-mcp-server-tools-screenshot-tool-and-more/4527258) | S | BD-1333 |
-| 9 | **Hard-mode mirror biomes**: darker re-skins of the same regions for late game | Sonaria Hardcore realm (bloxodes) | M | BD-1334 |
-| 10 | **Animation capture test**: one biped clip; quadrupeds stay Blender/FBX | Free beta, under 15 s, one person (https://create.roblox.com/docs/en-us/animation/capture); fit for dinos unverified | S | BD-1335 |
+| 1 | **Name clash: decide title and icon** (owner decision, section 4) | A ~4K-player game has our name and a similar Size/hunt loop (rowatcher, allthings) | S | [BD-1326](kanban/rows/BD-1326.md) |
+| 2 | **Biome identity card**: landmark + hazard + water rule per biome | Sonaria separates 12 land biomes this way (bloxodes); we have landmarks ([docs/251](251-biome-craft-and-map-plan.md)), no hazard or water rule | S doc, M build | [BD-1327](kanban/rows/BD-1327.md) |
+| 3 | **More sky events** (meteor, aurora, ash fall) with their own mutation, plus a visible schedule | Ride a Dino's hook, 97% likes (rowatcher); we have weather eggs only | M | [BD-1328](kanban/rows/BD-1328.md) |
+| 4 | **Growth stages with visible abilities** (e.g. swim or glide at a stage) | Sonaria, Prior Extinction (sportskeeda, namu) | M | [BD-1329](kanban/rows/BD-1329.md) |
+| 5 | **Never revert a grown dino**: test stage-threshold saves in the rollback and profile checks | Top Prior Extinction complaint (namu) | S | [BD-1330](kanban/rows/BD-1330.md) |
+| 6 | **Skin readability gate**: every mutation skin checked at night and in every biome | Dark skins hard to see (namu) | S | [BD-1331](kanban/rows/BD-1331.md) |
+| 7 | **Trial the official Studio MCP** (screen_capture, playtest input, execute_luau) against our current Studio route | Official, free, 30 tools, Claude Code listed (https://create.roblox.com/docs/studio/mcp) | S | [BD-1332](kanban/rows/BD-1332.md) |
+| 8 | **generate_mesh triangle cap** (100-1,000 simple props, up to 2,000 plants) for props and plants | Update 2026-03-19 adds cap and box fit (https://devforum.roblox.com/t/assistant-updates-mesh-generation-new-mcp-server-tools-screenshot-tool-and-more/4527258) | S | [BD-1333](kanban/rows/BD-1333.md) |
+| 9 | **Hard-mode mirror biomes**: darker re-skins of the same regions for late game | Sonaria Hardcore realm (bloxodes) | M | [BD-1334](kanban/rows/BD-1334.md) |
+| 10 | **Animation capture test**: one biped clip; quadrupeds stay Blender/FBX | Free beta, under 15 s, one person (https://create.roblox.com/docs/en-us/animation/capture); fit for dinos unverified | S | [BD-1335](kanban/rows/BD-1335.md) |
 
 ## 3. Tool routes
 
@@ -54,7 +54,7 @@ Effort: S under a day, M a few days. Order = recommendation.
 - Built-in Studio MCP (30 tools incl. screen_capture, execute_luau, playtest input, save_place) and agentic Studio (Planning Mode, Playtesting Agent beta). https://create.roblox.com/docs/studio/mcp and https://about.roblox.com/newsroom/2026/04/roblox-studio-going-agentic . The official Rust MCP is legacy: https://github.com/Roblox/studio-rust-mcp-server
 - Rojo, Wally, Lune via Rokit (listed "not maintained by Roblox"). https://create.roblox.com/docs/en-us/projects/external-tools
 - Blender for final art and rigs; Hunyuan3D 2.1 shape stage locally (~10 GB VRAM, custom community licence: read terms before shipping, territory limits unverified). https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/main/README.md , https://huggingface.co/tencent/Hunyuan3D-2.1
-- Cube `generate_mesh` (beta, no price stated for the 2026 update). Already used for plants, rocks and set pieces from ChatGPT sheets with a close-up check (docs/250, docs/251). Rule here: **never for dinos; props and plants only as a draft or a piece that passes the close-up check; owner rule stays final art by Blender or the owner.** Add the triangle cap.
+- Cube `generate_mesh` (beta, no price stated for the 2026 update). Already used for plants, rocks and set pieces from ChatGPT sheets with a close-up check ([docs/250](250-biome-overhaul-and-rotation.md), docs/251). Rule here: **never for dinos; props and plants only as a draft or a piece that passes the close-up check; owner rule stays final art by Blender or the owner.** Add the triangle cap.
 
 **Do not use, and why**
 - TRELLIS.2: 24 GB+ VRAM, Linux only tested. https://github.com/microsoft/TRELLIS.2

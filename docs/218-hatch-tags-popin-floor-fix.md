@@ -1,10 +1,10 @@
 # 218 Hatch tags: the pop-in floor fix (BD-1153) and the colour chip (BD-1154)
 
-Label: **CURRENT BUILD** change plus **OFFLINE EVIDENCE** (Luau mock, 2026-10-19). **Not Studio evidence.** A Studio re-check is row BD-1159.
+Label: **CURRENT BUILD** change plus **OFFLINE EVIDENCE** (Luau mock, 2026-10-19). **Not Studio evidence.** A Studio re-check is row [BD-1159](kanban/rows/BD-1159.md).
 
 ## 1. Cause (confirmed in the code, matches docs/217 section 3)
 
-`ModalCompact.floorPass` raises every text in the open screen to 14 px on screen. It computed the floor as `ceil(14 / scale)`, where `scale` was the product of EVERY `UIScale` between the label and the panel (`ancestorScale`). A hatch ribbon, stop tag or card is created with its own `UIScale` of 0 and grows to 1. Near 0 the floor is huge (14 / 6e-8 = 229112335). The engine clamps `TextSize` to 1 .. 100, so the word was drawn at 100, and then `designValue` read the clamped 100 as the new design size (`CmBaseText = 100`), so it never came back. `HatchTagLayout` itself answered 24 to 28 at every scale (the BD-1145 cap in `TagFit.floorSize` is right and stays); the floor pass wrecked the answer afterwards. The old offline mock had no pop-in `UIScale` and ran every tween at once, so everything stayed green.
+`ModalCompact.floorPass` raises every text in the open screen to 14 px on screen. It computed the floor as `ceil(14 / scale)`, where `scale` was the product of EVERY `UIScale` between the label and the panel (`ancestorScale`). A hatch ribbon, stop tag or card is created with its own `UIScale` of 0 and grows to 1. Near 0 the floor is huge (14 / 6e-8 = 229112335). The engine clamps `TextSize` to 1 .. 100, so the word was drawn at 100, and then `designValue` read the clamped 100 as the new design size (`CmBaseText = 100`), so it never came back. `HatchTagLayout` itself answered 24 to 28 at every scale (the [BD-1145](kanban/rows/BD-1145.md) cap in `TagFit.floorSize` is right and stays); the floor pass wrecked the answer afterwards. The old offline mock had no pop-in `UIScale` and ran every tween at once, so everything stayed green.
 
 The old module run against the new smoke reproduces the Studio numbers exactly: the word 100 px, design size 100, 21,591 failed readings.
 
@@ -12,10 +12,10 @@ The old module run against the new smoke reproduces the Studio numbers exactly: 
 
 | Part | Change |
 | --- | --- |
-| `src/client/ModalCompact.luau` `ancestorScale` | Only WINDOW scales count at any value: the scroller fit `BodyFit` and the hatch card fit `HatchBodyFit`. Every other `UIScale` counts only once it is at 1 or more. A pop-in, bounce or fade that is still under 1 counts as 1, so a word never grows because its tag is still small. (docs/217 suggested "ignore under 0.5"; the Fusion result card pops from 0.6 and a tag at 0.55 grew its word to 42 px, so the rule is stricter: nothing under 1.) When the scale reaches 1 nothing changes, so no second pass is needed. |
+| `src/client/ModalCompact.luau` `ancestorScale` | Only WINDOW scales count at any value: the scroller fit `BodyFit` and the hatch card fit `HatchBodyFit`. Every other `UIScale` counts only once it is at 1 or more. A pop-in, bounce or fade that is still under 1 counts as 1, so a word never grows because its tag is still small. ([docs/217](217-studio-round10-hatch-tags-rail-words-weather.md) suggested "ignore under 0.5"; the Fusion result card pops from 0.6 and a tag at 0.55 grew its word to 42 px, so the rule is stricter: nothing under 1.) When the scale reaches 1 nothing changes, so no second pass is needed. |
 | `saneFloor` | The floor never asks for a word over 40 px (or twice the design size if that is more) or a button over 100 px (or twice the design size). |
 | `floorPass` | `CmBaseText` / `CmBaseH` stay the size the screen asked for. `CmText` stores what the label really holds after the write (the engine's clamp), never the request. Each pass recomputes from the design size, so it is idempotent. |
-| `src/shared/HatchTagLayout.luau` `chipPlan` | BD-1154: the colour name and the tier tag share the chip by measure (TagFit). Name first: the biggest size (up to 24) that still leaves the tag room, never under the 14 px floor of the window; if even the floor size leaves no room the tag goes UNDER the name (the chip grows taller); if the chip is too narrow for that, it grows wider (210 up to 252 px). |
+| `src/shared/HatchTagLayout.luau` `chipPlan` | [BD-1154](kanban/rows/BD-1154.md): the colour name and the tier tag share the chip by measure (TagFit). Name first: the biggest size (up to 24) that still leaves the tag room, never under the 14 px floor of the window; if even the floor size leaves no room the tag goes UNDER the name (the chip grows taller); if the chip is too narrow for that, it grows wider (210 up to 252 px). |
 | `src/client/HatchSequence.luau` `showChip` | Draws the chip from that plan (measured sizes, not shrink-to-fit). |
 
 ## 3. Where else the floor pass meets an animated `UIScale`

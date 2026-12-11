@@ -2,7 +2,7 @@
 
 The one place that says **how Be Dino! should feel**. It applies to game behaviour, UI, looks, sounds, motion, effects and copy. Every agent and contributor reads it before touching any of those. Task status lives only in [the Kanban](07-kanban.md); rules for reward numbers live in [AGENTS.md](../AGENTS.md).
 
-> **Project name:** the working title is still "Be Dino!". The owner wants a proper name for the whole project (game, brand, tone). Open decision, see BD-182.
+> **Project name:** the working title is still "Be Dino!". The owner wants a proper name for the whole project (game, brand, tone). Open decision, see [BD-182](kanban/rows/BD-0182.md).
 
 ## The feeling in one line
 **Calm, bubbly, friendly, and a little magical.** A child (and the parent next to them) should feel safe, curious and rewarded, never startled, pressured or overwhelmed. Excitement comes from colour, motion and discovery, not from loudness or sharpness.
@@ -43,7 +43,7 @@ The first sound pack was synthesized and was far too loud and sharp (a lawnmower
 - Children are the audience; parents are nearby. Randomised and paid features follow [docs/43](43-player-access-and-paid-random-policy.md) and are never pushed.
 
 ## Effects (auras, trails, mutations, weather)
-- **Anime-inspired but gentle:** layered smoke, rim light, glow, rings and particles with real depth and bright colour, but soft edges and slow rhythm. Think "magical sparkle" not "explosion". Details in the upcoming FX direction (BD-161).
+- **Anime-inspired but gentle:** layered smoke, rim light, glow, rings and particles with real depth and bright colour, but soft edges and slow rhythm. Think "magical sparkle" not "explosion". Details in the upcoming FX direction ([BD-161](kanban/rows/BD-0161.md)).
 - **Always readable:** an effect never hides the dino, food or controls. Weather keeps at least about 25-30 studs clearly visible around the dino and uses colour, particles and soft haze, not opaque walls or full-screen tint.
 - **Natural over geometric:** sky and fog blend by soft gradients, never visible boxes, hard silhouettes or duplicated celestial objects.
 - **Budgeted:** every effect has a particle and part budget, a phone rate and a Reduce Motion version.

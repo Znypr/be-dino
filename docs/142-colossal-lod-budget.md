@@ -1,11 +1,11 @@
 # 142 Colossal ancient trees: LOD swap, cull radius, budget, colliders and grounding (BD-475)
 
-Written 2026-10-17 (branch `claude/bd475-colossal-lod`). **Status: built and verified OFFLINE (Review / test). No Studio, no phone, nothing uploaded, no asset id.** Labels: **CODE** (what the source does), **MEASURED** (an offline run of the real code, command given), **ESTIMATE** (arithmetic on the offline estimate, can be 30% off), **PROVISIONAL** (a number to re-tune after the BD-085 phone pass). Handbook: [114](114-handbook.md). Spec: [139](139-giant-dino-vegetation-scale.md) s8, s9, Q12. Art: [140](140-tree-quality-test.md) "Colossal ancient trees". Task: BD-475 in the [kanban](07-kanban.md).
+Written 2026-10-17 (branch `claude/bd475-colossal-lod`). **Status: built and verified OFFLINE (Review / test). No Studio, no phone, nothing uploaded, no asset id.** Labels: **CODE** (what the source does), **MEASURED** (an offline run of the real code, command given), **ESTIMATE** (arithmetic on the offline estimate, can be 30% off), **PROVISIONAL** (a number to re-tune after the [BD-085](kanban/rows/BD-0085.md) phone pass). Handbook: [114](114-handbook.md). Spec: [139](139-giant-dino-vegetation-scale.md) s8, s9, Q12. Art: [140](140-tree-quality-test.md) "Colossal ancient trees". Task: [BD-475](kanban/rows/BD-0475.md) in the [kanban](07-kanban.md).
 
 ## 0. Summary
 
 1. **With empty ids the game does not change at all.** No colossal model carries the new attribute, the client list of colossal trees stays empty, the kit colliders, the 5-ray grounding and the plain cull radius stay in use for every prop. The shipped repo has no id filled (`tools/verify_colossal_lod.py` asserts it).
-2. **A tree is only used when BOTH ids are pasted** (LOD0 and its `_lod1`). A LOD0 without its LOD1 keeps the stand-in (BD-474 used LOD0 alone).
+2. **A tree is only used when BOTH ids are pasted** (LOD0 and its `_lod1`). A LOD0 without its LOD1 keeps the stand-in ([BD-474](kanban/rows/BD-0474.md) used LOD0 alone).
 3. Once both are pasted: the client swaps LOD0 (near) and LOD1 (far) by distance without a jump, the cull radius is a config value (default = today's), a cap limits LOD0 trees and the triangles, the invisible trunk colliders are as thick as the real trunk, and the trunk stands on the lowest ground under its footprint.
 4. **Budget (offline estimate, playtest profile, phone):** worst-spot scene 452,134 triangles today (stand-ins) against 450,023 with fake ids (default radius). Details in section 4.
 
@@ -38,7 +38,7 @@ The phone matches docs/139 s9 ("1 at LOD0 + 5 at LOD1"). The triangle budget is 
 
 ## 4. Numbers: before and after, with fake ids (offline estimate)
 
-`python tools/estimate_world_budget.py --runner luau.exe` and `python tools/verify_colossal_lod.py --runner luau.exe`. Playtest profile, density 1.25, seed 1404. Stand-in = 1,630 triangles per tree (ESTIMATE of the generated mesh, docs/107); LOD0 4,154 / 4,052 / 3,834, LOD1 925 / 927 / 966 (MEASURED in Blender, [140](140-tree-quality-test.md)). Of the 31 colossal placements 9 are dead trees with no ancient mesh (they stay stand-ins in both worlds), so 22 trees change. "Fake ids" = every entry treated as uploaded.
+`python tools/estimate_world_budget.py --runner luau.exe` and `python tools/verify_colossal_lod.py --runner luau.exe`. Playtest profile, density 1.25, seed 1404. Stand-in = 1,630 triangles per tree (ESTIMATE of the generated mesh, [docs/107](107-offline-mobile-budget.md)); LOD0 4,154 / 4,052 / 3,834, LOD1 925 / 927 / 966 (MEASURED in Blender, [140](140-tree-quality-test.md)). Of the 31 colossal placements 9 are dead trees with no ancient mesh (they stay stand-ins in both worlds), so 22 trees change. "Fake ids" = every entry treated as uploaded.
 
 | Phone, playtest | Before (stand-ins today) | After (fake ids, default radius) | After (fake ids, ceiling radius 420) |
 | --- | ---: | ---: | ---: |

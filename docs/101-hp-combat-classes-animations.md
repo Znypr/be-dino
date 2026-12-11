@@ -1,6 +1,6 @@
 # 101 HP, combat, dino classes and movement animations (design, 2026-10-16)
 
-**Status: Phase 1 (pure rules), Phase 2 server (BD-243/244) and the Phase 4 placeholder UI (BD-247) are implemented behind `Config.CombatEnabled=false` (2026-10-16, see the Kanban rows for what is tested and what is not). All numbers are PROVISIONAL, not final balance.** Owner direction 2026-10-16 (kanban BD-230, BD-231, BD-233, BD-234). Feel rules: [docs/87](87-vision-and-feel-guide.md). Copy rules: [docs/72](72-ui-copy-and-asset-standards.md). Defeat animations per skin: [docs/97](97-dino-skins.md). Reward loop: [AGENTS.md](../AGENTS.md) and [docs/09](09-reward-economy.md). Tasks live only in [the Kanban](07-kanban.md) (BD-239 to BD-252 added by this doc).
+**Status: Phase 1 (pure rules), Phase 2 server ([BD-243](kanban/rows/BD-0243.md)/244) and the Phase 4 placeholder UI ([BD-247](kanban/rows/BD-0247.md)) are implemented behind `Config.CombatEnabled=false` (2026-10-16, see the Kanban rows for what is tested and what is not). All numbers are PROVISIONAL, not final balance.** Owner direction 2026-10-16 (kanban [BD-230](kanban/rows/BD-0230.md), [BD-231](kanban/rows/BD-0231.md), [BD-233](kanban/rows/BD-0233.md), [BD-234](kanban/rows/BD-0234.md)). Feel rules: [docs/87](87-vision-and-feel-guide.md). Copy rules: [docs/72](72-ui-copy-and-asset-standards.md). Defeat animations per skin: [docs/97](97-dino-skins.md). Reward loop: [AGENTS.md](../AGENTS.md) and [docs/09](09-reward-economy.md). Tasks live only in [the Kanban](07-kanban.md) ([BD-239](kanban/rows/BD-0239.md) to [BD-252](kanban/rows/BD-0252.md) added by this doc).
 
 Labels: **OWNER TARGET** = from the owner. **PROPOSAL** = this doc, needs owner review. **CURRENT BUILD** = what ships now (instant "bigger eats smaller", [docs/03](03-game-design.md): the attacker needs about 10% more score and the victim is eaten).
 
@@ -14,7 +14,7 @@ Labels: **OWNER TARGET** = from the owner. **PROPOSAL** = this doc, needs owner 
 ## 2. Classes and PROVISIONAL stat table
 Multipliers apply to a shared baseline (GROUND = 1.0). `s` is the existing growth/size scale (clamp 1 to 4, docs/03).
 
-| Class | Species (roster, BD-232) | HP x | Speed x | Jump | Damage taken x | Damage dealt x | Special |
+| Class | Species (roster, [BD-232](kanban/rows/BD-0232.md)) | HP x | Speed x | Jump | Damage taken x | Damage dealt x | Special |
 |---|---|---:|---:|---|---:|---:|---|
 | GROUND | Compy, Raptor, Triceratops, Stegosaurus, T-Rex, Brachiosaurus, Parasaurolophus, Gallimimus ... | 1.00 | 1.00 | normal | 1.00 | 1.00 | Baseline. Leap = forward lunge bite. |
 | FLY | Pteranodon, Quetzalcoatlus, Dimorphodon, Archaeopteryx, Microraptor | 0.75 | 1.20 | faster, higher; glide on hold | 1.00 | 1.32 | Wings folded when walking. Leap = swoop dive. |
@@ -28,7 +28,7 @@ All values live in `Config.Combat`; the server reads them, the client only displ
 - `s = clamp((1 + score/100)^0.25, 1, 4)` (existing growth curve).
 - `maxHP = 100 * classHp * s^1.3` (s=1: 100; s=4: about 610 for GROUND).
 - `damage = 6 * classDmg * s^0.2 * (1 + 0.05 * attackTier)` per hit (s=1: 6; s=4: about 7.9; tuned in section 17). `attackTier` is 0 for now, an extension hook.
-- Feel check: one small hit is about 1.3% of a big GROUND dino's HP; 6 small dinos at 1 hit per second defeat it in about 13 s; the big dino defeats a lone small one in about 5 hits. Teaming up wins, going alone loses. Confirmed by simulation in BD-241.
+- Feel check: one small hit is about 1.3% of a big GROUND dino's HP; 6 small dinos at 1 hit per second defeat it in about 13 s; the big dino defeats a lone small one in about 5 hits. Teaming up wins, going alone loses. Confirmed by simulation in [BD-241](kanban/rows/BD-0241.md).
 - Armor: `final = max(damage * damageTakenX, 1)` (every hit counts at least 1).
 - Optional size damper: if attacker `s` is under half the target `s`, damage x0.9. Tune in simulation.
 - Growth keeps the HP **ratio** (50% HP stays 50%), so eating never fully heals and never kills.
@@ -63,7 +63,7 @@ Run eggs and score are earned server-side and settled **exactly once** (AGENTS.m
 - Repeat-pair bonus limit (section 5) plus a short "friend shield" after the same victim was defeated 3 times in 3 min, so nobody is chased repeatedly.
 - Bonus split by damage share, so there is no kill-steal incentive.
 - Server validation: per-player attack rate limit, range and angle check, reject teleport or distance spikes, rate-limited remote like existing remotes.
-- ~~If the owner picks optional PvP: a "Peaceful" choice at run start disables hits to and from that player (it also cannot attack). Open question 1.~~ SUPERSEDED 2026-10-16 (owner correction, docs/115 and docs/128): there is NO Peaceful opt-out; hunting stays on for everyone.
+- ~~If the owner picks optional PvP: a "Peaceful" choice at run start disables hits to and from that player (it also cannot attack). Open question 1.~~ SUPERSEDED 2026-10-16 (owner correction, docs/115 and [docs/128](128-playtest-feedback.md)): there is NO Peaceful opt-out; hunting stays on for everyone.
 - Reporting/blocking is Roblox's own tooling and out of scope.
 
 ## 8. AI predators use the same HP (PROPOSAL)
@@ -76,9 +76,9 @@ Run eggs and score are earned server-side and settled **exactly once** (AGENTS.m
 - **Food and growth unchanged:** raw food score still maps to size, catches and eggs per [docs/09](09-reward-economy.md) and AGENTS.md (500 food -> 40 eggs, and so on). Combat adds no egg source and removes none.
 - The "attacker needs 10% more score" instant-eat rule is **replaced** by HP fights. Size still matters (more HP, more damage) but the biggest dino can be worn down. This supersedes the instant-kill-by-size rule of docs/03; docs/03 gets a pointer when BD-230 ships (docs-only now).
 - Distinct quantities stay distinct: HP, food score, catches/eggs, crystals, bonus nests, account XP. HP is run-local and never persisted.
-- The colour growth bonus (docs/94) raises score and so HP through `s`; it adds no direct HP.
+- The colour growth bonus ([docs/94](94-colour-growth-bonus.md)) raises score and so HP through `s`; it adds no direct HP.
 - Skins and auras stay cosmetic; they never change HP or damage (docs/97).
-- Fusion tiers (docs/46) could later add a small permanent stat step. That is a separate owner decision, not applied here; `attackTier` is the hook.
+- Fusion tiers ([docs/46](46-pattern-fusion-dino-identity-and-cosmetic-progression.md)) could later add a small permanent stat step. That is a separate owner decision, not applied here; `attackTier` is the hook.
 
 ## 10. Health bar UI mock (docs/72 rules)
 A soft pill-shaped bar floats above each dino, and a bigger one sits on the player's HUD.
@@ -87,10 +87,10 @@ A soft pill-shaped bar floats above each dino, and a bigger one sits on the play
 - Feedback: the bar drains with a 0.3 s ease and a bubble wobble; the dino squashes a little. Heal: soft sparkle. No screen shake, no red vignette. Reduce Motion: bar just updates.
 - Damage numbers: **off by default** (open question 2).
 - Copy: "Bite" button, ~~"Peaceful" toggle~~ (removed 2026-10-16), "Oops! Good try!". No "HP", no percent text; heart and bar are the whole message.
-- Class badge (leaf, wing, wave, shield) sits beside the bar. Art (heart, badges, bite button, bubble) is a Blender/ChatGPT task with a docs/77 line; no code-drawn final art (BD-248).
+- Class badge (leaf, wing, wave, shield) sits beside the bar. Art (heart, badges, bite button, bubble) is a Blender/ChatGPT task with a [docs/77](77-asset-registry.md) line; no code-drawn final art ([BD-248](kanban/rows/BD-0248.md)).
 
 ## 11. Movement animations (OWNER TARGET; detail for BD-233 and BD-234)
-Client-side only, driven from the low-poly part rig (body, head, tail, legs, wings; BD-225). The server stays authoritative for position and combat. Reduce Motion shrinks amplitudes.
+Client-side only, driven from the low-poly part rig (body, head, tail, legs, wings; [BD-225](kanban/rows/BD-0225.md)). The server stays authoritative for position and combat. Reduce Motion shrinks amplitudes.
 
 | State | GROUND | FLY | WATER | ARMORED |
 |---|---|---|---|---|
@@ -99,9 +99,9 @@ Client-side only, driven from the low-poly part rig (body, head, tail, legs, win
 | Jump | crouch, push-off, airborne pose, landing squash | higher and quicker, wings spread, flutter landing | **no jump**; button = forward dash with streak, tail kick, small splash | short hop, heavy landing puff |
 | Leap | forward lunge, bite snap, landing squash | swoop dive, wing tuck | aggressive dash, bigger lunge and splash, bite snap | shoulder-bump lunge, tail-club bump |
 
-**CURRENT BUILD BEHAVIOR (BD-555, BD-556, 2026-10-17):** the Humanoid reports Jumping only after the dino has left the ground, so the animator no longer plays the crouch and the push-off for a jump or leap: it eases from the current pose straight into the air tuck over `Pose.DirectBlend` (0.4 s) and lands from the weight it reached (a short hop squashes less). No part turns 8 degrees or more in one frame on take-off. The crouch and push-off maths stay in `LowPolyPose` (tested) for a later input-triggered anticipation. Water flipper tips are held at their rest height (`Pose.restLift`). Studio frame log: see the BD-555 row.
+**CURRENT BUILD BEHAVIOR ([BD-555](kanban/rows/BD-0555.md), [BD-556](kanban/rows/BD-0556.md), 2026-10-17):** the Humanoid reports Jumping only after the dino has left the ground, so the animator no longer plays the crouch and the push-off for a jump or leap: it eases from the current pose straight into the air tuck over `Pose.DirectBlend` (0.4 s) and lands from the weight it reached (a short hop squashes less). No part turns 8 degrees or more in one frame on take-off. The crouch and push-off maths stay in `LowPolyPose` (tested) for a later input-triggered anticipation. Water flipper tips are held at their rest height (`Pose.restLift`). Studio frame log: see the BD-555 row.
 
-**CURRENT BUILD BEHAVIOR (BD-556 surge, 2026-10-17, Studio look pending):** the Water SURGE is a swim burst: a left-right body wave runs from the head to the tail (each part follows the one in front by a phase lag, `Pose.SurgeWaveLag`; tail 26 degrees, head 14, body 5) and the four flippers row in a stroke (front pair first, back pair a beat later). One undulation over a jump surge (0.40 s), 1.4 over a leap surge (0.55 s); no part turns 8 degrees or more in a 60 Hz frame; Reduce Motion keeps everything at rest. After a hard landing the local dino lifts the whole visual by the humanoid's hip compression for 0.3 s (`Pose.hipDip`, at most 0.7 stud, a ray 4 times a second while settled, one a frame while falling and for 0.3 s after touch-down, none while rising, none under Reduce Motion; measured hip dip 0.5 stud for one frame, the touch-down frame itself is not covered), so the feet stay on the ground while the squash plays. `ClassDash` (server, flag `ClassMovementEnabled`) accepts a grounded Water dino on any ground, land or water: 48 studs/s for 0.35 s, 3 s cooldown, applied once by the client. The class table's Water `leap` dash is not used by any code: the Water E leap is the ordinary leap (BD-569, a design call).
+**CURRENT BUILD BEHAVIOR (BD-556 surge, 2026-10-17, Studio look pending):** the Water SURGE is a swim burst: a left-right body wave runs from the head to the tail (each part follows the one in front by a phase lag, `Pose.SurgeWaveLag`; tail 26 degrees, head 14, body 5) and the four flippers row in a stroke (front pair first, back pair a beat later). One undulation over a jump surge (0.40 s), 1.4 over a leap surge (0.55 s); no part turns 8 degrees or more in a 60 Hz frame; Reduce Motion keeps everything at rest. After a hard landing the local dino lifts the whole visual by the humanoid's hip compression for 0.3 s (`Pose.hipDip`, at most 0.7 stud, a ray 4 times a second while settled, one a frame while falling and for 0.3 s after touch-down, none while rising, none under Reduce Motion; measured hip dip 0.5 stud for one frame, the touch-down frame itself is not covered), so the feet stay on the ground while the squash plays. `ClassDash` (server, flag `ClassMovementEnabled`) accepts a grounded Water dino on any ground, land or water: 48 studs/s for 0.35 s, 3 s cooldown, applied once by the client. The class table's Water `leap` dash is not used by any code: the Water E leap is the ordinary leap ([BD-569](kanban/rows/BD-0569.md), a design call).
 
 Species flavour (Brachiosaurus neck sway, T-Rex arm twitch) is data, not new code. Skins keep their own style (docs/97). The chicken/dino walk is the one shared language for every class.
 
@@ -125,20 +125,20 @@ Pure Luau modules in `src/shared`, each with a `tools/verify_*.py` test (same pa
 
 Phase 1, pure rules (no gameplay change)
 - BD-239 `CombatStats`: class table, maxHP, damage, armor. `tools/verify_combat_stats.py`: tables, clamps, monotonic with size, class multipliers.
-- BD-240 `CombatState`: HP, damage, idempotent defeat machine. `tools/verify_combat_state.py`: double hit, simultaneous defeat, overkill.
+- [BD-240](kanban/rows/BD-0240.md) `CombatState`: HP, damage, idempotent defeat machine. `tools/verify_combat_state.py`: double hit, simultaneous defeat, overkill.
 - BD-241 Team-up module: damage ledger, assist split, repeat-pair limiter, crowd cap. `tools/verify_combat_teamup.py`: split sums exactly, simulation (6 small beat 1 big, 1 small loses).
-- BD-242 Settlement safety: `tools/verify_combat_settlement.py`: eggs before = eggs settled, once per runId, no egg credit to attackers.
+- [BD-242](kanban/rows/BD-0242.md) Settlement safety: `tools/verify_combat_settlement.py`: eggs before = eggs settled, once per runId, no egg credit to attackers.
 
 Phase 2, server
 - BD-243 `CombatService`: rate-limited attack remote, cone/range check, cooldown, knockback clamp, regen, spawn protection; Studio test with 2 dummies.
-- BD-244 Defeat -> run-end through the single settlement path; disconnect and race cases.
-- BD-245 AI predators on `CombatStats`, wind-up, respawn.
+- [BD-244](kanban/rows/BD-0244.md) Defeat -> run-end through the single settlement path; disconnect and race cases.
+- [BD-245](kanban/rows/BD-0245.md) AI predators on `CombatStats`, wind-up, respawn.
 
-Phase 3, classes: BD-246 class data per species, speed/jump multipliers, FLY cap, WATER dash; `tools/verify_classes.py`.
+Phase 3, classes: [BD-246](kanban/rows/BD-0246.md) class data per species, speed/jump multipliers, FLY cap, WATER dash; `tools/verify_classes.py`.
 
-Phase 4, UI and feel: BD-247 health bar and Bite button (art PLACEHOLDER until BD-248); BD-248 UI art; BD-249 per-skin defeat hook and sound brief.
+Phase 4, UI and feel: BD-247 health bar and Bite button (art PLACEHOLDER until BD-248); BD-248 UI art; [BD-249](kanban/rows/BD-0249.md) per-skin defeat hook and sound brief.
 
-Phase 5, animations: BD-250 idle/walk driver (pure pose function, `tools/verify_motion_poses.py`: bounded offsets, speed scaling, reduced motion); BD-251 jump/leap/dash per class.
+Phase 5, animations: [BD-250](kanban/rows/BD-0250.md) idle/walk driver (pure pose function, `tools/verify_motion_poses.py`: bounded offsets, speed scaling, reduced motion); [BD-251](kanban/rows/BD-0251.md) jump/leap/dash per class.
 
 Phase 6: BD-252 12-player phone test and balancing pass; owner playtest; `CombatEnabled` stays off until it passes.
 
@@ -203,14 +203,14 @@ Flag: `Config.CombatEnabled` (false) and `Config.NpcPredatorsEnabled`. Pure rule
 
 ## 19. BD-569 decision brief: what the Water E leap does (2026-10-17; PROPOSAL, a feel call for the OWNER)
 
-> **ANSWERED 2026-10-18 (OWNER, Decisions dashboard; OW2 in [115](115-decisions-log.md), C-46 in [116](116-handbook-conflicts.md)): option C, "Zoom only in water"**, owner note: "zoom only for water dinos that cant hop." The text below is the brief as written (history; its recommendation B was NOT taken). Water-class E / LEAP = the flat zoom of the table entry (`ClassMovement.Classes.Water.leap`, 90 studs/s, 0.5 s, never up) while in water, no hop on land and a short cue instead. Exact spec, files and tests: BD-662 in [07-kanban.md](07-kanban.md). Not built yet. Read s19.3 column C with this in mind: the owner's note removes its "hops on land" half.
+> **ANSWERED 2026-10-18 (OWNER, Decisions dashboard; OW2 in [115](115-decisions-log.md), C-46 in [116](116-handbook-conflicts.md)): option C, "Zoom only in water"**, owner note: "zoom only for water dinos that cant hop." The text below is the brief as written (history; its recommendation B was NOT taken). Water-class E / LEAP = the flat zoom of the table entry (`ClassMovement.Classes.Water.leap`, 90 studs/s, 0.5 s, never up) while in water, no hop on land and a short cue instead. Exact spec, files and tests: [BD-662](kanban/rows/BD-0662.md) in [07-kanban.md](07-kanban.md). Not built yet. Read s19.3 column C with this in mind: the owner's note removes its "hops on land" half.
 
 Question: Water dinos have no jump; the jump button is a forward dash. What should the **E leap / LEAP button** do for them? Today it is the ordinary upward leap, while s2 and s11 of this doc say "aggressive dash" and s12 says "ground-bound". No speed number is changed by this brief. Owner question: C-46 / Q20 in [116](116-handbook-conflicts.md).
 
 ### 19.1 Today (CURRENT BUILD BEHAVIOR, read from `main` after PR #409; PR #410 is open)
 | Input | What runs | Numbers |
 |---|---|---|
-| Jump button / Space (Water) | `ClassDash.client.luau` fires the `ClassDash` remote; `ClassMovementService.luau` (flag `ClassMovementEnabled`, off by default, on in the playtest profile) checks class, grounded, 3 s cooldown and a wall within 3 studs, then answers with `CM.launchVelocity("Water","jump")`. JumpPower is 0. | 48 studs/s for 0.35 s = 16.8 studs, never upward. The client writes the answer once; PR #410 (BD-572, open, not on main) holds it every frame instead. |
+| Jump button / Space (Water) | `ClassDash.client.luau` fires the `ClassDash` remote; `ClassMovementService.luau` (flag `ClassMovementEnabled`, off by default, on in the playtest profile) checks class, grounded, 3 s cooldown and a wall within 3 studs, then answers with `CM.launchVelocity("Water","jump")`. JumpPower is 0. | 48 studs/s for 0.35 s = 16.8 studs, never upward. The client writes the answer once; PR #410 ([BD-572](kanban/rows/BD-0572.md), open, not on main) holds it every frame instead. |
 | E / ButtonY / LEAP button (every class, Water too) | `Bootstrap.client.luau` `requestLeap()` fires `RequestLeap`, calls `ChangeState(Jumping)` and sets a velocity of `LeapHorizontalSpeed` forward plus `LeapVerticalSpeed` up; `leapHold` then re-applies the horizontal speed every Heartbeat for `LeapDuration`. `LeapService.luau` only validates (grounded, `LeapReadyAt`, wall ahead 3 studs, then a per-frame envelope check with rollback and a 30 s penalty). It knows no classes and does not read `ClassMovementEnabled`. | `ProgressionConfig`: 72 studs/s forward, 72 up, 0.7 s, cooldown 60 s. With gravity 250 that is an apex of 72 x 72 / 500 = 10.4 studs, about 0.58 s in the air and about 50 studs along the heading. |
 | Class table `ClassMovement.Classes.Water.leap` | kind `dash`, `dashSpeed` 90, `dashSeconds` 0.5, `hitWindow` 0.4, cooldown 60 s, never upward (`launchVelocity` returns 0 up for every dash). **No game code calls it:** `launchVelocity(class, "leap")`, `duration(class, "leap")` and `rules(class).leap` are used only by `tools/verify_class_movement.py`; `ClassMovementService` asks for `"jump"` only. `hitWindow` has no reader at all (a bite is the separate Bite button, `CombatService`). | 90 x 0.5 = 45 studs, flat; 4.8 times the Water walk speed of 18.7 (22 x 0.85). |
 
@@ -238,7 +238,7 @@ s2: "Jump button = forward dash. Leap = aggressive dash." s11: jump is "no jump;
 Question: s12 says "FLY: hover height capped (about 6 studs, only during jump/glide)". The code has such a cap (`heightCap = 6.5` in `ClassMovement.Classes.Fly.jump`, applied by `limitVertical`), but it never acted. What should it be?
 
 ### 20.1 Today (CURRENT BUILD BEHAVIOR, read from `main` and the BD-593 measurement in [the re-walk](evidence/2026-10-17-rewalk/README.md))
-* The cap runs in the server Heartbeat loop of `ClassMovementService.luau` as a velocity write. The character is owned by its client, so a server write moves the root 0.00 studs (measured). The cap and the glide in that loop never acted; BD-593 (PR #422) moves the glide to the client and deliberately leaves the cap out.
+* The cap runs in the server Heartbeat loop of `ClassMovementService.luau` as a velocity write. The character is owned by its client, so a server write moves the root 0.00 studs (measured). The cap and the glide in that loop never acted; [BD-593](kanban/rows/BD-0593.md) (PR #422) moves the glide to the client and deliberately leaves the cap out.
 * The cap compares `root.Position.Y - groundY` with 6.5. That is the height of the **root centre**, which is already 3 to 4 studs while standing (`HipHeight + root.Size.Y / 2`, see `DinosaurVisual`). So the cap leaves a rise of only about 3 to 3.5 studs.
 * The numbers (`Config.Gravity` 250, `JumpPower` 50): a Ground jump rises v^2 / 2g = 50^2 / 500 = **5.0** studs; a Fly jump (powerX 1.1, JumpPower 55) rises 55^2 / 500 = **6.05** studs, which is the "about 6" of s12. A leap (72 up) rises 10.4. Measured with the real Space key: Fly root peak 9.9 to 10.7 (3.5 standing + 6.05 + a little).
 * So moved to the client **as written**, the cap would cut the Fly jump from 6.05 to about 3.5, **below the Ground jump** (5.0), and would also cut the leap (a lunge that must reach 10 studs), because the loop does not know about leaps.
@@ -253,7 +253,7 @@ Question: s12 says "FLY: hover height capped (about 6 studs, only during jump/gl
 | Size | Small: about 15 lines in `ClassGlide.client.luau` (after PR #422 merges), one pure function `ClassMovement.hoverStep` (or a feet-height argument for `limitVertical`), delete the dead server loop, verifier cases (apex 6.05 not cut, leap exempt, mutants). No Studio change needed besides one re-measure. | Tiny, but needs the same leap exemption, and an unstable number. | Small: delete code, reword s12, verifier cases. |
 
 ### 20.3 Decision (LEAD, delegated 2026-10-16): A
-It is a pure bug fix that follows the intent of this doc: s12 says "about 6 studs" and the table says the Fly jump is "higher", and the numbers already give 6.05. With A the felt behaviour is identical to what players have today (the cap never worked, a Fly jump already rises 6.05), and the cap finally means what s12 says: feet height, not root centre. It adds no mechanic and changes no number. B and C change the design (a new number depending on stance, or dropping the s12 guarantee), so they stay unchosen; C remains an easy later step if the owner ever dislikes a ceiling. If the owner wants Fly to **hover higher** (for example a flutter that lifts to 10 studs), that is a new design and needs a new question; none is asked now. Implementation is **BD-595** (Backlog, after PR #422 / BD-593 is on `main`). Logged in [115](115-decisions-log.md).
+It is a pure bug fix that follows the intent of this doc: s12 says "about 6 studs" and the table says the Fly jump is "higher", and the numbers already give 6.05. With A the felt behaviour is identical to what players have today (the cap never worked, a Fly jump already rises 6.05), and the cap finally means what s12 says: feet height, not root centre. It adds no mechanic and changes no number. B and C change the design (a new number depending on stance, or dropping the s12 guarantee), so they stay unchosen; C remains an easy later step if the owner ever dislikes a ceiling. If the owner wants Fly to **hover higher** (for example a flutter that lifts to 10 studs), that is a new design and needs a new question; none is asked now. Implementation is **[BD-595](kanban/rows/BD-0595.md)** (Backlog, after PR #422 / BD-593 is on `main`). Logged in [115](115-decisions-log.md).
 
 ### 20.4 Built (2026-10-17, BD-595, offline; Studio numbers pending)
 Option A is in code: `ClassMovement.hoverStep` (feet height = root height above ground minus `HipHeight + root.Size.Y / 2`, cap `heightCap` 6.5, never raises a speed, skipped during a leap) is called from `ClassGlide.client.luau` in the same velocity write as the glide; the dead server loop is deleted. Offline simulation (`tools/verify_class_movement.py`): plain Fly jump unchanged, boosted jump held at 6.43, leap unchanged, glide 12 studs/s.

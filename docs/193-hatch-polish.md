@@ -6,19 +6,19 @@ Written 2026-10-18. Label: **CURRENT BUILD** after this change (offline proof pl
 
 | Row | Before | Now |
 | --- | --- | --- |
-| BD-1069 | The bucket was a flat grey rectangle with a thin band. The dot in the colour chip was a mix of the egg's two colours (a "Cream" chip showed a green dot). | The bucket is a chunky tin bucket with the paint dipped over the rim and three drips, filled with the colour's own palette colour. The chip dot is a small rounded square in exactly that colour. The pour stream, splash and drops use it too. |
-| BD-1070 | Round pills, thin lines, different from the rest of the game. | One shared helper, `src/shared/ChipStyle.luau`: rounded rectangle (corner 9 px), 3 px dark outline, flat palette fill, text at least 14 px. The colour chip, tier tag, pattern chip, condition chip, rarity line and the ribbons use it. |
-| BD-1071 | The egg was 188 px wide, then 114 px, then 147 px when the second colour arrived. | `src/shared/HatchEggSize.luau` decides the size once (the flat egg picture is the reference, about 189 px). The 3D egg's camera is zoomed and centred to match. A check fails if the two sizes differ by more than 3 percent. |
-| BD-1072 | Pale thin streaks and white crosses. | A soft rainbow behind the egg: six rings from red (outside) to violet (inside), built from the existing `ringSoft` effect texture, plus rainbow rim sparks and rainbow confetti at the burst. Calm limits, one static glow with Reduce Motion. |
-| BD-1073 | "Egg N of M" over the dino's head, head cut off, "BIG" on the plinth, no reason when Skip stops. | The counter is in the header, left of the X. The dino view starts at the top of the card, ends where the name starts, and is zoomed less. The view's own BIG label is hidden (the ribbon already says it). A small tag in the left margin says why Skip stopped ("Rainbow egg! / Skip stops here"). |
+| [BD-1069](kanban/rows/BD-1069.md) | The bucket was a flat grey rectangle with a thin band. The dot in the colour chip was a mix of the egg's two colours (a "Cream" chip showed a green dot). | The bucket is a chunky tin bucket with the paint dipped over the rim and three drips, filled with the colour's own palette colour. The chip dot is a small rounded square in exactly that colour. The pour stream, splash and drops use it too. |
+| [BD-1070](kanban/rows/BD-1070.md) | Round pills, thin lines, different from the rest of the game. | One shared helper, `src/shared/ChipStyle.luau`: rounded rectangle (corner 9 px), 3 px dark outline, flat palette fill, text at least 14 px. The colour chip, tier tag, pattern chip, condition chip, rarity line and the ribbons use it. |
+| [BD-1071](kanban/rows/BD-1071.md) | The egg was 188 px wide, then 114 px, then 147 px when the second colour arrived. | `src/shared/HatchEggSize.luau` decides the size once (the flat egg picture is the reference, about 189 px). The 3D egg's camera is zoomed and centred to match. A check fails if the two sizes differ by more than 3 percent. |
+| [BD-1072](kanban/rows/BD-1072.md) | Pale thin streaks and white crosses. | A soft rainbow behind the egg: six rings from red (outside) to violet (inside), built from the existing `ringSoft` effect texture, plus rainbow rim sparks and rainbow confetti at the burst. Calm limits, one static glow with Reduce Motion. |
+| [BD-1073](kanban/rows/BD-1073.md) | "Egg N of M" over the dino's head, head cut off, "BIG" on the plinth, no reason when Skip stops. | The counter is in the header, left of the X. The dino view starts at the top of the card, ends where the name starts, and is zoomed less. The view's own BIG label is hidden (the ribbon already says it). A small tag in the left margin says why Skip stopped ("Rainbow egg! / Skip stops here"). |
 
 ## What is still open
 
-* **Paint bucket art is a PLACEHOLDER.** It is built from UI shapes in the game's style (docs/72 allows that only as a marked placeholder). The final `paint_bucket` icon (docs/83 item 31, `resources/ui/v2/icons/paint-bucket-v1.png`) is still **Missing** in the catalogue; when it is uploaded and bound the shapes switch off by themselves.
-* **Rainbow sheen texture** is still **Missing** for a really good look: the `rainbowStrip` slot (docs/120) is empty. This change makes the best use of the effect textures that exist.
+* **Paint bucket art is a PLACEHOLDER.** It is built from UI shapes in the game's style ([docs/72](72-ui-copy-and-asset-standards.md) allows that only as a marked placeholder). The final `paint_bucket` icon ([docs/83](83-playtest-asset-list.md) item 31, `resources/ui/v2/icons/paint-bucket-v1.png`) is still **Missing** in the catalogue; when it is uploaded and bound the shapes switch off by themselves.
+* **Rainbow sheen texture** is still **Missing** for a really good look: the `rainbowStrip` slot ([docs/120](120-pending-owner-uploads-checklist.md)) is empty. This change makes the best use of the effect textures that exist.
 * The egg zoom (1.42) and fill (0.497) were measured in Studio on this change (3 to 4 percent difference between the flat and the 3D egg; see the evidence README). The first guess from the QA pictures (1.65) made the 3D egg 16 percent too big.
 * Studio pictures: `docs/evidence/2026-10-18-hatch-polish/` (numbers 280 to 293 in the review folder). A real Rainbow egg appeared and shows the rainbow rings; an Astra egg did not appear.
-* Other places that still used their own pill-shaped tags (shop rarity tags, Dino Index tags, fusion tags) are converted by BD-1077, see section 5.
+* Other places that still used their own pill-shaped tags (shop rarity tags, Dino Index tags, fusion tags) are converted by [BD-1077](kanban/rows/BD-1077.md), see section 5.
 * A secret dinosaur does not show a stop tag (the hatch result does not carry the secret flag); Shiny, BIG, event, Rainbow and Astra do.
 * Not tested: phone, gamepad, Astra egg.
 
@@ -96,7 +96,7 @@ Written 2026-10-18. **CURRENT BUILD** after this change, **offline proof only** 
 
 * The **Colours index tile** (84 px colour sample, a circle) stays a circle: it is a picture tile, not a tag. The hatch screen's colour dot is a rounded square (section 1); changing the tile is one line in `PatternColourCards.tile`.
 * The small **F key cap** on the CHOMP button stays a 22 px circle (a keyboard hint).
-* **Not changed, reported as a follow-up:** tags built by `Bootstrap.client.luau` itself (it is being slimmed by another helper and is off limits here). They are not full-round pills (`box` makes a 5 px corner with a gradient), so they do not break the owner's complaint, but they are not on `ChipStyle` yet: e.g. the Crystal pack "+N% extra" tag line and the plain rarity text lines. Row BD-1087.
+* **Not changed, reported as a follow-up:** tags built by `Bootstrap.client.luau` itself (it is being slimmed by another helper and is off limits here). They are not full-round pills (`box` makes a 5 px corner with a gradient), so they do not break the owner's complaint, but they are not on `ChipStyle` yet: e.g. the Crystal pack "+N% extra" tag line and the plain rarity text lines. Row [BD-1087](kanban/rows/BD-1087.md).
 
 ### Check
 

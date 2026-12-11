@@ -54,7 +54,7 @@ Layout math moved into a new pure module, [`src/shared/TouchLayout.luau`](../src
   - Bottom-centre: **HOME** between the thumbstick zone and the jump corner.
   - Tablets get larger buttons, with icon-left labels when buttons are at least 120 px wide.
 - **Desktop** keeps the Build 020 rail, HUD, wallet and modal geometry; the tests assert the legacy formulas. Two things change:
-  - BD-052 moves Home to bottom-centre.
+  - [BD-052](kanban/rows/BD-0052.md) moves Home to bottom-centre.
   - The timers stack drops to the bottom-right corner that Home used to occupy.
   - The Studio-only preview notice now narrows so it no longer overlaps the wallet at 1024 px.
 - Minimum targets: touch buttons are at least `TouchMinTargetPx` (44 px, PROVISIONAL), and HUD text stays at 11 px or more (`TouchMinHudScale` 0.62, PROVISIONAL). 44–48 dp is a QA target, not proven usable until physical testing.

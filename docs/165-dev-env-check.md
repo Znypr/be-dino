@@ -63,4 +63,4 @@ The tool never: kills a process, changes a setting, uses `SetForegroundWindow`, 
 
 ## 6. Where things are
 
-`tools/dev_env_check.py`, `tools/blender/enable_mcp_addon.py`, `tests/test_dev_env_check.py`. The add-on code was read in place (user add-ons folder), not copied. Kanban: BD-645.
+`tools/dev_env_check.py`, `tools/blender/enable_mcp_addon.py`, `tests/test_dev_env_check.py`. The add-on code was read in place (user add-ons folder), not copied. Kanban: [BD-645](kanban/rows/BD-0645.md).

@@ -4,7 +4,7 @@
 
 **Egg-art follow-up:** [Shared egg appearance vision](39-egg-appearance-shared-vision.md) records the latest owner direction: preserve shell colors/patterns, use surrounding engulfing smoke and dimensional anime-like energy for event mutations, and keep condition effects separate. These Blender drafts supersede shell-painted mutation and flat-ring art proposals; they do not certify runtime integration or change the mechanics below.
 
-Follow-up: docs/37-hatching-traits-and-leaderboards.md adds independent Shiny/BIG,
+Follow-up: [docs/37-hatching-traits-and-leaderboards.md](37-hatching-traits-and-leaderboards.md) adds independent Shiny/BIG,
 precommitted rarity-ordered reveals and map rankings. These supplement the event
 mutations below; newer hatch timing supersedes earlier incubation descriptions.
 
@@ -73,7 +73,7 @@ on the new geometry, so source textures cannot hide their mutation colors.
 
 ## New requested expansion (Todo, not implemented)
 
-On 2026-10-08 Znypr requested a broader crystal/egg economy and ten tiered trails. The three **implemented cosmetic** trails listed above remain the current Build 019 baseline; the proposed replacement/extension is tracked under **BD-035–041**. New trails grant increasing speed as well as coloured walking effects, require escalating **persistent account levels** and crystal prices, and end at **Astra** with glitter particles. Existing owned trails require migration, and speed balance/multiplayer safety require fresh tests.
+On 2026-10-08 Znypr requested a broader crystal/egg economy and ten tiered trails. The three **implemented cosmetic** trails listed above remain the current Build 019 baseline; the proposed replacement/extension is tracked under **[BD-035](kanban/rows/BD-0035.md)–041**. New trails grant increasing speed as well as coloured walking effects, require escalating **persistent account levels** and crystal prices, and end at **Astra** with glitter particles. Existing owned trails require migration, and speed balance/multiplayer safety require fresh tests.
 
 Further planned work: run-end crystals and crystal reveals, Robux-purchasable crystals, crystal-priced random eggs, a five-minute Speed Potion, progressively improved condition odds with Cracked/Dirty/Normal/Rainbow/Astra stat tiers, weighted two-colour eggs, Normal/Big visual sizes, and independent shiny sparkles. **None of these newer mechanics is claimed as implemented** by the event/VFX acceptance evidence above. See [full design and open decisions](36-crystal-shops-egg-genetics-and-progression.md) and [canonical Kanban](07-kanban.md).
 
