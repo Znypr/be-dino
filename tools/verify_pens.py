@@ -164,32 +164,37 @@ fresh()
 local v = Repo.penView(player)
 check(v ~= nil and v.heap == 0 and #v.ids == 0 and v.claimAt == nil and store.reads == 0, "old profile: view works from the cache, no write")
 check(Repo.pensStale(player) == true, "old profile: pens to open")
--- first transaction opens the pens
-ok, st = Repo.refreshPens(player)
+-- first transaction opens the pens and pays the one-time starter gift (docs/266 s6.1 A, LEAD 2026-12-11)
+local GIFT = R.StarterGift
+check(GIFT == 50, "starter gift = 50 (docs/266 s6.1 A)")
+local gift
+ok, st, gift = Repo.refreshPens(player)
 check(ok and st == "applied" and store.data.penClaimAt == NOW, "open: penClaimAt = now")
+check(gift == GIFT and store.data.penStarterPaid == true and store.data.progression.crystals == 5 + GIFT, "open: the starter gift is paid once, stored penStarterPaid")
 check(#store.data.pens == 4 and store.data.pens[1] == "k/d:6" and store.data.pens[2] == "k/d:5", "open: the 4 best dinos, best first")
-check(store.data.progression.crystals == 5 and store.data.other == "keep" and store.data.collection.compy.base == 3, "open: pays nothing, nothing else changes")
+check(store.data.other == "keep" and store.data.collection.compy.base == 3, "open: nothing else changes")
 local rate = 7 + 5 + 1 + 1 -- gold tri (5 x 1.5 = 7), tri 5, raptor 1, compy 1
 v = Repo.penView(player)
 check(v.rate == rate and v.incomes[1] == 7, "rate from the table")
 local writes = store.writes
-check(select(2, Repo.refreshPens(player)) == "unchanged" and store.writes == writes, "refresh with nothing new: no write")
+check(select(2, Repo.refreshPens(player)) == "unchanged" and select(3, Repo.refreshPens(player)) == 0 and store.writes == writes, "refresh with nothing new: no write, no second gift")
+check(Repo.pensStale(player) == false, "gift paid: the pens are not stale")
 -- one hour later: collect
 NOW = 50000 + 3600
 v = Repo.penView(player)
 check(v.heap == rate * 60 and v.perPen[1] == 7 * 60, "heap after one hour")
 ok, st, cr = Repo.collectPens(player)
-check(ok and st == "applied" and cr == rate * 60 and store.data.progression.crystals == 5 + rate * 60 and store.data.penClaimAt == NOW, "collect pays the heap")
+check(ok and st == "applied" and cr == rate * 60 and store.data.progression.crystals == 5 + GIFT + rate * 60 and store.data.penClaimAt == NOW, "collect pays the heap")
 -- exactly once
 ok, st, cr = Repo.collectPens(player)
-check(ok and cr == 0 and store.data.progression.crystals == 5 + rate * 60, "second collect at the same second pays nothing")
+check(ok and cr == 0 and store.data.progression.crystals == 5 + GIFT + rate * 60, "second collect at the same second pays nothing")
 profiles[player] = nil -- reconnect / second server: no cache, the stored clock rules
 profiles[player] = copy(store.data)
-ok, st, cr = Repo.collectPens(player)
-check(ok and cr == 0 and store.data.progression.crystals == 5 + rate * 60, "reconnect pays nothing twice")
-profiles[player] = {pens = {}, penClaimAt = 0} -- a stale cache from another server
-ok, st, cr = Repo.collectPens(player)
-check(ok and cr == 0 and store.data.progression.crystals == 5 + rate * 60, "a stale cache never pays: the transform reads the stored clock")
+ok, st, cr, gift = Repo.collectPens(player)
+check(ok and cr == 0 and gift == 0 and store.data.progression.crystals == 5 + GIFT + rate * 60, "reconnect pays nothing twice (no second gift)")
+profiles[player] = {pens = {}, penClaimAt = 0} -- a stale cache from another server (no penStarterPaid in it)
+ok, st, cr, gift = Repo.collectPens(player)
+check(ok and cr == 0 and gift == 0 and store.data.progression.crystals == 5 + GIFT + rate * 60, "a stale cache never pays: the transform reads the stored clock")
 profiles[player] = store.data
 -- a doctored cache (every dino a Secret) never changes what is paid: the stored pens and clock rule
 NOW += 120
@@ -244,7 +249,31 @@ fresh()
 store.data.pens, store.data.penClaimAt = "v2", "soon"
 profiles[player] = store.data
 ok, st = Repo.refreshPens(player)
-check(ok and type(store.data.pens) == "table" and store.data.penClaimAt == NOW and store.data.progression.crystals == 5, "odd stored values: reopened, nothing paid")
+check(ok and type(store.data.pens) == "table" and store.data.penClaimAt == NOW and store.data.progression.crystals == 5 + GIFT, "odd stored values: reopened, only the gift")
+-- the starter gift waits for the first dino: a save with no dinos opens the pens without it; the first catch brings it, once
+fresh()
+store.data.collection, store.data.dinosaurIdentity = {}, {instances = {}}
+profiles[player] = store.data
+ok, st, gift = Repo.refreshPens(player)
+check(ok and gift == 0 and store.data.penStarterPaid == nil and store.data.progression.crystals == 5 and (store.data.pens == nil or #store.data.pens == 0), "no dinos: the pens open, no gift yet")
+store.data.dinosaurIdentity.instances["k/d:9"] = inst("compy")
+store.data.collection.compy = {base = 1, gold = 0, diamond = 0}
+profiles[player] = store.data
+check(Repo.pensStale(player) == true, "the first dino makes the pens stale")
+ok, st, gift = Repo.refreshPens(player)
+check(ok and gift == GIFT and store.data.progression.crystals == 5 + GIFT and store.data.penStarterPaid == true, "the first dino brings the gift")
+NOW += 60
+ok, st, cr, gift = Repo.collectPens(player)
+check(ok and gift == 0 and cr == 1 and store.data.progression.crystals == 5 + GIFT + 1, "then only income")
+-- an old pens save (opened before the gift existed) gets the gift once on its next transaction
+fresh()
+store.data.penClaimAt, store.data.pens = NOW, {"k/d:6", "k/d:5", "k/d:1", "k/d:2"} -- the 4 best already
+profiles[player] = store.data
+check(Repo.pensStale(player) == true, "an old pens save without the gift is stale")
+ok, st, gift = Repo.refreshPens(player)
+check(ok and gift == GIFT and store.data.penStarterPaid == true and store.data.progression.crystals == 5 + GIFT, "an old pens save gets the gift once")
+ok, st, gift = Repo.refreshPens(player)
+check(ok and gift == 0 and store.data.progression.crystals == 5 + GIFT, "and never again")
 if #fails > 0 then print("FAIL " .. table.concat(fails, "; ")) else print("OK") end
 '''
 
@@ -325,8 +354,8 @@ def guards(t):
         rel = path.relative_to(ROOT).as_posix()
         if rel == FILES['part']:
             continue
-        if re.search(r'\.(pens|penClaimAt)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
-            problems.append('pens / penClaimAt are written only by ProfilePens: ' + rel)
+        if re.search(r'\.(pens|penClaimAt|penStarterPaid)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
+            problems.append('pens / penClaimAt / penStarterPaid are written only by ProfilePens: ' + rel)
     # BD-1442 (OWNER 2026-12-10 "income comes in by itself"): no collect pad, no heaps; the server pays through the one exactly-once
     # transaction (collectPens) on its own minute and on arrival, nothing else ever adds pen crystals
     for gone in ('CollectPad', 'Touched', 'heapShow', 'SharedCollectPad'):
@@ -336,6 +365,14 @@ def guards(t):
         problems.append('BD-1442: one credit path (collectPens) on a 60 s clock')
     if 'PrivateState.set(player, "PenWelcomeCrystals", paid)' not in service:
         problems.append('BD-1442: the time away is told privately on arrival')
+    # docs/266 s6.1 (LEAD 2026-12-11): the starter gift is told privately from every pen transaction; no red "full" line
+    if 'PrivateState.set(player, "PenStarterGift", gift)' not in service or service.count('gifted(') != 4:
+        problems.append('s6.1 A: the starter gift from refresh, tick refresh and collect is told privately (PenStarterGift)')
+    if 'pen is full' in service or 'view.full' in service:
+        problems.append('s6.1 B: no red "Your pen is full!" line before pen spots can be bought')
+    fx = (ROOT / 'src/client/PenIncomeFx.client.luau').read_text(encoding='utf-8')
+    if 'while not nearOwnPen() do task.wait(0.5) end' not in fx or 'R.starterGiftText(amount)' not in fx:
+        problems.append('s6.1 A: the client tells the gift at the player\'s own pen')
     if 'crystals' in code_only(t['service']).replace('PenWelcomeCrystals', ''):
         problems.append('BD-1442: PenService never touches crystals itself')
     # BD-1443 (docs/266 s4): real-size dinos welded to an anchored PenRoot (the client walks them), the size word sets the height, the
@@ -373,12 +410,21 @@ MUTANTS = {
     'clock to now loses the part': ('rules', 'return credit, now - kept', 'return credit, now'),
     'clock not moved': ('rules', 'return credit, now - kept', 'return credit, claimAt'),
     'rebase forgets the heap': ('rules', '    if heap <= 0 then return now end\n', '    do return now end\n'),
-    'flag ignored': ('part', '    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end\n    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0 end\n',
-                     '    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0 end\n'),
+    'flag ignored': ('part', '    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0, 0 end\n    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0, 0 end\n',
+                     '    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0, 0 end\n'),
     'no lease check': ('part', '            if not ownSession(profile) then leaseLost = true return nil end\n', ''),
     'pays from the cache': ('part', '            local s = penState(profile)\n            local claimAt', '            local s = penState(profiles[player] or profile)\n            local claimAt'),
     'credit without clock': ('part', '                if nextClaim ~= claimAt then claimAt, changed = nextClaim, true end\n', '                changed = true\n'),
     'first open pays': ('part', '                claimAt = now\n                changed = true\n', '                claimAt = now\n                changed = true\n                shared.ProgressionRules.upgrade(profile).crystals += 100\n'),
+    'gift every time': ('part', '            if profile.penStarterPaid ~= true and type(profile.pens) == "table"', '            if type(profile.pens) == "table"'),
+    'gift not stored': ('part', '                profile.penStarterPaid = true\n', ''),
+    'gift without dinos': ('part', ' and type(profile.pens) == "table" and #profile.pens > 0 then', ' then'),
+    'gift from the cache': ('part', '            if profile.penStarterPaid ~= true and', '            if (profiles[player] or profile).penStarterPaid ~= true and'),
+    'gift not paid': ('part', '                progress.crystals = math.min(shared.ProgressionConfig.MaxCrystals, progress.crystals + R.StarterGift)\n                profile.penStarterPaid', '                profile.penStarterPaid'),
+    'gift size': ('rules', 'R.StarterGift = 50', 'R.StarterGift = 250'),
+    'old save never stale for the gift': ('part', '    if profile.penStarterPaid ~= true and #penState(profile).best > 0 then return true end', ''),
+    'gift untold': ('service', '        if type(gift) == "number" and gift > 0 then PrivateState.set(player, "PenStarterGift", gift) end', ''),
+    'red full line back': ('service', '        setAway(plot, nil)', '        setAway(plot, if view.full then "Your pen is full!" else nil)'),
     'run crystals kept': ('eggs', '    if pensEconomy then outcome.crystals = 0 end\n', ''),
     'streak kept': ('eggs', '    if pensEconomy then outcome.crystals, friendBonus, streakBonus = 0, 0, 0 end', '    if pensEconomy then outcome.crystals, friendBonus = 0, 0 end'),
     'overflow kept': ('eggs', 'outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals', 'outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals'),
