@@ -88,11 +88,38 @@ end
 -- lights: the room's fills fit the grown cap with the gate arch lantern
 local homes = 0
 for _, l in L.lights do if l.owner == "homes" then homes += 1 end end
-assert(homes == #H.lamps and C.MaxLights == 30 + #H.lamps, "room fills and cap")
+local arch = 0
+for _, l in L.lights do if l.owner == "homes_arch" then arch += 1 end end
+assert(homes == #H.lamps and arch == 1 and C.MaxLights == 30 + #H.lamps + 1, "room fills, the arch lamp and the cap")
 assert(#L.lights + 1 <= C.MaxLights, "lights + the arch lantern fit the cap: " .. (#L.lights + 1) .. " of " .. C.MaxLights)
 local D = R.get()
 assert(#D.lights == #L.lights, "every layout light has a spec")
 for _, l in D.lights do if l.owner == "homes" then assert(R.insideAt(l.x, FY + 3, l.z, false), "room light inside") end end
+-- look pass (lead gate on #770): 3 skylights open to the sky with light shafts; plain cave ground (no Grass / LeafyGrass, whose colour
+-- follows the island biome and read as lava pools) on the room floor, the tunnel and their walls; the brighter room look covers the pens
+local sky = 0
+for _, h in L.holes do
+  if string.sub(h.station, 1, 9) == "homes_sky" then
+    sky += 1
+    local col = T.column(h.x, h.z + CZ)
+    local _, occ = T.cellAt(col, T.ceilingAt(h.x, h.z + CZ) + 8)
+    assert(occ == 0, "skylight " .. sky .. " open through the roof")
+  end
+end
+assert(sky == #H.skylights and #D.shafts == #L.holes and D.fxParts <= R.FxPartBudget, "3 skylights with shafts in the FX budget")
+local grassy = 0
+for x = -110, 110, 4 do for dz = 96, 252, 4 do
+  if C.homesAreaAt(x, CZ + dz, 6) then
+    local col = T.column(x, CZ + dz)
+    for y = FY - 2, FY + 30, 2 do
+      local m, occ = T.cellAt(col, y)
+      if occ > 0 and (m == "Grass" or m == "LeafyGrass" or m == "CrackedLava") then grassy += 1 end
+    end
+  end
+end end
+assert(grassy == 0, "no moss or lava material in the homes room or tunnel: " .. grassy)
+for _, spot in P.PlotSpots do local x, z = world(spot, 0, 0); assert(R.homesAt(x, z), "pens in the brighter homes look") end
+assert(not R.homesAt(0, CZ + 40), "the hub keeps its own look")
 print(string.format("homes room ON ok: %d floor points, %d pens, tunnel %d legs, lights %d/%d, terrain z to %d", checked, #P.PlotSpots, #H.tunnel - 1, #L.lights, C.MaxLights, T.ZMax))
 '''
 
@@ -101,7 +128,8 @@ local C, T = CaveHubLayout, Terrain
 local L = C.get()
 assert(C.homesOn() == false, "off")
 assert(C.MaxLights == 30 and T.ZMax == 708, "cap and region unchanged")
-for _, l in L.lights do assert(l.owner ~= "homes", "no room light") end
+for _, l in L.lights do assert(l.owner ~= "homes" and l.owner ~= "homes_arch", "no room light") end
+assert(#L.holes == 4 and not C.homesAreaAt(0, C.CenterZ + 190, 0), "no skylights, no homes area")
 for _, p in L.paths do assert(not string.find(p.id, "homes"), "no homes path") end
 assert(C.caveSd(0, C.CenterZ + 190) < 0 and C.caveSd(27, C.CenterZ + 168) < 0, "no room in the rock")
 print("homes room OFF ok: " .. #L.lights .. " lights, " .. #L.paths .. " paths, region z to " .. T.ZMax)

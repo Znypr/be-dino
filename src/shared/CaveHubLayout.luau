@@ -85,7 +85,9 @@ CaveHubLayout.Homes = {
     rooms = {{"homes_w", -40, 190, 62, 58, 40}, {"homes_e", 40, 190, 62, 58, 40}, {"homes_c", 0, 196, 46, 56, 42}}, -- {id, x, dz, rx, rz, ceiling height}; the middle one fills the notch between the two ovals
     tunnel = {{82, 98}, {90, 140}, {64, 194}}, -- from the south-east nook, through the rock, into the walkway between the pen rows
     floor = {minX = -96, maxX = 96, minZ = 140, maxZ = 240}, -- flat floor (no hills) under the pens and the walkway
-    lamps = {{-76, 194}, {76, 172}, {0, 170}, {0, 218}}, -- warm fills over the room (owner "homes", CaveLightingRules)
+    lamps = {{-76, 194}, {76, 194}, {-27, 168}, {27, 168}, {-27, 220}, {27, 220}}, -- warm fills over the room (owner "homes", CaveLightingRules): one over each pen + both ends, an even light
+    skylights = {{-62, 194, 9}, {0, 194, 10}, {62, 194, 9}}, -- {x, dz, radius}: ceiling holes with light shafts like the hub's (mock A); over the walkway, never over a sign
+    archLamp = {x = 84, dz = 104}, -- one warm lamp at the PENS arch so the tunnel mouth reads from the hub (owner "homes_arch")
     arch = {x = 84, dz = 107}, -- the PENS arch at the hub end of the tunnel (PenService places the kit arch here, facing the hub)
     terrainZMax = 848, -- CaveTerrainRules extends its region to here (the room's back wall + rock)
 }
@@ -426,6 +428,18 @@ local function flatDistanceLocal(x: number, dz: number): number
     end
     return best
 end
+-- BD-1437 look pass: true inside the homes room or its tunnel (pad = studs of rock around it included). The terrain keeps these plain cave
+-- ground (no Grass / LeafyGrass: their colour follows the island biome and read as lava/glow pools), the client uses the room's brighter look.
+function CaveHubLayout.homesAreaAt(x: number, z: number, pad: number?): boolean
+    if not CaveHubLayout.homesOn() then return false end
+    CaveHubLayout.get()
+    local dz, extra = z - CaveHubLayout.CenterZ, pad or 0
+    for _, r in CaveHubLayout.Homes.rooms do if ellipseSd(x, dz, r) > -extra then return true end end
+    for _, p in built.paths do
+        if string.sub(p.id, 1, 6) == "homes_" and segDist(x, dz, p.ax, p.az, p.bx, p.bz) <= CaveHubLayout.TunnelRadius + extra then return true end
+    end
+    return false
+end
 -- BD-1437: true on the homes room's flat floor away from the tunnel's laid-stone path (the room floor is cave stone and moss, not a path)
 function CaveHubLayout.homesFloorAt(x: number, z: number): boolean
     if not CaveHubLayout.homesOn() then return false end
@@ -557,6 +571,12 @@ function CaveHubLayout.get(): any
         local s = station(h[1])
         holes[#holes + 1] = {station = h[1], x = s.x, z = s.z, radius = h[2], ceilingY = CaveHubLayout.FloorY + ceilingAbove(s.x, s.z)}
         addProp("cave_light_cone", s.x, s.z, 0, 1, h[1])
+    end
+    if CaveHubLayout.homesOn() then -- BD-1437 look pass: the room's 3 skylights (mock A)
+        for i, k in CaveHubLayout.Homes.skylights do
+            holes[#holes + 1] = {station = "homes_sky" .. i, x = k[1], z = k[2], radius = k[3], ceilingY = CaveHubLayout.FloorY + ceilingAbove(k[1], k[2])}
+            addProp("cave_light_cone", k[1], k[2], 0, 1, "homes")
+        end
     end
     built.holes = holes
     built.rooms = {}
@@ -985,7 +1005,9 @@ function CaveHubLayout.get(): any
     for i, wp in lampSpots() do lights[#lights + 1] = {owner = if i <= #LINKS then "tunnel" else "heartwall", x = wp[1], z = wp[2]} end
     if CaveHubLayout.homesOn() then -- BD-1437: the homes room's own fills; the cap grows by exactly these (30 stays the cap with the room off)
         for _, wp in CaveHubLayout.Homes.lamps do lights[#lights + 1] = {owner = "homes", x = wp[1], z = wp[2]} end
-        CaveHubLayout.MaxLights = 30 + #CaveHubLayout.Homes.lamps
+        local a = CaveHubLayout.Homes.archLamp
+        lights[#lights + 1] = {owner = "homes_arch", x = a.x, z = a.dz}
+        CaveHubLayout.MaxLights = 30 + #CaveHubLayout.Homes.lamps + 1 -- + the arch lamp
     end
     built.lights = lights
     -- run-exit gate

@@ -21,7 +21,9 @@ PenService.RefreshSeconds = 20
 PenService.HeapSeconds = 1
 PenService.PadGap = 8 -- seconds between two collects of one player (Studio 2026-12-10: Touched repeats while standing on the pad)
 PenService.GrassColor = Color3.fromRGB(112, 158, 82) -- pen floor (lead 2026-12-10: bright soft grass, closer to the reference, not neon)
-PenService.SignScale = 1.6 -- the pen sign board, x the kit board (lead: name about 2x at the frame-01 distance)
+PenService.SignScale = 2 -- the pen sign board, x the kit board (lead: name about 2x at the frame-01 distance; gate on #770: must read from the walkway's end)
+PenService.SignTurn = 35 -- degrees the pen sign turns toward the walkway's tunnel end
+PenService.GrassEdgeColor = Color3.fromRGB(84, 118, 62) -- the darker, wider rim under the pen grass, so it reads as a grass patch, not a plate
 PenService.DinoSize = 9 -- studs, longest side of a pen dino (real sizes by size word are BD-1443)
 
 function PenService.start(repository: any)
@@ -181,6 +183,12 @@ function PenService.start(repository: any)
         grass.Material, grass.Color = Enum.Material.Grass, PenService.GrassColor
         grass.Anchored, grass.CanCollide, grass.CanTouch, grass.CanQuery, grass.CastShadow = true, false, false, false, false
         grass.Parent = model
+        local rim = Instance.new("Part") -- BD-1437 look pass: a darker grass rim 0.8 studs wider all round, just under the grass
+        rim.Name, rim.Size = "PenGrassEdge", Vector3.new(P.halfX * 2 + 1.6, 0.3, P.halfZ * 2 + 1.6)
+        rim.CFrame = base * CFrame.new(0, 0.02, 0)
+        rim.Material, rim.Color = Enum.Material.LeafyGrass, PenService.GrassEdgeColor
+        rim.Anchored, rim.CanCollide, rim.CanTouch, rim.CanQuery, rim.CastShadow = true, false, false, false, false
+        rim.Parent = model
         -- the fence: a post at every node, two rails between posts; the gate is a P.gate wide gap in the middle of the local -Z side
         local fence = Instance.new("Folder")
         fence.Name = "Fence"
@@ -207,20 +215,24 @@ function PenService.start(repository: any)
         -- the sign behind the pen, facing the walkway across it: two poles and the kit board, 1.6x the kit size (lead: text readable at the
         -- reference frame-01 distance), the text on both faces
         local boardSize = (kit.board and kit.board.Size or Vector3.new(12, 4.5, 0.4)) * Vector3.new(PenService.SignScale, PenService.SignScale, 1)
+        -- gate on #770: turned SignTurn toward +X (the tunnel end of the walkway) so the text reads from the walkway's end, not edge-on
+        local turn = math.rad(PenService.SignTurn) * (if base.LookVector.Z < 0 then -1 else 1)
+        local signCf = base * CFrame.new(0, 0, P.signZ) * CFrame.Angles(0, turn, 0)
         for _, sx in {-1, 1} do
             local poleX = sx * (boardSize.X / 2 - 0.9)
-            kitPart("signPost", base * CFrame.new(poleX, P.signPostHeight / 2, P.signZ), Vector3.new(1.02, P.signPostHeight, 1.02), true, model)
+            kitPart("signPost", signCf * CFrame.new(poleX, P.signPostHeight / 2, 0), Vector3.new(1.02, P.signPostHeight, 1.02), true, model)
         end
-        local board = kitPart("board", base * CFrame.new(0, P.signY, P.signZ - 0.25), boardSize, false, model)
+        local board = kitPart("board", signCf * CFrame.new(0, P.signPostHeight - boardSize.Y / 2 + 0.4, -0.25), boardSize, false, model) -- the board top sits on the pole tops
         local signName, signRate = {}, {}
         if board then
             for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do
                 local gui = Instance.new("SurfaceGui")
-                gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 30, 0.25
+                -- gate on #770: text fills the board and ignores the cave light (LightInfluence 0) so it reads from the walkway's end
+                gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 11, 0 -- low on purpose: TextScaled caps at 100 px, so 11 px/stud lets the name fill the board
                 gui.Parent = board
-                table.insert(signName, signLabel(gui, "", 0.1, 0.42, SignText.name, 5))
-                table.insert(signRate, signLabel(gui, "", 0.52, 0.28, SignText.rate, 4))
-                signLabel(gui, "Earns while you're away (up to 4 h)", 0.8, 0.12, SignText.away, 2)
+                table.insert(signName, signLabel(gui, "", 0.04, 0.5, SignText.name, 3))
+                table.insert(signRate, signLabel(gui, "", 0.55, 0.33, SignText.rate, 2))
+                signLabel(gui, "Earns while you're away (up to 4 h)", 0.89, 0.09, SignText.away, 1)
             end
         end
         local pens: {Pen} = {}
@@ -327,7 +339,7 @@ function PenService.start(repository: any)
     local function showPlot(plot: Plot)
         local player = plot.owner
         if not player then
-            for _, t in plot.signName do t.Text = "" end
+            for _, t in plot.signName do t.Text = "Free pen" end -- gate on #770: an empty pen still reads as a pen, never a blank board
             for _, t in plot.signRate do t.Text = "" end
             for _, pen in plot.pens do
                 for _, child in pen.holder:GetChildren() do if child.Name == "PenDino" then child:Destroy() end end

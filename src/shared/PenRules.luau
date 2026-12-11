@@ -25,7 +25,7 @@ R.PlotSpots = {
     {x = -27, dz = 220, yaw = 0}, -- back row, west
     {x = 27, dz = 220, yaw = 0}, -- back row, east
 }
-R.Pen = {halfX = 22, halfZ = 16, gate = 10, postEvery = 6, signZ = 17.4, signY = 12.6, signPostHeight = 16.6} -- pen-local studs
+R.Pen = {halfX = 22, halfZ = 16, gate = 10, postEvery = 6, signZ = 17.4, signPostHeight = 16.6} -- pen-local studs
 -- OWNER 2026-12-10: "pens should not be on main island". The island play area is the square inside its boundary walls (Arena, +-418 studs);
 -- a pen box (centre, half sizes in world studs) may never overlap it. PenService skips any spot that fails this; verify_pens checks every spot.
 R.IslandHalf = 420

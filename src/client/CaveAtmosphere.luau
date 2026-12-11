@@ -19,6 +19,7 @@ local PhoneGuard = require(script.Parent:WaitForChild("CavePhoneGuard")) -- BD-4
 local Cave = {}
 local player = Players.LocalPlayer
 local isInside = false
+local homesAmount = 0 -- BD-1437: 0..1 blend toward the homes room's brighter look (Rules.HomesLook)
 local amount = 0 -- 0 = island look, 1 = full cave look
 local grade: ColorCorrectionEffect? = nil
 local saved: any = nil
@@ -114,6 +115,7 @@ function Cave.step(dt: number)
     isInside = p ~= nil and Rules.insideAt(p.X, p.Y, p.Z, isInside)
     local calm = Settings.calm()
     amount = Rules.blend(amount, if isInside then 1 else 0, dt, calm)
+    homesAmount = Rules.blend(homesAmount, if isInside and p and Rules.homesAt(p.X, p.Z) then 1 else 0, dt, calm)
     stepBed(dt)
     if amount <= 0 then
         if grade then
@@ -137,10 +139,11 @@ function Cave.step(dt: number)
     g.TintColor = Color3.new(1, 1, 1):Lerp(c3(L.grade.tint), t)
     local dof = Lighting:FindFirstChild("WeatherDof")
     if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = false end
-    Lighting.Ambient = Lighting.Ambient:Lerp(c3(L.ambient), t)
-    Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(c3(L.outdoorAmbient), t)
+    local H, h = Rules.HomesLook, homesAmount
+    Lighting.Ambient = Lighting.Ambient:Lerp(c3(L.ambient):Lerp(c3(H.ambient), h), t)
+    Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(c3(L.outdoorAmbient):Lerp(c3(H.outdoorAmbient), h), t)
     Lighting.ColorShift_Top = Lighting.ColorShift_Top:Lerp(c3(L.colorShiftTop), t)
-    Lighting.ExposureCompensation += L.exposure * t
+    Lighting.ExposureCompensation += (L.exposure + (H.exposure - L.exposure) * h) * t
     Lighting.Brightness = saved.brightness + (L.brightness - saved.brightness) * t -- BD-398
     Lighting.ShadowSoftness = saved.softness + (L.shadowSoftness - saved.softness) * t
     Lighting.FogStart = Lighting.FogStart + (L.fogStart - Lighting.FogStart) * t
