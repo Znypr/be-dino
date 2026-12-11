@@ -19,6 +19,8 @@ ShopScreens and DinoIndexScreens hand over only with the flag on (flag off = the
 fail (--no-mutants skips them).
 BD-1455 (Studio QA 2026-12-11): canvases under the 58 px top bar (667 x 317, 844 x 332, 848 x 365): the Crystal Shop rail and the Potion Shop rail
 stay on screen with no tab over the next one (the icon may shrink to MinRailIcon, the tap slot stays 44+); FRAME_MUTANTS for SaeFrameRules.
+BD-1457 (lead 2026-12-11, ONE shop look): Auras / Trails / Eggs are the kit window with the whole rail (SaeFrameRules.category / pageButton,
+ShopSaeLanding.category), behind the same flag; SHOP_PAGE_MUTANTS.
 Usage: python tools/verify_sae_frame.py --runner luau.exe"""
 from pathlib import Path
 import argparse
@@ -132,6 +134,33 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
         check(s.y >= 0 and s.y + s.h <= sh, tag .. ": tab on screen vertically")
     end
 end
+-- BD-1457 (lead: ONE shop look): the Auras / Trails / Eggs pages in the kit window, three cards a page, the page arrow in the header
+do
+    local trails = {{id = "white", price = 0, level = 1}, {id = "fern", price = 100, level = 3}, {id = "tidal", price = 280, level = 6},
+        {id = "ember", price = 390, level = 10}, {id = "violet", price = 780, level = 15}, {id = "electric", price = 1100, level = 21}, {id = "frost", price = 2200, level = 28}}
+    local d = {items = trails, owned = {white = true, fern = true}, equipped = "fern", level = 6}
+    local e, p, n = R.category("trails", d, 1)
+    check(#e == 3 and p == 1 and n == 3, "seven trails: three a page, three pages")
+    check(e[1].state == "owned" and e[2].state == "equipped" and e[3].state == "buy" and e[3].price == 280, "owned = Wear, worn = Wearing, the rest buy at its price")
+    check(R.buttonWord(e[1]) == "Wear" and R.buttonWord(e[2]) == "Wearing", "kid words on owned and worn cards")
+    e = R.category("trails", d, 2)
+    check(e[1].item.id == "ember" and e[1].state == "locked" and R.buttonWord(e[1]) == "Level 10" and e[1].price == nil, "a trail above the level: grey Level N, no price")
+    e, p = R.category("trails", d, 9)
+    check(p == 3 and #e == 1 and e[1].item.id == "frost", "a page past the end is the last page")
+    e = R.category("auras", {items = {{id = "a", price = 60, level = 99}}, owned = {}, level = 1}, 1)
+    check(e[1].state == "buy" and e[1].price == 60, "auras never lock by level")
+    e = R.category("trails", {items = {{id = "white", price = 0, level = 1}}, owned = {}, level = 1}, 1)
+    check(e[1].state == "buy" and e[1].price == nil and R.buttonWord(e[1]) == "Free", "a free trail says Free, never a 0 price")
+    for _, size in {{1280, 720, 0}, {1274, 423, 58}, {848, 423, 58}, {667, 375, 58}, {844, 390, 58}, {740, 360, 0}, {1920, 1080, 0}} do
+        local l = R.layout(size[1], size[2], 3, size[3])
+        local g = R.pageButton(l)
+        local tag = size[1] .. "x" .. size[2]
+        local closeX = l.window.w - l.headerInset - math.floor((l.headerH - l.close) / 2) - l.close
+        local titleEnd = l.headerInset + math.floor(l.headerH * 0.2) + R.textWidth(R.Title, l.titleSize)
+        check(g.w >= 44 and g.h >= 44 and g.y >= l.headerInset and g.y + g.h <= l.headerInset + l.headerH, tag .. ": page arrow 44+ px inside the header")
+        check(g.x + g.w <= closeX and g.x >= titleEnd, tag .. ": page arrow between the title and the X")
+    end
+end
 if #fails > 0 then error("sae frame FAILED:\n" .. table.concat(fails, "\n")) end
 print("sae frame passed")
 '''
@@ -218,6 +247,15 @@ def scan():
     assert 'blur.Size = Rules.Blur' in win and 'blur.Size > 0' in win, 'the world behind the window is blurred harder (14 px), only while the menus blur is up'
     assert 'MenusSaeFrameEnabled' not in read('src/client/ModalCompact.luau'), 'the shared window code is unchanged'
     assert not (ROOT / 'src/client/ShopKitCard.luau').exists(), 'one card: KitCard (ShopKitCard is gone)'
+    # BD-1457 (lead: ONE shop look): Auras / Trails / Eggs are the kit window with the rail, behind the same flag; the taps are the old pages'
+    assert 'if Config.MenusSaeFrameEnabled==true and (cosmeticTab=="auras" or cosmeticTab=="trails" or cosmeticTab=="eggs") then' in screens, \
+        'ShopScreens hands Auras / Trails / Eggs to the kit page only with the flag on'
+    assert 'require(script.Parent.ShopSaeLanding).category(body,{tab=cosmeticTab,' in screens, 'ShopScreens draws the category in the kit window'
+    for needle in ('chosenAura=item.id open("auraConfirm")', 'open("eggPurchase") return', 'if entry.state=="soon" then return end',
+                   'if tab=="featured" then ShopTiles.enter(shopTabs) else cosmeticTab=tab end'):
+        assert needle in screens, 'ShopScreens category taps: ' + needle
+    assert 'tabs = Rules.RailTabs, words = Rules.RailWords, selected = tab, icon = tabIcon,' in landing, 'the category page keeps the whole rail, its tab selected'
+    assert landing.count('KitWindow.open(body, {') == 2, 'the category page is the same kit window'
 
 
 # ---- BD-1296 slice 2 ------------------------------------------------------------------------------------------------------------------
@@ -433,7 +471,7 @@ def scan2(src):
         if not ok:
             errors.append(what)
     shops, screens, potion, index = src['shops'], src['screens'], src['potion'], src['index']
-    need(shops.count('MenusSaeFrameEnabled==') == 1 and 'if Config.MenusSaeFrameEnabled==true and require(script.Parent.PotionSaeShop).build(body,{' in shops,
+    need(shops.count('MenusSaeFrameEnabled==') == 2 and 'if Config.MenusSaeFrameEnabled==true and require(script.Parent.PotionSaeShop).build(body,{' in shops,  # BD-1457: + the category pages
          'ShopScreens hands the Potion Shop to PotionSaeShop only with the flag on')
     need(screens.count('MenusSaeFrameEnabled==') == 1 and 'if Config.MenusSaeFrameEnabled==true and require(script.Parent.DinoIndexKit).build(body,{' in screens,
          'DinoIndexScreens hands the Dinos page to DinoIndexKit only with the flag on')
@@ -553,6 +591,35 @@ FRAME_MUTANTS = {  # BD-1455, applied to src/shared/SaeFrameRules.luau
 }
 
 
+SHOP_PAGE_MUTANTS = {  # BD-1457, applied to src/shared/SaeFrameRules.luau; the slice 1 Luau checks must fail
+    'a trail above the level can be bought': ('            elseif tab == "trails" and (item.level or 1) > (d.level or 1) then "locked" else "buy"', '            else "buy"'),
+    'four cards a page': ('R.PerPage = 3', 'R.PerPage = 4'),
+    'the worn card says Wear': ('    if entry.state == "equipped" then return "Wearing" end\n', ''),
+    'a free trail shows a 0 price': ('price = if state == "buy" and type(item.price) == "number" and item.price > 0 then item.price else nil', 'price = if state == "buy" then item.price else nil'),
+    'the page arrow on the X': ('    return {x = closeX - 8 - R.MinTap,', '    return {x = closeX - 8,'),
+}
+
+
+def shop_page_mutants(runner):
+    frame = read('src/shared/SaeFrameRules.luau')
+    kit2 = '(function()\n' + read('src/shared/ShopKit2.luau').replace('export type', 'type') + '\nend)()\n'
+    survived = []
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'sae_frame_mutant.luau'
+        for name, (old, new) in SHOP_PAGE_MUTANTS.items():
+            assert old in frame, f'shop page mutant {name!r}: the text is not in SaeFrameRules'
+            bad = '(function()\n' + frame.replace(old, new, 1).replace('export type', 'type') + '\nend)()\n'
+            path.write_text('local R=' + bad + 'local K=' + kit2 + LUAU, encoding='utf-8')
+            r = subprocess.run([runner, str(path)], capture_output=True, text=True, encoding='utf-8')
+            if r.returncode == 0 and 'sae frame passed' in r.stdout:
+                survived.append(name)
+    if survived:
+        print('sae frame: SHOP PAGE MUTANTS SURVIVED:\n' + '\n'.join(survived))
+        return False
+    print(f'sae frame: {len(SHOP_PAGE_MUTANTS)} shop page mutants caught')
+    return True
+
+
 def run_luau2(runner, rules_text):
     out = ''
     with tempfile.TemporaryDirectory() as tmp:
@@ -603,6 +670,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     scan()
     measure()
+    if not args.no_mutants and not shop_page_mutants(args.runner):  # BD-1457
+        sys.exit(1)
     if not slice2(args.runner, not args.no_mutants):
         sys.exit(1)
     with tempfile.TemporaryDirectory() as tmp:

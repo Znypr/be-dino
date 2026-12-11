@@ -124,11 +124,46 @@ function R.featured(d: any): {{tab: string, item: any?, price: number?, state: s
     return out
 end
 
+-- BD-1457 (Studio QA 2026-12-11, lead: ONE shop look): the Auras / Trails / Eggs pages are the same kit window as Featured, three cards a
+-- page, the rail outside (so Featured and Potions stay one tap away), a grey ">" page arrow left of the X when there is more than one page.
+-- d = {items, owned, equipped, level}. Each entry is {tab, item, price?, state, level?}: "equipped" (worn), "owned" (tap = wear it),
+-- "locked" (a trail above the player's level: grey "Level N"), "buy" (tap = the purchase confirm). Returns entries, page, pages.
+R.PerPage = 3
+R.ChancesTitle, R.ChancesLine = "Chances", "What can hatch?" -- the Eggs page: the odds card (opens the Chances page)
+R.PerkTitle, R.PerkLine = "Fast travel", "Zip to the shops!" -- the Eggs page: the fast travel perk card (as the old Eggs page)
+R.PageWord = ">" -- kidtext-ok: the page arrow (as the Potion Shop)
+function R.category(tab: string, d: any, page: number?): ({any}, number, number)
+    local items = d.items or {}
+    local pages = math.max(1, math.ceil(#items / R.PerPage))
+    local p = math.clamp(page or 1, 1, pages)
+    local out = {}
+    for i = (p - 1) * R.PerPage + 1, math.min(#items, p * R.PerPage) do
+        local item = items[i]
+        local mine = type(d.owned) == "table" and d.owned[item.id] == true
+        local state = if mine and d.equipped == item.id then "equipped" elseif mine then "owned"
+            elseif tab == "trails" and (item.level or 1) > (d.level or 1) then "locked" else "buy"
+        table.insert(out, {tab = tab, item = item, state = state, level = item.level,
+            price = if state == "buy" and type(item.price) == "number" and item.price > 0 then item.price else nil})
+    end
+    return out, p, pages
+end
+
 -- The word on a card's button for a state that is not "buy" (kid words).
 function R.buttonWord(entry: any): string
     if entry.state == "locked" then return "Level " .. tostring(entry.level or 1) end
     if entry.state == "soon" then return "Coming soon" end
+    if entry.state == "equipped" then return "Wearing" end
+    if entry.state == "owned" then return "Wear" end
+    if entry.state == "buy" and entry.price == nil and entry.item ~= nil then return "Free" end
     return "OPEN"
+end
+
+-- BD-1457: the page arrow in the header, left of the X (window px; lay = R.layout). Same 44 px grey kit button as the Potion Shop's.
+function R.pageButton(lay: any): {x: number, y: number, w: number, h: number}
+    local hi, headerW = lay.headerInset, lay.window.w - 2 * lay.headerInset
+    local xInset = math.floor((lay.headerH - lay.close) / 2)
+    local closeX = hi + headerW - xInset - lay.close
+    return {x = closeX - 8 - R.MinTap, y = hi + math.floor((lay.headerH - R.MinTap) / 2), w = R.MinTap, h = R.MinTap}
 end
 
 -- The rarity of a featured entry's card (kit 2 card colour): the item's rarity; the egg on the gold (Legendary) card.

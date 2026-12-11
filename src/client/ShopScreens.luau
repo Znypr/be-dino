@@ -123,6 +123,37 @@ function Shop.render(name: string)
                 progress={auras=ProgressionConfig.Auras,ownedAuras=p.auras,trails=ProgressionConfig.Trails,ownedTrails=p.trails,level=num("AccountLevel"),eggPrice=ProgressionConfig.RandomEggPrice,eggBlocked=randomBlocked}}) -- BD-1287 v3: the featured cards
             return
         end
+        -- BD-1457 (Studio QA 2026-12-11, lead: ONE shop look): with Config.MenusSaeFrameEnabled the Auras / Trails / Eggs pages are the same kit window as
+        -- Featured, the rail outside (Featured and Potions one tap away); flag off = this line does nothing and the old pages below draw
+        if Config.MenusSaeFrameEnabled==true and (cosmeticTab=="auras" or cosmeticTab=="trails" or cosmeticTab=="eggs") then
+            local isTrailPage=cosmeticTab=="trails"
+            local perkShown=Config.FastTravelPerk and Config.CaveHub and require(Shared.FtueP1).fastTravelEntryShown(num("AccountLevel"),type(p.perks)=="table" and p.perks.fastTravel==true)
+            local perkOwned=type(p.perks)=="table" and p.perks.fastTravel==true
+            if require(script.Parent.ShopSaeLanding).category(body,{tab=cosmeticTab,page=if isTrailPage then trailPage else 1,close=closeModal,
+                progress={items=if isTrailPage then ProgressionConfig.Trails else ProgressionConfig.Auras,owned=if isTrailPage then p.trails else p.auras,
+                    equipped=if isTrailPage then p.equippedTrail or "" else p.equippedAura,level=num("AccountLevel")},
+                eggs={price=ProgressionConfig.RandomEggPrice,blocked=randomBlocked,perk=if perkShown then {price=ProgressionConfig.FastTravelPrice,owned=perkOwned} else nil},
+                onEntry=function(entry) Sfx.play("ui_click") -- the same taps as the old cards and buttons
+                    if entry.key=="chances" then oddsLevelOverride=nil outcomeState={page=1,filters={}} open("oddsSimple") return end
+                    if entry.key=="perk" then if not perkOwned then transact("buyPerk","fastTravel") open("auras") end return end
+                    if entry.tab=="eggs" then
+                        if entry.state=="soon" then return end -- BD-532: greyed out, no confirm
+                        if num("Crystals")<ProgressionConfig.RandomEggPrice then notify("Need "..ProgressionConfig.RandomEggPrice.." Crystals",C.gold) return end -- BD-530
+                        open("eggPurchase") return
+                    end
+                    local item=entry.item
+                    if entry.state=="locked" then notify("Requires account level "..item.level,C.gold) return end
+                    if entry.state=="owned" or entry.state=="equipped" then transact(if isTrailPage then "equipTrail" else "equipAura",if entry.state=="equipped" then "" else item.id) return end
+                    chosenAura=item.id open("auraConfirm")
+                end,
+                onPage=function(page) Sfx.play("ui_click") trailPage=page open("auras") end,
+                onTab=function(tab) Sfx.play("ui_click")
+                    if tab=="featured" then ShopTiles.enter(shopTabs) else cosmeticTab=tab end
+                    open("auras")
+                end,
+                openPotions=function() Sfx.play("ui_click") if require(script.Parent.HubTravelClient).press("potions") then return end open("potions") end,
+            }) then return end
+        end
         local bodyW=require(Shared.ToyboxShop).usableWidth(require(script.Parent.ModalCompact).bodyWidth(),require(script.Parent.ModalCompact).model().mode=="compact")
         if toybox then
             -- BD-1178: cream tab chips (the selected one amber), "Styling: <dino>" on the right, the crystal wallet in the header; the pages below sit on cream panels
