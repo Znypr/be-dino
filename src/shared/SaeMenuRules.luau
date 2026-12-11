@@ -14,6 +14,7 @@
 local M = {}
 
 M.MinText, M.MinTap, M.MinClose = 19, 44, 48
+M.MinRailIcon = 32 -- BD-1455: the smallest potion-rail icon on a very short canvas (the tap slot, icon + word, stays >= 44 px)
 M.Top = 0.215 -- the window top (21-22 % H)
 -- BD-1298: the Potion Shop is built from the element spec of the owner's PROPOSED PICTURE (docs/menu-specs/potion-shop/spec.json, the
 -- same numbers: boxes [x, y, w, h] in % of the window, card parts in % of the card; caps = letter heights in % of the window height
@@ -194,11 +195,25 @@ function M.potionLayout(w: number, guiH: number, inset: number?)
     art.h = math.max(0, math.min(art.h, strip.y - 4 - art.y))
     price.size = math.max(24, round(price.h * 0.6))
     -- the rail outside the window: one slot per tab (an icon with its word under it)
+    -- BD-1455 (Studio QA 2026-12-11, 848 x 423 and 667 x 375 under the 58 px top bar): the 44 px icon + word made a slot (65 px) taller than the
+    -- picture's pitch (17.5 % of a short window, 54 px), so each icon sat on the word above it. The pitch grows to the slot (+2 px) where the
+    -- screen has room; where it does not, the slots share the room down to the screen edge and the icon gives up height (never under
+    -- MinRailIcon; the tap slot stays >= 44 px). A tall window keeps the picture's boxes exactly.
+    local first = rect({S.rail.x, S.rail.y, S.rail.w, S.rail.h}, winW, winH)
+    local railLabel = math.max(M.MinText, round(first.h * 0.24))
+    local railSlotH = math.max(first.h, M.MinTap + railLabel + 2)
+    local railPitch = math.max(round(S.rail.pitch / 100 * winH), railSlotH + 2)
+    local railCount = #M.PotionRail
+    local railRoom = guiH - 4 - (win.y + first.y) -- the last slot ends on screen
+    if (railCount - 1) * railPitch + railSlotH > railRoom then
+        railPitch = math.floor((railRoom + 2) / railCount)
+        railSlotH = railPitch - 2
+    end
+    local railIcon = math.max(M.MinRailIcon, math.min(math.max(M.MinTap, first.h - railLabel - 2), railSlotH - railLabel - 2))
+    railSlotH = math.max(railSlotH, railIcon + railLabel + 2)
     local railSlots = {}
     for i, tab in M.PotionRail do
-        local r = rect({S.rail.x, S.rail.y + (i - 1) * S.rail.pitch, S.rail.w, S.rail.h}, winW, winH)
-        local label = math.max(M.MinText, round(r.h * 0.24))
-        railSlots[tab] = {x = r.x, y = r.y, w = r.w, h = math.max(r.h, M.MinTap + label + 2), icon = math.max(M.MinTap, r.h - label - 2), label = label}
+        railSlots[tab] = {x = first.x, y = first.y + (i - 1) * railPitch, w = first.w, h = railSlotH, icon = railIcon, label = railLabel}
     end
     return {
         window = win, headerInset = headerInset, headerH = headerH, close = close, titleSize = titleSize, stripeAt = S.stripeAt,

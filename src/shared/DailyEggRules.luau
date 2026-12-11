@@ -127,10 +127,12 @@ function R.resultCard(answer: any): any
 end
 
 -- The client rule: offer the egg now? s = {ready, offers, worldReady, waited, runState}. At most MaxOffers per join, never in a run,
--- the first one waits for the world (or WorldWaitSeconds).
+-- the first one waits for the world (or WorldWaitSeconds). BD-1456: s.today / s.offeredDay (UTC days, dayOf): once the egg was offered
+-- today it is not offered again until the day changes (every run end used to re-offer it and the toast stacked "x3").
 function R.offerNow(s: any): boolean
     if s.ready ~= true then return false end
     if typeof(s.offers) ~= "number" or s.offers >= R.MaxOffers then return false end
+    if s.offeredDay ~= nil and s.offeredDay == s.today then return false end
     if s.runState == "Active" or s.runState == "Ending" then return false end
     return s.worldReady == true or (typeof(s.waited) == "number" and s.waited >= R.WorldWaitSeconds)
 end
