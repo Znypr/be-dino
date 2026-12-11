@@ -87,7 +87,11 @@ CaveHubLayout.Homes = {
     floor = {minX = -96, maxX = 96, minZ = 140, maxZ = 240}, -- flat floor (no hills) under the pens and the walkway
     lamps = {{-76, 194}, {76, 194}, {-27, 168}, {27, 168}, {-27, 220}, {27, 220}}, -- warm fills over the room (owner "homes", CaveLightingRules): one over each pen + both ends, an even light
     skylights = {{-62, 194, 9}, {0, 194, 10}, {62, 194, 9}}, -- {x, dz, radius}: ceiling holes with light shafts like the hub's (mock A); over the walkway, never over a sign
-    archLamp = {x = 84, dz = 104}, -- one warm lamp at the PENS arch so the tunnel mouth reads from the hub (owner "homes_arch")
+    archLamp = {x = 84, dz = 104},
+    keepOut = {minX = -53, maxX = 53, minZ = 147, maxZ = 241}, -- the 4 pens, their signs and the walkway: no dressing in here (lead 2026-12-11)
+    -- wall dressing like the hub's (mock A): {key, count, where}; "foot" = on the floor at the wall foot, "wall" = on the wall itself, "ceiling" = hanging
+    dress = {{"cave_stalactite", 12, "ceiling"}, {"cave_stalagmite_l", 3, "foot"}, {"cave_stalagmite_cluster", 3, "foot"}, {"cave_rock_round", 5, "foot"},
+        {"hub_crystal_s", 4, "foot"}, {"dress_crystal", 5, "foot"}, {"cave_moss_patch", 7, "foot"}, {"cave_moss_hang", 6, "wall"}}, -- one warm lamp at the PENS arch so the tunnel mouth reads from the hub (owner "homes_arch")
     arch = {x = 84, dz = 107}, -- the PENS arch at the hub end of the tunnel (PenService places the kit arch here, facing the hub)
     terrainZMax = 848, -- CaveTerrainRules extends its region to here (the room's back wall + rock)
 }
@@ -985,6 +989,56 @@ function CaveHubLayout.get(): any
             lightY = CaveHubLayout.FloorY + 13, lightZ = frontZ + 3.5}
     end
 
+    -- BD-1437 look pass (lead 2026-12-11: "the room is bare compared with mock A"): the hub's dressing along the homes room walls. Own random
+    -- stream (nothing of the hub moves), only with the room on; never inside the pens, signs or walkway (Homes.keepOut), never in the tunnel
+    -- lane, never under a skylight.
+    if CaveHubLayout.homesOn() then
+        local hseed = 7331
+        local function hrand(): number
+            hseed = (hseed * 1103515245 + 12345) % 2147483648
+            return hseed / 2147483648
+        end
+        local H = CaveHubLayout.Homes
+        local K = H.keepOut
+        local mine: {{number}} = {}
+        local function inRoom(x: number, z: number): boolean
+            for _, r in H.rooms do if ellipseSd(x, z, r) > 0 then return true end end
+            return false
+        end
+        for _, e in H.dress do
+            local key, count, where = e[1], e[2], e[3]
+            local br = boundRadius(KINDS[key])
+            local n, tries = 0, 0
+            while n < count and tries < 3000 do
+                tries += 1
+                local scale = 0.85 + hrand() * 0.35
+                local r = br * scale
+                local x, z = -110 + hrand() * 220, 130 + hrand() * 125
+                local sd = (caveField(x, z))
+                local ok = inRoom(x, z)
+                if where == "ceiling" then ok = ok and sd > 8
+                elseif where == "wall" then ok = ok and sd >= 1.5 and sd <= 3.5
+                else ok = ok and sd >= r + 2 and sd <= r + 9 end
+                if ok and where ~= "ceiling" and x > K.minX - r - 2 and x < K.maxX + r + 2 and z > K.minZ - r - 2 and z < K.maxZ + r + 2 then ok = false end
+                if ok then
+                    for _, pa in built.paths do
+                        if string.sub(pa.id, 1, 6) == "homes_" and segDist(x, z, pa.ax, pa.az, pa.bx, pa.bz) < CaveHubLayout.TunnelRadius + r + 2 then ok = false break end
+                    end
+                end
+                if ok then
+                    for _, k in H.skylights do if dist(x, z, k[1], k[2]) < k[3] + r + 4 then ok = false break end end
+                end
+                if ok then
+                    for _, q in mine do if dist(x, z, q[1], q[2]) < (r + q[3]) * 1.1 then ok = false break end end
+                end
+                if ok then
+                    n += 1
+                    mine[#mine + 1] = {x, z, r}
+                    addProp(key, x, z, hrand() * 2 * math.pi, scale, "homes_dress")
+                end
+            end
+        end
+    end
     -- invisible colliders: one per flagged prop, plus the lava fence and the gate pillars
     local colliders = {}
     for _, p in props do
