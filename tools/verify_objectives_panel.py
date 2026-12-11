@@ -210,6 +210,7 @@ modules.Config = @@CONFIG@@
 modules.PhoneScale = @@PHONE_SCALE@@
 modules.TouchLayout = @@TOUCH_LAYOUT@@
 modules.HudPanelStack = @@HUD_STACK@@
+modules.MenuManagerRules = @@MENU_RULES@@ -- BD-1453: the panel needs it with MenuManagerEnabled on
 modules.ObjectiveConfig = @@OBJ_CONFIG@@
 modules.ObjectiveRules = @@OBJ_RULES@@
 modules.ObjectivePanelRules = @@PANEL_RULES@@
@@ -1284,6 +1285,7 @@ def script() -> str:
         ('@@PHONE_SCALE@@', 'src/shared/PhoneScale.luau'),
         ('@@TOUCH_LAYOUT@@', 'src/shared/TouchLayout.luau'),
         ('@@HUD_STACK@@', 'src/shared/HudPanelStack.luau'),
+        ('@@MENU_RULES@@', 'src/shared/MenuManagerRules.luau'),
         ('@@OBJ_CONFIG@@', 'src/shared/ObjectiveConfig.luau'),
         ('@@OBJ_RULES@@', 'src/shared/ObjectiveRules.luau'),
         ('@@PANEL_RULES@@', 'src/shared/ObjectivePanelRules.luau'),
