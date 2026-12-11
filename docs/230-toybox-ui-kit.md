@@ -2,6 +2,8 @@
 
 Status: **Review / test**. The pictures, the code and the offline tests are done. **Not seen in Studio, not seen on a phone, nobody has looked at the skin in the game.** The picture ids are **not bound yet** (the upload is an open step, section 6), so today the flag changes only the text outline.
 
+**2026-12-11:** the measured style rules for every HUD piece and panel (outline, gradient, font, padding, opacity) are in [267](267-hud-ui-style-sheet.md); where this kit disagrees, 267 wins.
+
 Why: [228](228-ui-toybox-proposal.md) board 1 (the kit of the "Toybox" UI proposal). Owner decisions of 2026-11-13 are in [115](115-decisions-log.md): the whole proposal goes into the game behind one switch, the kit art is Blender renders and draft A (rounder, softer) is the pick, the potion stall 3D pieces are a later task.
 
 Next step (2026-12-11): [268](268-ui-build-methods.md) compares how we build UI with the options and recommends one shared kit (tokens + components, greyscale 9-slices tinted by tokens) that replaces this re-skin step by step.

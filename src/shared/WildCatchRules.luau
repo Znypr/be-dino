@@ -84,6 +84,15 @@ local function planar(ax: number, az: number, bx: number, bz: number): number
 end
 R.planar = planar
 
+-- BD-1477 (slice 6): a caught dino's shown number as the boards keep it: a whole number 1..BoardMaxNumber, else nil (never trust shapes).
+R.BoardMaxNumber = 100000
+local function boardNumber(n: any): number?
+    if not finite(n) then return nil end
+    local v = n :: number
+    if v % 1 ~= 0 or v < 1 or v > R.BoardMaxNumber then return nil end
+    return v
+end
+
 function R.validWord(word: any): boolean
     return typeof(word) == "string" and R.Multiplier[word] ~= nil
 end
@@ -247,7 +256,9 @@ end
 -- What settlement credits: a clean copy of the bag (at most CarryMax, valid words and species only), or nothing.
 -- traits (BD-1465, only with Config.WildCatchTraitsEnabled): {genesValid = EggGenetics.valid}; each kept dino then also carries its checked
 -- traits (R.cleanTraits). nil = slice 1 exactly: the same three fields, nothing else.
-function R.settlementList(list: any, reason: any, traits: any): {any}
+-- board (BD-1477, only with Config.CatchLoopSlice6Enabled): true = each kept dino also keeps its shown number (a whole 1..BoardMaxNumber)
+-- and rare = true (exactly true) for the boards; anything else is dropped. nil = no board fields.
+function R.settlementList(list: any, reason: any, traits: any, board: any): {any}
     local out = {}
     if not R.keepsOnEnd(reason) or typeof(list) ~= "table" then return out end
     for _, c in list do
@@ -257,6 +268,10 @@ function R.settlementList(list: any, reason: any, traits: any): {any}
             if typeof(traits) == "table" then
                 local t = R.cleanTraits(c, traits.genesValid)
                 kept.stage, kept.shiny, kept.mutationId, kept.genes = t.stage, t.shiny, t.mutationId, t.genes
+            end
+            if board == true then
+                kept.number = boardNumber(c.number)
+                kept.rare = if c.rare == true then true else nil
             end
             table.insert(out, kept)
         end
@@ -607,6 +622,99 @@ R.Notes = {
 function R.countText(carried: any): string
     local n = if finite(carried) then math.clamp(math.floor(carried :: number), 0, C.CarryMax) else 0
     return "DINOS " .. n .. "/" .. C.CarryMax
+end
+
+-- ---------------------------------------------------------------- BD-1477 slice 6: run summary and boards
+-- docs/261 slice 6, behind Config.CatchLoopSlice6Enabled (ScreensCohesion Run Complete, ProfileEggs settlement, Leaderboards).
+
+-- Run Complete's summary line (kid text, docs/72): "You kept 4 dinos!", "You kept 1 dino!"; nil at 0 (nothing is shown).
+function R.keptText(count: any): string?
+    if not finite(count) then return nil end
+    local n = math.floor(count :: number)
+    if n <= 0 then return nil end
+    return if n == 1 then "You kept 1 dino!" else "You kept " .. tostring(n) .. " dinos!"
+end
+
+-- R.runNames' line split back into its names and the "+N more" count ("Tiny Raptor, Small Compy +2 more" -> {..2 names}, 2).
+function R.splitRunNames(text: any): ({string}, number)
+    if typeof(text) ~= "string" or text == "" then return {}, 0 end
+    local body, more = text, 0
+    local head, extra = string.match(text, "^(.-) %+(%d+) more$")
+    if head then body, more = head, tonumber(extra) or 0 end
+    local parts = {}
+    for part in string.gmatch(body, "[^,]+") do
+        local p = string.match(part, "^%s*(.-)%s*$")
+        if p and p ~= "" then table.insert(parts, p) end
+    end
+    return parts, more
+end
+
+-- The kept names fitted to ONE line (Studio QA: "Tiny Pachycephalosaur" was cut off). fits(text) = true when the text fits the line at
+-- the kit's 14 px floor (the client measures with TextService). Fewer names first (the "+N more" count grows), then the first name
+-- without its size word ("Pachycephalosaur +3 more"); nothing fits = "" (the summary line stands alone). Never a cut word.
+function R.fitRunNames(text: any, fits: any): string
+    local parts, more = R.splitRunNames(text)
+    if #parts == 0 or typeof(fits) ~= "function" then return "" end
+    local function line(k: number, first: string?): string
+        local shown = table.move(parts, 1, k, 1, {})
+        if first then shown[1] = first end
+        local s = table.concat(shown, ", ")
+        local rest = more + #parts - k
+        if rest > 0 then s ..= " +" .. tostring(rest) .. " more" end
+        return s
+    end
+    for k = #parts, 1, -1 do
+        local s = line(k, nil)
+        if fits(s) then return s end
+    end
+    local species = string.match(parts[1], "^%S+%s+(.+)$")
+    if species then
+        local s = line(1, species)
+        if fits(s) then return s end
+    end
+    return ""
+end
+
+-- "Rare catches" counts Rare and up (docs/82 tiers). With the slice 2 rarity roll the spawn's own rarity decides; without it the species
+-- tier (Config.SpeciesRarities, Rare = 3, the same line as ObjectiveService.RareTier "Hatch Rare or better").
+R.RareTier = 3
+R.RareRarities = {rare = true, epic = true, legendary = true, mythic = true, secret = true}
+function R.isRareCatch(rarity: any, speciesTier: any): boolean
+    if typeof(rarity) == "string" then return R.RareRarities[rarity] == true end
+    return finite(speciesTier) and (speciesTier :: number) >= R.RareTier
+end
+
+-- The board day: whole UTC days since 1970 (the server clock; "today" resets at UTC midnight like the daily goals).
+function R.boardDay(now: any): number
+    return if finite(now) then math.floor((now :: number) / 86400) else 0
+end
+
+-- The additive profile field catchBoard = {day, best, rare}: best = the highest shown number banked on `day`, rare = Rare-and-up dinos
+-- banked ever. Credited from the kept list (R.settlementList with board = true) inside the run settlement transaction, so the run id
+-- ledger makes it exactly-once. Returns the SAME value (nil stays nil) when the list adds nothing; a new day starts best at 0.
+function R.creditBoard(board: any, list: any, day: any): any
+    if not finite(day) or typeof(list) ~= "table" then return board end
+    local best, rare = 0, 0
+    for _, c in list do
+        if typeof(c) == "table" then
+            local n = boardNumber(c.number)
+            if n and n > best then best = n end
+            if c.rare == true then rare += 1 end
+        end
+    end
+    if best == 0 and rare == 0 then return board end
+    local old = if typeof(board) == "table" then board else {}
+    local oldBest = if old.day == day then (boardNumber(old.best) or 0) else 0
+    local oldRare = if finite(old.rare) and old.rare > 0 then math.floor(old.rare) else 0
+    return {day = day, best = math.max(oldBest, best), rare = math.min(oldRare + rare, 1000000000)}
+end
+
+-- What the boards show for `day`: best today (0 on another day) and the rare count.
+function R.boardView(board: any, day: any): (number, number)
+    if typeof(board) ~= "table" then return 0, 0 end
+    local best = if board.day == day then (boardNumber(board.best) or 0) else 0
+    local rare = if finite(board.rare) and board.rare > 0 then math.floor(board.rare) else 0
+    return best, rare
 end
 
 return R

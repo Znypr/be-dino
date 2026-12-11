@@ -52,6 +52,17 @@ function L.tip(panel: Rect, top: number)
     return {picture = rect((panel.w - pic) / 2, y, pic, pic), line = rect(Kit.PanelPad, y + pic + 8, panel.w - Kit.PanelPad * 2, 28)}
 end
 
+-- BD-1477 (docs/261 slice 6): the free room with one picture, one line and a smaller second line under it (Run Complete: "You kept 4 dinos!"
+-- and the kept names); nil when under 100 px are left. Line 28 high, second line 22 (the 16 / 14 px body type).
+function L.tipTwo(panel: Rect, top: number)
+    local room = panel.h - Kit.PanelPad - top
+    if room < 100 then return nil end
+    local pic = math.min(96, room - 68)
+    local y = top + math.floor((room - pic - 64) / 2)
+    return {picture = rect((panel.w - pic) / 2, y, pic, pic), line = rect(Kit.PanelPad, y + pic + 8, panel.w - Kit.PanelPad * 2, 28),
+        sub = rect(Kit.PanelPad, y + pic + 38, panel.w - Kit.PanelPad * 2, 22)}
+end
+
 -- The Welcome steps: `count` equal cream cards in a row over one centred button.
 function L.cards(bodyW: number, bodyH: number, scale: number, count: number)
     local h = Kit.buttonHeights(scale)

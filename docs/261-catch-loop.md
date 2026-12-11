@@ -392,8 +392,8 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
   shiny / mutation / genes in the ADDITIVE field `wildTraits` (never in the record's own shiny / mutationId / genes, which must match the
   grouped bucket). Flag off = slice 1 byte for byte (verifier compares the stored collection and identities). My Dinos lists no size word
   for a caught stage copy (only plain copies equip by word).
-- NOT built here: the caught copy's mutation perks in a run (BD-1476, spec first); its genes on My Dinos cards (a caught copy still
-  shows the species' own colours). Shiny / mutation chips and the special toast: BD-1471 below. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
+- NOT built here: the caught copy's mutation perks in a run ([BD-1476](kanban/rows/BD-1476.md), spec first); its genes on My Dinos cards (a caught copy still
+  shows the species' own colours). Shiny / mutation chips and the special toast: [BD-1471](kanban/rows/BD-1471.md) below. The pens economy ([266](266-crystal-pens-economy.md) s5.3 Traits) must read a caught copy's
   Shiny and event mutation from `wildTraits`; its Gold / Emerald / Diamond is the record's own stage.
 - Files: `src/shared/WildCatchRules.luau`, `src/shared/WildRareRules.luau` (optional weights), `src/server/WildCatchService.luau`,
   `src/client/WildTagClient.client.luau`, `src/server/ProfileEggs.luau`, `src/server/DinosaurIdentity.luau`, `src/server/ProfileFusion.luau`,
@@ -425,6 +425,31 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
 `LeaderboardWrites` + leaderstats), tag plate art drafted as a reviewed art task (no code-drawn final art, docs/72).
 **Done when:** owner OKs the tag/plate mock first (small-slice rule 2026-11-18), phone + desktop pictures, text >= 14 px, targets >= 44 px,
 leaderboard writes inside the existing write budget ([BD-362](kanban/rows/BD-0362.md)).
+**Built ([BD-1477](kanban/rows/BD-1477.md), `Config.CatchLoopSlice6Enabled`, needs `WildCatchEnabled`, off by default, ON in the playtest profile; `tools/verify_catch_slice6.py`):**
+- SIZE plate: already done by the run HUD v2 ([BD-1473](kanban/rows/BD-1473.md), `RunHudV3Enabled`), not touched here.
+- Run Complete (`ScreensCohesion`, the playtest screen): under the trophy "You kept 4 dinos!" / "You kept 1 dino!" (`WildCatchRules.keptText`,
+  nothing at 0), and under it the kept names on a 16 px line (TextScaled, never under the 14 px floor) fitted by `WildCatchRules.fitRunNames`
+  with a TextService measure at 14 px: every name if it fits, then fewer names ("+N more" grows), then the first name without its size
+  word ("Pachycephalosaur +3 more"), else no names line. Never a cut word (the Studio QA find "Tiny Pachycephalosaur" cut off). The
+  summary says the count, so the "Dinos caught" row makes room (one job each); with no room for two lines the row stays and the cheer
+  is the summary (`ScreensCohesionLayout.tipTwo`). The old Run Complete (ScreensCohesion off) is unchanged.
+- Tutorial goals ([docs/66](66-intake-mini-objectives.md) s5): T13 "Catch a dino" (10 crystals, event `wild_caught` from `WildCatchService` after the server
+  catch) and T14 "Bring 3 dinos home" (20 crystals, event `wild_kept` = dinos banked by a settlement, `kept:<runId>`), FIRST in the tutorial
+  order, only while both flags are on (`ObjectiveConfig` reads Config; flag off = the 23 rows exactly). PROVISIONAL rewards, crystals only.
+- Boards (gap 10, section 8): "BEST CATCH TODAY" (the highest caught number banked today, UTC day, one OrderedDataStore per day) and
+  "RARE CATCHES" (Rare-and-up dinos banked ever: the spawn's rarity roll with `WildRareSpawnsEnabled`, else species tier >= 3).
+  LEAD: a board counts dinos BANKED at HOME (a defeat loses the bag, so it loses the board credit too; server-authoritative, exactly-once).
+  The counts ride the run settlement transaction as the ADDITIVE profile field `catchBoard = {day, best, rare}` (no extra profile write);
+  the kept list carries the shown number and rare mark (`settlementList(..., board = true)`, checked again). `Leaderboards` shows them
+  in the cave on the three board spots (best, rare, rarest); LEAD: MOST PLAY TIME keeps publishing but its cave board makes room. The
+  player list shows `leaderstats` "Best catch" and "Rare". Writes go through the BD-362 `LeaderboardWrites` gate (only when a value
+  rose; a new day is a new key) plus one gated publish after a settlement that changed a value; hidden boards no longer read their page.
+  Verifier: 12 players x 2 h, 720 settlements, 391 catch-board writes, peak 9 per minute against the 180 per minute budget.
+- Tag plate art: NOT built (reviewed art task, owner mock first): [BD-1478](kanban/rows/BD-1478.md).
+- Files: `src/shared/WildCatchRules.luau`, `src/server/WildCatchService.luau`, `src/server/ProfileEggs.luau`, `src/server/ProfileRepository.luau`,
+  `src/server/Leaderboards.luau`, `src/server/ObjectiveService.luau`, `src/shared/ObjectiveConfig.luau`, `src/shared/PrivateStateCore.luau`,
+  `src/client/ScreensCohesion.luau`, `src/shared/ScreensCohesionLayout.luau`, `src/shared/Config.luau`, release profiles + tests,
+  `tools/verify_catch_slice6.py` (+ CI line), `tools/verify_objective_hooks.py`, `tools/verify_multiplayer_sim.py`.
 
 **Slice 7: storage, duplicates, balance.** Dino-home cap + "Let go" for crystals, duplicates also go to the existing Fusion Menu (gap 11);
 telemetry on run length / catches per run / start-number climb per run; retune the Gigantic/Jurassic multipliers, `WildCatchFoodBoost`,

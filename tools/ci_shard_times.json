@@ -232,5 +232,6 @@
  "python tools/verify_wild_catch.py --runner /tmp/luau/luau": 3.0,
  "python tools/verify_wild_rare.py --runner /tmp/luau/luau": 4.0,
  "python tools/verify_wild_equip.py --runner /tmp/luau/luau": 2.0,
- "python tools/verify_wild_traits.py --runner /tmp/luau/luau": 45.0
+ "python tools/verify_wild_traits.py --runner /tmp/luau/luau": 45.0,
+ "python tools/verify_catch_slice6.py --runner /tmp/luau/luau": 15.0
 }

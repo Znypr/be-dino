@@ -171,10 +171,18 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
     -- BD-1465 (docs/261 slice 5a): with Config.WildCatchTraitsEnabled the kept dinos carry their checked traits (stage, shiny, mutation,
     -- genes: WildCatchRules.cleanTraits, never trusting the carried shapes); off = the slice 1 list, byte for byte.
     local traitsOn = (Config :: any).WildCatchTraitsEnabled == true
+    -- BD-1477 (docs/261 slice 6, Config.CatchLoopSlice6Enabled): the kept dinos' numbers and rare marks credit the additive field catchBoard
+    -- ({day, best, rare}: "Best catch today", "Rare catches") in THIS transaction (exactly-once by the run id). Off = nothing here runs.
+    local slice6On = (Config :: any).CatchLoopSlice6Enabled == true
+    local creditBoard: ((any) -> any)? = nil
     if (Config :: any).WildCatchEnabled == true and typeof(wildCatches) == "table" and #wildCatches > 0 then
         local okList, list, names = pcall(function()
             local W = require(game:GetService("ReplicatedStorage").Shared.WildCatchRules)
-            local kept = W.settlementList(wildCatches, "ManualExit", if traitsOn then {genesValid = EggGenetics.valid} else nil)
+            local kept = W.settlementList(wildCatches, "ManualExit", if traitsOn then {genesValid = EggGenetics.valid} else nil, if slice6On then true else nil)
+            if slice6On then
+                local day = W.boardDay(os.time())
+                creditBoard = function(board) return W.creditBoard(board, kept, day) end
+            end
             return kept, W.runNames(kept, Config.SpeciesDisplayNames)
         end)
         if okList and typeof(list) == "table" then catches = list end
@@ -302,6 +310,7 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
                 end
             end
             outcome.wildCatches = if credited > 0 then credited else nil
+            if creditBoard and credited > 0 then profileValue.catchBoard = creditBoard(profileValue.catchBoard) end -- BD-1477: additive, flag on only
 
             local progress = ProgressionRules.upgrade(profileValue)
             progress.crystals = math.min(ProgressionConfig.MaxCrystals, progress.crystals + outcome.crystals + (outcome.nestCrystals or 0))
@@ -369,7 +378,8 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
         -- BD-1096: the run is already committed; an error in this hook must not abort the settlement call (the player would stay in "Ending").
         local hooked, hookError = pcall(function()
             local progress = ProfileRepository.progression(player)
-            objectives().recordRunSettled(player, runId, runSeconds, runEggs, if progress then ProgressionRules.level(progress) else nil, catchScore)
+            objectives().recordRunSettled(player, runId, runSeconds, runEggs, if progress then ProgressionRules.level(progress) else nil, catchScore,
+                if committedOutcome then committedOutcome.wildCatches else nil) -- BD-1477: "Bring 3 dinos home" (dinos banked, flag-gated inside)
         end)
         if not hooked then warn("[Be Dino] objective hook after settlement failed: " .. tostring(hookError)) end
     end
