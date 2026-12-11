@@ -155,7 +155,7 @@ def static_checks(read):
         if rel.startswith('src/server'):
             for word in ('Toybox', 'toybox_'):
                 assert word not in text, 'no server change: %s in %s' % (word, rel)
-        elif rel not in (KIT, SKIN, THEME, COMPACT, FUSION, INDEX, CONFIG, SLOTS, STYLE, LAYOUT, PANELS, EGGSP, INDEXL, EGGS) + CRYSTAL_SHOP + POLISH_FILES + SCREENS_COHESION + MENUS_COHESION + ('src/client/HatchStage.luau', 'src/client/HatchStoryboard.luau', 'src/client/WeatherTitle.luau') and 'Toybox' in text:  # BD-1342: the biome title line reads only the pure ToyboxKit.stroke outline rule, no skin  # BD-1212: the hatch stage gives Skip the kit button; BD-1288: the storyboard's TAP / NEXT, bar and cards are kit pictures
+        elif rel not in (KIT, SKIN, THEME, COMPACT, FUSION, INDEX, CONFIG, SLOTS, STYLE, LAYOUT, PANELS, EGGSP, INDEXL, EGGS) + CRYSTAL_SHOP + POLISH_FILES + SCREENS_COHESION + MENUS_COHESION + ('src/client/HatchStage.luau', 'src/client/HatchStoryboard.luau', 'src/client/WeatherTitle.luau', 'src/client/RunHud.luau') and 'Toybox' in text:  # BD-1342: the biome title line reads only the pure ToyboxKit.stroke outline rule, no skin; BD-1467: the run HUD reads the same rule and draws kit pictures through KitArt  # BD-1212: the hatch stage gives Skip the kit button; BD-1288: the storyboard's TAP / NEXT, bar and cards are kit pictures
             raise AssertionError('only UITheme, ModalCompact, FusionMenu, DinoIndexScreens, DinoIndexPanels, EggsPanels, DinoIndexList, EggsScreen, ToyboxLayout, HatchStage, HatchStoryboard and the Crystal Shop files reach the skin: ' + rel)
     slots = read(SLOTS)
     found = re.findall(r'^    (toybox_\w+) = "([^"]*)",$', slots, re.M)

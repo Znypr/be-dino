@@ -221,10 +221,10 @@ if Star then
 end
 
 -- ===== Counters (BD-1268) =====
-local function counter(name: string, iconId: string, fill: Color3, italic: boolean?): (Frame, TextLabel, UIScale)
+local function counter(name: string, iconId: string, fill: Color3, italic: boolean?, picture: string?): (Frame, TextLabel, UIScale)
     local row = box(root, name, 5)
     local holder = box(row, "Icon", 6)
-    icon(holder, iconId)
+    if picture then image(holder, picture) else icon(holder, iconId) end
     local number = word(row, "Number", 7, fill, L.Stroke.counter)
     number.FontFace, number.TextXAlignment = if italic then ITALIC else UPRIGHT, Enum.TextXAlignment.Left -- round 2: the crystal value slants, EGGS is upright
     -- v3 (owner 2026-11-21 "looks flat"; ref_compare: the mock's numbers are 70 luma lighter on top): a top-light gradient on the words
@@ -239,6 +239,17 @@ local function counter(name: string, iconId: string, fill: Color3, italic: boole
 end
 local crystalsRow, crystalsText, crystalsPop = counter("Crystals", "amber", Color3.fromHex("#FFDC32"), true)
 local eggsRow, eggsText, eggsPop = counter("Eggs", "egg", Color3.new(1, 1, 1))
+-- BD-1467 run HUD v3 (Config.RunHudV3Enabled, OWNER 2026-12-11 "Yes, build it", build/hud-mock): the size number is a third counter one row above
+-- CRYSTALS (the EGGS look; icon = the uploaded notify_level star-with-up-arrow until the dedicated size icon BD-1446); client/RunHud owns its
+-- value, pops, the dino card, the event line, the first-run cue and the DINOS chip move. Flag off: none of this exists.
+local runHud = (Config :: any).RunHudV3Enabled == true
+local RunHud: any = if runHud then require(script.Parent:WaitForChild("RunHud")) else nil
+local sizeRow: Frame?, sizeText: TextLabel? = nil, nil
+if runHud then
+    local row, number = counter("SizeCounter", "egg", Color3.new(1, 1, 1), false, (Slots.Images :: any).notify_level)
+    row.Visible = false -- a run only
+    sizeRow, sizeText = row, number
+end
 
 -- ===== Potion timers (BD-1268) =====
 local timers = box(root, "Timers", 5)
@@ -440,6 +451,22 @@ local function jumpRect(): any?
     local origin = gui.AbsolutePosition
     return {x = jump.AbsolutePosition.X - origin.X, y = jump.AbsolutePosition.Y - origin.Y, w = jump.AbsoluteSize.X, h = jump.AbsoluteSize.Y}
 end
+-- BD-1447 (run HUD v3 only): Roblox's thumbstick resting ring (DynamicThumbstick "ThumbstickStart", or the classic "ThumbstickFrame"), canvas px
+local function thumbRect(): any?
+    if not runHud then return nil end
+    local touchGui = player:FindFirstChildOfClass("PlayerGui") and player.PlayerGui:FindFirstChild("TouchGui")
+    if not touchGui then return nil end
+    local ring = touchGui:FindFirstChild("ThumbstickStart", true) or touchGui:FindFirstChild("ThumbstickFrame", true)
+    if not (ring and ring:IsA("GuiObject") and ring.AbsoluteSize.X > 0) then return nil end
+    local frame: Instance? = ring
+    while frame and frame:IsA("GuiObject") do
+        if not frame.Visible then return nil end
+        frame = frame.Parent
+    end
+    local origin = gui.AbsolutePosition
+    return {x = ring.AbsolutePosition.X - origin.X, y = ring.AbsolutePosition.Y - origin.Y, w = ring.AbsoluteSize.X, h = ring.AbsoluteSize.Y}
+end
+local lastThumb = ""
 local lastJump = ""
 local lastRunState: any = nil
 local testChipRect: any = nil
@@ -496,7 +523,10 @@ local function layout()
     end
     local jump = jumpRect()
     lastJump = if jump then string.format("%d,%d,%d,%d", jump.x, jump.y, jump.w, jump.h) else ""
+    local thumb = thumbRect()
+    lastThumb = if thumb then string.format("%d,%d,%d,%d", thumb.x, thumb.y, thumb.w, thumb.h) else ""
     local lay = L.compute({W = size.X, H = size.Y, touch = touchMode(), jump = jump, tiles = #visibleTiles, chomp = chomp ~= nil, timers = 3,
+        runHud = runHud, thumb = thumb, -- BD-1467 / BD-1447
         calm = (Config :: any).HudCalmEnabled == true, -- BD-1385: banner on the screen, right tiles centred
         minTile = if (Config :: any).MenuManagerEnabled == true then require(Shared.MenuManagerRules).readableTile() else nil, -- BD-1394: readable tile icons
         inset = if gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y, star = Star ~= nil})
@@ -585,7 +615,9 @@ local function layout()
         end
     end
     -- counters
-    for _, c in {{crystalsRow, crystalsText, lay.crystals}, {eggsRow, eggsText, lay.eggs}} do
+    local rows = {{crystalsRow, crystalsText, lay.crystals}, {eggsRow, eggsText, lay.eggs}}
+    if sizeRow and lay.sizeCounter then table.insert(rows, {sizeRow, sizeText, lay.sizeCounter}) end -- BD-1467: the size number, EGGS' look
+    for _, c in rows do
         local row, number, r = c[1] :: Frame, c[2] :: TextLabel, c[3]
         place(row, r)
         inner(row:FindFirstChild("Icon") :: Frame, {x = 0, y = (r.h - r.icon) / 2, w = r.icon, h = r.icon})
@@ -630,6 +662,7 @@ local function layout()
         local r = item.rect
         gui:SetAttribute("PhoneHud_" .. item.name, Rect.new(r.x, r.y, r.x + r.w, r.y + r.h))
     end
+    if RunHud then RunHud.layout(lay) end -- BD-1467: the card, the event line and the DINOS chip follow the same layout
 end
 local queued = false
 local function queue()
@@ -637,6 +670,7 @@ local function queue()
     queued = true
     task.defer(function() queued = false layout() end)
 end
+if RunHud then RunHud.start({gui = gui, root = root, sizeRow = sizeRow, sizeText = sizeText, relayout = queue}) end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queue)
 for _, o in tileList do o.button:GetPropertyChangedSignal("Visible"):Connect(queue) end
 pcall(function() (UserInputService :: any):GetPropertyChangedSignal("PreferredInput"):Connect(queue) end)
@@ -768,8 +802,11 @@ task.spawn(function()
             local event = ProgressionRules.item(ProgressionConfig.Weather, id)
             icon(bannerIcon, if event then event.icon or id else "weather")
         end
+        -- BD-1467 (run HUD v3): in a run the top middle is the event line only: no banner, no SIZE plate, no hint, no GROWN! call-out
+        local v3Run = runHud and running
+        banner.Visible = not v3Run
         -- SIZE plate (run only), growth and health
-        plate.Visible = running
+        plate.Visible = running and not v3Run
         local growth = if character then character:GetAttribute("GrowthScore") else 0
         local fill = HudRules.barFill(growth)
         if Star then -- BD-1283: the step words, the fill from this step to the next, GROWN! on a new step
@@ -781,7 +818,7 @@ task.spawn(function()
             local step = Star.grown(lastStarGrowth, growth, running and character == lastStarCharacter)
             if step then
                 growthFill.Size, lastGrowth = UDim2.fromScale(0, 1), 0 -- the new step's bar starts empty (no tween back down)
-                grownCallout(step)
+                if not runHud then grownCallout(step) end -- BD-1467: the run HUD's "BIG!" pop by the size number says it instead
             end
             lastStarGrowth, lastStarCharacter = growth, character
         end
@@ -797,7 +834,7 @@ task.spawn(function()
         end
         -- the first-run goal hint (HudV2 still decides it; parked, so it is drawn here)
         local hint = pieces.hint :: TextLabel?
-        hintLabel.Visible = hint ~= nil and hint.Visible and running
+        hintLabel.Visible = hint ~= nil and hint.Visible and running and not v3Run
         if hint and hintLabel.Text ~= hint.Text then hintLabel.Text = hint.Text end
         -- eggs
         local eggs = if character then character:GetAttribute("CatchScore") else 0
@@ -829,6 +866,12 @@ task.spawn(function()
         local jump = jumpRect()
         local key = if jump then string.format("%d,%d,%d,%d", jump.x, jump.y, jump.w, jump.h) else ""
         if key ~= lastJump then queue() end
+        if runHud then -- BD-1447: and its thumbstick; BD-1467: the size number shows in a run only
+            local thumb = thumbRect()
+            local tk = if thumb then string.format("%d,%d,%d,%d", thumb.x, thumb.y, thumb.w, thumb.h) else ""
+            if tk ~= lastThumb then queue() end
+            if sizeRow then sizeRow.Visible = running end
+        end
         task.wait(0.2)
     end
 end)

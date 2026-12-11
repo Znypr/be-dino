@@ -494,6 +494,15 @@ return table.freeze({
     -- BiomeRotationEnabled); a weather event doubles the Rare-and-up spawn weights. Shared/WildCatchRules, tools/verify_wild_traits.py.
     -- false = exactly slice 3. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildCatchTraitsEnabled = false,
+    -- BD-1467 (OWNER 2026-12-11 "Yes, build it" for the run HUD mock build/hud-mock; needs PhoneHudZonesEnabled): true = in a run the
+    -- top-left shows the dino card (3D portrait on the rarity kit card, name, word chips: size word, Shiny, mutation), the size number
+    -- (WildCatchRules.playerNumber) sits above CRYSTALS with a "+N" pop and a "BIG!" pop on a new size step, the top middle shows only a
+    -- 4 s event line (rare spawn or weather news), the SIZE plate, its hint and every HP piece are gone, a first-run world cue "Catch dinos
+    -- smaller than you!" sits over the nearest smaller wild dino, the DINOS n/5 chip goes under the card when it would touch it (always on
+    -- a phone) and on touch the counters stay clear of the thumbstick (BD-1447). Shared/RunHudRules, Shared/PhoneHudLayout, client/RunHud.
+    -- Client presentation only: nothing is stored or sent. false = exactly today's HUD. Pinned off in the default profile, ON in the
+    -- playtest profile (docs/157). Free, no Robux.
+    RunHudV3Enabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,

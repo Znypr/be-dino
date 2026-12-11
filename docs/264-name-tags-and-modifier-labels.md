@@ -137,7 +137,7 @@ Example: Tiny + Gold + Shiny + Ember + Rainbow = name "Tiny Compy", chips [Gold]
 |---|---|---|---|---|---|
 | **Wild dino** (catch loop) | yes, all rarities | yes | yes, catch colour | max 2 + "+N" | no |
 | **Other players' dinos** | no (their player name in small white instead) | yes | yes, catch colour (who can catch whom) | max 1 + "+N" | no |
-| **Your own dino** | no | no tag over your own head (the HUD SIZE plate says it; a tag over yourself hides your dino on a phone) | HUD plate | no | no |
+| **Your own dino** | no | no tag over your own head (the HUD SIZE plate says it, or with `RunHudV3Enabled` the size number above CRYSTALS and the dino card, BD-1467; a tag over yourself hides your dino on a phone) | HUD plate / run HUD v3 | no | no |
 | **HOME / zoo dinos** (caught, docs/261) | Uncommon and up | yes | no | max 2 + "+N" | no |
 | **Hatch reveal** | big rarity word (BD-1393 owns the reveal words) | yes, big | no | ALL chips, popping in one by one in the priority order (the ribbons of `HatchTagLayout` become these chips) | gene chips (BD-1393) |
 | **My dinos card** (120 px) | card fill colour (docs/243 G4) | species + size word | no | 1 chip + "+N" in the band under the thumbnail (BD-507 layout) | pattern line |
