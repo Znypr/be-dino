@@ -502,6 +502,10 @@ for _, id in Look.Order do
     for _, entry in Look.Entries do if string.upper(entry.name) == word(id) then found = entry.id end end
     assert(found == id, "the chip word for " .. id .. " finds its coloured badge")
 end
+-- pills never run past the card edge (Studio 2026-12-11: SHINY + "Tiny 20" overflowed a Toybox card)
+assert(M.pillsThatFit({54, 40}, 120) == 2, "an egg copy's SHINY + BIG still fit the 120 px card")
+assert(M.pillsThatFit({54, 68}, 120) == 1 and M.pillsThatFit({54, 68}, 134) == 2 and M.pillsThatFit({54, 68}, 133) == 1, "SHINY + a size word: only what fits")
+assert(M.pillsThatFit({}, 120) == 0 and M.pillsThatFit({200}, 120) == 0 and M.pillsThatFit({112}, 120) == 1, "edges")
 -- an egg copy is unchanged
 assert(same(M.ribbons(copy({shiny = true, big = true, mutationId = "ember"}), cat), {"SHINY", "BIG", word("ember")}), "egg copies as before")
 print("wild traits chips ok")
@@ -636,7 +640,8 @@ LOOK_MUTANTS = [
 MYDINOS_MUTANTS = [
     ('wild Shiny ignored', 'return d.shiny == true or d.wildShiny == true', 'return d.shiny == true'),
     ('truthy wild Shiny', 'return d.shiny == true or d.wildShiny == true', 'return d.shiny == true or d.wildShiny ~= nil'),
-    ('wild mutation ignored', 'if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end', ''),
+    ('pills overflow the card', 'if x + w > cardW - 4 then break end', 'if x + w > cardW + 40 then break end'),
+    ('wild mutation ignored','if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end', ''),
     ('wild mutation beats own', 'if type(d.mutationId) == "string" and d.mutationId ~= "" then return d.mutationId end\n    if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end',
      'if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end\n    if type(d.mutationId) == "string" and d.mutationId ~= "" then return d.mutationId end'),
 ]
@@ -779,9 +784,13 @@ def static_checks():
                       ('Preview.add(button, speciesId, if d.stage == "base" then "base" else d.stage)', 1),
                       ('{shiny = MyDinos.shinyOf(d), big = d.big, mutationId = if d.stage == "base" then MyDinos.mutationOf(d) else nil', 2),
                       ('local ribbons = MyDinos.ribbons(d, catalog)', 1), ('local mutation = MyDinos.mutationOf(d)', 1),
-                      ('if MyDinos.shinyOf(d) then table.insert(special, "Shiny") end', 1)):
+                      ('if MyDinos.shinyOf(d) then table.insert(special, "Shiny") end', 1),
+                      ('local fit = MyDinos.pillsThatFit(widths, if TB then gridCellW else MyDinos.Card.w)', 1),
+                      ('while #pills > fit do table.remove(pills) end', 1)):
         if panels.count(needle) != n:
             errors.append('DinoIndexPanels.luau must carry %s exactly %d time(s)' % (needle, n))
+    if 'string.match(note, "^(%a+)|(%a+)|([%w_]+)|?%a*$")' not in read('src/shared/RunHudRules.luau'):
+        errors.append('RunHudRules.parseCatch must accept the 4th trait field (else a Gold / Shiny catch never fills its hotbar slot)')
     preview = read('src/shared/DinosaurPreview.luau')
     for needle in ('if lowPoly and fused then model:SetAttribute("LPTier",if gold==true then "gold" else gold) end',
                    'elseif lowPoly and fused then LowPoly.applyTier(model,gold) end'):

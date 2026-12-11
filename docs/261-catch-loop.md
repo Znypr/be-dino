@@ -412,6 +412,9 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
   `WildTagClient` then shows ONE toast instead of the plain one, "Caught a Gold Raptor!" / "Caught an Emerald Compy!"
   (`traitCaughtText`, at most 30 characters, else "Caught a Gold dino!", the same fallback when the run HUD's lane is too narrow), with
   the trait's existing icon (`tier_*`, `notify_star`). A mutation or plain catch keeps the plain toast ("Caught a Compy!" in the run HUD).
+  `RunHudRules.parseCatch` reads the 4th field too, so the hotbar still fills (Studio QA found it empty).
+- Card pills: `MyDinos.pillsThatFit` keeps only the pills that fit the card (Studio QA: SHINY + "Tiny 20" ran past a Toybox card); the
+  size word stays in the "Size" facts row.
 
 **Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
 **Pounce** (LEAP back as a catch lunge, gap 3): HOLD, parked with 5b (LEAD 2026-12-11: simplify and polish first; a new button breaks

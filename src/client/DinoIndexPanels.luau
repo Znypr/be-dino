@@ -497,6 +497,13 @@ function Panels.species(ctx)
         end
         local sizeText = MyDinos.sizeLabel(d, Config, HubScale) -- BD-1452: a caught copy shows its real start, "Big 47" (nil for every other dino)
         if sizeText then table.insert(pills, sizeText) end
+        local function pillWidth(text: string): number
+            return if text == "SHINY" then 54 elseif text == sizeText then math.min(MyDinos.Card.w - 8, 12 + 8 * #text) else 40
+        end
+        local widths: {number} = {}
+        for i, text in pills do widths[i] = pillWidth(text) end
+        local fit = MyDinos.pillsThatFit(widths, if TB then gridCellW else MyDinos.Card.w) -- BD-1471: never past the card edge
+        while #pills > fit do table.remove(pills) end
         local rows = MyDinos.cardRows(#pills, mutationId ~= nil)
         local previewView: ViewportFrame? = nil
         local entryRef: any = nil
@@ -517,7 +524,7 @@ function Panels.species(ctx)
         -- BD-507: SHINY / BIG pills in one row, the mutation badge in its own row, both UNDER the thumbnail (never over the dino).
         local pillX = 4
         for _, text in pills do
-            local width = if text == "SHINY" then 54 elseif text == sizeText then math.min(MyDinos.Card.w - 8, 12 + 8 * #text) else 40
+            local width = pillWidth(text)
             pill(button, text, if text == "SHINY" then C.gold else C.purple, UDim2.fromOffset(width, MyDinos.Card.pillH), UDim2.fromOffset(pillX, rows.pillY), if text == "SHINY" then C.outline else C.text)
             pillX += width + 4
         end

@@ -190,6 +190,17 @@ end
 -- Card ribbons: short words, never colour-only.
 -- BD-1471 (docs/261 slice 5a): a caught copy's Shiny / event mutation come from wildShiny / wildMutationId, which the server sends only
 -- with Config.WildCatchTraitsEnabled (from the additive wildTraits). The record's own fields win; one chip each, never two.
+-- BD-1471 (Studio: a caught Shiny copy's "SHINY" + "Tiny 20" ran past the card edge): how many pills of the one pill row fit a card
+-- cardW wide (4 px margin each side, 4 px gaps). The rest is left off the card (the size word still shows in the "Size" facts row).
+function M.pillsThatFit(widths: {number}, cardW: number): number
+    local x, n = 4, 0
+    for _, w in widths do
+        if x + w > cardW - 4 then break end
+        x += w + 4
+        n += 1
+    end
+    return n
+end
 function M.mutationOf(d): string?
     if type(d.mutationId) == "string" and d.mutationId ~= "" then return d.mutationId end
     if type(d.wildMutationId) == "string" and d.wildMutationId ~= "" then return d.wildMutationId end
