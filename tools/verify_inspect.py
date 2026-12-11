@@ -25,7 +25,7 @@ def module(path):
 
 
 def script():
-    mods = ['Config', 'ProgressionConfig', 'EggGenetics', 'EggTraits', 'FusionSelection', 'InspectMath', 'MyDinos']
+    mods = ['Config', 'ProgressionConfig', 'EggGenetics', 'EggTraits', 'FusionSelection', 'InspectMath', 'WildCatchRules', 'MyDinos']  # BD-1448: MyDinos reads the size words
     out = ''
     for name in mods:
         out += 'local MOD_%s=%s\n' % (name, module('src/shared/%s.luau' % name))
@@ -126,7 +126,7 @@ for _, key in M.SortKeys do assert(table.find(Sel.SortKeys, key) and M.SortLabel
 assert(Sel.SortNames.recent == "Newest" and M.SortLabels.recent == "Newest" and M.SortLabels.rarest == Sel.SortNames.rarest)
 local function ids(list) local r = {} for _, d in list do table.insert(r, d.instanceId) end return table.concat(r, ",") end
 local options = M.options(mine, cat)
-local samples = {colorId = "red", patternId = "03_round_spots", mutationId = "ember", shiny = true, big = true, stageId = "gold"}
+local samples = {colorId = "red", patternId = "03_round_spots", mutationId = "ember", shiny = true, size = "big", stageId = "gold"} -- BD-1452: BIG is Size Big
 assert(not table.find(M.FilterGroups, "conditionId") and options.conditionId == nil, "dinosaurs have no Condition filter")
 for group, value in samples do
     assert(table.find(options[group], value), "option present for " .. group)
@@ -277,7 +277,7 @@ def check_wiring():
     assert 'DinoIndexPanels.supported()' in boot and 'equip:FireServer(speciesId,Http:GenerateGUID(false),variantKey)' in boot
     # Server: the optional variant key is validated twice (event handler shape, repository ownership).
     service = read('src/server/CollectionService.luau')
-    assert 'invalid_variant' in service and 'profileRepository.equipSpecies(player, speciesId, variantKey, inRun)' in service
+    assert 'invalid_variant' in service and 'profileRepository.equipSpecies(player, speciesId, variantKey, inRun, sizeTag)' in service  # BD-1448: + the optional caught word
     repo = profile_sources.repository_text()
     assert repo.count('not_owned') >= 1 and 'profileValue.equippedVariantKey = variantKey' in repo
     assert 'EggTraits.selected(collection[equippedId], equippedKey)' in repo and 'local function equippedOf' in repo  # BD-606: the dino actually played (a secret species sits beside the fallback pair)

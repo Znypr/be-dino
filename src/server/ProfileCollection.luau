@@ -10,6 +10,8 @@ local admit = shared.admitAs("ProfileCollection") -- BD-650: the label names the
 local adopt = shared.adopt
 local equippedOf = shared.equippedOf
 local equippedPlain = shared.equippedPlain
+local equippedSizeTag = shared.equippedSizeTag -- BD-1448
+local identityAvailable = shared.identityAvailable -- BD-1448
 local findOperation = shared.findOperation
 local handleLeaseLost = shared.handleLeaseLost
 local isValidProfile = shared.isValidProfile
@@ -30,8 +32,13 @@ local trimOperations = shared.trimOperations
 -- (CollectionService) keeps it in memory until the next spawn, then calls this again without the flag.
 -- BD-1000: the variantKey "plain" (MyDinos.PlainKey on the client; real variant keys always contain ":") picks the plain copy of the species, the one with no
 -- traits. It is stored as the additive flag `equippedPlain`, never as a key, so the stored pair stays what Build 020 knows.
+-- BD-1448 (docs/261 slice 3, Config.WildCatchEquipSizeEnabled): sizeTag (optional) equips the plain copy AND its caught size word. It is
+-- accepted only with the flag on, together with the "plain" key, when the identity sidecar holds a caught copy of the species with exactly
+-- that word (checked again inside the transaction; the client is never trusted). Stored as the additive field `equippedSizeTag`; every
+-- other equip removes it. Flag off: a sizeTag is refused and nothing else changes.
 local PLAIN = "plain"
-function ProfileRepository.equipSpecies(player: Player, speciesId: string, variantKeyIn: string?, deferToNextRun: boolean?): (boolean, string)
+local function wild(): any return require(shared.ReplicatedStorage.Shared.WildCatchRules) end
+function ProfileRepository.equipSpecies(player: Player, speciesId: string, variantKeyIn: string?, deferToNextRun: boolean?, sizeTag: string?): (boolean, string)
     local plain = variantKeyIn == PLAIN
     local variantKey = if plain then nil else variantKeyIn
     local cached = profiles[player]
@@ -40,6 +47,11 @@ function ProfileRepository.equipSpecies(player: Player, speciesId: string, varia
     end
     if typeof(speciesId) ~= "string" or #speciesId < 1 or #speciesId > 32 then
         return false, "invalid_species"
+    end
+    if sizeTag ~= nil then
+        if (Config :: any).WildCatchEquipSizeEnabled ~= true or not plain or not wild().equipWordShape(sizeTag) then return false, "invalid_size" end
+        local identity = cached.dinosaurIdentity
+        if not identityAvailable(identity) or not wild().ownsCaughtWord(identity.instances, speciesId, sizeTag) then return false, "not_owned" end
     end
     -- BD-606 (SS7): a found secret species is equippable only while the flag is on and its model slot is filled; otherwise it is as unknown as before.
     local secretEquip = false
@@ -65,7 +77,7 @@ function ProfileRepository.equipSpecies(player: Player, speciesId: string, varia
         if typeof(cachedEntry.base) ~= "number" or (cachedEntry.base <= 0 and not ProgressionRules.eventMutation(cachedEntry)) then return false, "not_owned" end
     end
     local currentId, currentKey = equippedOf(cached)
-    if currentId == speciesId and currentKey == variantKey and equippedPlain(cached) == plain then
+    if currentId == speciesId and currentKey == variantKey and equippedPlain(cached) == plain and equippedSizeTag(cached) == sizeTag then
         syncAttributes(player, cached)
         return true, "already_equipped"
     end
@@ -98,6 +110,10 @@ function ProfileRepository.equipSpecies(player: Player, speciesId: string, varia
                 locked = true
                 return nil
             end
+            if sizeTag ~= nil and not (identityAvailable(profileValue.dinosaurIdentity) and wild().ownsCaughtWord(profileValue.dinosaurIdentity.instances, speciesId, sizeTag)) then
+                locked = true -- BD-1448: the caught copy left between the check and the write (fused, another server)
+                return nil
+            end
             if secretEquip then
                 -- SS7: the stored pair stays a species Build 020 knows (RB1); the secret is the additive record beside it
                 profileValue.equippedSpeciesId = secretSpecies().EquipFallback
@@ -109,6 +125,7 @@ function ProfileRepository.equipSpecies(player: Player, speciesId: string, varia
                 profileValue.equippedSecret = nil
             end
             profileValue.equippedPlain = if plain and not secretEquip then true else nil -- BD-1000: lazily created, removed again by any other equip
+            profileValue.equippedSizeTag = sizeTag -- BD-1448: additive, lazily created, removed again by any other equip (nil on an old profile stays absent)
             profileValue.revision += 1
             profileValue.session.expiresAt = now + Config.ProfileLeaseSeconds
             return profileValue

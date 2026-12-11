@@ -43,6 +43,12 @@ local function characterVisual(character: Model)
             for _,item in previous:GetDescendants() do
                 if item:IsA("Weld") or item:IsA("WeldConstraint") then item.Enabled=false;table.insert(welds,item) end
             end
+            -- BD-1451: put every part where its weld holds it BEFORE scaling. Right after the run-start teleport the client can still
+            -- hold the parts' pre-teleport CFrames (the hub); disabling the welds froze them there and ScaleTo about the island pivot
+            -- left the body 0.6 x the hub distance (330 studs) away from the player, with the huge offset then baked into C0.
+            for _,weld in welds do
+                if weld:IsA("Weld") and weld.Part0 and weld.Part1 then weld.Part1.CFrame=weld.Part0.CFrame*weld.C0*weld.C1:Inverse() end
+            end
             previous.WorldPivot=groundFrame()
             previous:ScaleTo(scale);previous:PivotTo(groundFrame());previous:SetAttribute("Scale",scale)
             for _,weld in welds do

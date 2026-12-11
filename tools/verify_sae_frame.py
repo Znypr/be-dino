@@ -17,10 +17,15 @@ numbers in Shared/SaeMenuRules (run here at 720 p against the docs/246 targets a
 ShopScreens and DinoIndexScreens hand over only with the flag on (flag off = the old pages: the hand-over line does nothing), kid words
 (no "%", no multiplier), kit pictures only, no remote and no Robux path in the screens; MUTANTS put each defect back and the checks must
 fail (--no-mutants skips them).
+BD-1455 (Studio QA 2026-12-11): canvases under the 58 px top bar (667 x 317, 844 x 332, 848 x 365): the Crystal Shop rail and the Potion Shop rail
+stay on screen with no tab over the next one (the icon may shrink to MinRailIcon, the tap slot stays 44+); FRAME_MUTANTS for SaeFrameRules.
+BD-1457 (lead 2026-12-11, ONE shop look): Auras / Trails / Eggs are the kit window with the whole rail (SaeFrameRules.category / pageButton,
+ShopSaeLanding.category), behind the same flag; SHOP_PAGE_MUTANTS.
 Usage: python tools/verify_sae_frame.py --runner luau.exe"""
 from pathlib import Path
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -99,7 +104,7 @@ local stripe = K.headerPieces(700, 95)[3]
 check(stripe.cropX == K.Header.stripes.x and math.abs(stripe.x + (K.Header.stripes.first - K.Header.stripes.x) * 95 / 85 - 0.38 * 700) <= 2, "the first shine stripe at 38 % of the header")
 
 -- every size: text floor, tap targets, inside the window / screen
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh = size[1], size[2]
     local tag = sw .. "x" .. sh
     local l = R.layout(sw, sh, 3, size[3])
@@ -107,7 +112,14 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
     for _, t in {l.titleSize, l.cardTitle, l.buttonText, l.rail.labelSize, l.rarityText} do check(t >= 19, tag .. ": text >= 19 px") end
     if l.line then check(l.lineText >= 19, tag .. ": card line >= 19 px") end
     check(l.close >= 48 and l.close <= l.headerH, tag .. ": X >= 48 px inside the header")
-    check(l.button >= 44 and l.rail.icon >= 44, tag .. ": buttons and tab icons >= 44 px")
+    -- BD-1455: on a canvas too short for five 44 px icons + words the icons give up height (>= MinRailIcon), the tap slot stays 44+
+    check(l.button >= 44 and l.rail.icon >= (if l.rail.squeezed then R.MinRailIcon else 44), tag .. ": buttons and tab icons >= 44 px")
+    if sw == 1280 and sh == 720 then check(not l.rail.squeezed and l.rail.icon >= 44, "1280x720: the approved rail, never squeezed") end
+    for i, s in l.rail.slots do
+        check(s.h >= 44, tag .. ": tab tap slot >= 44 px")
+        local nxt = l.rail.slots[i + 1]
+        if nxt then check(s.y + s.h <= nxt.y, tag .. ": tab " .. i .. " ends above the next one") end
+    end
     check(win.x >= 0 and win.y >= 0 and win.x + win.w <= sw and win.y + win.h <= sh, tag .. ": window on screen")
     for _, c in l.cards do
         check(c.x >= l.frameInset and c.y >= l.headerInset + l.headerH and c.x + c.w <= win.w - l.frameInset and c.y + c.h <= win.h - l.frameInset, tag .. ": card inside the frame")
@@ -120,6 +132,33 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
     for _, s in l.rail.slots do
         check(s.x >= win.x + win.w and s.x + s.w <= sw, tag .. ": tabs right of the window, on screen")
         check(s.y >= 0 and s.y + s.h <= sh, tag .. ": tab on screen vertically")
+    end
+end
+-- BD-1457 (lead: ONE shop look): the Auras / Trails / Eggs pages in the kit window, three cards a page, the page arrow in the header
+do
+    local trails = {{id = "white", price = 0, level = 1}, {id = "fern", price = 100, level = 3}, {id = "tidal", price = 280, level = 6},
+        {id = "ember", price = 390, level = 10}, {id = "violet", price = 780, level = 15}, {id = "electric", price = 1100, level = 21}, {id = "frost", price = 2200, level = 28}}
+    local d = {items = trails, owned = {white = true, fern = true}, equipped = "fern", level = 6}
+    local e, p, n = R.category("trails", d, 1)
+    check(#e == 3 and p == 1 and n == 3, "seven trails: three a page, three pages")
+    check(e[1].state == "owned" and e[2].state == "equipped" and e[3].state == "buy" and e[3].price == 280, "owned = Wear, worn = Wearing, the rest buy at its price")
+    check(R.buttonWord(e[1]) == "Wear" and R.buttonWord(e[2]) == "Wearing", "kid words on owned and worn cards")
+    e = R.category("trails", d, 2)
+    check(e[1].item.id == "ember" and e[1].state == "locked" and R.buttonWord(e[1]) == "Level 10" and e[1].price == nil, "a trail above the level: grey Level N, no price")
+    e, p = R.category("trails", d, 9)
+    check(p == 3 and #e == 1 and e[1].item.id == "frost", "a page past the end is the last page")
+    e = R.category("auras", {items = {{id = "a", price = 60, level = 99}}, owned = {}, level = 1}, 1)
+    check(e[1].state == "buy" and e[1].price == 60, "auras never lock by level")
+    e = R.category("trails", {items = {{id = "white", price = 0, level = 1}}, owned = {}, level = 1}, 1)
+    check(e[1].state == "buy" and e[1].price == nil and R.buttonWord(e[1]) == "Free", "a free trail says Free, never a 0 price")
+    for _, size in {{1280, 720, 0}, {1274, 423, 58}, {848, 423, 58}, {667, 375, 58}, {844, 390, 58}, {740, 360, 0}, {1920, 1080, 0}} do
+        local l = R.layout(size[1], size[2], 3, size[3])
+        local g = R.pageButton(l)
+        local tag = size[1] .. "x" .. size[2]
+        local closeX = l.window.w - l.headerInset - math.floor((l.headerH - l.close) / 2) - l.close
+        local titleEnd = l.headerInset + math.floor(l.headerH * 0.2) + R.textWidth(R.Title, l.titleSize)
+        check(g.w >= 44 and g.h >= 44 and g.y >= l.headerInset and g.y + g.h <= l.headerInset + l.headerH, tag .. ": page arrow 44+ px inside the header")
+        check(g.x + g.w <= closeX and g.x >= titleEnd, tag .. ": page arrow between the title and the X")
     end
 end
 if #fails > 0 then error("sae frame FAILED:\n" .. table.concat(fails, "\n")) end
@@ -208,13 +247,23 @@ def scan():
     assert 'blur.Size = Rules.Blur' in win and 'blur.Size > 0' in win, 'the world behind the window is blurred harder (14 px), only while the menus blur is up'
     assert 'MenusSaeFrameEnabled' not in read('src/client/ModalCompact.luau'), 'the shared window code is unchanged'
     assert not (ROOT / 'src/client/ShopKitCard.luau').exists(), 'one card: KitCard (ShopKitCard is gone)'
+    # BD-1457 (lead: ONE shop look): Auras / Trails / Eggs are the kit window with the rail, behind the same flag; the taps are the old pages'
+    assert 'if Config.MenusSaeFrameEnabled==true and (cosmeticTab=="auras" or cosmeticTab=="trails" or cosmeticTab=="eggs") then' in screens, \
+        'ShopScreens hands Auras / Trails / Eggs to the kit page only with the flag on'
+    assert 'require(script.Parent.ShopSaeLanding).category(body,{tab=cosmeticTab,' in screens, 'ShopScreens draws the category in the kit window'
+    for needle in ('chosenAura=item.id open("auraConfirm")', 'open("eggPurchase") return', 'if entry.state=="soon" then return end',
+                   'if tab=="featured" then ShopTiles.enter(shopTabs) else cosmeticTab=tab end'):
+        assert needle in screens, 'ShopScreens category taps: ' + needle
+    assert 'tabs = Rules.RailTabs, words = Rules.RailWords, selected = tab, icon = tabIcon,' in landing, 'the category page keeps the whole rail, its tab selected'
+    assert landing.count('KitWindow.open(body, {') == 2, 'the category page is the same kit window'
 
 
 # ---- BD-1296 slice 2 ------------------------------------------------------------------------------------------------------------------
 SLICE2 = {'rules': 'src/shared/SaeMenuRules.luau', 'potion': 'src/client/PotionSaeShop.luau', 'index': 'src/client/DinoIndexKit.luau',
           'shops': 'src/client/ShopScreens.luau', 'screens': 'src/client/DinoIndexScreens.luau', 'window': 'src/client/KitWindow.luau',
           'kit2': 'src/shared/ShopKit2.luau', 'tabs': 'src/client/IndexTabs.luau', 'boot': 'src/client/Bootstrap.client.luau',
-          'rail': 'src/client/KitRail.luau', 'timer': 'src/shared/TimerWords.luau', 'preview': 'src/shared/DinosaurPreview.luau'}
+          'rail': 'src/client/KitRail.luau', 'timer': 'src/shared/TimerWords.luau', 'preview': 'src/shared/DinosaurPreview.luau',
+          'zones': 'src/client/DinoIndexZones.luau', 'izones': 'src/shared/IndexZones.luau'}
 
 LUAU2 = r'''
 local fails = {}
@@ -250,7 +299,7 @@ check(f == 4 and l == 6 and n == 2, "page 2 of six offers = 4..6")
 f, l, n = M.page(6, 9, 3)
 check(f == 4 and n == 2, "a page past the end is the last page")
 -- every size: floors, inside the window and the screen
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh, inset = size[1], size[2], size[3]
     local tag = sw .. "x" .. sh
     for _, L in {M.indexLayout(sw, sh, inset)} do
@@ -278,7 +327,7 @@ local Zl = M.indexZonesLayout(1280, 720, 0, 3)
 check(near(Zl.window.h / 720, .62, .64) and near(Zl.window.w / Zl.window.h, 1.85, 1.95), "zones Index window 63 % H, about 1.9 x as wide as high")
 check(near(Zl.titleSize / math.floor(720 * 0.053 + 0.5), 1.15, 1.21), "zones Index title 15-20 % bigger")
 check(near(Zl.zonePanel.w / Zl.window.w, .15, .19) and near(Zl.panel.w / Zl.window.w, .21, .25), "zone panel about 17 %, right column about 23 % of the window")
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh, inset = size[1], size[2], size[3]
     local tag = "zones " .. sw .. "x" .. sh
     local L = M.indexZonesLayout(sw, sh, inset, 3)
@@ -292,11 +341,33 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
     check(L.bar.y >= L.cards[8].y + L.cards[8].h and L.footer.y >= L.bar.y + L.bar.h and L.rewards.y >= L.panel.y + L.panel.h, tag .. ": bar under the grid, footer under the bar, rewards under the panel")
     for _, z in L.zones do check(z.x >= win.x + win.w and z.x + z.w <= sw and z.y >= 0 and z.y + z.h <= sh and z.h >= 44, tag .. ": zone button outside the window on the right, 44+ px, on screen") end
     for _, s in L.icons do check(s.x >= L.zones[1].x + L.zones[1].w and s.x + s.w <= sw and s.y + s.h <= sh, tag .. ": icon right of the zone buttons, on screen") end
-    check(L.icon >= 44 and (L.iconText >= 19 or (L.iconText == 0 and sw < 760)) and L.zoneText >= 19 and L.cardName >= 19 and L.bar.text >= 19 and L.footer.text >= 19, tag .. ": icons 44+, words 19+")
+    check(L.icon >= 44 and L.zoneText >= 19 and L.cardName >= 19 and L.bar.text >= 19 and L.footer.text >= 19, tag .. ": icons 44+, words 19+")
+    -- BD-1459: every rail icon has its word at every size (19 px, 14 px on a narrow phone) and the column is wide enough for "Patterns"
+    check(L.iconText >= (if sw < 760 then M.SmallText else 19), tag .. ": rail icon words at every size (19 px, 14 px on a narrow phone)")
+    for _, s in L.icons do check(s.w >= M.textWidth("Patterns", L.iconText) and s.h >= L.icon + L.iconText, tag .. ": the icon column holds its longest word under the icon") end
+    for _, z in L.zones do check(M.textWidth(M.ZoneLongest, L.zoneText) <= z.w - 12, tag .. ": the zone button holds the longest zone name at full size") end
     check(L.panel.nameText >= 19 and L.panel.wordText >= 19 and L.panel.button >= 44 and L.panel.render >= 40, tag .. ": panel words 19+, View 44+, picture 40+")
     check(L.rewards.text >= 19 and L.rewards.button >= 44 and L.rewards.buttonText >= 19, tag .. ": rewards words 19+, CLAIM 44+")
     check(L.panel.edge + L.panel.render + L.panel.nameText + 2 * L.panel.wordText + 4 <= L.panel.h, tag .. ": panel parts fit")
     check(L.rewards.pad + (if L.rewards.oneLine then L.rewards.row else L.rewards.text + 2 + L.rewards.row) + 4 + L.rewards.button <= L.rewards.h, tag .. ": rewards parts fit")
+    -- BD-1459: a card name shrinks (short name first) to 14 px at the least; only below that it is cut, and it is never drawn wider than the card
+    for _, pair in {{"Dimorphodon", "Dimorpho"}, {"Pachycephalosaurus", "Pachy"}, {"Triceratops", "Trike"}, {"Compy", nil}, {"???", nil}} do
+        local width = L.cards[1].w - 10
+        local text, size, cut = M.cardNameFit(pair[1], pair[2], width, L.cardName)
+        check(size >= M.SmallText and size <= L.cardName, tag .. ": card name " .. pair[1] .. " between 14 px and its size")
+        check(cut == (M.textWidth(text, size) > width) and (cut == false or size == M.SmallText), tag .. ": card name " .. pair[1] .. " cut only at 14 px")
+        if M.textWidth(pair[1], 19) <= width then check(text == pair[1] and size >= 19, tag .. ": a name that fits at 19 px stays whole") end
+    end
+end
+do -- BD-1459: the card-name rule on its own
+    local t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 200, 22)
+    check(t == "Dimorphodon" and s == 22 and c == false, "a roomy card shows the full name at full size")
+    t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 100, 22)
+    check(t == "Dimorpho" and s >= 19 and s <= 22 and c == false, "too long at 19 px: the short name")
+    t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 70, 22)
+    check(t == "Dimorpho" and s >= 14 and s < 19 and c == false and M.textWidth(t, s) <= 70, "the short name shrinks down to 14 px")
+    t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 35, 22)
+    check(t == "Dimorpho" and s == 14 and c == true, "too wide at 14 px: cut (never under 14)")
 end
 if #fails > 0 then error("sae menus FAILED:\n" .. table.concat(fails, "\n")) end
 print("sae menus passed")
@@ -359,7 +430,7 @@ for kind, word in M.SuperWords do check(not string.find(word, "[%d%%]"), "super 
 check(M.count(3) == "x3" and M.shortName("Swift Sip") == "Swift" and M.shortName("Titan") == "Titan" and M.lasts(300) == "Lasts 5 min", "x3, short names, Lasts 5 min")
 check(M.TimerColour[1] >= 240 and M.TimerColour[2] >= 200 and M.TimerColour[3] < 120, "the timer yellow (the picture)")
 -- every size: floors, everything fits, inside the window and the screen
-for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}} do
+for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36}, {1274, 423, 58}, {844, 390, 0}, {812, 375, 0}, {667, 375, 0}, {932, 430, 0}, {1180, 820, 36}, {740, 360, 0}, {667, 317, 58}, {844, 332, 58}, {848, 365, 58}} do
     local sw, sh, inset = size[1], size[2], size[3]
     local tag = sw .. "x" .. sh
     local p = M.potionLayout(sw, sh, inset)
@@ -377,9 +448,14 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
         local half = #M.TimerSample * 0.5 * t.size / 2
         check(t.x + t.w / 2 - half >= g.x + g.w and t.x + t.w / 2 + half <= cx, tag .. ": the timer words between the arrow and the X")
     end
-    for _, tab in M.PotionRail do
+    for i, tab in M.PotionRail do
         local s = p.rail[tab]
-        check(s.x >= win.w and win.x + s.x + s.w <= sw and win.y + s.y >= 0 and win.y + s.y + s.h <= sh and s.icon >= 44 and s.label >= 19, tag .. ": rail." .. tab .. " right of the window, on screen, icon 44+")
+        -- BD-1455: a short canvas may shrink the icon (>= MinRailIcon); the tap slot stays 44+ and never runs into the next tab
+        check(s.x >= win.w and win.x + s.x + s.w <= sw and win.y + s.y >= 0 and win.y + s.y + s.h <= sh and s.icon >= M.MinRailIcon and s.label >= 19 and s.h >= 44, tag .. ": rail." .. tab .. " right of the window, on screen, tap slot 44+")
+        check(s.icon + s.label + 2 <= s.h, tag .. ": rail." .. tab .. " icon and word inside its slot")
+        local nxt = M.PotionRail[i + 1]
+        if nxt then check(s.y + s.h <= p.rail[nxt].y, tag .. ": rail." .. tab .. " ends above rail." .. nxt .. " (the icon sat on the word above)") end
+        if sh >= 600 then check(s.icon >= 44, tag .. ": rail." .. tab .. " icon 44+ on a tall screen") end
     end
 end
 if #fails > 0 then error("potion shop FAILED:\n" .. table.concat(fails, "\n")) end
@@ -395,7 +471,7 @@ def scan2(src):
         if not ok:
             errors.append(what)
     shops, screens, potion, index = src['shops'], src['screens'], src['potion'], src['index']
-    need(shops.count('MenusSaeFrameEnabled==') == 1 and 'if Config.MenusSaeFrameEnabled==true and require(script.Parent.PotionSaeShop).build(body,{' in shops,
+    need(shops.count('MenusSaeFrameEnabled==') == 2 and 'if Config.MenusSaeFrameEnabled==true and require(script.Parent.PotionSaeShop).build(body,{' in shops,  # BD-1457: + the category pages
          'ShopScreens hands the Potion Shop to PotionSaeShop only with the flag on')
     need(screens.count('MenusSaeFrameEnabled==') == 1 and 'if Config.MenusSaeFrameEnabled==true and require(script.Parent.DinoIndexKit).build(body,{' in screens,
          'DinoIndexScreens hands the Dinos page to DinoIndexKit only with the flag on')
@@ -447,6 +523,14 @@ def scan2(src):
     need('K.HeaderCards = {cyan = "rare"}' in src['kit2'], 'the cyan header is the kit 2 Rare card piece')
     need('function Tabs.choose(tab: string) lastTab = Index.validTab(tab) end' in src['tabs'], 'IndexTabs.choose keeps the tab valid')
     need('M.PotionSpec = {' in src['rules'] and 'window = {h = 0.717, aspect = 724 / 516, top = 0.161},' in src['rules'] and 'M.Index = {w = 0.50, h = 0.63,' in src['rules'], 'window sizes: the Potion Shop as the proposed picture (BD-1298), the Index docs/246')
+    # BD-1459 (Studio QA 2026-12-11 at 667 x 375): zone Index card names fit or are cut inside the card; every rail icon has its word
+    zones = src['zones']
+    need('Menu.cardNameFit(fullName, if found then Zones.CardNames[id] else nil, w - 10, lay.cardName)' in zones, 'zone Index cards size their names with SaeMenuRules.cardNameFit')
+    need('label.TextTruncate = Enum.TextTruncate.AtEnd' in zones and 'c:FindFirstChild("NameDrop")' in zones, 'a card name (and its drop) is cut with "..." inside the card, never past its edge')
+    need('lay.iconText > 0' not in zones and 'Art.words(holder, "ZoneIconWord_" .. tab, Menu.ZoneRailWords[tab],' in zones, 'every rail icon of the zone Index has its word at every size')
+    longest = re.search(r'M\.ZoneLongest = "([^"]+)"', src['rules'])
+    names = re.findall(r'name = "([A-Za-z ]+)"', src['izones'])
+    need(longest is not None and names and all(len(n) <= len(longest.group(1)) for n in names), 'SaeMenuRules.ZoneLongest is the longest IndexZones name')
     return errors
 
 
@@ -470,6 +554,9 @@ MUTANTS = {
     'the progress fill rounds up to a square': ('index', 'local fill = if total > 0 then math.floor(B.w * unlocked / total + 0.5) else 0', 'local fill = math.max(B.h, math.floor(B.w * unlocked / total + 0.5))'),
     'one found dino shows no fill': ('index', 'if unlocked > 0 then fill = math.max(fill, B.minFill) end', ''),
     'the Index window at shop size': ('rules', 'M.Index = {w = 0.50, h = 0.63,', 'M.Index = {w = 0.58, h = 0.67,'),
+    'BD-1459: a zone card name runs past the card': ('zones', 'label.TextTruncate = Enum.TextTruncate.AtEnd', 'label.TextTruncate = Enum.TextTruncate.None'),
+    'BD-1459: the old card-name rule (19 px or clip)': ('zones', 'Menu.cardNameFit(fullName, if found then Zones.CardNames[id] else nil, w - 10, lay.cardName)', 'fullName, FrameRules.fitSize(fullName, w - 10, lay.cardName)'),
+    'BD-1459: the rail words only on a wide screen': ('zones', 'Art.words(holder, "ZoneIconWord_" .. tab,', 'if lay.iconText > 0 then end Art.words(holder, "ZoneIconWord_" .. tab,'),
 }
 LUAU_MUTANTS = {
     'the potion window back at 1.85 : 1': ('window = {h = 0.717, aspect = 724 / 516,', 'window = {h = 0.717, aspect = 1.85,'),
@@ -487,8 +574,50 @@ LUAU_MUTANTS = {
     'text under 19 px on a phone': ('local function text(capPct: number, fh: number): number return math.max(M.MinText,', 'local function text(capPct: number, fh: number): number return math.max(12,'),
     'the zone buttons inside the window': ('local railX = win.x + winW + railGap', 'local railX = win.x + winW - 60'),
     'the zones title not bigger': ('local titleSize = math.clamp(round(h * 0.063), 30, 46)', 'local titleSize = math.clamp(round(h * 0.053), 26, 40)'),
-    'the CLAIM button under 44 px': ('local rButton = math.max(M.MinTap, round(h * 0.062))', 'local rButton = round(h * 0.05)'),
+    'the potion rail keeps the picture pitch (icons over the words)': ('local railPitch = math.max(round(S.rail.pitch / 100 * winH), railSlotH + 2)', 'local railPitch = round(S.rail.pitch / 100 * winH)'),
+    'the potion rail runs off a short screen': ('    if (railCount - 1) * railPitch + railSlotH > railRoom then\n', '    if false then\n'),
+    'the potion rail icon fills the slot': ('math.min(math.max(M.MinTap, first.h - railLabel - 2), railSlotH - railLabel - 2))', 'math.max(M.MinTap, first.h - railLabel - 2))'),
+    'the CLAIM button under 44 px':('local rButton = math.max(M.MinTap, round(h * 0.062))', 'local rButton = round(h * 0.05)'),
+    'BD-1459: no rail words on a phone': ('local iconText = if narrow then M.SmallText else M.MinText', 'local iconText = if narrow then 0 else M.MinText'),
+    'BD-1459: card names under 14 px': ('    size = fit(text, M.SmallText)\n', '    size = fit(text, 10)\n'),
+    'BD-1459: the full name squeezed before the short name': ('local size = fit(full, M.MinText)', 'local size = fit(full, M.SmallText)'),
+    'BD-1459: wide zone buttons on a phone (cards under 44 px)': ('local zoneW = if narrow then math.max(88,', 'local zoneW = if false then math.max(88,'),
 }
+
+
+FRAME_MUTANTS = {  # BD-1455, applied to src/shared/SaeFrameRules.luau
+    'the shop rail never squeezes (Potions off the bottom)': ('    local squeezed = railH > guiH - 8\n', '    local squeezed = false\n'),
+    'the squeezed rail keeps its 44 px icons': ('        icon = math.max(R.MinRailIcon, slotH - labelSize - 2)\n', ''),
+}
+
+
+SHOP_PAGE_MUTANTS = {  # BD-1457, applied to src/shared/SaeFrameRules.luau; the slice 1 Luau checks must fail
+    'a trail above the level can be bought': ('            elseif tab == "trails" and (item.level or 1) > (d.level or 1) then "locked" else "buy"', '            else "buy"'),
+    'four cards a page': ('R.PerPage = 3', 'R.PerPage = 4'),
+    'the worn card says Wear': ('    if entry.state == "equipped" then return "Wearing" end\n', ''),
+    'a free trail shows a 0 price': ('price = if state == "buy" and type(item.price) == "number" and item.price > 0 then item.price else nil', 'price = if state == "buy" then item.price else nil'),
+    'the page arrow on the X': ('    return {x = closeX - 8 - R.MinTap,', '    return {x = closeX - 8,'),
+}
+
+
+def shop_page_mutants(runner):
+    frame = read('src/shared/SaeFrameRules.luau')
+    kit2 = '(function()\n' + read('src/shared/ShopKit2.luau').replace('export type', 'type') + '\nend)()\n'
+    survived = []
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'sae_frame_mutant.luau'
+        for name, (old, new) in SHOP_PAGE_MUTANTS.items():
+            assert old in frame, f'shop page mutant {name!r}: the text is not in SaeFrameRules'
+            bad = '(function()\n' + frame.replace(old, new, 1).replace('export type', 'type') + '\nend)()\n'
+            path.write_text('local R=' + bad + 'local K=' + kit2 + LUAU, encoding='utf-8')
+            r = subprocess.run([runner, str(path)], capture_output=True, text=True, encoding='utf-8')
+            if r.returncode == 0 and 'sae frame passed' in r.stdout:
+                survived.append(name)
+    if survived:
+        print('sae frame: SHOP PAGE MUTANTS SURVIVED:\n' + '\n'.join(survived))
+        return False
+    print(f'sae frame: {len(SHOP_PAGE_MUTANTS)} shop page mutants caught')
+    return True
 
 
 def run_luau2(runner, rules_text):
@@ -541,6 +670,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     scan()
     measure()
+    if not args.no_mutants and not shop_page_mutants(args.runner):  # BD-1457
+        sys.exit(1)
     if not slice2(args.runner, not args.no_mutants):
         sys.exit(1)
     with tempfile.TemporaryDirectory() as tmp:
@@ -553,3 +684,18 @@ if __name__ == '__main__':
         if result.returncode or 'passed' not in result.stdout:
             print(result.stderr)
             sys.exit(1)
+        # BD-1455: the Crystal Shop rail on a short canvas (Studio 667 x 375 under the top bar: Potions ran off the bottom)
+        if not args.no_mutants:
+            frame = read('src/shared/SaeFrameRules.luau')
+            survived = []
+            for name, (old, new) in FRAME_MUTANTS.items():
+                assert old in frame, f'frame mutant {name!r}: the text is not in SaeFrameRules'
+                bad = '(function()\n' + frame.replace(old, new, 1).replace('export type', 'type') + '\nend)()\n'
+                path.write_text('local R=' + bad + 'local K=' + module('src/shared/ShopKit2.luau') + LUAU, encoding='utf-8')
+                r = subprocess.run([args.runner, str(path)], capture_output=True, text=True, encoding='utf-8')
+                if r.returncode == 0 and 'passed' in r.stdout:
+                    survived.append(name)
+            if survived:
+                print('sae frame: MUTANTS SURVIVED:\n' + '\n'.join(survived))
+                sys.exit(1)
+            print(f'sae frame: {len(FRAME_MUTANTS)} rail mutants caught')

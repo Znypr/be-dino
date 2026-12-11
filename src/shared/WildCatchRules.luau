@@ -114,9 +114,63 @@ function R.display(n: any): number
     return math.floor((n :: number) + 0.5)
 end
 
--- Your own word: hatched / old dinos are Normal, the BIG trait is Big (docs/261 s2.5; equipping a caught word is slice 3).
-function R.playerWord(big: any): string
+-- Your own word: hatched / old dinos are Normal, the BIG trait is Big (docs/261 s2.5). BD-1448 (slice 3, Config.WildCatchEquipSizeEnabled):
+-- an equipped caught copy plays its own word (sizeTag = the character's SizeTag attribute, set by the server only with the flag on), so a
+-- Big Raptor catch starts at 65 x 1.2 = 78. Anything that is not a valid word falls back to today's Normal / Big.
+function R.playerWord(big: any, sizeTag: any): string
+    if R.validWord(sizeTag) then return sizeTag :: string end
     return if big == true then "big" else "normal"
+end
+
+-- BD-1448: the server's check before it stores an equipped word. instances = the DinosaurIdentity sidecar's `instances`; true only when
+-- it still holds a CAUGHT plain copy of speciesId with exactly that word (a client can never claim a word it did not catch; a copy fused
+-- away or let go takes its word with it).
+function R.ownsCaughtWord(instances: any, speciesId: any, word: any): boolean
+    if typeof(instances) ~= "table" or typeof(speciesId) ~= "string" or not R.validWord(word) then return false end
+    for _, d in instances do
+        if typeof(d) == "table" and d.speciesId == speciesId and d.sizeTag == word and (d.stage == nil or d.stage == "base")
+            and typeof(d.origin) == "table" and d.origin.kind == "catch" then
+            return true
+        end
+    end
+    return false
+end
+
+-- BD-1448: the shape check of the optional size word on the equip remote (before any profile read). nil = an ordinary equip.
+function R.equipWordShape(word: any): boolean
+    return word == nil or (typeof(word) == "string" and #word <= 12 and R.validWord(word))
+end
+
+-- BD-1452: THE size number of a player's dino, the one helper the server catch step (WildCatchService), the tags (WildTagClient) and
+-- the My Dinos card share so they can never drift: base x word x DRAWN growth (HubScaleRules.drawnGrowthScale, so SmallSpawnScale counts).
+-- cfg = Config (SpeciesRarities, SmallSpawnEnabled, SmallSpawnScale); hub = the HubScaleRules module, passed in so this file stays pure.
+function R.playerNumber(speciesId: any, word: any, growthScore: any, cfg: any, hub: any): number
+    local c = if typeof(cfg) == "table" then cfg else {}
+    local drawn = if typeof(hub) == "table" then hub.drawnGrowthScale(growthScore, c.SmallSpawnEnabled == true, c.SmallSpawnScale) else 1
+    return R.display(R.sizeNumber(R.baseNumber(speciesId, c.SpeciesRarities), word, drawn))
+end
+
+-- BD-1452 (QA: the card said 78, the run starts at 47 with small spawn): the short card text of a copy = its word and the number a run
+-- really starts at ("Big 47" in the playtest, "Big 78" without small spawn), or nil for a junk word.
+function R.startLabel(speciesId: any, word: any, cfg: any, hub: any): string?
+    if not R.validWord(word) then return nil end
+    return R.tagText(word, R.playerNumber(speciesId, word, 0, cfg, hub))
+end
+
+-- BD-1452: the size word of a listed copy: a caught copy's own word, else Big for the BIG trait, else Normal (docs/261 s2.5).
+function R.copyWord(d: any): string
+    if typeof(d) ~= "table" then return "normal" end
+    return R.playerWord(d.big == true, d.sizeTag)
+end
+
+-- BD-1448 (docs/261 s2.2 "body follows the number"): the drawn body of an equipped word is word multiplier x drawn growth, capped at
+-- today's largest drawn size (growth 4 x BIG 1.2 = 4.8) so camera, collider, movement and vegetation rules stay inside what is verified;
+-- only a Gigantic / Jurassic dino near full growth reaches the cap (its number keeps growing).
+R.MaxBodyScale = 4.8
+function R.bodyScale(word: any, drawnGrowth: any): number
+    local m = if R.validWord(word) then R.Multiplier[word] else 1
+    local g = if finite(drawnGrowth) and (drawnGrowth :: number) > 0 then drawnGrowth :: number else 1
+    return math.min(R.MaxBodyScale, m * g)
 end
 
 function R.canCatch(mine: any, theirs: any): boolean

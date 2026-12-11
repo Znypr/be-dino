@@ -15,11 +15,13 @@ M.StageRank = {base = 0, gold = 1, emerald = 2, diamond = 3}
 -- Sheet order. Every key must exist in Sel.SortKeys (verified offline).
 M.SortKeys = {"rarest", "recent", "color", "pattern", "species"}
 M.SortLabels = {rarest = "Rarest", recent = "Newest", color = "Color", pattern = "Pattern", species = "Species"}
--- Filter groups in sheet order. Every field must exist in Sel.FilterFields. shiny/big are single "yes" chips.
-M.FilterGroups = {"colorId", "patternId", "mutationId", "shiny", "big", "stageId"}
-local FIELD = {stageId = "stage"}
-M.GroupLabels = {colorId = "Color", patternId = "Pattern", mutationId = "Mutation", shiny = "Shiny", big = "BIG",
-    stageId = "Stage"}
+-- Filter groups in sheet order. Every field must exist in Sel.FilterFields. shiny is a single "yes" chip.
+-- BD-1452 (QA: two size filters): ONE "Size" row (field Sel sizeWord): a caught copy's word, an egg copy with the BIG trait = Big, else
+-- Normal. The separate BIG chip is gone; the row lists only the words the player owns (Tiny, Small, Normal, Big ...).
+M.FilterGroups = {"colorId", "patternId", "mutationId", "shiny", "size", "stageId"}
+local FIELD = {stageId = "stage", size = "sizeWord"}
+M.GroupLabels = {colorId = "Color", patternId = "Pattern", mutationId = "Mutation", shiny = "Shiny", stageId = "Stage", size = "Size"}
+local Wild = require(script.Parent.WildCatchRules) -- BD-1448: words and numbers of caught copies (pure rules)
 
 function M.field(group: string): string return FIELD[group] or group end
 
@@ -51,7 +53,16 @@ function M.equipRequest(d)
     if type(d) ~= "table" or type(d.speciesId) ~= "string" then return nil end
     local key = M.variantKey(d)
     if key == nil and d.stage == "base" then key = M.PlainKey end
-    return {speciesId = d.speciesId, variantKey = key}
+    -- BD-1448: a caught plain copy also sends its size word; the server checks the word against its own identity record.
+    local word = if key == M.PlainKey and Wild.validWord(d.sizeTag) then d.sizeTag else nil
+    return {speciesId = d.speciesId, variantKey = key, sizeTag = word}
+end
+
+-- BD-1448 / BD-1452: "Big 47" for a caught copy: its word and the number a run REALLY starts at (WildCatchRules.playerNumber at growth 0,
+-- the same helper as the catch step and the tags, so small spawn counts), nil for every other dino. cfg = Config, hub = HubScaleRules.
+function M.sizeLabel(d, cfg, hub): string?
+    if type(d) ~= "table" or not Wild.validWord(d.sizeTag) then return nil end
+    return Wild.startLabel(d.speciesId, d.sizeTag, cfg, hub)
 end
 
 -- Server-side mirror used by the offline check: a key is only equippable when the collection entry owns it.
@@ -78,9 +89,16 @@ function M.equippedId(list, attrs): string?
     if type(attrs) ~= "table" then return nil end
     for _, d in list do if matchesKeyed(d, attrs) then return d.instanceId end end
     if attrs.genes == nil and attrs.shiny ~= true and attrs.big ~= true then
+        -- BD-1448: attrs.sizeTag (EquippedSizeTag) tags the caught copy with that word; without one a copy with no word goes first.
+        local wanted = if Wild.validWord(attrs.sizeTag) then attrs.sizeTag else nil
+        local fallback: string? = nil
         for _, d in list do
-            if d.speciesId == attrs.speciesId and not M.variantKey(d) then return d.instanceId end
+            if d.speciesId == attrs.speciesId and not M.variantKey(d) then
+                if d.sizeTag == wanted then return d.instanceId end
+                if wanted == nil and fallback == nil then fallback = d.instanceId end
+            end
         end
+        return fallback
     end
     return nil
 end
@@ -108,8 +126,10 @@ function M.options(list, catalog)
     local o = Sel.filterOptions(list, catalog)
     local result: {[string]: {any}} = {
         colorId = o.colorId, patternId = o.patternId, stageId = o.stage,
-        shiny = {true}, big = {true}, mutationId = {},
+        shiny = {true}, mutationId = {},
+        size = {}, -- BD-1452: owned size words (BIG trait = Big, none = Normal), smallest first
     }
+    for _, word in Wild.Words do if table.find(o.sizeWord or {}, word) then table.insert(result.size, word) end end
     -- Mutation chips: real mutations only ("none" is every other dino and adds nothing).
     for _, id in o.mutationId do if id ~= "none" then table.insert(result.mutationId, id) end end
     -- Stage order, not alphabet.
@@ -119,8 +139,8 @@ end
 
 function M.valueName(group: string, value, catalog): string
     if group == "shiny" then return "Shiny" end
-    if group == "big" then return "BIG" end
     if group == "stageId" then return Sel.stageTitle(value) end
+    if group == "size" then return Wild.WordNames[value] or tostring(value) end -- BD-1452: Tiny / Small / Normal / Big
     if group == "colorId" then return Sel.name(catalog, "colors", value) end
     if group == "patternId" then return Sel.name(catalog, "patterns", value) end
     if group == "mutationId" then return Sel.name(catalog, "mutations", value) end

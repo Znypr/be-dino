@@ -334,8 +334,9 @@ for _, win in windows do
 end
 
 -- ---- docs/232: the Fusion Menu body at four windows (body = the panel the menu really draws: 97% x 95% of the window, max 1180 x 680, minus the header) ----
-for _, win in {{1280, 720}, {1274, 481}, {667, 375}, {1920, 1080}} do
+for _, win in {{1280, 720}, {1274, 481}, {667, 375}, {667, 317}, {848, 365}, {1920, 1080}} do -- BD-1460: 667 x 375 and 848 x 423 under the 58 px Studio top bar
     for _, wide in {false, true} do
+        if wide and win[2] < 340 then continue end -- 667 x 317: the tier chips fit above the list (no wide row there; Studio QA 2026-12-11)
         local bodyW = math.floor(math.min(1180, win[1] * 0.97) - 16)
         local bodyH = math.floor(math.min(680, win[2] * 0.95) - (44 + 22))
         local tag = string.format("fusion %dx%d (body %dx%d) wide %s: ", win[1], win[2], bodyW, bodyH, tostring(wide))
@@ -361,9 +362,21 @@ for _, win in {{1280, 720}, {1274, 481}, {667, 375}, {1920, 1080}} do
         assert(lay.head.y + lay.head.h + gut == lay.slots.y and lay.slots.y + lay.slots.h + gut == lay.fill.y and lay.slots.h >= 100, tag .. "slot area 12 px between the heading and the buttons")
         for _, name in {"result", "guarantee", "odds", "note", "fuse"} do inside(lay[name], ri.w, ri.h, 0, tag .. name .. " inside the result panel with 12 px") end
         assert(lay.fuse.y + lay.fuse.h == ri.h and lay.fuse.h == big and lay.fuse.w == ri.w, tag .. "ONE full-width 48 px FUSE button at the foot")
-        assert(lay.note.y + lay.note.h + gut == lay.fuse.y, tag .. "the note is 12 px above FUSE")
-        assert(lay.result.y + lay.result.h + gut == lay.guarantee.y and lay.guarantee.y + lay.guarantee.h + gut == lay.odds.y, tag .. "result, guarantee, odds stacked 12 px apart")
-        assert(lay.odds.y + lay.odds.h + gut == lay.note.y and lay.odds.h >= 0, tag .. "odds list ends 12 px above the note (it scrolls)")
+        local F = Kit.Fusion
+        assert((ri.h < F.compactH) == (lay.compact == true), tag .. "BD-1460: a result panel under " .. F.compactH .. " px is the compact stack")
+        if lay.compact then
+            -- BD-1460 (Studio QA 2026-12-11 at 667 x 375): picture (badge on its corner, name under it), odds, the two-line note, 4 px apart
+            local g = F.compactGap
+            assert(lay.note.y + lay.note.h + g == lay.fuse.y and lay.note.h >= 2 * 14 + 4, tag .. "BD-1460: the note has two 14 px lines, 4 px above FUSE")
+            assert(lay.guarantee.h == 0 and lay.result.y == 0 and lay.result.h + g == lay.odds.y and lay.odds.y + lay.odds.h + g == lay.note.y, tag .. "BD-1460: picture, odds, note stacked 4 px apart")
+            assert(lay.odds.h >= F.minOdds, tag .. "BD-1460: the odds area holds the whole odds message (" .. lay.odds.h .. " px)")
+            assert(lay.result.h - F.nameH - 4 >= 24, tag .. "BD-1460: the picture keeps 24+ px over its name line (" .. lay.result.h .. " px card)")
+            assert(math.ceil(#"Odds are shown before you fuse" * 0.56 * 14) <= 2 * ri.w, tag .. "BD-1460: the calm note fits its two 14 px lines")
+        else
+            assert(lay.note.y + lay.note.h + gut == lay.fuse.y, tag .. "the note is 12 px above FUSE")
+            assert(lay.result.y + lay.result.h + gut == lay.guarantee.y and lay.guarantee.y + lay.guarantee.h + gut == lay.odds.y, tag .. "result, guarantee, odds stacked 12 px apart")
+            assert(lay.odds.y + lay.odds.h + gut == lay.note.y and lay.odds.h >= 0, tag .. "odds list ends 12 px above the note (it scrolls)")
+        end
         if bodyH >= 380 then assert(lay.odds.h >= 60 and lay.result.h >= 80, tag .. "odds and the result picture have room") end
         -- the real instances: panels, cream slot cards, dashed empty slots, grey small buttons, ONE green button, dark text >= 14 px
         local root = Instance.new("Frame")
@@ -491,6 +504,11 @@ def static_checks(read):
     assert 'if child:IsA("UIStroke") then child.Transparency = 1 end' in fus, 'ink text loses the outline stroke too'
     assert 'if L then L.card(parent, "Result", resultSize, UDim2.new()) else' in fus and '"tier_" .. stageId' in fus and 'TierBadge' in fus, 'the result is a cream card with the tier badge picture'
     assert 'Chip.apply(badge, C.text, nil, true)' in fus, 'flag off keeps the old result badge'
+    # ---- BD-1460 (Studio QA 2026-12-11 at 667 x 375): the compact result stack ----
+    assert 'resultBox(right, speciesId, state.targetStage, nil, false, if rl then rl.result else nil, compact)' in fus and 'local compact = rl ~= nil and rl.compact == true' in fus, 'the short result panel draws the compact result card'
+    assert 'if L and fixed and compact then' in fus and 'UDim2.fromOffset(4, 2), box' in fus and 'UDim2.new(1, -8, 0, picH), UDim2.fromOffset(4, 2)' in fus, 'compact: the NEW / tier badge sits on the picture corner, the picture fills the card above the name'
+    assert 'UDim2.fromOffset(0, 24), math.clamp(markH, 14, 80)' in fus, 'compact: the "?" is sized to the picture under the badge row, never squashed or over the badge'
+    assert 'if compact then guarantee.Visible = false end' in fus and 'if compact then math.min(56, rl.odds.h) else 56' in fus, 'compact: no separate guarantee row, the odds message fits its area'
     assert fus.count('C.accent, function') + len(re.findall(r'if L then GREY else C\.accent', fus)) >= 1, 'accent kept for the flag-off Fill button'
     for module in (eggs_new, idx_new):
         assert 'rbxassetid' not in module and 'Instance.new("ImageLabel")' not in module, 'no code-drawn art in the new screens'
@@ -614,6 +632,11 @@ MUTANTS = {
     'the rarity note is on the studs again': (U.POTIONP, 'Layout.chip(body, "Rarer potions show up less often."', 'Layout.text(body, "Rarer potions show up less often."'),
     'HudToybox moves a button': (U.HUDT, '    leap.Size = UDim2.fromOffset(leap.Size.X.Offset, H.height)', '    leap.Position = UDim2.fromOffset(0, 0)'),
     'the grid no longer scrolls': (PANELS, 'W.scroll(panel, UDim2.fromOffset(lay.grid.w', 'W.box(panel, UDim2.fromOffset(lay.grid.w'),
+    'BD-1460: a short result panel keeps the roomy stack (odds cut)': (U.KIT, '    if ri.h < F.compactH then\n', '    if false then\n'),
+    'BD-1460: the calm note back on one 20 px line': (U.KIT, 'layout.note = {x = 0, y = ri.h - big - g - F.noteH2, w = ri.w, h = F.noteH2}', 'layout.note = {x = 0, y = ri.h - big - g - F.noteH, w = ri.w, h = F.noteH}'),
+    'BD-1460: the picture eats the odds area': (U.KIT, 'math.min(math.floor((free - g) * 0.55), free - g - F.minOdds)', 'math.floor((free - g) * 0.8)'),
+    'BD-1460: the badge back on the title line': (U.FUSION, 'if L and fixed and compact then', 'if false then'),
+    'BD-1460: the guarantee row stays in the short stack': (U.FUSION, 'if compact then guarantee.Visible = false end', 'if false then guarantee.Visible = false end'),
 }
 
 
