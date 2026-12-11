@@ -17,6 +17,7 @@ The owner's guiding adjectives are **polished, satisfying, calm, bubbly, friendl
 - Feeling in one line: **calm, bubbly, friendly, a little magical** ([87](87-vision-and-feel-guide.md), owner 2026-10-15).
 - Five pillars ([87](87-vision-and-feel-guide.md)): cozy before flashy; bubbly and playful; readable at a glance; rewarding never harsh; handmade and consistent.
 - Keep distinct: food/growth points, catches (= run eggs), hatched dinosaurs, account XP, crystals, bonus nests ([AGENTS.md](../AGENTS.md)).
+- **Crystals come from the pens** while `CrystalPensEnabled` is on (playtest, OWNER 2026-12-11): runs pay no crystals; the best dinos earn in the player's pen by themselves, a one-time 50 starter gift, extra pen spots bought with crystals ([266](266-crystal-pens-economy.md)).
 
 ### 1.1 Vision answers (OWNER 2026-10-16, see [115](115-decisions-log.md))
 - **Hunting is each player's own choice, food alone must be enough.** The core loop is food, eggs, growing. Fighting or hunting other players stays ON for everyone (**paused, decide later (owner 2026-12-10)**: no fighting, no HP and nobody eaten in the playtest, BD-1427, docs/115); there is NO Peaceful opt-out (the 2026-10-16 "Peaceful must be easy to find" reading was a misread, ~~BD-421~~ SUPERSEDED, docs/115 OWNER CORRECTION). Instead, a player who only eats food must get enough growth, eggs and crystals, so nobody has to rely on eating others (balance audit and proposal: [131](131-food-only-progression-audit.md), BD-439).
