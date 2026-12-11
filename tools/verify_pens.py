@@ -338,6 +338,18 @@ def guards(t):
         problems.append('BD-1442: the time away is told privately on arrival')
     if 'crystals' in code_only(t['service']).replace('PenWelcomeCrystals', ''):
         problems.append('BD-1442: PenService never touches crystals itself')
+    # BD-1443 (docs/266 s4): real-size dinos welded to an anchored PenRoot (the client walks them), the size word sets the height, the
+    # labels are the client's (they fade), and the client roam / labels are cosmetic and flag-gated
+    for need in ('Ladder.dinoHeight(speciesId, 1) * (Wild.Multiplier[R.sizeWord(dino)] or 1)', 'weld.Name = "ResourceWeld"',
+                 'model:SetAttribute("PenCenter", base)', 'holder:SetAttribute("PenRig", rigged)'):
+        if need not in service:
+            problems.append('BD-1443: PenService pen dino shape: ' + need)
+    labels = (ROOT / 'src/client/PenLabels.client.luau').read_text(encoding='utf-8')
+    if 'if (Config :: any).CrystalPensEnabled ~= true or (Config :: any).CaveHub ~= true then return end' not in labels:
+        problems.append('BD-1443: PenLabels returns at once with the flag off')
+    animator = code_only((ROOT / 'src/client/LowPolyAnimator.client.luau').read_text(encoding='utf-8'))
+    if 'penRoam(rig, center, half, now, dt, amp > 0, mates)' not in animator or 'workspace:FindFirstChild("BeDinoPens")' not in animator:
+        problems.append('BD-1443: the pen roam stops with Reduce Motion and runs only while the pens exist')
     code = code_only(t['rules'] + t['part'] + t['service'])
     for banned in ('Robux', 'MarketplaceService', 'ProductId', 'PromptPurchase', 'DeveloperProduct', 'GetServerTimeNow', 'tick()'):
         if banned in code:
