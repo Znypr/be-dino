@@ -31,7 +31,7 @@ local hotbarOn = (Config :: any).RunHudV3Enabled == true and (Config :: any).Pho
 -- BD-1473 (LEAD review of #806): with the run HUD the catch toast is short, "Caught a Compy!" (no size word), and never cut off with "...":
 -- a name that would not fit the toast lane gives "Caught a dino!" (RunHudRules.catchTip; measured with TextService, room for "  x9").
 local RunHudRules: any = if hotbarOn then require(Shared:WaitForChild("RunHudRules")) else nil
-local function catchTip(speciesName: string): string
+local function laneFits(): ((string) -> boolean)?
     local pg = Players.LocalPlayer:FindFirstChild("PlayerGui")
     local hud = if pg then pg:FindFirstChild("BeDinoUI") else nil
     local lane = if hud then hud:GetAttribute("ToastLaneRect") else nil
@@ -44,7 +44,10 @@ local function catchTip(speciesName: string): string
             return w + 6 <= room -- + the text outline
         end
     end
-    return RunHudRules.catchTip(speciesName, fits)
+    return fits
+end
+local function catchTip(speciesName: string): string
+    return RunHudRules.catchTip(speciesName, laneFits())
 end
 local ARROW_MARGIN = 56
 
@@ -89,9 +92,9 @@ local function toasts(): any?
     return if ok and type(t) == "table" and t.layer ~= nil then t else nil -- only after Bootstrap attached the toast stack
 end
 
-local function notify(text: string, colour: Color3, key: string)
+local function notify(text: string, colour: Color3, key: string, icon: string?)
     local t = toasts()
-    if t then pcall(t.notify, text, colour, {key = key}) end
+    if t then pcall(t.notify, text, colour, {key = key, icon = icon}) end
 end
 
 -- ---------------------------------------------------------------- HUD: arrow + DINOS count
@@ -260,10 +263,20 @@ local function readNotes(character: Model)
     seenSeq = seq
     local text = character:GetAttribute("WildCatchNote")
     if typeof(text) ~= "string" then return end
-    local kind, word, species = string.match(text, "^(%a+)|(%a+)|([%w_]+)$")
+    -- BD-1471: an optional 4th field = the special trait (Diamond / Emerald / Gold / Shiny, sent only with WildCatchTraitsEnabled)
+    local kind, word, species, trait = string.match(text, "^(%a+)|(%a+)|([%w_]+)|?(%a*)$")
     if kind == "caught" then
         local name = Rules.speciesName(species, Config.SpeciesDisplayNames)
-        notify(if hotbarOn then catchTip(name) else Rules.caughtText(word, name), C.gold, if hotbarOn then "wild_catch_" .. species else "wild_catch") -- BD-1473: "x2" only for the same species
+        -- BD-1471: a Gold+ / Shiny catch gets ONE special toast INSTEAD of the plain one ("Caught a Gold Raptor!", the trait's own icon);
+        -- in the run HUD's lane a line that would not fit says "Caught a Gold dino!" (never two lines for one catch, never cut off)
+        local special = if traitsOn then Rules.traitCaughtText(trait, name) else nil
+        if special then
+            local fits = if hotbarOn then laneFits() else nil
+            if fits and not fits(special) then special = Rules.traitCaughtText(trait, "dino") end
+            notify(special :: string, C.gold, (if hotbarOn then "wild_catch_" .. species else "wild_catch") .. "_" .. trait, Rules.TraitIcons[trait])
+        else
+            notify(if hotbarOn then catchTip(name) else Rules.caughtText(word, name), C.gold, if hotbarOn then "wild_catch_" .. species else "wild_catch") -- BD-1473: "x2" only for the same species
+        end
         Sfx.play("pickup_hi")
         local n = character:GetAttribute("WildCatchCount")
         if Rules.bagFull(n) then notify(Rules.Notes.full, C.gold, "wild_full") end

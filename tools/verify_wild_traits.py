@@ -73,6 +73,7 @@ local Rules = @@RULES@@
 local ORDER = @@ORDER@@
 local RARITIES = @@RARITIES@@
 local NAMES = @@NAMES@@
+local NOTE = @@NOTE_PATTERN@@
 local function lcg(seed)
     local s = seed
     return {NextNumber = function(_, lo, hi)
@@ -268,6 +269,13 @@ for _, trait in R.CatchToastTraits do
     end
 end
 assert(names >= 4 * 20, "every species x every special trait checked")
+-- the client's note pattern (NOTE, read from WildTagClient): the plain note still parses, the 4th field is the trait
+local k, w, s, t = string.match("caught|big|compy", NOTE)
+assert(k == "caught" and w == "big" and s == "compy" and t == "", "a plain note: no trait")
+k, w, s, t = string.match("caught|small|pachycephalosaurus|gold", NOTE)
+assert(k == "caught" and w == "small" and s == "pachycephalosaurus" and t == "gold", "a Gold note: the trait")
+assert(string.match("caught|small|tyrannosaurus|shiny", NOTE) == "caught" and select(4, string.match("caught|small|tyrannosaurus|shiny", NOTE)) == "shiny", "a Shiny note")
+assert(R.traitCaughtText("", "Compy") == nil, "an empty trait = the plain toast")
 print("wild traits rules ok")
 '''
 
@@ -525,6 +533,11 @@ def luau(runner, script, marker):
     return out.returncode == 0 and marker in out.stdout, (out.stdout + out.stderr).strip()
 
 
+def note_pattern():
+    m = re.search(r'local kind, word, species, trait = string\.match\(text, ("[^"]+")\)', read(CLIENT))
+    return m.group(1) if m else '"MISSING NOTE PATTERN"'
+
+
 def head(rules_text=None, rare_text=None):
     s = HEAD
     for token, text in [('@@PC@@', wrapped(read('src/shared/ProgressionConfig.luau'))),
@@ -535,7 +548,8 @@ def head(rules_text=None, rare_text=None):
                         ('@@RULES@@', wrapped(rules_text if rules_text is not None else read(RULES))),
                         ('@@ORDER@@', config_block('SpeciesOrder')),
                         ('@@RARITIES@@', config_block('SpeciesRarities')),
-                        ('@@NAMES@@', config_block('SpeciesDisplayNames'))]:
+                        ('@@NAMES@@', config_block('SpeciesDisplayNames')),
+                        ('@@NOTE_PATTERN@@', note_pattern())]:
         s = s.replace(token, text)
     return s
 
@@ -577,7 +591,8 @@ MUTANTS = [
     ('Uncommon boosted', 'R.RareFrom = 3', 'R.RareFrom = 2'),
     ('boost breaks 100 %', 'out[i] = if i >= R.RareFrom then w * R.WeatherBoost else w * lowLeft / low', 'out[i] = if i >= R.RareFrom then w * R.WeatherBoost else w'),
     ('clear counts as weather', 'return typeof(weatherId) == "string" and weatherId ~= "" and weatherId ~= "clear"', 'return typeof(weatherId) == "string"'),
-    ('Shiny beats Gold', 'if validStage(traits.stage) then return traits.stage end\n    if traits.shiny == true then return "shiny" end', 'if traits.shiny == true then return "shiny" end\n    if validStage(traits.stage) then return traits.stage end'),
+    ('Shiny beats Gold', 'function R.tagTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if validStage(traits.stage) then return traits.stage end\n    if traits.shiny == true then return "shiny" end',
+     'function R.tagTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if traits.shiny == true then return "shiny" end\n    if validStage(traits.stage) then return traits.stage end'),
     ('forged stage kept', 'if validStage(c.stage) then out.stage = c.stage end', 'out.stage = c.stage'),
     ('truthy shiny', 'if c.shiny == true then out.shiny = true end', 'if c.shiny then out.shiny = true end'),
     ('genes unchecked', 'if valid and ok then out.genes = copy end', 'out.genes = g'),
@@ -743,7 +758,12 @@ def static_checks():
     client = read(CLIENT)
     for needle in ('local traitsOn = (Config :: any).%s == true' % FLAG, 'if not traitsOn or looked[model] then return end',
                    'LowPoly.tint(visual, genes)', 'Effects.create(root, nil, nil, nil, true)', 'Rules.TraitNames[trait]', 'Theme.ImageIds[Rules.TraitIcons[trait]]',
-                   'local TRAIT_PX = 18'):
+                   'local TRAIT_PX = 18',
+                   # BD-1471: one special toast instead of the plain one, its own key and the trait's icon, the lane fallback
+                   'string.match(text, "^(%a+)|(%a+)|([%w_]+)|?(%a*)$")',
+                   'local special = if traitsOn then Rules.traitCaughtText(trait, name) else nil',
+                   'if fits and not fits(special) then special = Rules.traitCaughtText(trait, "dino") end',
+                   '"_" .. trait, Rules.TraitIcons[trait])'):
         if needle not in client:
             errors.append('WildTagClient is missing ' + needle)
     if 'FireServer' in client or 'InvokeServer' in client:
