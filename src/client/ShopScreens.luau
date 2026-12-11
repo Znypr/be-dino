@@ -445,8 +445,18 @@ function Shop.render(name: string)
         local buyH=buttonH(57) -- BD-1103: BUY and CANCEL never touch, however big the 44 px floor makes them
         local toybox=Theme.Toybox and Theme.Toybox.Kit.ready(require(Shared.AssetSlots).Images,"card") and require(Shared.ToyboxShop).confirm(item.name,isTrail) or nil -- BD-1178 (docs/231): "Buy X?" and "Not now", same buttons
         if toybox then heading.Text=toybox.title end
-        button(body,if toybox then toybox.buy else (if isTrail then "BUY TRAIL" else "BUY AURA"),290,261,510,buyH,C.accent,function() transact(if isTrail then "buyTrail" else "buyAura",item.id) open("auras") end)
-        button(body,if toybox then toybox.cancel else "CANCEL",290,261+buyH+19,510,buttonH(45),if toybox then C.card else C.red,function() open("auras") end)
+        -- BD-1463 (Studio QA 2026-12-11, 667 x 375): stacked, CANCEL sat at y 338 of a 317 px canvas (only a scroll showed it). When the stack does not
+        -- fit the body that is on screen, BUY and CANCEL sit side by side, both as tall as BUY, on the bottom of the visible body.
+        local cancelH=buttonH(45)
+        local bodyH=require(script.Parent.ModalCompact).bodyHeight()
+        local stacked=261+buyH+19+cancelH<=bodyH
+        local rowY=if stacked then 261 else math.min(261,bodyH-buyH-6)
+        button(body,if toybox then toybox.buy else (if isTrail then "BUY TRAIL" else "BUY AURA"),290,rowY,if stacked then 510 else 250,buyH,C.accent,function() transact(if isTrail then "buyTrail" else "buyAura",item.id) open("auras") end)
+        if stacked then
+            button(body,if toybox then toybox.cancel else "CANCEL",290,261+buyH+19,510,cancelH,if toybox then C.card else C.red,function() open("auras") end)
+        else
+            button(body,if toybox then toybox.cancel else "CANCEL",550,rowY,250,buyH,if toybox then C.card else C.red,function() open("auras") end)
+        end
     elseif name=="auraInfo" then
         -- BD-1118 / BD-1144 (docs/202 R3, docs/213): the read-only details page behind the Info word of a price card. The name in its tier colour, the short
         -- lines of ShopPreview.infoLines with the rarity word coloured (RarityWord), a Back button and NO buy button: buying stays on auraConfirm.
