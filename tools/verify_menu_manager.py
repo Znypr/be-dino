@@ -65,6 +65,14 @@ check(R.MenuZ == MenuZ, "MenuManagerRules.MenuZ matches Bootstrap's ModalScrim Z
 for _, name in {"ModalScrim", "Toasts", "HatchUiLayer", "HatchTapCatcher", "RevealFlash"} do check(not R.isHudPiece(name), name .. " stays with a menu") end
 for _, name in {"PhoneHud", "GoalsPanel", "NextGoal", "HomeButton", "BuildBadge"} do check(R.isHudPiece(name), name .. " is HUD") end
 check(R.KeepGuis.BeDinoFusionUI and R.KeepGuis.HatchStoryboardUI, "the Fusion menu and the hatch stage are never hidden as HUD")
+-- BD-1458: the Gifts / Codes panel is a managed menu (Studio QA 2026-12-11: no tap-outside close, the HUD stayed around it)
+do
+    local on, shut, off = R.giftsState(true, true), R.giftsState(true, false), R.giftsState(false, true)
+    check(on.cover and on.veil and not on.button, "Gifts open: the cover (tap outside closes), the HUD hidden, its Codes button hidden")
+    check(not shut.cover and not shut.veil and shut.button, "Gifts shut: no cover, the HUD back, the Codes button back")
+    check(not off.cover and not off.veil and off.button, "flag off: the old Gifts panel (no cover, no veil)")
+    check(R.GiftsCover > 0 and R.GiftsCover < 1, "the cover dims the world but is not opaque")
+end
 -- tiles
 check(R.readableTile() * R.TileIconShare >= R.ReadableIcon, "a readable tile holds a 64 px icon")
 check(R.readableTile() <= 90, "the readable tile is not oversized")
@@ -142,6 +150,9 @@ print("LAYOUT_JSON {\"before\":" .. dump(a) .. ",\"after\":" .. dump(b) .. "}")
 '''
 
 MUTANTS = {
+    'Gifts: a tap outside does nothing': ('    return {cover = managed, veil = managed, button = not managed}', '    return {cover = false, veil = managed, button = not managed}'),
+    'Gifts: the HUD stays': ('    return {cover = managed, veil = managed, button = not managed}', '    return {cover = managed, veil = false, button = not managed}'),
+    'Gifts: managed with the flag off': ('    local managed = enabled and open\n', '    local managed = open\n'),
     'the hatch refuses nothing': ('if screen ~= R.HatchScreen then return "open" end', 'if true then return "open" end'),
     'any screen may interrupt the hatch': ('    if R.HatchFlow[name] then return "open" end\n', '    if name then return "open" end\n'),
     'Eggs is not a hatch step': ('R.HatchFlow = {hatch = true, eggs = true, batchSummary = true}', 'R.HatchFlow = {hatch = true, batchSummary = true}'),
@@ -210,6 +221,14 @@ def source_checks():
     for path, needle in wiring.items():
         if needle not in read(path):
             errors.append(path + ': missing the flag-keyed wiring: ' + needle)
+    gifts = read('src/client/GiftsPanel.client.luau')  # BD-1458: the Gifts panel joins the manager (flag-keyed)
+    for needle in ('local Manager = if Config.MenuManagerEnabled == true then require(Shared:WaitForChild("MenuManagerRules")) else nil',
+                   'coverButton.Activated:Connect(function() panel.Visible = false end)',
+                   'release = require(script.Parent:WaitForChild("MenuManager")).acquire(u)',
+                   'close.Activated:Connect(function() panel.Visible = false end)',
+                   'open.Visible = allowed and (Manager == nil or Manager.giftsState(true, panel.Visible).button)'):
+        if needle not in gifts:
+            errors.append('GiftsPanel BD-1458 wiring missing: ' + needle)
     hs = read('src/client/HatchStageWatch.client.luau')
     if 'hatchStageOn(Manage' not in hs or 'local Manage = (Config :: any).MenuManagerEnabled == true' not in hs:
         errors.append('HatchStageWatch keys the stage rule on the flag')
