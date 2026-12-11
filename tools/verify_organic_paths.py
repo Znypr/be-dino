@@ -214,11 +214,13 @@ for i, b in V3.CentreBeds do
 end
 for m = 1, #mouths do check((gapBeds[m] or 0) >= 1, "a bed between the trail mouths " .. mouths[m] .. " and " .. mouths[m % #mouths + 1]) end
 check(#V3.CentreBeds >= 10, "at least 10 centre beds")
--- 5. the centrepiece mesh: an existing published id, nothing new
-local entry, known = nil, false
+-- 5. the centrepiece mesh: none since BD-1470 (owner 2026-12-11 removed the egg statue); if one comes back it must reuse a published id
+local entry, known = nil, true
 for key, e in Gen.Landmarks do if e.site == "centre" then entry = e check(key == V3.Centrepiece.key, "centrepiece key matches WorldV3.Centrepiece") end end
-check(entry ~= nil and Gen.validId(entry.assetId), "a centrepiece landmark entry with a published id")
+check((entry == nil) == (V3.Centrepiece.key == nil), "a centrepiece key only with a centrepiece landmark entry")
 if entry then
+    known = false
+    check(Gen.validId(entry.assetId), "the centrepiece landmark entry has a published id")
     for _, group in {Gen.Assets, Gen.Food, Gen.Props} do
         for _, e in group or {} do if type(e) == "table" and e.assetId == entry.assetId then known = true end end
     end
