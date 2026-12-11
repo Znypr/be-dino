@@ -463,7 +463,9 @@ local function resultBox(parent: Frame, speciesId: string?, stageId: string, tra
             local who = Sel.name(catalog, "species", speciesId, "Dino")
             ink(W.label(box, (if recipe then recipe.name else "") .. " " .. who, UDim2.new(1, -8, 0, nameH), UDim2.new(0, 4, 1, -(nameH + 2)), 20, C.text)).Name = "ResultName"
         else
-            local mark = ink(W.label(box, "?", UDim2.new(1, 0, 0, picH), UDim2.fromOffset(0, 2), math.clamp(picH - 4, 14, 80), C.outline), "label")
+            -- the "?" fills the picture under the badge row (Studio 667 x 375: centred on the whole picture it sat on "GOLD")
+            local markH = math.max(picH - 22, 16)
+            local mark = ink(W.label(box, "?", UDim2.new(1, 0, 0, markH), UDim2.fromOffset(0, 24), math.clamp(markH, 14, 80), C.outline), "label")
             mark.Name = "ResultMark"
             ink(W.label(box, "Your new dino", UDim2.new(1, -8, 0, nameH), UDim2.new(0, 4, 1, -(nameH + 2)), 20, C.text)).Name = "ResultName"
         end

@@ -507,7 +507,7 @@ def static_checks(read):
     # ---- BD-1460 (Studio QA 2026-12-11 at 667 x 375): the compact result stack ----
     assert 'resultBox(right, speciesId, state.targetStage, nil, false, if rl then rl.result else nil, compact)' in fus and 'local compact = rl ~= nil and rl.compact == true' in fus, 'the short result panel draws the compact result card'
     assert 'if L and fixed and compact then' in fus and 'UDim2.fromOffset(4, 2), box' in fus and 'UDim2.new(1, -8, 0, picH), UDim2.fromOffset(4, 2)' in fus, 'compact: the NEW / tier badge sits on the picture corner, the picture fills the card above the name'
-    assert 'math.clamp(picH - 4, 14, 80)' in fus, 'compact: the "?" is sized to the picture, never squashed'
+    assert 'UDim2.fromOffset(0, 24), math.clamp(markH, 14, 80)' in fus, 'compact: the "?" is sized to the picture under the badge row, never squashed or over the badge'
     assert 'if compact then guarantee.Visible = false end' in fus and 'if compact then math.min(56, rl.odds.h) else 56' in fus, 'compact: no separate guarantee row, the odds message fits its area'
     assert fus.count('C.accent, function') + len(re.findall(r'if L then GREY else C\.accent', fus)) >= 1, 'accent kept for the flag-off Fill button'
     for module in (eggs_new, idx_new):
