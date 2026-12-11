@@ -33,6 +33,7 @@ FILES = {
     'eggs': 'src/server/ProfileEggs.luau', 'repo': 'src/server/ProfileRepository.luau', 'config': 'src/shared/Config.luau',
     'progression': 'src/server/ProgressionService.luau', 'boot': 'src/server/Bootstrap.server.luau', 'profiles': 'tools/release_profiles.py',
     'copy': 'src/shared/FtueCopy.luau', 'runcomplete': 'src/client/RunComplete.luau', 'cohesion': 'src/client/ScreensCohesion.luau',
+    'fx': 'src/client/PenIncomeFx.client.luau', 'hudboot': 'src/client/Bootstrap.client.luau', 'gain': 'src/client/CrystalGain.luau',
 }
 
 # docs/266 s5 (PROVISIONAL), written here independently of PenRules
@@ -423,7 +424,17 @@ def guards(t):
     # docs/266 s6.1 (LEAD 2026-12-11): the starter gift is told privately from every pen transaction; no red "full" line
     if 'PrivateState.set(player, "PenStarterGift", gift)' not in service or service.count('gifted(') != 4:
         problems.append('s6.1 A: the starter gift from refresh, tick refresh and collect is told privately (PenStarterGift)')
-    fx = (ROOT / 'src/client/PenIncomeFx.client.luau').read_text(encoding='utf-8')
+    fx = t['fx']
+    # BD-1475 (Studio 2026-12-11): the line never draws over a menu (it sat on the "Run Complete!" title); the crystal toast is the real gain only
+    if 'if menuWatch.anyOpen() then quiet = 0 else quiet += 0.2 end' not in fx or fx.count('waitForNoMenu()') != 2:
+        problems.append('BD-1474: the welcome / gift line waits while a menu is open')
+    if 'MenuWatch.watch(' not in fx or 'show(amount, text)' not in fx:
+        problems.append('BD-1474: welcome() shows through the menu wait')
+    if 'if not baselined then' not in t['gain'] or 'local baselined = synced()' not in t['gain'] or 'state.get("ProfileRevision") ~= nil' not in t['gain'] \
+            or 'crystalGain.observe(amount)' not in t['hudboot'] or 'if delta>0 then' not in t['hudboot']:
+        problems.append('BD-1474: no crystal toast on the first sync after join')
+    if '"+"..UIFormat.number(math.round(delta)).." Crystals"' not in t['hudboot']:
+        problems.append('BD-1474: the crystal toast is the gain only, with the kid number format')
     # slice 3: only the owner buys, through the one transaction, for the spot they saw; the prompt and the green line only when affordable
     for need in ('if plot.owner ~= player or os.clock() < (lastBuy[player] or 0) + 1 then return end', 'repository.buyPenSpot(player, view.spots + 1)',
                  'plot.buy.Enabled = view.canBuy == true', 'setAway(plot, if view.canBuy then R.moreRoomText(view.nextPrice) else nil)'):
@@ -506,6 +517,12 @@ MUTANTS = {
     'streak kept': ('eggs', '    if pensEconomy then outcome.crystals, friendBonus, streakBonus = 0, 0, 0 end', '    if pensEconomy then outcome.crystals, friendBonus = 0, 0 end'),
     'overflow kept': ('eggs', 'outcome.nestCrystals = if pensEconomy then 0 else (nestsEarned - granted) * Config.NestOverflowCrystals', 'outcome.nestCrystals = (nestsEarned - granted) * Config.NestOverflowCrystals'),
     'map crystals kept': ('progression', 'if GameConfig.CrystalPensEnabled~=true then task.spawn(crystalSpawns,repository) end', 'task.spawn(crystalSpawns,repository)'),
+    'line ignores open menus': ('fx', 'if menuWatch.anyOpen() then quiet = 0 else quiet += 0.2 end', 'quiet += 0.2'),
+    'gift line skips the wait': ('fx', '        waitForNoMenu()\n        show(amount, text)', '        show(amount, text)'),
+    'toast on the first sync': ('gain', '        if not baselined then\n            if synced() then baselined = true end\n            return 0\n        end\n', ''),
+    'baseline before the profile': ('gain', 'return state.get("ProfileRevision") ~= nil end', 'return true end'),
+    'toast for any rise': ('hudboot', '    if delta>0 then\n        Sfx.playAlias("crystal_reward")', '    if true then\n        Sfx.playAlias("crystal_reward")'),
+    'toast shows the raw number': ('hudboot', '"+"..UIFormat.number(math.round(delta)).." Crystals"', '"+"..math.round(amount).." Crystals"'),
     'Run Complete still shows crystals': ('runcomplete', 'noCrystals = Config.CrystalPensEnabled == true', 'noCrystals = false'),
 }
 RUN_SIDES = ('rules', 'part')
