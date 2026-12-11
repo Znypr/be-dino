@@ -31,6 +31,7 @@ Rules.Bed = {id = "", volume = 0.08, group = "ambience", fadeSeconds = 2.5}
 -- Show-off spot: the Heart pedestal (collider top = floor + 3.8, CaveProps.colliderHeight clamps 3.5 to 4 minus 0.2). A prompt there steps the player's dino onto the pedestal so everyone can admire it.
 Rules.ShowOff = {prompt = "Show off", promptDistance = 9, standHeight = 3.8, cooldown = 1.5}
 Rules.FxPartBudget = 6 -- dust volumes (1 Part per hole, carrying that hole's 2 Beams) + the gate glow anchor (BD-296: the 8 cylinder Parts are gone)
+if Layout.homesOn() then Rules.FxPartBudget += #Layout.Homes.skylights end -- BD-1437: the homes room's 3 skylights (only with the room on)
 -- Cave-only look (applied only while the player is inside the hub, restored on leaving; nothing here touches the island).
 Rules.Look = {
     -- BD-398: a lit cave, not a bright hall: low warm-dim ambient, lower Lighting.Brightness and exposure; the lamps and shafts are the main lights
@@ -41,6 +42,10 @@ Rules.Look = {
     grade = {brightness = -0.05, contrast = 0.08, saturation = 0.05, tint = {255, 226, 196}}, -- one soft shared warm grade warms the props, clear not milky (saturation >= 0) (MeshPart.Color is ignored on textured meshes)
     blendSeconds = 0.8,
 }
+-- BD-1437 look pass (lead gate on #770: "too dark ... bright, calm feel like the reference"): inside the homes room the cave look blends
+-- further to this brighter, even look (higher ambient, less exposure cut). Only exists with the room on (CrystalPensEnabled).
+Rules.HomesLook = {ambient = {120, 108, 94}, outdoorAmbient = {112, 102, 90}, exposure = -0.1}
+function Rules.homesAt(x: number, z: number): boolean return Layout.homesAreaAt(x, z, 0) end
 Rules.EnterNorm, Rules.LeaveNorm = 1.0, 1.12 -- floor-blob norm (hysteresis) for "inside the hub"
 
 local FY = Layout.FloorY
@@ -89,7 +94,10 @@ function Rules.get(): any
             add(owner, entry.x, FY + 7, entry.z, Rules.FillColor, 22, 0.8)
         elseif owner == "homes" then
             -- BD-1437: the homes room's fills, high and wide so the pens and the signs read at the game camera
-            add(owner, entry.x, FY + 18, entry.z, Rules.FillColor, 60, 1.35)
+            add(owner, entry.x, FY + 22, entry.z, Rules.FillColor, 56, 1.6)
+        elseif owner == "homes_arch" then
+            -- BD-1437 look pass: the lamp at the PENS arch, so the tunnel mouth reads from the hub
+            add(owner, entry.x, FY + 12, entry.z, Rules.ArchLight.color, 34, 1.4)
         elseif owner == "forge" then
             add(owner, fusion.x, FY + 3, fusion.z, Rules.ForgeColor, 24, Rules.Forge.base, {pulse = true})
         elseif owner == "gate" then
