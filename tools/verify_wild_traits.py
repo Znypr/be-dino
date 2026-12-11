@@ -624,7 +624,7 @@ IDENTITY_MUTANTS = [
 E2E_MUTANTS = [
     ('stage ignored', 'local stage = if traitsOn then c.stage else nil', 'local stage = nil'),
     ('stage credits base too', 'entry[stage] = (if typeof(have) == "number" then have else 0) + 1', 'entry[stage] = (if typeof(have) == "number" then have else 0) + 1 entry.base += 1'),
-    ('traits unchecked', 'local kept = W.settlementList(wildCatches, "ManualExit", if traitsOn then {genesValid = EggGenetics.valid} else nil)',
+    ('traits unchecked', 'local kept = W.settlementList(wildCatches, "ManualExit", if traitsOn then {genesValid = EggGenetics.valid} else nil, if slice6On then true else nil)',
      'local kept = wildCatches'),
 ]
 

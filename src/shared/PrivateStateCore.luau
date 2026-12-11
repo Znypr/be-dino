@@ -29,6 +29,7 @@ local PRIVATE = {
     "LastChestBig", "LastChestShiny", "LastChestFailed", "LastChestNewJson", "LastChestGenesJson", "LastChestRewardText", "LastChestEventMutation",
     "LastClaimedChestId", "LastSettledRunId", "LastRewardText", "LastRunCrystals", "LastRunCrystalBox", "LastRunEggCount", "LastRunNestCount", "LastRunNestFull", "LastRunNestCrystals",
     "LastRunWildCatches", "LastRunWildNames", -- BD-1426: wild dinos kept from the last run (count) and their kid names ("Tiny Raptor, Small Compy"), only with Config.WildCatchEnabled
+    "CatchBestToday", "CatchBestDay", "RareCatches", -- BD-1477: the catch boards' values from the profile's catchBoard (best number banked today + its UTC day, Rare-and-up count), only with Config.CatchLoopSlice6Enabled
     -- BD-451 gifting core: the "You got a gift from <name>!" popup payload (JSON), empty string when nothing is waiting
     "GiftNoticeJson",
     -- owner-only multipliers and policy flags

@@ -20,28 +20,83 @@ local definitions={
     -- Robux Spent stays measured and stored; the cave hides its board (kid audience, Robux line: docs/115 LEAD decision 2026-10-16).
     {id="robux",attribute="RobuxSpent",title="ROBUX SPENT",color=Theme.Colors.blue,hiddenInCave=true},
 }
+-- BD-1477 (docs/261 slice 6, gap 10, Config.CatchLoopSlice6Enabled + WildCatchEnabled): "Best catch today" (the highest caught number banked
+-- today, one OrderedDataStore per UTC day) and "Rare catches" (Rare-and-up dinos banked ever), from the additive profile field catchBoard
+-- (credited by the run settlement). They take the cave's first two board spots and the middle one; LEAD: play time keeps publishing but
+-- its cave board makes room (three spots exist, catching is the game now). Off = the definitions above exactly.
+local catchBoardsOn=(Config::any).CatchLoopSlice6Enabled==true and (Config::any).WildCatchEnabled==true
+if catchBoardsOn then
+    table.insert(definitions,1,{id="bestCatch",attribute="CatchBestToday",title="BEST CATCH TODAY",color=Theme.Colors.accent,daily=true,store="_d"})
+    table.insert(definitions,2,{id="rareCatches",attribute="RareCatches",title="RARE CATCHES",color=Theme.Colors.gold,store="_v1"})
+    for _,definition in definitions do if definition.id=="playSeconds" then definition.hiddenInCave=true end end
+end
+local function boardDay(): number return math.floor(os.time()/86400) end -- = WildCatchRules.boardDay (UTC days)
 -- Cave board look (docs/114 s6.1 band: warm, never pure black): wood frame, warm dark-brown panel, amber title, cream text.
 local CAVE_WOOD,CAVE_PANEL,CAVE_AMBER,CAVE_CREAM=Color3.fromRGB(122,84,52),Color3.fromRGB(104,72,50),Color3.fromRGB(255,190,90),Color3.fromRGB(255,236,190)
 local stores={}
+-- BD-1477: the store of a board; "Best catch today" has one OrderedDataStore per UTC day (a new day starts an empty board).
+local function storeFor(definition,day)
+    if not definition.daily then return stores[definition.id] end
+    local key=definition.id..":"..day
+    if not stores[key] then stores[key]=DataStoreService:GetOrderedDataStore(Config.ProfileDataStoreName.."_"..definition.id..definition.store..day) end
+    return stores[key]
+end
+-- BD-1477: a board's value for a player now (today's best is 0 once the day it was banked on is over).
+local function valueOf(player: Player,definition,day)
+    if definition.daily then
+        return if PrivateState.get(player,"CatchBestDay")==day then PrivateState.get(player,definition.attribute) or 0 else 0
+    end
+    return PrivateState.get(player,definition.attribute) or 0
+end
+-- BD-1477: the player list (leaderstats) shows the two catch boards' values; made once per player, updated in place.
+local function showStats(player: Player,day)
+    if not catchBoardsOn then return end
+    local folder=player:FindFirstChild("leaderstats")
+    if not folder then folder=Instance.new("Folder") folder.Name="leaderstats" folder.Parent=player end
+    for _,stat in {{"Best catch",valueOf(player,definitions[1],day)},{"Rare",valueOf(player,definitions[2],day)}} do
+        local v=folder:FindFirstChild(stat[1])
+        if not v then v=Instance.new("IntValue") v.Name=stat[1] v.Parent=folder end
+        (v::IntValue).Value=stat[2]
+    end
+end
+-- BD-1477: called after the profile synced (load, every settlement): the private values from catchBoard, the player list, and one gated publish
+-- (a value that did not rise writes nothing, BD-362), so a leave right after HOME cannot skip the new best.
+function Leaderboards.catchBoard(player: Player, board: any)
+    if not catchBoardsOn then return end
+    local W=require(game:GetService("ReplicatedStorage").Shared.WildCatchRules)
+    local day=boardDay()
+    local best,rare=W.boardView(board,day)
+    local changed=PrivateState.get(player,"CatchBestToday")~=best or PrivateState.get(player,"RareCatches")~=rare
+    PrivateState.set(player,"CatchBestToday",best)
+    PrivateState.set(player,"CatchBestDay",day)
+    PrivateState.set(player,"RareCatches",rare)
+    showStats(player,day)
+    if changed and (best>0 or rare>0) then task.spawn(Leaderboards.publish,player,nil) end
+end
 function Leaderboards.publish(player: Player, metrics)
     if not metrics and player:GetAttribute("ProfileState")~="Loaded" then return end
     names[player.UserId]=player.Name
     local userId,now,force=player.UserId,os.clock(),metrics~=nil -- metrics are passed on leave: write play time then even inside its throttle
+    local day=boardDay()
+    if not metrics then showStats(player,day) end -- BD-1477: a new UTC day shows 0 for today's best
     local pending=0
     for _,definition in definitions do
-        local value=if metrics then metrics[definition.id] else PrivateState.get(player,definition.attribute) or 0
+        if metrics and metrics[definition.id]==nil then continue end -- BD-1477: the catch boards were published at settlement (the leave metrics hold no catch values)
+        local value=if metrics then metrics[definition.id] else valueOf(player,definition,day)
+        local writeId=if definition.daily then definition.id..":"..day else definition.id -- BD-1477: a new day is a new board
         if preview then
             rows[definition.id]=rows[definition.id] or {}
             rows[definition.id][userId]=value
-        elseif Writes.shouldWrite(writeState,definition.id,userId,value,now,force) then
-            Writes.begin(writeState,definition.id,userId,now)
+        elseif Writes.shouldWrite(writeState,writeId,userId,value,now,force) then
+            Writes.begin(writeState,writeId,userId,now)
             pending+=1
-            -- the three boards write in parallel (a leave used to wait for three sequential UpdateAsync calls)
+            local store=storeFor(definition,day)
+            -- the boards write in parallel (a leave used to wait for three sequential UpdateAsync calls)
             task.spawn(function()
                 local ok,err=pcall(function()
-                    stores[definition.id]:UpdateAsync(tostring(userId),function(old) return math.max(old or 0,value) end)
+                    store:UpdateAsync(tostring(userId),function(old) return math.max(old or 0,value) end)
                 end)
-                if ok then Writes.succeeded(writeState,definition.id,userId,value)
+                if ok then Writes.succeeded(writeState,writeId,userId,value)
                 else warn("[Be Dino] leaderboard publish failed: "..tostring(err)) end
                 pending-=1
             end)
@@ -55,21 +110,23 @@ end
 local function displayValue(id: string,value: number): string
     if id=="rarest" then return Config.SpeciesRarityNames[value] or "Not ranked" end
     if id=="playSeconds" then return string.format("%dh %02dm",value//3600,(value%3600)//60) end
+    if id=="bestCatch" or id=="rareCatches" then return tostring(value) end -- BD-1477: a whole number (kid text, docs/72)
     return tostring(value).." R$"
 end
 local function refresh()
+    local day=boardDay()
     for _,definition in definitions do
+        local board=boards[definition.id]
+        if not board then continue end -- hidden in the cave: data still publishes, and its page is not read (BD-1477: no read for a board nobody sees)
         local page={}
         local ok=true
         if preview then
             for id,value in rows[definition.id] or {} do if value>0 then table.insert(page,{key=tostring(id),value=value}) end end
             table.sort(page,function(a,b) return if a.value==b.value then tonumber(a.key)<tonumber(b.key) else a.value>b.value end)
         else
-            ok=pcall(function() page=stores[definition.id]:GetSortedAsync(false,8,1):GetCurrentPage() end)
+            ok=pcall(function() page=storeFor(definition,day):GetSortedAsync(false,8,1):GetCurrentPage() end)
         end
-        local board=boards[definition.id]
-        if not board then continue end -- hidden in the cave: data still publishes above
-        board.Status.Text=if not ok then "Temporarily unavailable" elseif preview then "UNSAVED STUDIO PREVIEW" else "ALL-TIME"
+        board.Status.Text=if not ok then "Temporarily unavailable" elseif preview then "UNSAVED STUDIO PREVIEW" elseif definition.daily then "TODAY" else "ALL-TIME"
         for rank=1,8 do
             local entry=page[rank]
             local text=""
@@ -92,10 +149,10 @@ function Leaderboards.start()
     local hub=CaveHubLayout.hub(Config)
     local boardX,boardZ,boardGap=0,399,30
     local spots=if hub.enabled then CaveHubLayout.boardSpots() else nil -- BD-285 QA: an arc east of the Fame pad, away from the lava line
-    local spotOrder={1,3} -- two cave boards stand at the outer arc spots (the middle one stays open)
+    local spotOrder=if catchBoardsOn then {1,2,3} else {1,3} -- two cave boards stand at the outer arc spots (the middle one stays open); BD-1477: three with the catch boards
     local shown=0
     for i,definition in definitions do
-        if not preview then stores[definition.id]=DataStoreService:GetOrderedDataStore(Config.ProfileDataStoreName.."_"..definition.id..(definition.store or "_v1")) end
+        if not preview and not definition.daily then stores[definition.id]=DataStoreService:GetOrderedDataStore(Config.ProfileDataStoreName.."_"..definition.id..(definition.store or "_v1")) end
         if hub.enabled and definition.hiddenInCave then continue end
         shown+=1
         local part=Instance.new("Part")
