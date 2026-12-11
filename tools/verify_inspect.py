@@ -126,7 +126,7 @@ for _, key in M.SortKeys do assert(table.find(Sel.SortKeys, key) and M.SortLabel
 assert(Sel.SortNames.recent == "Newest" and M.SortLabels.recent == "Newest" and M.SortLabels.rarest == Sel.SortNames.rarest)
 local function ids(list) local r = {} for _, d in list do table.insert(r, d.instanceId) end return table.concat(r, ",") end
 local options = M.options(mine, cat)
-local samples = {colorId = "red", patternId = "03_round_spots", mutationId = "ember", shiny = true, big = true, stageId = "gold"}
+local samples = {colorId = "red", patternId = "03_round_spots", mutationId = "ember", shiny = true, size = "big", stageId = "gold"} -- BD-1452: BIG is Size Big
 assert(not table.find(M.FilterGroups, "conditionId") and options.conditionId == nil, "dinosaurs have no Condition filter")
 for group, value in samples do
     assert(table.find(options[group], value), "option present for " .. group)

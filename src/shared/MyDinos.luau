@@ -15,12 +15,12 @@ M.StageRank = {base = 0, gold = 1, emerald = 2, diamond = 3}
 -- Sheet order. Every key must exist in Sel.SortKeys (verified offline).
 M.SortKeys = {"rarest", "recent", "color", "pattern", "species"}
 M.SortLabels = {rarest = "Rarest", recent = "Newest", color = "Color", pattern = "Pattern", species = "Species"}
--- Filter groups in sheet order. Every field must exist in Sel.FilterFields. shiny/big are single "yes" chips.
--- BD-1448: "sizeTag" (label Size) lists only the words of caught copies the player owns, so the row is absent without catches / the flag.
-M.FilterGroups = {"colorId", "patternId", "mutationId", "shiny", "big", "stageId", "sizeTag"}
-local FIELD = {stageId = "stage"}
-M.GroupLabels = {colorId = "Color", patternId = "Pattern", mutationId = "Mutation", shiny = "Shiny", big = "BIG",
-    stageId = "Stage", sizeTag = "Size"}
+-- Filter groups in sheet order. Every field must exist in Sel.FilterFields. shiny is a single "yes" chip.
+-- BD-1452 (QA: two size filters): ONE "Size" row (field Sel sizeWord): a caught copy's word, an egg copy with the BIG trait = Big, else
+-- Normal. The separate BIG chip is gone; the row lists only the words the player owns (Tiny, Small, Normal, Big ...).
+M.FilterGroups = {"colorId", "patternId", "mutationId", "shiny", "size", "stageId"}
+local FIELD = {stageId = "stage", size = "sizeWord"}
+M.GroupLabels = {colorId = "Color", patternId = "Pattern", mutationId = "Mutation", shiny = "Shiny", stageId = "Stage", size = "Size"}
 local Wild = require(script.Parent.WildCatchRules) -- BD-1448: words and numbers of caught copies (pure rules)
 
 function M.field(group: string): string return FIELD[group] or group end
@@ -58,10 +58,11 @@ function M.equipRequest(d)
     return {speciesId = d.speciesId, variantKey = key, sizeTag = word}
 end
 
--- BD-1448: "Big 78" for a caught copy (its word and start number), nil for every other dino. rarities = Config.SpeciesRarities.
-function M.sizeLabel(d, rarities): string?
+-- BD-1448 / BD-1452: "Big 47" for a caught copy: its word and the number a run REALLY starts at (WildCatchRules.playerNumber at growth 0,
+-- the same helper as the catch step and the tags, so small spawn counts), nil for every other dino. cfg = Config, hub = HubScaleRules.
+function M.sizeLabel(d, cfg, hub): string?
     if type(d) ~= "table" or not Wild.validWord(d.sizeTag) then return nil end
-    return Wild.sizeLabel(d.sizeTag, Wild.baseNumber(d.speciesId, rarities))
+    return Wild.startLabel(d.speciesId, d.sizeTag, cfg, hub)
 end
 
 -- Server-side mirror used by the offline check: a key is only equippable when the collection entry owns it.
@@ -125,10 +126,10 @@ function M.options(list, catalog)
     local o = Sel.filterOptions(list, catalog)
     local result: {[string]: {any}} = {
         colorId = o.colorId, patternId = o.patternId, stageId = o.stage,
-        shiny = {true}, big = {true}, mutationId = {},
-        sizeTag = {}, -- BD-1448: owned caught words, Tiny .. Jurassic order
+        shiny = {true}, mutationId = {},
+        size = {}, -- BD-1452: owned size words (BIG trait = Big, none = Normal), smallest first
     }
-    for _, word in Wild.Words do if table.find(o.sizeTag or {}, word) then table.insert(result.sizeTag, word) end end
+    for _, word in Wild.Words do if table.find(o.sizeWord or {}, word) then table.insert(result.size, word) end end
     -- Mutation chips: real mutations only ("none" is every other dino and adds nothing).
     for _, id in o.mutationId do if id ~= "none" then table.insert(result.mutationId, id) end end
     -- Stage order, not alphabet.
@@ -138,9 +139,8 @@ end
 
 function M.valueName(group: string, value, catalog): string
     if group == "shiny" then return "Shiny" end
-    if group == "big" then return "BIG" end
     if group == "stageId" then return Sel.stageTitle(value) end
-    if group == "sizeTag" then return Wild.WordNames[value] or tostring(value) end -- BD-1448
+    if group == "size" then return Wild.WordNames[value] or tostring(value) end -- BD-1452: Tiny / Small / Normal / Big
     if group == "colorId" then return Sel.name(catalog, "colors", value) end
     if group == "patternId" then return Sel.name(catalog, "patterns", value) end
     if group == "mutationId" then return Sel.name(catalog, "mutations", value) end
