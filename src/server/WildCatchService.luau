@@ -27,7 +27,8 @@ function WildCatchService.takeForSettlement(runId: any, reason: any): {any}
     carried[runId], carriedAt[runId] = nil, nil
     -- BD-1465 (slice 5a): with Config.WildCatchTraitsEnabled each kept dino also carries its checked traits; off = slice 1 exactly
     local traits = if (Config :: any).WildCatchTraitsEnabled == true then {genesValid = require(ReplicatedStorage.Shared.EggGenetics).valid} else nil
-    return Rules.settlementList(list, reason, traits)
+    -- BD-1477 (slice 6): with Config.CatchLoopSlice6Enabled each kept dino also keeps its shown number and rare mark for the boards
+    return Rules.settlementList(list, reason, traits, if (Config :: any).CatchLoopSlice6Enabled == true then true else nil)
 end
 
 function WildCatchService.carriedCount(runId: any): number
@@ -108,6 +109,7 @@ function WildCatchService.start()
     -- BD-1465 (docs/261 slice 5a, Config.WildCatchTraitsEnabled): traits per spawn, featured species x2 inside their tier, the rotation
     -- biome's word row, the weather boost. Off = every branch that reads `traitsOn` is skipped: the same draws as slice 3.
     local traitsOn = (Config :: any).WildCatchTraitsEnabled == true
+    local slice6On = (Config :: any).CatchLoopSlice6Enabled == true -- BD-1477 (docs/261 slice 6): board marks + the "Catch a dino" goal
     local Genetics = if traitsOn then require(ReplicatedStorage.Shared.EggGenetics) else nil :: any
     local weatherRows = if traitsOn then require(ReplicatedStorage.Shared.ProgressionConfig).Weather else nil
     local Rotation = if traitsOn then require(ReplicatedStorage.Shared.BiomeRotation) else nil :: any
@@ -335,8 +337,14 @@ function WildCatchService.start()
                             if traitsOn and w.traits then -- BD-1465: the caught copy keeps its traits (checked again at settlement)
                                 kept.stage, kept.shiny, kept.mutationId, kept.genes = w.traits.stage, w.traits.shiny, w.traits.mutationId, w.traits.genes
                             end
+                            if slice6On then -- BD-1477: the boards' number and rare mark (checked again at settlement)
+                                kept.number, kept.rare = w.number, Rules.isRareCatch(w.rarity, (Config.SpeciesRarities :: any)[w.species])
+                            end
                             table.insert(list, kept)
                             carried[p.runId], carriedAt[p.runId] = list, os.clock()
+                            -- BD-1477: tutorial goal "Catch a dino", after the server catch (w.caught makes it once per wild dino; id-less, so
+                            -- it never fills the objective replay ring)
+                            if slice6On and Config.ObjectivesEnabled == true then require(script.Parent.ObjectiveService).record(p.player, "wild_caught", 1) end
                             local character = p.character :: Model
                             character:SetAttribute("WildCatchCount", #list)
                             -- BD-1471: a Gold / Emerald / Diamond / Shiny catch adds its trait as a 4th field (the client's special toast);

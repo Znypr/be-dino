@@ -609,6 +609,9 @@ local function syncAttributes(player: Player, profile: any)
     PrivateState.set(player, "PlaySeconds", profile.metrics.playSeconds)
     PrivateState.set(player, "RarestCaught", profile.metrics.rarest)
     PrivateState.set(player, "RobuxSpent", profile.metrics.robux)
+    if (Config :: any).CatchLoopSlice6Enabled == true and (Config :: any).WildCatchEnabled == true then -- BD-1477: the catch boards' values (catchBoard) + leaderstats
+        pcall(function() require(script.Parent.Leaderboards).catchBoard(player, profile.catchBoard) end)
+    end
     local eventMutation=if traits then ProgressionRules.item(ProgressionConfig.EventMutations,traits.mutationId) else ProgressionRules.eventMutation(collection[equippedId])
     player:SetAttribute("EquippedEventMutation",if eventMutation then eventMutation.id else "")
     PrivateState.set(player, "ActiveChestCount", #profile.eggs)

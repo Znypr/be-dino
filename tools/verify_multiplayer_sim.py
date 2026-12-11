@@ -151,7 +151,8 @@ STATIC = [
     ("src/server/ChestService.luau", r"CooldownMemory\.new\(120\)", "SetSettings throttle lives in UserId-keyed CooldownMemory that prunes itself (BD-363)"),
     ("src/server/ProfileRepository.luau", r"action==\"buyPerk\" and \(Config\.FastTravelPerk~=true or Config\.CaveHub~=true\)", "buyPerk is refused while the perk or cave flag is off"),
     ("src/server/RunLifecycle.luau", r"SetAttribute\(\"HubStation\", nil\)", "the public HubStation marker is cleared on respawn and run start"),
-    ("src/server/Leaderboards.luau", r"Writes\.shouldWrite\(writeState,definition\.id,userId", "leaderboard writes go through the per-user write gate"),
+    # BD-1477: the gate key is the board id (a daily board's key adds the UTC day: definition.id..":"..day)
+    ("src/server/Leaderboards.luau", r"local writeId=if definition\.daily then definition\.id\.\.\":\"\.\.day else definition\.id[\s\S]{0,200}Writes\.shouldWrite\(writeState,writeId,userId", "leaderboard writes go through the per-user write gate"),
     # BD-319 round 2: cross-player wiring that the offline cases above rely on.
     ("src/server/AdminService.luau", r"local function handle\(player: Player, action: any, a: any, b: any\): \(boolean, string\)\n    if admins\[player\] ~= true then return false, \"not_admin\" end", "the admin remote refuses non-admins before anything else"),
     ("src/server/AdminService.luau", r"admins\[player\] = nil lastRequest\[player\] = nil", "admin state is dropped when the player leaves"),

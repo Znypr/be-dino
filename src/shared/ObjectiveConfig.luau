@@ -37,18 +37,38 @@ local Catalogue = {
     {id = "D6", group = "daily", name = "Hatch Rare or better", event = "rare_hatched", goal = 1, reward = {crystals = 50}},
 }
 
-local byId = {}
-for _, entry in Catalogue do byId[entry.id] = entry end
+-- BD-1477 (docs/261 slice 6): the catch loop's two tutorial goals, FIRST in the tutorial order, only while Config.WildCatchEnabled and
+-- Config.CatchLoopSlice6Enabled are both true (flag off = the 23 rows above exactly, so nothing about a stored state changes).
+-- PROVISIONAL rewards in line with the neighbours (T1 "Eat 10 food" 10, T2 "Finish your first run" 20); crystals only, no new currency.
+-- "Catch a dino" counts at the server catch (WildCatchService), "Bring 3 dinos home" the dinos banked by a run settlement (ProfileEggs).
+local CatchGoals = {
+    {id = "T13", group = "tutorial", name = "Catch a dino", event = "wild_caught", goal = 1, reward = {crystals = 10}},
+    {id = "T14", group = "tutorial", name = "Bring 3 dinos home", event = "wild_kept", goal = 3, reward = {crystals = 20}},
+}
 
-return table.freeze({
+local function catchLoopOn(gameConfig: any): boolean
+    return typeof(gameConfig) == "table" and gameConfig.WildCatchEnabled == true and gameConfig.CatchLoopSlice6Enabled == true
+end
+
+local function make(withCatchGoals: boolean)
+    local rows = {}
+    if withCatchGoals then for _, entry in CatchGoals do table.insert(rows, entry) end end
+    for _, entry in Catalogue do table.insert(rows, entry) end
+    local byId = {}
+    for _, entry in rows do byId[entry.id] = entry end
+    return table.freeze({
     SchemaVersion = 1, -- profile.objectives.v. A stored value NEWER than this is never touched (rollback safety, docs/111).
-    Catalogue = table.freeze(Catalogue),
+    Catalogue = table.freeze(rows),
     ById = table.freeze(byId),
+    CatchGoalIds = table.freeze({"T13", "T14"}), -- BD-1477
+    CatchLoopOn = catchLoopOn, -- BD-1477: the gate (tools/verify_catch_slice6.py)
+    For = make, -- BD-1477: tests build the catalogue with or without the catch goals
     -- Event kinds the server may record (BD-074 wires the real gameplay hooks; BD-073 only accepts them).
     EventKinds = table.freeze({
         food_eaten = true, run_end = true, egg_hatched = true, dino_equipped = true, leap_used = true, potion_bought = true,
         level_reached = true, species_new = true, fusion_menu_opened = true, event_egg_caught = true, fusion_step_added = true,
         rare_hatched = true, patterns_found = true, colours_found = true, common_patterns_found = true, -- BD-1041
+        wild_caught = true, wild_kept = true, -- BD-1477 (only recorded while Config.CatchLoopSlice6Enabled is on)
     }),
     -- Windows come from the SERVER clock (os.time(), unix seconds, UTC): window = floor(now / seconds).
     Windows = table.freeze({
@@ -71,4 +91,9 @@ return table.freeze({
     -- ObjectiveAction remote limiter (fixed window per player), PROVISIONAL.
     RequestsPerWindow = 10,
     RateWindowSeconds = 10,
-})
+    })
+end
+
+-- The game's Config decides (a plain chunk outside Roblox, as the offline verifiers run this file, has no `script` Instance: no catch goals).
+local GameConfig: any = if typeof(script) == "Instance" then require(script.Parent.Config) else nil
+return make(catchLoopOn(GameConfig))

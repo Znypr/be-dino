@@ -110,11 +110,42 @@ function S.drawResults(d: any): GuiObject
     if caught > 0 then table.insert(rows, 1, {Copy.runCompleteDinosLabel, tostring(caught)}) end
     table.insert(rows, {"Level", tostring(math.floor(d.num("AccountLevel")))})
     if d.streak then table.insert(rows, {"Streak", string.match(d.streak, "%d+") or ""}) end
-    local cheer = Rects.tip(lay.left, factRows(facts, top, inner, lay.left.h, rows) + Kit.Gutter)
-    if cheer then -- the free room: the trophy and one cheer (style tile v2 board 6 "Great run!"); with catches the cheer names them
-        picture(facts, "trophy", cheer.picture)
-        local cheerText = if caughtNames ~= "" then caughtNames elseif (d.oops or 0) > 0 then Copy.runCheerDefeat else Copy.runCheer
-        Layout.text(facts, cheerText, size(cheer.line), pos(cheer.line), Kit.Type.heading, "value", Enum.TextXAlignment.Center).Name = "Cheer"
+    -- BD-1477 (docs/261 slice 6, Config.CatchLoopSlice6Enabled): the summary "You kept 4 dinos!" under the trophy and the kept names on a
+    -- smaller line under it, fitted to its width (Studio QA: "Tiny Pachycephalosaur" was cut off; never under the 14 px floor). The summary
+    -- says the count, so the "Dinos caught" row makes room (one job each); no room for both lines = the row stays and the cheer is the summary.
+    local Wild = if Config.CatchLoopSlice6Enabled == true then require(Shared.WildCatchRules) :: any else nil
+    local kept: string? = if Wild then Wild.keptText(caught) else nil
+    local two = nil
+    if kept then
+        local without = table.clone(rows)
+        table.remove(without, 1)
+        two = Rects.tipTwo(lay.left, top + Rects.rowsThatFit(lay.left.h, top, #without) * Rects.FactRowH + Kit.Gutter)
+        if two then rows = without end
+    end
+    -- Studio phone 667x375: no room for any tip, so the summary takes the "Dinos caught" row's place (full width, one line)
+    local keptRow = false
+    if kept and not two and not Rects.tip(lay.left, top + Rects.rowsThatFit(lay.left.h, top, #rows) * Rects.FactRowH + Kit.Gutter) then
+        table.remove(rows, 1)
+        Layout.text(facts, kept :: string, UDim2.fromOffset(inner, Rects.FactRowH), UDim2.fromOffset(Kit.PanelPad, top), Kit.Type.heading, "value", Enum.TextXAlignment.Center).Name = "Cheer"
+        top += Rects.FactRowH
+        keptRow = true
+    end
+    local cheerTop = factRows(facts, top, inner, lay.left.h, rows) + Kit.Gutter
+    if two then
+        picture(facts, "trophy", two.picture)
+        Layout.text(facts, kept :: string, size(two.line), pos(two.line), Kit.Type.heading, "value", Enum.TextXAlignment.Center).Name = "Cheer"
+        local TextService = game:GetService("TextService")
+        local names = Wild.fitRunNames(caughtNames, function(s: string): boolean
+            return TextService:GetTextSize(s, Kit.MinText, Enum.Font.FredokaOne, Vector2.new(10000, 100)).X <= two.sub.w
+        end)
+        if names ~= "" then Layout.text(facts, names, size(two.sub), pos(two.sub), Kit.Type.body, "label", Enum.TextXAlignment.Center).Name = "KeptNames" end
+    elseif not keptRow then
+        local cheer = Rects.tip(lay.left, cheerTop)
+        if cheer then -- the free room: the trophy and one cheer (style tile v2 board 6 "Great run!"); with catches the cheer names them
+            picture(facts, "trophy", cheer.picture)
+            local cheerText = if kept then kept elseif caughtNames ~= "" then caughtNames elseif (d.oops or 0) > 0 then Copy.runCheerDefeat else Copy.runCheer
+            Layout.text(facts, cheerText, size(cheer.line), pos(cheer.line), Kit.Type.heading, "value", Enum.TextXAlignment.Center).Name = "Cheer"
+        end
     end
     local eggs = Layout.panel(parent, "Eggs", size(lay.right), pos(lay.right))
     local waiting = if d.hasEggs then math.max(1, d.eggsWaiting or 0) else 0
