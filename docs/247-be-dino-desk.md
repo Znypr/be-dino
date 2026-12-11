@@ -15,7 +15,7 @@ everything we have as browsable grids, and records the owner's verdict per item.
 | World | vegetation, decoration and statues, food, cave, map pictures, newest first | `docs/evidence/*` folders by keyword |
 | UI kit | icons, kit pieces, buttons, cards, hatch pieces | `resources/ui/v2/*`, `build/hatch-mock/art` |
 | Screens | the newest HUD, menu, shop and hatch captures | `docs/evidence/*` folders by keyword |
-| Menus | proposal vs build per spec element, owner notes per element and free pins (BD-1301, below) | `docs/menu-specs/*`, checker reports |
+| Menus | proposal vs build per spec element, owner notes per element and free pins ([BD-1301](kanban/rows/BD-1301.md), below) | `docs/menu-specs/*`, checker reports |
 | Text and buttons | live specimens of the text styles (white word, dark label), outline weights and buttons, drawn with the game font | rendered in the app |
 
 `tools/desk_catalog.py` builds the catalog (one JSON on stdout); the app runs it on open and on Refresh. Adding a source = one line there.
@@ -50,5 +50,5 @@ elements saying whats wrong, so we get more specific changes for all menus".
 
 ## Not in v1
 
-- Uniform in-game captures of world models (trees, props, statues) with the portrait tool: v2 (same stage, model ids from docs/77).
+- Uniform in-game captures of world models (trees, props, statues) with the portrait tool: v2 (same stage, model ids from [docs/77](77-asset-registry.md)).
 - Side-by-side compare of two items, and sending a group straight to ChatGPT for critique.

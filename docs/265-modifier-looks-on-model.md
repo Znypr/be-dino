@@ -1,6 +1,6 @@
 # 265 Modifier looks on the dino model: Gold, Emerald, Diamond, Shiny, Rainbow, event mutations (BD-1399)
 
-Spec and look tests, 2026-12-10. Owner ask: how modifiers (shiny, gold, rainbow and other mutations) look on the 3D model itself, and how tiny and big read. Sizes are doc 263, name tags and text badges are doc 264. **No game code changed.** Studio results are look tests on the new AI-made Compy (`ServerStorage.CompyRig_Master`), not final art; final looks are made in Blender or by the owner. Taste kept: particle auras were "too 2D", untextured Neon shells "really poor" (docs [256](256-aura-fx-import-study.md), [258](258-anime-fx-research.md)); no paid tools or assets.
+Spec and look tests, 2026-12-10. Owner ask: how modifiers (shiny, gold, rainbow and other mutations) look on the 3D model itself, and how tiny and big read. Sizes are [doc 263](263-dino-sizes.md), name tags and text badges are [doc 264](264-name-tags-and-modifier-labels.md). **No game code changed.** Studio results are look tests on the new AI-made Compy (`ServerStorage.CompyRig_Master`), not final art; final looks are made in Blender or by the owner. Taste kept: particle auras were "too 2D", untextured Neon shells "really poor" (docs [256](256-aura-fx-import-study.md), [258](258-anime-fx-research.md)); no paid tools or assets.
 
 ## 0. Recommendation (first)
 
@@ -14,14 +14,14 @@ Spec and look tests, 2026-12-10. Owner ask: how modifiers (shiny, gold, rainbow 
 | Modifier | Where it is defined | Look on the model today | Notes |
 | --- | --- | --- | --- |
 | Fused tiers: Gold, Emerald, Diamond | `LowPolyTier.luau` (tint, Metal / Glass, reflectance, sheen, sparkle rate) | Baked into the low-poly texture, plus material and one low-rate sparkle emitter | Only for the old low-poly dinos. The new AI-made models (textured MeshParts) have **no tier look yet** |
-| Event mutations (7): Dewdrop, Charged, Frost, Seismic, Ember, Aurora, Blood Moon | `MutationLook.luau` (tint pull max 0.35, rim, glow, mist, spark), `FxRecipes.luau` (layered motif, ring, motes), `CosmeticVisuals.client.luau`, `MutationReveal.luau` (hatch), `MomentRim` (1.5 s rim on the own dino) | Soft body tint, point light, ground ring, motes, mist; hatch burst once | `MutationEffects.luau` and `CosmeticEffects.luau` are the old strips, kept for history. Docs 92 and 99 list the textures and the audit |
+| Event mutations (7): Dewdrop, Charged, Frost, Seismic, Ember, Aurora, Blood Moon | `MutationLook.luau` (tint pull max 0.35, rim, glow, mist, spark), `FxRecipes.luau` (layered motif, ring, motes), `CosmeticVisuals.client.luau`, `MutationReveal.luau` (hatch), `MomentRim` (1.5 s rim on the own dino) | Soft body tint, point light, ground ring, motes, mist; hatch burst once | `MutationEffects.luau` and `CosmeticEffects.luau` are the old strips, kept for history. [Docs 92](92-mutation-fx-brief.md) and 99 list the textures and the audit |
 | Shiny | `ShinyEffects.luau` (4 glint emitters on the body, cap 8 dinos), `CosmeticEffects` (8/s sparkles, old) | Small warm-white glints, 1.5 per second each | Not visible at phone distance |
 | BIG (1.2x) and the new size tags | Config, doc 263 | Scale only | Not mine |
 | Egg conditions: Cracked, Dirty, Normal, Rainbow, Astra | `ProgressionConfig.Conditions` | **Egg only, never on the dino** ([87](87-vision-and-feel-guide.md)) | "Rainbow" on a dino would be a new modifier, see section 4 |
 | Gene colours (16) and patterns | `ProgressionConfig`, CreatureGenes | The body texture itself | Base look, not a modifier |
 | Auras and trails | `FxRecipes`, `FxRig`, shop | Layered particles and ribbons | Cosmetics, not modifiers; the owner called particle auras too 2D |
 
-Doc 20 (Gold mutation test, 50 copies) is history; fusion is 6 Base to Gold, 3 to Emerald, 2 to Diamond ([90](90-fusion-ladder-v2.md)). Doc 35 says Gold and Diamond clones should "drop painted texture layers and use metal and glass treatment", which is exactly what loses the face (finding F2).
+[Doc 20](20-gold-mutation-test.md) (Gold mutation test, 50 copies) is history; fusion is 6 Base to Gold, 3 to Emerald, 2 to Diamond ([90](90-fusion-ladder-v2.md)). [Doc 35](35-event-mutations-and-visual-upgrade.md) says Gold and Diamond clones should "drop painted texture layers and use metal and glass treatment", which is exactly what loses the face (finding F2).
 
 ## 2. Benchmark (thin, honest)
 
@@ -86,17 +86,17 @@ Findings that decide the ranking:
 
 ## 6. Plan (kanban rows, spec first)
 
-BD-1399 (this spec), BD-1407 (gloss shell prototype, flag, rig weld, LOD cap, phone perf gate), BD-1408 (baked gold / emerald / diamond textures from Blender), BD-1409 (shiny rim pulse + head glints), BD-1410 (mutation rim, Aurora hue shell). All new flags off by default; profiles untouched (looks only read existing fields).
+[BD-1399](kanban/rows/BD-1399.md) (this spec), [BD-1407](kanban/rows/BD-1407.md) (gloss shell prototype, flag, rig weld, LOD cap, phone perf gate), [BD-1408](kanban/rows/BD-1408.md) (baked gold / emerald / diamond textures from Blender), [BD-1409](kanban/rows/BD-1409.md) (shiny rim pulse + head glints), [BD-1410](kanban/rows/BD-1410.md) (mutation rim, Aurora hue shell). All new flags off by default; profiles untouched (looks only read existing fields).
 
 ## 7. Not verified
 
-- Phone screens, real device frame rate, shell weld to a moving or animated rig, the Highlight count limit, and any look in Play mode. Captures are Edit-mode stills (sparkle and hue are single frames). Night, cave and volcano lighting not tested (readability gate BD-1331 still applies).
+- Phone screens, real device frame rate, shell weld to a moving or animated rig, the Highlight count limit, and any look in Play mode. Captures are Edit-mode stills (sparkle and hue are single frames). Night, cave and volcano lighting not tested (readability gate [BD-1331](kanban/rows/BD-1331.md) still applies).
 - Benchmark pictures of PS99, Adopt Me, Grow a Garden and Steal a Brainrot were not looked at; table in section 2 is from memory and thin web text.
 - No Blender baked-texture look was built (needs the species texture and an owner or Blender pass).
 
 ## 8. Open owner questions
 
-1. Is "Rainbow" a dino modifier (new, like PS99) or does it stay an egg condition only? **ANSWERED (LEAD 2026-12-10):** egg-only. Handbook s4.3 / BD-181: conditions are egg-only and a dino never shows one. Not a dino modifier.
+1. Is "Rainbow" a dino modifier (new, like PS99) or does it stay an egg condition only? **ANSWERED (LEAD 2026-12-10):** egg-only. Handbook s4.3 / [BD-181](kanban/rows/BD-0181.md): conditions are egg-only and a dino never shows one. Not a dino modifier.
 2. Is the gloss shell on top of the texture acceptable as the interim look until the baked gold, emerald and diamond textures exist? **ANSWERED (LEAD 2026-12-10):** YES, but gold must read gold (#FFD22B family), not olive. See section 9.
 
 ## 9. Gold fix (2026-12-10, lead ask "must read gold, not olive")
@@ -112,4 +112,4 @@ Cause of the olive: the G5 shell was a 22 % see-through **Metal** copy. The gree
 
 LEAD pick: **C** as the gold look; it is a palette swap of the approved art, not new art. In the test it ran in Studio with EditableImage; for the game the recoloured textures are made once offline (or in Blender) and uploaded as one texture set per species per tier, so nothing runs at play time. A (gold shell) stays the fallback for species whose gold texture is not made yet. Emerald and Diamond follow the same recolour route with their own ramps (not built yet). Not verified: play mode, phone, night/cave light.
 
-**Bound (BD-1424, 2026-12-11):** `python tools/gold_bake.py` bakes all 31 species (the 26 after slice 1 with `--soften 0.05`: each pixel 5 % toward its own grey, the lead's note), the textures are uploaded (registry `docs/evidence/roblox-uploads.json`), `tools/gold_bake_map.py` writes `tools/gold_bake_images.json`, `tools/gold_textures_module.py` generates `src/shared/GoldTextures.luau` from it (the unit test `tests/test_gold_textures.py` checks module == JSON). Behind `Config.GoldBakedTexturesEnabled` (off by default, on in the playtest profile): `LowPolyDinos.tint` at the Gold tier gives each part with a baked id its gold TextureID, SmoothPlastic, Reflectance 0.12, no Metal shell, no runtime bake; a species or part without an id keeps the gloss-shell look (fallback). Pictures: [evidence/2026-12-11-gold-bake](evidence/2026-12-11-gold-bake/).
+**Bound ([BD-1424](kanban/rows/BD-1424.md), 2026-12-11):** `python tools/gold_bake.py` bakes all 31 species (the 26 after slice 1 with `--soften 0.05`: each pixel 5 % toward its own grey, the lead's note), the textures are uploaded (registry `docs/evidence/roblox-uploads.json`), `tools/gold_bake_map.py` writes `tools/gold_bake_images.json`, `tools/gold_textures_module.py` generates `src/shared/GoldTextures.luau` from it (the unit test `tests/test_gold_textures.py` checks module == JSON). Behind `Config.GoldBakedTexturesEnabled` (off by default, on in the playtest profile): `LowPolyDinos.tint` at the Gold tier gives each part with a baked id its gold TextureID, SmoothPlastic, Reflectance 0.12, no Metal shell, no runtime bake; a species or part without an id keeps the gloss-shell look (fallback). Pictures: [evidence/2026-12-11-gold-bake](evidence/2026-12-11-gold-bake/).

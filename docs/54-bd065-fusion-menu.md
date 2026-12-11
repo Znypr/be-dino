@@ -3,7 +3,7 @@
 Implemented 2026-10-13 on `claude/bd-065-fusion-ui`, based on `18856b4` (main).
 Task status lives only in [Kanban](07-kanban.md). Owner intent is
 [the fusion specification](46-pattern-fusion-dino-identity-and-cosmetic-progression.md)
-sections 6–8. The server transaction it talks to is BD-057
+sections 6–8. The server transaction it talks to is [BD-057](kanban/rows/BD-0057.md)
 ([Phase 1](49-identity-fusion-phase1.md)); the `FusionAction` remote itself is built
 by a parallel task and **is not part of this change**.
 
@@ -13,7 +13,7 @@ phone yet (see [Verification pending](#verification-pending)).
 
 > **2026-10-15: the ladder is now 6 / 3 / 2 with an any-pattern Gold ([90](90-fusion-ladder-v2.md)); counts below are history.**
 >
-> **2026-10-14 update:** the recipe counts below are now 15 / 4 / 2 (Gold = 15 Base, Emerald = 4 Gold, Diamond = 2 Emerald; see [58](58-fusion-ladder-50-10-3.md)). The 10-Base text is the original BD-065 prototype; the menu reads counts from `FusionSelection.Stages`.
+> **2026-10-14 update:** the recipe counts below are now 15 / 4 / 2 (Gold = 15 Base, Emerald = 4 Gold, Diamond = 2 Emerald; see [58](58-fusion-ladder-50-10-3.md)). The 10-Base text is the original [BD-065](kanban/rows/BD-0065.md) prototype; the menu reads counts from `FusionSelection.Stages`.
 
 ## Owner rules this UI follows (2026-10-13)
 
@@ -60,7 +60,7 @@ module error can't break the main UI.
 | --- | --- |
 | `src/shared/FusionSelection.luau` | **Pure** logic, no Instances: display catalog, eligibility reasons, filters, sorts, plain-only auto-fill, histogram and badges, odds formatting with exact 100% sums, loss summary, retry-token handling, reveal sequence and Dino Details view model. |
 | `src/client/FusionMenu.luau` | The menu's own `ScreenGui` (`BeDinoFusionUI`, DisplayOrder 20, `DeviceSafeInsets`). Screens: browse, confirm, fusing/retry, reveal, resume, unavailable. Remote calls are wrapped in `pcall` with a 12 s timeout. |
-| `src/client/DinoDetails.luau` | BD-062 details panel for one individual dino. |
+| `src/client/DinoDetails.luau` | [BD-062](kanban/rows/BD-0062.md) details panel for one individual dino. |
 | `src/client/FusionWidgets.luau` | Relative-layout helpers in the existing style (FredokaOne, outlined text, `Theme.decorate`). Text scales with size constraints, and buttons are at least 44 px. |
 | `src/client/Bootstrap.client.luau` | **4-line hook:** a `pcall` require, plus a **PATTERN FUSION: 15 -> NEW GOLD** button on the existing FUSION page. That page is still the legacy 50→Gold screen and is otherwise unchanged. |
 
@@ -151,7 +151,7 @@ module error can't break the main UI.
 - **Below 450 px of safe-area height** (phone landscape) the slots shrink to a read-only
   ten-chip strip. You remove a dino by tapping its card, which leaves more room for odds.
   Cards are 118 × 124 below 520 px height and 146 × 132 otherwise.
-- This does **not** use the BD-054 TouchLayout module.
+- This does **not** use the [BD-054](kanban/rows/BD-0054.md) TouchLayout module.
 
 ## Evidence (offline, 2026-10-13)
 
@@ -224,6 +224,6 @@ Fusion UI smoke passed: 52 buttons >= 44 px in phone layout, unavailable fallbac
 - **Not done here:**
   - Natural hatch odds calculation for hatched dinos (BD-062 math; it's shown as "not
     calculated yet").
-  - Per-dino cosmetic purchase (BD-059).
-  - Paid-random/PolicyService gating (BD-064). Robux stays off.
+  - Per-dino cosmetic purchase ([BD-059](kanban/rows/BD-0059.md)).
+  - Paid-random/PolicyService gating ([BD-064](kanban/rows/BD-0064.md)). Robux stays off.
   - Final audio/FX assets for the reveal.

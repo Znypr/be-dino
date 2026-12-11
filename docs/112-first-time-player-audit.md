@@ -3,7 +3,7 @@
 Label: **CURRENT BUILD BEHAVIOR** (main at 92cf941, `redesign-020`, playtest profile, low-poly dinos on). Method: own temp Studio copy of `python tools/build.py --profile playtest`, Play mode, one player, no seed, the Admin panel never opened. Played only with what the screens say. Screenshots: [evidence/2026-10-16-ftue/](evidence/2026-10-16-ftue/) (01 to 19, 765 x 784 viewport). Per [87](87-vision-and-feel-guide.md) (calm, bubbly, kind) and [72](72-ui-copy-and-asset-standards.md) (short words for children).
 
 ## Honest limits
-- Studio is not a real child. A bot (`Humanoid:MoveTo` the nearest food) walked, because injected keys do not move the character (docs/108). It eats the nearest thing, which is what a child does too, but it never gets lost, so real times are longer.
+- Studio is not a real child. A bot (`Humanoid:MoveTo` the nearest food) walked, because injected keys do not move the character ([docs/108](108-lowpoly-playtest-profile.md)). It eats the nearest thing, which is what a child does too, but it never gets lost, so real times are longer.
 - Studio gives the test wallet (1,000,000 Crystals), a "STUDIO PREVIEW" line, a BUILD line, an Admin button and a "FOOD: 2375" debug line. None of those exist on a published server (`HudRules.showFoodDebug`). The wallet means I could not see the poor-child shop state.
 - Phone, sound and a live second player were not tested. I could not hear anything: "loud or sharp" moments are judged from visuals only.
 - Fresh profile: no seed, but Studio local profiles start with one Compy, so "Collected 1 of 22" in the Index is the starter.
@@ -23,7 +23,7 @@ Rating = would a 7 to 10 year old understand and want to go on (1 lost, 10 effor
 | 8 | Eating (10, 11) | Walking into food raises Growth and fills SIZE a little. Berry = 1 point, fruit 4, egg 15, amber 50. | **A berry is worth 1 and the first egg needs about 110 to 125 points** (`FoodCatchRate = 4/500` with carry), so the first egg took **about 4 min 10 s** with a bot that never wanders and never stops, and 2 min 20 s in run two (bigger food, +20% weather). No bar or counter says "next egg in X". Nothing happens when an egg is found except the number "EGGS 1" changing in a corner: no pop, no sound cue seen, no toast. A child will not notice they earned something. | 3 |
 | 9 | Weather (11) | "Volcanic Bloom 1 min", "Growth +20% • Loot +65%" under it. | Nice surprise, but the buff line is about 11 px and "Loot" is jargon. | 6 |
 | 10 | HOME (12) | Confirm "Return to Sanctuary? Your current run will end and rewards will be banked. Banking 1 catches • 65 growth", RETURN / CANCEL. | Three different names for one thing (HOME button, Sanctuary, "banked"). "1 catches" is a grammar error. **Fixed in this PR** ("You found 1 egg  •  Growth 65"). | 5 |
-| 11 | Run Complete (13) | Trophy, "Growth 68", "Catches 1", "1 run egg \| 1 egg nest", "+7 Crystals • Level 1", BACK TO SANCTUARY / OPEN EGGS. | "Catches", "run egg", "egg nest" are three words for eggs. Both big buttons are clear (OPEN EGGS is a good next step). **"Catches" fixed to "Eggs found".** Server text "run egg / egg nest" is filed (BD-373). | 6 |
+| 11 | Run Complete (13) | Trophy, "Growth 68", "Catches 1", "1 run egg \| 1 egg nest", "+7 Crystals • Level 1", BACK TO SANCTUARY / OPEN EGGS. | "Catches", "run egg", "egg nest" are three words for eggs. Both big buttons are clear (OPEN EGGS is a good next step). **"Catches" fixed to "Eggs found".** Server text "run egg / egg nest" is filed ([BD-373](kanban/rows/BD-0373.md)). | 6 |
 | 12 | Eggs, ready (14) | Egg card with "Common" and "Cracked" tags, "Eggs waiting: 0", READY!, big green OPEN, a nest with "2 h 59 min". | "Eggs waiting: 0" next to a READY egg reads as a bug. "Cracked" has no warning that it can fail. A 3 hour timer is a wall for a child, nothing says "it opens by itself later" or "come back". | 5 |
 | 13 | Hatch (15, 16) | "An egg is hatching..." with a cracked egg, "Cracked • hatches 1 in 5", then "Oops! Splat! This cracked egg did not hatch. Cracked eggs hatch 1 time in 5", then a plain "Done". | **The first reward of the whole game was a fail, after 4 minutes.** Both of my first two eggs were Cracked and both splatted (an egg is Cracked 50% of the time and a Cracked egg fails 80% of the time: 40% of children get nothing from their first egg, see section 3). The splat art is gentle and the words are kind, but there is no consolation (no crystal, no "try again, nests are luckier"). "Done" is grey text, not a button. | 2 |
 | 14 | After the splat (17) | Back to the empty Eggs screen: "NO EGGS", nest 2 h 57 min. | **Dead end.** No hint to run again. | 3 |
@@ -50,21 +50,21 @@ Cracked eggs are 50% of eggs at Condition level 0 and hatch only 1 in 5. P(first
 
 ## 4. Ranked fix list
 ### P0 (a child quits or feels cheated)
-1. **First egg must not splat.** Make the first N (suggest 3) run eggs of a new profile never Cracked (or give Cracked eggs a consolation: a few crystals and "Cracked eggs are tricky. Nest eggs are luckier!"). Owner decision on odds (docs/09 ties the 50% to the target), filed as BD-365.
-2. **Give the run a goal and a feedback loop.** A first-run hint chip after LET'S PLAY ("Eat food to find eggs!", gone after the first egg), an egg progress ring or bar ("Next egg"), and a gentle pop plus soft sound when an egg is found ("You found an egg!"). Starter area with fruit and amber so the first egg takes under 60 s. BD-366 and BD-367.
-3. **Do not show nine controls on minute zero.** Hide SHOP, POTIONS and FUSION until the first hatch (or dim with a small "Later" lock) and point at EXPLORE ISLAND with a bouncing arrow. BD-368.
+1. **First egg must not splat.** Make the first N (suggest 3) run eggs of a new profile never Cracked (or give Cracked eggs a consolation: a few crystals and "Cracked eggs are tricky. Nest eggs are luckier!"). Owner decision on odds ([docs/09](09-reward-economy.md) ties the 50% to the target), filed as [BD-365](kanban/rows/BD-0365.md).
+2. **Give the run a goal and a feedback loop.** A first-run hint chip after LET'S PLAY ("Eat food to find eggs!", gone after the first egg), an egg progress ring or bar ("Next egg"), and a gentle pop plus soft sound when an egg is found ("You found an egg!"). Starter area with fruit and amber so the first egg takes under 60 s. [BD-366](kanban/rows/BD-0366.md) and [BD-367](kanban/rows/BD-0367.md).
+3. **Do not show nine controls on minute zero.** Hide SHOP, POTIONS and FUSION until the first hatch (or dim with a small "Later" lock) and point at EXPLORE ISLAND with a bouncing arrow. [BD-368](kanban/rows/BD-0368.md).
 
 ### P1 (confusing words and dead ends)
 4. Fixed in this PR (small copy): welcome cards, HOME confirm, "Catches" label (`src/shared/FtueCopy.luau`, `tools/verify_ftue_copy.py`).
-5. Eggs screen: "Eggs waiting: 0" next to READY (hide it at 0 or say "More eggs: 0"); empty state "No eggs yet. Eat food on the island!"; a short note under the nest timer ("Opens by itself. Come back later!"); add a one-line "Cracked eggs may not hatch" under the tags before OPEN. BD-369.
-6. After a splat, show "Run again" next to Done and style Done as a real button. BD-371.
-7. Shop on day one: hide the Conditions tab until level 3, reword jargon ("Aura" is fine with a one-line hint "Glow that helps you grow", drop "Tier 1/2/3", "Crystals" shown as the gem icon), and replace the contradicting line "Reach level 3 to buy this." by a locked button. BD-372.
+5. Eggs screen: "Eggs waiting: 0" next to READY (hide it at 0 or say "More eggs: 0"); empty state "No eggs yet. Eat food on the island!"; a short note under the nest timer ("Opens by itself. Come back later!"); add a one-line "Cracked eggs may not hatch" under the tags before OPEN. [BD-369](kanban/rows/BD-0369.md).
+6. After a splat, show "Run again" next to Done and style Done as a real button. [BD-371](kanban/rows/BD-0371.md).
+7. Shop on day one: hide the Conditions tab until level 3, reword jargon ("Aura" is fine with a one-line hint "Glow that helps you grow", drop "Tier 1/2/3", "Crystals" shown as the gem icon), and replace the contradicting line "Reach level 3 to buy this." by a locked button. [BD-372](kanban/rows/BD-0372.md).
 8. Server reward line "1 run egg | 1 egg nest" to "1 egg + 1 nest egg" or an icon row (touches `verify_nests`/`verify_progression` strings). BD-373.
 
 ### P2 (polish)
-9. Controls tab: add the key list (W A S D move, Space jump, E leap, drag to look; phone: stick and buttons). BD-374.
-10. Rename "Return to Sanctuary?" to "Go home?" to match the HOME button and the "Returning to Sanctuary..." toast. BD-375.
-11. Raise the weather buff line and Index counts to at least 14 px; make "Loot" "Gems" or drop the number. BD-376.
+9. Controls tab: add the key list (W A S D move, Space jump, E leap, drag to look; phone: stick and buttons). [BD-374](kanban/rows/BD-0374.md).
+10. Rename "Return to Sanctuary?" to "Go home?" to match the HOME button and the "Returning to Sanctuary..." toast. [BD-375](kanban/rows/BD-0375.md).
+11. Raise the weather buff line and Index counts to at least 14 px; make "Loot" "Gems" or drop the number. [BD-376](kanban/rows/BD-0376.md).
 12. Add a first-time "arrow to the nearest food" fade-in after 20 s without eating (never a loud effect).
 
 ### Concrete copy (docs/72 style)

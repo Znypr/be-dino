@@ -58,15 +58,15 @@ Log defects separately from suggestions. P0 data loss/duplication/security or in
 
 ## October 4 current priority
 
-Build 017 Final source/UI corrections and Build 018 progression systems (BD-028–033) are prepared. Next: execute the [Build 018 Studio acceptance checklist](31-build018-progression-test.md), starting with floor food, UI and sanctuary return, then fix findings and continue device/load and private-release gates. The [canonical task board](07-kanban.md) holds statuses; [the detailed feature plan](30-build017-and-progression-roadmap.md) defines requirements and tests. Existing release gates still apply. Feature balance and later build numbering remain provisional.
+Build 017 Final source/UI corrections and Build 018 progression systems ([BD-028](kanban/rows/BD-0028.md)–033) are prepared. Next: execute the [Build 018 Studio acceptance checklist](31-build018-progression-test.md), starting with floor food, UI and sanctuary return, then fix findings and continue device/load and private-release gates. The [canonical task board](07-kanban.md) holds statuses; [the detailed feature plan](30-build017-and-progression-roadmap.md) defines requirements and tests. Existing release gates still apply. Feature balance and later build numbering remain provisional.
 
 ## Original execution order
-1. BD-004: establish source/build workflow and private test place. Codex prepares source and instructions; Znypr performs unavailable Studio/account actions.
-2. BD-005 and BD-006: review data contracts, then prove one dinosaur moves correctly with two clients. Use placeholder art.
-3. BD-010: simulate catch-score quantity, exponential tier allocation, duplicate stacks and 50-copy mutation pacing before integrating rewards.
-4. BD-008–014: complete food, PvP, durable immediate rewards, collection, independent chests and mutation.
-5. BD-015–020: finish usable UI and original assets, test failure cases and devices, then prepare the private release.
-6. BD-021: observe the community test. Expand species and rarity breadth only after this loop works.
+1. [BD-004](kanban/rows/BD-0004.md): establish source/build workflow and private test place. Codex prepares source and instructions; Znypr performs unavailable Studio/account actions.
+2. [BD-005](kanban/rows/BD-0005.md) and [BD-006](kanban/rows/BD-0006.md): review data contracts, then prove one dinosaur moves correctly with two clients. Use placeholder art.
+3. [BD-010](kanban/rows/BD-0010.md): simulate catch-score quantity, exponential tier allocation, duplicate stacks and 50-copy mutation pacing before integrating rewards.
+4. [BD-008](kanban/rows/BD-0008.md)–014: complete food, PvP, durable immediate rewards, collection, independent chests and mutation.
+5. [BD-015](kanban/rows/BD-0015.md)–020: finish usable UI and original assets, test failure cases and devices, then prepare the private release.
+6. [BD-021](kanban/rows/BD-0021.md): observe the community test. Expand species and rarity breadth only after this loop works.
 
 ## Additional reward gates
 Verify increasing total quantities across catch scores, tier-boundary behavior, grouped species quantities, large-reward rendering and independent chest outcomes. Test hundreds/thousands of awarded copies without spawning hundreds/thousands of UI cards.

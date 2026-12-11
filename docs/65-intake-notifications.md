@@ -1,6 +1,6 @@
 # 65 - Intake: popup/notification system
 
-Template: [64](64-feature-intake-template.md). Status: **Proposal**, nothing built. Tasks BD-066 to BD-071 (Backlog).
+Template: [64](64-feature-intake-template.md). Status: **Proposal**, nothing built. Tasks [BD-066](kanban/rows/BD-0066.md) to [BD-071](kanban/rows/BD-0071.md) (Backlog).
 
 ## 1-3. Intention, new vs extension, fit
 - **Intention:** tell the player something important happened without pulling them out of the run; make rare moments feel big and routine ones quiet.
@@ -28,7 +28,7 @@ Backboard: one `toast-body` 9-slice plate tinted at runtime (Info dark, Good gre
 | Major | Legendary/Shiny/BIG find (batch cap applies) | "Legendary Rex hatched" | Legendary | egg | existing hatch_* |
 | Major | Event-mutation egg caught | "Magma egg caught" / "Hatch it at Home" | Rare | mutation-egg (new) | pickup_hi |
 | Major | Level up | "Level 5 reached" / "New shop items" | Good | level (new) | level_up (already plays) |
-| Major | Objectives done/claimed (doc 66) | "Daily goals done" / "+60 Crystals" | Good | star (new) | shop_buy |
+| Major | Objectives done/claimed ([doc 66](66-intake-mini-objectives.md)) | "Daily goals done" / "+60 Crystals" | Good | star (new) | shop_buy |
 | Major | New species collected | "New dino: Compy" | Rare | dinos | pickup_hi |
 | Minor | Potion shop restocked | "Potion shop restocked" / "3 new offers" | Info | potion | shop_refresh |
 | Minor | Weather started | "Rain started" / "Growth boost" | Info | weather icons | weather_start |
@@ -65,10 +65,10 @@ Offline: queue tests (priority, dedupe, throttle, cap, batch summary). Studio: 4
 | ID | Size | Role | Task | Deps |
 |---|---|---|---|---|
 | BD-066 | M | design/code | Pure `NotifyQueue` module (priority, dedupe, throttle, cap, summary) + tests | none |
-| BD-067 | M | UI | Toast v2 renderer, 3 pooled cards, tints, motion-off, `notify` shim | BD-066 |
-| BD-068 | M | art | 5 icons + toast-body plate; owner upload and bind (plus potion binding) | none |
-| BD-069 | M | UI | Wire the event table, replace ~25 `notify` sites, hatch summary | BD-067 |
-| BD-070 | S | UI | Sfx mapping without double-playing existing hooks | BD-069, doc 63 ids |
+| [BD-067](kanban/rows/BD-0067.md) | M | UI | Toast v2 renderer, 3 pooled cards, tints, motion-off, `notify` shim | BD-066 |
+| [BD-068](kanban/rows/BD-0068.md) | M | art | 5 icons + toast-body plate; owner upload and bind (plus potion binding) | none |
+| [BD-069](kanban/rows/BD-0069.md) | M | UI | Wire the event table, replace ~25 `notify` sites, hatch summary | BD-067 |
+| [BD-070](kanban/rows/BD-0070.md) | S | UI | Sfx mapping without double-playing existing hooks | BD-069, [doc 63](63-sfx-pack.md) ids |
 | BD-071 | S | QA | Studio + Android acceptance | all |
 
 ## 15. Owner questions

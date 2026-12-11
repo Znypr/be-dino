@@ -1,6 +1,6 @@
 # Build 007: persistence lease verification
 
-Build 007 is a focused runtime verification build for the final BD-011 persistence requirement.
+Build 007 is a focused runtime verification build for the final [BD-011](kanban/rows/BD-0011.md) persistence requirement.
 
 ## What it tests
 

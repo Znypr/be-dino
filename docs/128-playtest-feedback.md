@@ -1,6 +1,6 @@
 # Playtest feedback tool (docs/128)
 
-Status: **Review / test. CURRENT BUILD BEHAVIOR: off by default; on only in the playtest profile.** Added for the first friends playtest (docs/125). Not Studio- or phone-verified yet: the lead must screenshot the button and panel (docs/72 review rule) and confirm it does not overlap the HUD.
+Status: **Review / test. CURRENT BUILD BEHAVIOR: off by default; on only in the playtest profile.** Added for the first friends playtest ([docs/125](125-friends-playtest-go-no-go.md)). Not Studio- or phone-verified yet: the lead must screenshot the button and panel ([docs/72](72-ui-copy-and-asset-standards.md) review rule) and confirm it does not overlap the HUD.
 
 ## What players see
 - A small **Tell us!** button, bottom-left, 120 x 48 px (touch target above 44 px).

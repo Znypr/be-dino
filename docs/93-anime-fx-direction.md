@@ -43,7 +43,7 @@ Mutations and auras/trails can be combined on one dino. The first rig gets the d
 4. Rarity adds hues, it does not add saturation: Legendary/Mythic add the two hue-shifted colours (hueA/hueB, clamped to S 0.45-0.9, V >= 0.85) so they read as rainbow-tinged, not neon.
 5. At least 24 (sum of RGB distance) between any two palette colours (verifier), so extra colours are actually visible.
 6. Aurora mutation is the only effect that cycles green/blue/violet on purpose.
-7. Smoke peak opacity <= 50%, sparkles <= 90%, so food, eggs and the dino outline stay readable. Tint of the dino body is untouched (BD-155 MutationLook, still <= 35% pull).
+7. Smoke peak opacity <= 50%, sparkles <= 90%, so food, eggs and the dino outline stay readable. Tint of the dino body is untouched ([BD-155](kanban/rows/BD-0155.md) MutationLook, still <= 35% pull).
 
 ## 4. Timing curves (calm)
 | Item | Value |
@@ -72,17 +72,17 @@ Phone example (a Legendary aura): glow + motes + smoke + ring + ripple = 5 layer
 ## 6. Reduce Motion fallback
 - Aura and mutation: **one still soft light**, no particles, no beams, no pulse, no pop. (The MutationLook body tint stays: it is static.)
 - Trail: **one short plain ribbon (0.45 s)** that only follows the dino; no particles, no lines, no pop.
-- Shop previews: aura shows one still glow disc; trails keep the existing static ribbon art (BD-111 `TrailArtwork`).
+- Shop previews: aura shows one still glow disc; trails keep the existing static ribbon art ([BD-111](kanban/rows/BD-0111.md) `TrailArtwork`).
 - Switching Reduce Motion rebuilds the rigs (same as before).
 
 ## 7. How it is built
 - `src/shared/FxRecipes.luau`: PURE data and maths. `FxRecipes.resolve(kind, item, {device, reduce, detail})` -> palette + ordered layers + cost, trimmed to the device budget. Verified offline.
 - `src/shared/EffectAssets.luau`: semantic texture keys -> uploaded Blender texture if its id is set, else the engine's built-in white sprites. Never invented ids; only the existing BD-155 soft mist id is present.
 - `src/client/FxRig.luau`: builds and pools ParticleEmitters, Beams, Trails, Attachments and one anchor part from a recipe for a world dino (`attach`, `update`, `burst`, `destroy`). Used by `CosmeticVisuals.client.luau` for auras, trails and mutations (replacing `CosmeticEffects` and the `MutationEffects` mist, which stay in the repo as history and for the BD-155 scan).
-- `src/shared/FxUi.luau`: 2D twin for menus. **ParticleEmitters, Beams and Trails do not render inside ViewportFrames**, so previews on UI play the same recipe layers as pooled sprites: glow discs, an orbit of dots passing in front of and behind the dino for depth, particle sprites, a ribbon history behind a runner orb. One shared 30 Hz loop, at most 8 previews alive, stops when its frame leaves the game. `UITheme.icon` hooks it for `trail_<id>` and `aura_<id>` icons (BD-143 animated previews). `FxUi.mount(parent, "mutation", MutationLook.get(id))` is ready for the Eggs screen, Index and hatch panels (BD-162 menu part, TODO wiring).
+- `src/shared/FxUi.luau`: 2D twin for menus. **ParticleEmitters, Beams and Trails do not render inside ViewportFrames**, so previews on UI play the same recipe layers as pooled sprites: glow discs, an orbit of dots passing in front of and behind the dino for depth, particle sprites, a ribbon history behind a runner orb. One shared 30 Hz loop, at most 8 previews alive, stops when its frame leaves the game. `UITheme.icon` hooks it for `trail_<id>` and `aura_<id>` icons ([BD-143](kanban/rows/BD-0143.md) animated previews). `FxUi.mount(parent, "mutation", MutationLook.get(id))` is ready for the Eggs screen, Index and hatch panels ([BD-162](kanban/rows/BD-0162.md) menu part, TODO wiring).
 
 ## 8. Missing textures: Blender requests for the lead
-Everything works with built-in sprites, but it will look better with real art. Render white or neutral grey on alpha (runtime tints them), PNG, under 400 KB, then upload and put the id into `Assets.Requested[key].id`. Add a docs/77 line per asset. These requests extend docs/92 (the mutation brief) and the Mythic Glow v2 set (PR #45, 10 textures, none uploaded yet; those overlap `ringSoft`, `glowPlate`, `starFour`, `ribbonSoft` and can be reused).
+Everything works with built-in sprites, but it will look better with real art. Render white or neutral grey on alpha (runtime tints them), PNG, under 400 KB, then upload and put the id into `Assets.Requested[key].id`. Add a [docs/77](77-asset-registry.md) line per asset. These requests extend [docs/92](92-mutation-fx-brief.md) (the mutation brief) and the Mythic Glow v2 set (PR #45, 10 textures, none uploaded yet; those overlap `ringSoft`, `glowPlate`, `starFour`, `ribbonSoft` and can be reused).
 
 | Key | What | Size | Used by |
 |---|---|---|---|

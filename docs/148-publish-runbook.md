@@ -13,7 +13,7 @@ Why this takes minutes: the lead does all the building and checking in one comma
 | 3. One command | `python tools/release_playtest.py` | gates, both builds, `verify_release`, session-1 smoke, every CI verifier, unit tests, manifest `build/release/<tag>.release.json`, a tag NAME proposal and the rollback target |
 | 4. Rehearsal any time | `python tools/release_playtest.py --dry-run` | same run, never refuses early, shows what would block |
 
-The script never publishes, never creates or pushes a tag. It refuses to run (exit 2) when the working tree is dirty, HEAD is not a green commit of `origin/main`, the BD-004 ids are empty or do not match Config, the ids are the legacy experience while `Config.DeveloperProducts` still lists Robux products (hard stop), or any shipped profile has `StreamingEnabled` or a paid-random flag on. Tag after the script passes: the lead (or you) runs the two `git tag` / `git push` lines it prints.
+The script never publishes, never creates or pushes a tag. It refuses to run (exit 2) when the working tree is dirty, HEAD is not a green commit of `origin/main`, the [BD-004](kanban/rows/BD-0004.md) ids are empty or do not match Config, the ids are the legacy experience while `Config.DeveloperProducts` still lists Robux products (hard stop), or any shipped profile has `StreamingEnabled` or a paid-random flag on. Tag after the script passes: the lead (or you) runs the two `git tag` / `git push` lines it prints.
 
 ## Owner steps
 
@@ -29,7 +29,7 @@ Each step: what to click, how long, and the one thing to send back to the lead.
 Open the playtest experience in Creator Hub, then Configure (settings) and Places.
 1. **Allow Mesh & Image APIs:** turn it ON (Security or Game Settings, depending on the page). The low-poly dinos and world meshes need it.
 2. **Max players:** set it to **4** (Places, then the start place).
-3. **Devices:** tick **Computer only** unless you accept that a phone friend is the first phone measurement (BD-085).
+3. **Devices:** tick **Computer only** unless you accept that a phone friend is the first phone measurement ([BD-085](kanban/rows/BD-0085.md)).
 4. **Access:** set to **Private** or **Limited**, and add only the named friends as playtesters (Play, not Edit). Public off. Friends-of-friends off.
 5. **Monetization:** make sure there are **no developer products, passes or subscriptions** in this experience. If this is the legacy experience, open Monetization > Developer Products and take every item off sale (this is the check behind the hard stop).
 6. **Maturity questionnaire:** fill it in truthfully for this build (an unrated experience cannot be played by others).
@@ -63,7 +63,7 @@ The point: prove you can undo a bad publish before friends arrive. The target is
 3. Join with the alt. Check the version label changed back to A's number and the profile loads (`ProfileState = Loaded`; your stuff from step 4 is still there).
 4. Publish version B again (roll forward): Studio, File > Publish to Roblox As, same place. Restart servers. Join again; the label shows B and the profile still loads.
 5. Write both Roblox version numbers down.
-- **Send back:** `restored A=<number>, rolled forward B=<number>, profile loaded both times: yes or no`. The lead closes BD-020 / BD-320 with that as the evidence and adds a `rollback` row to the release record.
+- **Send back:** `restored A=<number>, rolled forward B=<number>, profile loaded both times: yes or no`. The lead closes [BD-020](kanban/rows/BD-0020.md) / [BD-320](kanban/rows/BD-0320.md) with that as the evidence and adds a `rollback` row to the release record.
 
 ### Step 6. Say go - 1 min
 - **Send back:** `go` for a session with named friends (4 players max, 1 to 2 hours, desktop, private, progress may reset, no Robux, placeholder economy numbers), or what stopped you.
@@ -74,11 +74,11 @@ The point: prove you can undo a bad publish before friends arrive. The target is
 | --- | --- |
 | Step 1 answer | fills `tools/release_ids.json` and Config in one PR; runs `python tools/release_playtest.py`; hands you the file, tag name and sha |
 | Step 3 version number | fills the docs/55 s6 release-record row, creates the annotated tag (never from this script), pushes it |
-| Step 4 results | pastes them in BD-020 and BD-317; every `fail` becomes a new BD row, not a silent fix |
+| Step 4 results | pastes them in BD-020 and [BD-317](kanban/rows/BD-0317.md); every `fail` becomes a new BD row, not a silent fix |
 | Step 5 numbers | marks BD-020 and BD-320 with the evidence |
 
 ## If something goes wrong
 Stop the damage first: Creator Hub, set the experience to Private or shut down all servers. Then the rollback in [55 s8](55-playtest-release-runbook.md) and [111 s3](111-rollback-drill.md): restore the previous playtest tag's version. A corrupted test profile is fixed by rotating the store name (`BeDino_Playtest_M1_v1` to `_v2`), not by editing profiles. Never turn `CrystalPacksEnabled` or `PaidRandomItemsEnabled` on during a rollback, and never publish a `playtest-streaming` place (scratch profile, `StreamingEnabled` stays OFF in every shipped profile: [115](115-decisions-log.md) ST1 and ST4).
 
 ## Not covered here (still open, see 145)
-Phone measurement (BD-085, BD-322), the 4-player live run (BD-319, BD-364), the lead's Studio pass (145 s5), the streaming gates (BD-502), and the food pace choice (BD-527; `FoodPickupAtMouth` stays false, MR6). The script prints a warning if `FoodPickupAtMouth` or `StreamingEnabled` is on in the playtest place.
+Phone measurement (BD-085, [BD-322](kanban/rows/BD-0322.md)), the 4-player live run ([BD-319](kanban/rows/BD-0319.md), [BD-364](kanban/rows/BD-0364.md)), the lead's Studio pass (145 s5), the streaming gates ([BD-502](kanban/rows/BD-0502.md)), and the food pace choice ([BD-527](kanban/rows/BD-0527.md); `FoodPickupAtMouth` stays false, MR6). The script prints a warning if `FoodPickupAtMouth` or `StreamingEnabled` is on in the playtest place.

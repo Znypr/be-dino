@@ -5,7 +5,7 @@ Labels: **OWNER** (owner said it), **LEAD** (UX proposal, owner may overrule; ow
 source does today), **PROVISIONAL** (number not final).
 
 **OWNER 2026-12-10:** work on "the ways we show name tags and modifiers of dinos to the player, things like shiny, tiny, big, gold, etc."
-Sister specs written in parallel: dino SIZES (docs/263) and how modifiers LOOK on the 3D model (docs/265). This page owns only the
+Sister specs written in parallel: dino SIZES ([docs/263](263-dino-sizes.md)) and how modifiers LOOK on the 3D model ([docs/265](265-modifier-looks-on-model.md)). This page owns only the
 **text / badge / tag layer**: words, chips, colours, order, distance rules and which surface shows what. If 263 or 265 rename a word or
 change a number, they win for their own area and the tables here follow.
 
@@ -20,11 +20,11 @@ Mock pictures (test Studio, edit mode, SurfaceGui stand-in for a BillboardGui; d
 
 | Group | Words the player can see | Where it lives (CODE) | Stored on a dino? |
 |---|---|---|---|
-| **Size word** | Tiny, Small, Normal, Big, Gigantic, Jurassic | `WildCatchRules.WordNames` (docs/261 s2) | yes, `variant.sizeTag` (wild catches, additive) |
+| **Size word** | Tiny, Small, Normal, Big, Gigantic, Jurassic | `WildCatchRules.WordNames` ([docs/261](261-catch-loop.md) s2) | yes, `variant.sizeTag` (wild catches, additive) |
 | **BIG trait** (hatch) | "BIG" | `EggTraits.roll` (`Config.BigChance` 3 %), `variant.big` | yes, boolean; `WildCatchRules.playerWord` already maps it to the size word Big |
 | **Shiny** | "Shiny" / "SHINY" | `EggTraits.roll` (`Config.ShinyChance` 0.6 %, irregular weather), `variant.shiny`; glint `ShinyEffects` | yes, boolean |
 | **Stage** (fusion) | Gold, Emerald, Diamond (and Base, never shown as a tag) | `FusionSelection` tiers, `LowPolyTier` looks, icons `tier_gold/emerald/diamond` | yes, collection `gold/emerald/diamond` |
-| **Mutation** (weather) | Dewdrop, Charged, Frost, Seismic, Ember, Aurora, Blood Moon | `ProgressionConfig.EventMutations`, `MutationLook` (badge colour, rim), icons `mutation_*` (Blender, BD-190) | yes, `variant.mutationId` (one at most) |
+| **Mutation** (weather) | Dewdrop, Charged, Frost, Seismic, Ember, Aurora, Blood Moon | `ProgressionConfig.EventMutations`, `MutationLook` (badge colour, rim), icons `mutation_*` (Blender, [BD-190](kanban/rows/BD-0190.md)) | yes, `variant.mutationId` (one at most) |
 | **Egg condition** | Cracked, Dirty, Normal, Rainbow, Astra | `ProgressionConfig.Conditions`, `genes.conditionId` | yes |
 | **Colour gene** | Cream, Blue, Stone ... (with a colour tier Common..Mythic) | `ProgressionConfig.EggColors` | yes, `genes` |
 | **Pattern gene** | Plain + 8 patterns | `ProgressionConfig.EggPatterns` | yes, `genes.patternId` |
@@ -86,8 +86,8 @@ One model, three sizes (world tag, card, reveal). Rows from top to bottom; the d
               (dino)
 ```
 
-1. **Rarity word** (row 1): `Theme.RarityColors`, Title case, 18 px on the world tag. Common is shown on wild dinos (players compare) but hidden over HOME and other players' dinos to save space. Secret: the word "Secret" in its docs/149 look.
-2. **Name** (row 2): `<size word> <species>`. The size word is part of the name (pattern P2), because size is the whole catch loop; **Normal is never written** ("Compy", not "Normal Compy"). The hatch BIG trait shows as the size word Big (finding 3). Species name from `Config.SpeciesDisplayNames`. 24 px, white with a 3 px ink outline (docs/240 R2: white with outline on the world).
+1. **Rarity word** (row 1): `Theme.RarityColors`, Title case, 18 px on the world tag. Common is shown on wild dinos (players compare) but hidden over HOME and other players' dinos to save space. Secret: the word "Secret" in its [docs/149](149-secret-species.md) look.
+2. **Name** (row 2): `<size word> <species>`. The size word is part of the name (pattern P2), because size is the whole catch loop; **Normal is never written** ("Compy", not "Normal Compy"). The hatch BIG trait shows as the size word Big (finding 3). Species name from `Config.SpeciesDisplayNames`. 24 px, white with a 3 px ink outline ([docs/240](240-cohesion-style-bible.md) R2: white with outline on the world).
 3. **Number chip** (row 2, right of the name): the size number (docs/261 D2) on a small chip filled with the catch colour (green = you can catch it, white = about the same, red = bigger than you, grey = under half of yours), ink text 22 px. Shown on wild dinos and other players' dinos only. Colour is never the only signal: red tags also make the number chip shake once when you bump (docs/261 "Too big!").
 4. **Modifier chips** (row 3): the existing `ChipStyle.Small` chunky tag (rounded rectangle, 2 px ink outline, flat fill, FredokaOne, ink text 16 px) with the icon at the left. **At most 2 chips, then a dark "+N" chip** (N = how many more). The "+N" chip opens nothing in the world; the full list is on the card.
 
@@ -113,7 +113,7 @@ Example: Tiny + Gold + Shiny + Ember + Rainbow = name "Tiny Compy", chips [Gold]
 | Gold | Gold | 255, 210, 43 (`Theme.Colors.gold`) | `tier_gold` | exists; reads as a hand at 22 px, check (finding 5) |
 | Emerald | Emerald | 46, 196, 120 (`StageColors.emerald`) | `tier_emerald` | exists |
 | Diamond | Diamond | 150, 230, 255 (lighter than Rare blue 46, 206, 255) | `tier_diamond` | exists |
-| Shiny | Shiny | 255, 250, 220 cream white (the glint colour of `ShinyEffects`) + gold star icon | new **sparkle icon** | **missing: art task** (Blender, docs/72) |
+| Shiny | Shiny | 255, 250, 220 cream white (the glint colour of `ShinyEffects`) + gold star icon | new **sparkle icon** | **missing: art task** (Blender, [docs/72](72-ui-copy-and-asset-standards.md)) |
 | Dewdrop ... Blood Moon | the `MutationLook` name (Blood Moon has a space) | `MutationLook.badge` | `mutation_*` | exist (BD-190) |
 | Rainbow (egg) | Rainbow | rainbow gradient (5 stops) on cream | rainbow egg icon | egg picture exists (`resources/ui/v2/stage/eggs`), crop needed |
 | Astra (egg) | Astra | 112, 255, 205 to 255, 130, 232 (the Astra trail colours) | astra egg icon | egg picture exists, crop needed |
@@ -137,10 +137,10 @@ Example: Tiny + Gold + Shiny + Ember + Rainbow = name "Tiny Compy", chips [Gold]
 |---|---|---|---|---|---|
 | **Wild dino** (catch loop) | yes, all rarities | yes | yes, catch colour | max 2 + "+N" | no |
 | **Other players' dinos** | no (their player name in small white instead) | yes | yes, catch colour (who can catch whom) | max 1 + "+N" | no |
-| **Your own dino** | no | no tag over your own head (the HUD SIZE plate says it, or with `RunHudV3Enabled` the size number above CRYSTALS and the dino card, BD-1467; a tag over yourself hides your dino on a phone) | HUD plate / run HUD v3 | no | no |
+| **Your own dino** | no | no tag over your own head (the HUD SIZE plate says it, or with `RunHudV3Enabled` the size number above CRYSTALS and the dino card, [BD-1467](kanban/rows/BD-1467.md); a tag over yourself hides your dino on a phone) | HUD plate / run HUD v3 | no | no |
 | **HOME / zoo dinos** (caught, docs/261) | Uncommon and up | yes | no | max 2 + "+N" | no |
-| **Hatch reveal** | big rarity word (BD-1393 owns the reveal words) | yes, big | no | ALL chips, popping in one by one in the priority order (the ribbons of `HatchTagLayout` become these chips) | gene chips (BD-1393) |
-| **My dinos card** (120 px) | card fill colour (docs/243 G4) | species + size word | no | 1 chip + "+N" in the band under the thumbnail (BD-507 layout) | pattern line |
+| **Hatch reveal** | big rarity word ([BD-1393](kanban/rows/BD-1393.md) owns the reveal words) | yes, big | no | ALL chips, popping in one by one in the priority order (the ribbons of `HatchTagLayout` become these chips) | gene chips (BD-1393) |
+| **My dinos card** (120 px) | card fill colour ([docs/243](243-menus-like-top-games.md) G4) | species + size word | no | 1 chip + "+N" in the band under the thumbnail ([BD-507](kanban/rows/BD-0507.md) layout) | pattern line |
 | **Dino detail** | yes | yes | yes (white, its own number) | all chips, wrapped | colour + pattern rows |
 | **Dino Index** | card fill | species | no | no (variants list shows chips) | - |
 | **Fusion** | card fill | yes | no | all chips; odds headings use the same words ("Shiny", "Mutation", "Big") | yes |
@@ -152,7 +152,7 @@ Text order in a sentence (toasts, news, chat): `<stage> <Shiny> <mutation> <size
 ## 5. Distance and phone readability (LEAD, numbers PROVISIONAL)
 
 - **Fixed pixel size:** the world tag is a `BillboardGui` sized in pixel offsets (as `WildTagClient` does today), never in studs, so text never shrinks under 14 px (picture 03 shows what world-scaled tags do at 45 studs). `AlwaysOnTop` on, `LightInfluence` 0.
-- **Text sizes on the world tag:** name 24 px (phone 22), rarity 18 px, number 22 px, chip word 16 px with an 18 px icon (all >= the 14 px floor; docs/114 s4.4).
+- **Text sizes on the world tag:** name 24 px (phone 22), rarity 18 px, number 22 px, chip word 16 px with an 18 px icon (all >= the 14 px floor; [docs/114](114-handbook.md) s4.4).
 - **Steps by distance** (studs, from the camera):
 
 | Distance | What is shown |
@@ -165,29 +165,29 @@ Text order in a sentence (toasts, news, chat): `<stage> <Shiny> <mutation> <size
 - **Crowd cap:** at most 6 full tags at once (the 6 nearest); the others use the 30 to 60 step. Phone: at most 4 full tags (docs/261 near cap 6).
 - **Width cap:** a tag is at most 220 px wide; a long name ("Gigantic Parasaurolophus") wraps never: it shrinks to 18 px, then drops the size word to a small line above the name.
 - **No overlap with the dino's own FX:** the tag sits 1 stud above the head (bounding box top), docs/265 auras and mutation mist stay below it.
-- **Motion:** a new tag fades in (0.15 s); no bobbing (calm, docs/87). Reduce Motion: no fade.
+- **Motion:** a new tag fades in (0.15 s); no bobbing (calm, [docs/87](87-vision-and-feel-guide.md)). Reduce Motion: no fade.
 
 ## 6. Implementation proposal (kanban rows, spec first; nothing built here)
 
-All behind one new flag `DinoTagsEnabled` (off by default; playtest profile under the docs/157 rule once built). Additive only: no profile field changes (every modifier is already stored).
+All behind one new flag `DinoTagsEnabled` (off by default; playtest profile under the [docs/157](157-playtest-profile-newest-features.md) rule once built). Additive only: no profile field changes (every modifier is already stored).
 
 The studio mock stays in the shared test place as `workspace.NameTagMocks` (x 130 to 178, z 0), each case with a case title over it.
 
 | Row | Pri | What | Depends |
 |---|---|---|---|
-| BD-1398 (this) | P1 | spec + mock (this page) | - |
-| BD-1411 | P1 | **Pure tag model** `src/shared/DinoTagModel.luau`: given a dino (species, sizeTag/big, shiny, stage, mutationId, conditionId, rarity) and a surface, returns {rarity, name, number?, chips[], more}; order, max chips, words and colours from the existing tables; `tools/verify_dino_tags.py` drives every combination and checks words against `lint_kid_text` | spec |
-| BD-1412 | P1 | **One chip widget** for every surface: extend `MutationBadge.chip` into a `ModifierChip` (icon + word, ChipStyle.Small) for stages, Shiny, mutations, conditions; replace the SHINY / BIG pills, fusion chips and `PreviewTraits` label; fix the Shiny / BIG colours and caps | BD-1411 |
-| BD-1413 | P1 | **Wild tag v2** in `WildTagClient`: 3 rows from the model, distance steps and crowd cap (section 5); joins docs/261 slices 2 and 5 | BD-1411, BD-1395 |
-| BD-1414 | P2 | **Other players' and HOME dino tags** (player name + size number; zoo tags) | BD-1411, BD-1413 |
-| BD-1415 | P2 | **Hatch reveal chips**: ribbons become modifier chips popping in priority order (with BD-1393 for the rarity and gene words) | BD-1412, BD-1393 |
-| BD-1416 | P2 | **Art: Shiny sparkle icon** (Blender, 128 px like `mutation_*`) + Rainbow / Astra condition icons cropped from the egg renders + a check of `tier_gold` at 22 px; asset registry lines (docs/77) | spec |
-| BD-1417 | P2 | **Words pass**: same words in toasts, chat news, fusion odds headings ("Event" -> "Mutation"), detail "Special" row; lint baseline shrinks | BD-1411 |
-| BD-1418 | P2 | **Phone + Studio pass**: real BillboardGui tags in play mode at 828 x 374 and desktop, 0 / 30 / 60 / 120 studs, 6+ dinos on screen | BD-1413, BD-1414 |
+| [BD-1398](kanban/rows/BD-1398.md) (this) | P1 | spec + mock (this page) | - |
+| [BD-1411](kanban/rows/BD-1411.md) | P1 | **Pure tag model** `src/shared/DinoTagModel.luau`: given a dino (species, sizeTag/big, shiny, stage, mutationId, conditionId, rarity) and a surface, returns {rarity, name, number?, chips[], more}; order, max chips, words and colours from the existing tables; `tools/verify_dino_tags.py` drives every combination and checks words against `lint_kid_text` | spec |
+| [BD-1412](kanban/rows/BD-1412.md) | P1 | **One chip widget** for every surface: extend `MutationBadge.chip` into a `ModifierChip` (icon + word, ChipStyle.Small) for stages, Shiny, mutations, conditions; replace the SHINY / BIG pills, fusion chips and `PreviewTraits` label; fix the Shiny / BIG colours and caps | BD-1411 |
+| [BD-1413](kanban/rows/BD-1413.md) | P1 | **Wild tag v2** in `WildTagClient`: 3 rows from the model, distance steps and crowd cap (section 5); joins docs/261 slices 2 and 5 | BD-1411, [BD-1395](kanban/rows/BD-1395.md) |
+| [BD-1414](kanban/rows/BD-1414.md) | P2 | **Other players' and HOME dino tags** (player name + size number; zoo tags) | BD-1411, BD-1413 |
+| [BD-1415](kanban/rows/BD-1415.md) | P2 | **Hatch reveal chips**: ribbons become modifier chips popping in priority order (with BD-1393 for the rarity and gene words) | BD-1412, BD-1393 |
+| [BD-1416](kanban/rows/BD-1416.md) | P2 | **Art: Shiny sparkle icon** (Blender, 128 px like `mutation_*`) + Rainbow / Astra condition icons cropped from the egg renders + a check of `tier_gold` at 22 px; asset registry lines ([docs/77](77-asset-registry.md)) | spec |
+| [BD-1417](kanban/rows/BD-1417.md) | P2 | **Words pass**: same words in toasts, chat news, fusion odds headings ("Event" -> "Mutation"), detail "Special" row; lint baseline shrinks | BD-1411 |
+| [BD-1418](kanban/rows/BD-1418.md) | P2 | **Phone + Studio pass**: real BillboardGui tags in play mode at 828 x 374 and desktop, 0 / 30 / 60 / 120 studs, 6+ dinos on screen | BD-1413, BD-1414 |
 
 ## 7. Owner questions (taste calls only)
 
-1. **Name line or chips?** LEAD pick: the size word in the name ("Tiny Compy") plus modifier chips under it (the mock). Option B: everything in the name like Steal an Egg ("Gold Shiny Tiny Compy"), no chips: shorter tag but long names. **ANSWERED (LEAD 2026-12-10, docs/115):** the LEAD pick, size word in the name plus chips. The Ride a Dino research (size is its own word tier, separate from the species and the one mutation) agrees.
+1. **Name line or chips?** LEAD pick: the size word in the name ("Tiny Compy") plus modifier chips under it (the mock). Option B: everything in the name like Steal an Egg ("Gold Shiny Tiny Compy"), no chips: shorter tag but long names. **ANSWERED (LEAD 2026-12-10, [docs/115](115-decisions-log.md)):** the LEAD pick, size word in the name plus chips. The Ride a Dino research (size is its own word tier, separate from the species and the one mutation) agrees.
 2. **Shiny colour:** LEAD pick: cream white chip with a gold star (gold stays for the Gold stage and Legendary). Option B: a rainbow shimmer chip (like PS99 / Steal a Brainrot "Rainbow"), but then it clashes with the Rainbow egg. **ANSWERED (OWNER 2026-12-10, via the lead):** cream with a star sparkle, not rainbow.
 
 ## 8. Not verified

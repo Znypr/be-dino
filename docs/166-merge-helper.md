@@ -1,6 +1,6 @@
 # 166 Merge helper: bring a PR up to date with main in one command (BD-646)
 
-Written 2026-10-18. Label: **CURRENT BUILD** tooling (no game code, no Studio, no `src/` change). Owner request, tool 1 of 8: the lead merged `origin/main` into stale PR branches by hand about ten times, and every time the same fight happened in `docs/07-kanban.md`. `tools/merge_main_into_pr.py` does the same steps, the same way, every time. The rules it follows are the ones in [160](160-agent-brief.md) section 3 ("Conflict rule for docs/07-kanban.md, per row").
+Written 2026-10-18. Label: **CURRENT BUILD** tooling (no game code, no Studio, no `src/` change). Owner request, tool 1 of 8: the lead merged `origin/main` into stale PR branches by hand about ten times, and every time the same fight happened in `docs/07-kanban.md`. `tools/merge_main_into_pr.py` does the same steps, the same way, every time. The rules it follows are the ones in [160](160-agent-brief.md) section 3 ("Conflict rule for [docs/07-kanban.md](07-kanban.md), per row").
 
 ## 1. What it does
 
@@ -81,7 +81,7 @@ No rebase, no force-push, no `git stash`, no change in the checkout you run it f
 
 `python -m unittest tests.test_merge_main_into_pr` builds a bare "origin", a developer clone and a tool clone in a temp folder (with its own git config, so your settings do not matter) and covers: both sides add rows, the PR edits a row main did not, main edits a row the PR did not, duplicate rows, CRLF files, a clean git merge, a title change, an id collision, a file outside the allowlist (stops, shows hunks, commits nothing), table rows on the allowlist, a table row both sides edited (stops), `--push` and the dry run.
 
-Also covered (BD-999): a row both sides appended to (LF and CRLF), a row where the PR rewrote the middle (main's text plus the `(from PR, check)` paragraph), both sides changing the status, and a PR branch that carries conflict markers (the helper stops, commits and pushes nothing).
+Also covered ([BD-999](kanban/rows/BD-0999.md)): a row both sides appended to (LF and CRLF), a row where the PR rewrote the middle (main's text plus the `(from PR, check)` paragraph), both sides changing the status, and a PR branch that carries conflict markers (the helper stops, commits and pushes nothing).
 
 ## 8. Never commit leftover conflict markers (BD-999)
 
@@ -92,7 +92,7 @@ It runs in three places: as an early CI step in `.github/workflows/build-generat
 **Not verified:** a run with `--auto-merge` against GitHub (the test does not call `gh`); a conflicted real PR with a long kanban conflict (the real-PR dry run in the PR description was a clean merge).
 
 ## Append-only logs (BD-1060, 2026-10-18)
-Every PR adds a work-log entry (`docs/retro/work-log.jsonl`, rendered into docs/168) and often a note in docs/115 or docs/116, so almost every PR conflicted in those files. The helper now handles them: the jsonl is merged as a union of both sides' lines (main's first), docs/168 takes main's copy and is regenerated with `retro_log.py render`, and docs/115 / docs/116 hunks where both sides only added text keep both blocks (main's first). A hunk that edits existing text still goes to a human (exit 3).
+Every PR adds a work-log entry (`docs/retro/work-log.jsonl`, rendered into [docs/168](168-work-log-and-retrospectives.md)) and often a note in [docs/115](115-decisions-log.md) or [docs/116](116-handbook-conflicts.md), so almost every PR conflicted in those files. The helper now handles them: the jsonl is merged as a union of both sides' lines (main's first), docs/168 takes main's copy and is regenerated with `retro_log.py render`, and docs/115 / docs/116 hunks where both sides only added text keep both blocks (main's first). A hunk that edits existing text still goes to a human (exit 3).
 
 ## Row files (BD-1061, 2026-10-18, [191](191-kanban-rows.md))
 Since the cutover (main has `docs/kanban/CUTOVER`) every kanban row is its own file, `docs/kanban/rows/BD-NNNN.md`, and docs/07-kanban.md holds no rows. Sections 3 and 3a above describe the rule for a row; it now runs per file. What changed in the helper: git merges different rows by itself; a row file that BOTH sides edited is merged with the same `tools/kanban_merge_lib.py` rule (main's text plus the PR's new outcome text, `MERGED BD-nnn` line); a row deleted on one side and edited on the other, or the same new number for two different titles, stops for a human. A branch made BEFORE the cutover (its row changes are in the old table of 07) is migrated automatically by `tools/kanban_migrate_pr.py` `replay()`: new rows become new files, edited rows become the changed file, 07 becomes main's version (a text edit of the PR on that page is 3-way merged), and the commit message says "Kanban cutover: moved this PR's row changes". `python tools/kanban_migrate_pr.py <PR>` runs the same thing as a standalone command. The old-table code stays for branches and trees that predate the cutover. Tests: `tests/test_kanban_rows.py` (cutover replay LF and CRLF, both sides edited, id collision, page-text clash, removed row, train).

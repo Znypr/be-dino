@@ -1,7 +1,7 @@
 # 85 Drop odds: every rarity table (generated)
 
 Generated from the repo by `python tools/generate_drop_odds.py --runner <luau.exe>` (`RarityCurve`, `Config`, `ProgressionConfig`). Do not edit by hand.
-All numbers are **provisional**. Rarity follows the **exponential ladder** of [88](88-exponential-rarity.md) (BD-184): each tier is 5 times rarer than the one below. **Exception, dinosaur species (BD-1032, owner 2026-10-18):** species are steeper at the top so new kinds take time; tier totals are 91 / 8.5 / 0.42 / 0.07 / 0.01 ([82](82-species-rarity-tiers.md), [186](186-pattern-colour-indexes-and-slower-species.md) section 3, handbook conflict C-54 in [116](116-handbook-conflicts.md)). Odds below are for **one purchased egg** (no run-size boost).
+All numbers are **provisional**. Rarity follows the **exponential ladder** of [88](88-exponential-rarity.md) ([BD-184](kanban/rows/BD-0184.md)): each tier is 5 times rarer than the one below. **Exception, dinosaur species ([BD-1032](kanban/rows/BD-1032.md), owner 2026-10-18):** species are steeper at the top so new kinds take time; tier totals are 91 / 8.5 / 0.42 / 0.07 / 0.01 ([82](82-species-rarity-tiers.md), [186](186-pattern-colour-indexes-and-slower-species.md) section 3, handbook conflict C-54 in [116](116-handbook-conflicts.md)). Odds below are for **one purchased egg** (no run-size boost).
 
 ## The shared ladder (`src/shared/RarityCurve.luau`)
 
@@ -55,7 +55,7 @@ Run and nest eggs: a run of up to 15 eggs (a normal 5 minute run) and a single b
 
 ## Patterns (8, by tier; eggs and the dinosaurs hatched from them)
 
-BD-1033 (owner 2026-10-18, [186](186-pattern-colour-indexes-and-slower-species.md)): patterns have tiers of the shared ladder (five tiers, renormalised: 80.02 / 16 / 3.2 / 0.64 / 0.13) split equally inside a tier. One table: `ProgressionConfig.EggPatterns`. Fusion rules ([90](90-fusion-ladder-v2.md)) are unchanged. A pattern rolls once per egg, independent of the colours.
+[BD-1033](kanban/rows/BD-1033.md) (owner 2026-10-18, [186](186-pattern-colour-indexes-and-slower-species.md)): patterns have tiers of the shared ladder (five tiers, renormalised: 80.02 / 16 / 3.2 / 0.64 / 0.13) split equally inside a tier. One table: `ProgressionConfig.EggPatterns`. Fusion rules ([90](90-fusion-ladder-v2.md)) are unchanged. A pattern rolls once per egg, independent of the colours.
 
 | # | Pattern (id) | Name shown | Tier | % per egg | About 1 egg in |
 |---:|---|---|---|---:|---:|
@@ -78,7 +78,7 @@ BD-1033 (owner 2026-10-18, [186](186-pattern-colour-indexes-and-slower-species.m
 
 ## Colors (16, tiers of the ladder)
 
-Each egg has **two** color slots rolled independently. Tier chances come from the ladder (six tiers, renormalised) and split EQUALLY inside a tier (BD-1036); 16 colours since BD-1037 (docs/210). The colour rarity a dino shows is the **rarer of its two colours**; run `python tools/simulate_colour_timing.py` for the waiting times.
+Each egg has **two** color slots rolled independently. Tier chances come from the ladder (six tiers, renormalised) and split EQUALLY inside a tier ([BD-1036](kanban/rows/BD-1036.md)); 16 colours since [BD-1037](kanban/rows/BD-1037.md) ([docs/210](210-more-plain-colours.md)). The colour rarity a dino shows is the **rarer of its two colours**; run `python tools/simulate_colour_timing.py` for the waiting times.
 
 | # | Color | Tier | % per slot | Both slots this color |
 |---:|---|---|---:|---:|

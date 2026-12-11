@@ -2,7 +2,7 @@
 
 Status: **Review / test. PROVISIONAL: the food-per-minute figure is an estimate and needs a Studio measurement.** Supersedes [docs/89](89-catch-rate-4.md) (4/500, now HISTORICAL; 40/500 of [docs/59](59-egg-rate-40.md) is also HISTORICAL).
 
-**OWNER DECISION:** a normal 5-minute run should give about 15 run eggs. `GrowthPerFood` (dino size only, BD-386) is unrelated and untouched; eggs still use raw food points.
+**OWNER DECISION:** a normal 5-minute run should give about 15 run eggs. `GrowthPerFood` (dino size only, [BD-386](kanban/rows/BD-0386.md)) is unrelated and untouched; eggs still use raw food points.
 
 ## 1. Estimate: food per minute for a normal player (PROVISIONAL)
 Inputs from source and docs: 22 studs/s walk speed, pickup radius 2.25, 8 pickups per cluster (radius 7), 400 clusters = 3,200 pickups, 8 s respawn; docs/90 assumed about 600 food per 5 minutes before the food boost; PR #223 (reported by the owner's lead) raised average points per pickup to 4.05 and pickups by 12.5%.
@@ -30,7 +30,7 @@ Target 15 eggs at about 650 food gives 15/650 = 2.3 per 100 food. Chosen: **`Foo
 UI: the Home guide text "Eat 500 food to earn %d eggs" reads the rate, so it now says 12.
 
 ## 4. Consequences the owner should know
-* Per-egg species odds are unchanged, so Rare+ eggs per run triple: a 12-egg run holds a Rare+ egg about 40% of the time (was about 15%; docs/88 aimed under 30% at 4 eggs). Per-egg rarity can be made harder later if wanted.
+* Per-egg species odds are unchanged, so Rare+ eggs per run triple: a 12-egg run holds a Rare+ egg about 40% of the time (was about 15%; [docs/88](88-exponential-rarity.md) aimed under 30% at 4 eggs). Per-egg rarity can be made harder later if wanted.
 * Fusion pacing ([docs/90](90-fusion-ladder-v2.md)) gets about 3x faster per run; `tools/simulate_fusion_ladder.py` defaults (4 eggs per run) were not re-tuned and need an owner review.
 * One run now yields 12+ eggs against a queue of 5: the rest go to the run egg bank (up to 1000), revealed one at a time; reveal time and UI for 12-15 eggs need a Studio/phone check.
 * Existing saves are not rewritten.
@@ -40,4 +40,4 @@ UI: the Home guide text "Eat 500 food to earn %d eggs" reads the rate, so it now
 2. Trust `food/min` only when it has no `~`: that is `food_raw`, the real raw food points added up from the server pickups. A `~` means the old derived figure (eggs / `FoodCatchRate`), which weather multiplies (thunder x1.4) and so overstates.
 3. `eggs/500 food` is 12.0 in calm weather; higher means a weather or potion bonus (or kill eggs). `weather min` and the `food-only` columns (`eggs_food` = eggs from food at x1) show how much of a run's eggs the weather added.
 4. Read the `vs target (15 eggs / 5 min)` column for the owner target: 1.00x is on target, 2.00x means twice the target. Use the `food-only` column for the clear-weather answer.
-5. Compare `food/min` with the 120 to 140 estimate over several normal runs (ignore the `*` runs under 20 s and any run with admin food or potion boosts), then decide: keep 12/500 or lower it (BD-527 option B, owner approval).
+5. Compare `food/min` with the 120 to 140 estimate over several normal runs (ignore the `*` runs under 20 s and any run with admin food or potion boosts), then decide: keep 12/500 or lower it ([BD-527](kanban/rows/BD-0527.md) option B, owner approval).

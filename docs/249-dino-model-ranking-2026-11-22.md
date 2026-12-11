@@ -1,6 +1,6 @@
 # 249 Dino model ranking and style anchors (2026-11-22, BD-1291 step 1)
 
-BD-1291 step 1: rank every species by quality against the house style, so the owner can pick which models get upgraded. Input: the 31 portraits in one consistent Studio capture (`docs/evidence/2026-11-22-dino-ranking/all-v2-sheet.jpg`, same light, camera and outline).
+[BD-1291](kanban/rows/BD-1291.md) step 1: rank every species by quality against the house style, so the owner can pick which models get upgraded. Input: the 31 portraits in one consistent Studio capture (`docs/evidence/2026-11-22-dino-ranking/all-v2-sheet.jpg`, same light, camera and outline).
 
 **Method.** ChatGPT (owner's account, via Claude in Chrome) as a strict 3D character art director for top Roblox pet games, text only. What follows is our summary of its answer. Scores are visual judgments from one capture, **not mesh or texture measurements**; every number is a proposed target, to be checked in Blender and Studio.
 

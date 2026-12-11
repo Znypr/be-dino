@@ -7,14 +7,14 @@ Status: CURRENT BUILD BEHAVIOR (branch claude/private-data-replication). Verifie
 
 ## Design
 - `src/shared/PrivateStateCore.luau`: classification table (PRIVATE / PUBLIC), the server buffer (order kept, deduped against what was last sent) and the client cache with snapshot and delta messages (`k = "s"` or `"d"`, sequence `v`).
-- `src/server/PrivateState.luau`: `set(player, name, value)`, `get`, `snapshot`, `forget`. Values live in server memory. The client says `hello` over `BeDinoRemotes.PrivateState`; the server answers with a full snapshot (at most one per client per 2 s, BD-618; a hello inside that time is answered by one trailing snapshot, so a resync is never lost), then sends deltas coalesced for 0.2 s. A set back to the value the client already has sends nothing. `forget` runs in `ProfileRepository.release`. Nothing is sent after PlayerRemoving; values stay readable until release.
+- `src/server/PrivateState.luau`: `set(player, name, value)`, `get`, `snapshot`, `forget`. Values live in server memory. The client says `hello` over `BeDinoRemotes.PrivateState`; the server answers with a full snapshot (at most one per client per 2 s, [BD-618](kanban/rows/BD-0618.md); a hello inside that time is answered by one trailing snapshot, so a resync is never lost), then sends deltas coalesced for 0.2 s. A set back to the value the client already has sends nothing. `forget` runs in `ProfileRepository.release`. Nothing is sent after PlayerRemoving; values stay readable until release.
 - `src/client/PrivateState.luau`: `get/num/str(name)`, `onChanged(name, fn)`, `onAnyChanged`, `isReady()`. Public names fall through to the Player attribute, so UI code uses one getter. Before the first snapshot reads give nil/0/"" (the screens' existing empty states). A delta applies fully before any listener runs, so `LastClaimedChestId` always sees its `LastChest*` values.
 - A missed delta (sequence gap) asks for a new snapshot ("resync"); a rejoin is a new client and receives a full snapshot.
 
 ## Classification
-PRIVATE (47 names): see `PrivateStateCore.PrivateNames`. PUBLIC: render fields (`Equipped*`, `AccountLevel`), state (`ProfileState`, `Location`, `WorldReady`, `IsAdmin`...), run ids and scores, and tiny status strings used by tests and admin hooks (docs/79). `LastSettledRunId` is private so the client sees it together with the queues the settlement just wrote.
+PRIVATE (47 names): see `PrivateStateCore.PrivateNames`. PUBLIC: render fields (`Equipped*`, `AccountLevel`), state (`ProfileState`, `Location`, `WorldReady`, `IsAdmin`...), run ids and scores, and tiny status strings used by tests and admin hooks ([docs/79](79-admin-panel.md)). `LastSettledRunId` is private so the client sees it together with the queues the settlement just wrote.
 
-BD-436 adds `DiscoveryJson` (counts only: colours, patterns, mutations found; never the id lists) and `LastChestNewJson` (first-time finds of the last hatched egg, drives the `NEW!` ribbon), both PRIVATE.
+[BD-436](kanban/rows/BD-0436.md) adds `DiscoveryJson` (counts only: colours, patterns, mutations found; never the id lists) and `LastChestNewJson` (first-time finds of the last hatched egg, drives the `NEW!` ribbon), both PRIVATE.
 
 ## Sizes (12-player sim, mid-game after 10 runs of 40 eggs)
 | | before | after |

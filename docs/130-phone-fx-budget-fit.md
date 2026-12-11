@@ -11,4 +11,4 @@ Change, only in `FxRecipes.resolve` for device `phone` and detail `lite` (the ot
 
 After: phone 13 lights and 17 beams worst case. Tablet and desktop numbers are unchanged. Effects Full/Lite/Off, Reduce Motion, the rare-hatch and the mutation reveal are untouched.
 
-Not verified: no Studio or phone run was made. Real numbers need `tools/qa/fx_probe.client.luau` on a phone (BD-085).
+Not verified: no Studio or phone run was made. Real numbers need `tools/qa/fx_probe.client.luau` on a phone ([BD-085](kanban/rows/BD-0085.md)).

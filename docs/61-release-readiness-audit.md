@@ -2,19 +2,19 @@
 
 **2026-10-14, read-only audit of main @ bbfd2a5.** No gameplay code changed. No Studio, device or Blender checks were run here. "Fact" = seen in the repo. "Guess" = inference to verify live. Owner guidance: a cohesive, polished game beats exact numbers.
 
-> **BD-617 note (2026-10-18):** "Gold: 31/50 Base" below is the Build 010 to 020 50-copy wording. The 50-copy fusion is removed; the ladder is 6 Base / 3 Gold / 2 Emerald ([90](90-fusion-ladder-v2.md)).
+> **[BD-617](kanban/rows/BD-0617.md) note (2026-10-18):** "Gold: 31/50 Base" below is the Build 010 to 020 50-copy wording. The 50-copy fusion is removed; the ladder is 6 Base / 3 Gold / 2 Emerald ([90](90-fusion-ladder-v2.md)).
 
 ## (a) One-page summary
 
 | # | Question | Verdict | Reason |
 |---|---|---|---|
 | 1 | Design language fits? | Yellow | Fact: one v2 kit (buttons, headers, cards, tiles, 4 weather icons, 9 uploaded nav icons) is coherent, but newer features have no art. |
-| 2 | 3D sufficient? | Yellow | Fact: 17 authored creature files plus egg are in game; BD-061 Gold/Emerald/Diamond finishes exist only in Blender/docs; in game, tiers use plain Metal/Glass material swaps. |
+| 2 | 3D sufficient? | Yellow | Fact: 17 authored creature files plus egg are in game; [BD-061](kanban/rows/BD-0061.md) Gold/Emerald/Diamond finishes exist only in Blender/docs; in game, tiers use plain Metal/Glass material swaps. |
 | 3 | Sounds? | Red | Fact: only 2 hatch sound IDs and a SOUND ON/OFF toggle; nothing else makes noise. |
 | 4 | Minimal enhancements? | Yellow | A 12-15 sound pack plus about 8 cheap juice items (section b) give the most feel for the least effort; all are S/M. |
 | 5 | Game makes sense? | Yellow | Fact: a one-time "Welcome" tutorial exists. Guess: no persistent goal line, so minutes 10 and 60 lack direction. |
 | 6 | Looks good? | Yellow | Guess: dinos and UI look decent. Fact: world is Legacy primitive props (BiomeKit off); no icons for potions/nests/skip/tiers. |
-| 7 | Feels good / not laggy? | Yellow | Unmeasured. Fact: no phone frame-time evidence exists (doc 55 says so). Known heavy spots in c5. |
+| 7 | Feels good / not laggy? | Yellow | Unmeasured. Fact: no phone frame-time evidence exists ([doc 55](55-playtest-release-runbook.md) says so). Known heavy spots in c5. |
 | 8 | Someone truly engaged? | Yellow | Many hooks (hatch, Shiny, fusion, weather) but weak goal visibility, no collection-completion or daily pull. |
 
 Nothing is Green because nothing is measured on a phone. Audio is Red because the game is silent.
@@ -68,8 +68,8 @@ Fact, in game:
 Fact, count mismatch: the brief says 22 species; only 17 creature data files exist. Owner to confirm (could include legacy primitive models such as `resources/models/ankylosaurus.obj`).
 
 Fact, Blender/docs only:
-- BD-061 finishes: `assets/blender/fusion` (8 files), doc 48.
-- BD-049/050 world kit: `resources/models/world` (82 files), `assets/blender/world/fbx` (41 FBX).
+- BD-061 finishes: `assets/blender/fusion` (8 files), [doc 48](48-bd061-fusion-visual-test.md).
+- [BD-049](kanban/rows/BD-0049.md)/050 world kit: `resources/models/world` (82 files), `assets/blender/world/fbx` (41 FBX).
 - `Config.WorldArtMode="Legacy"` and `FoodArtMode="Legacy"`, so the kit is off. The native kit fallback is about 18k anchored parts. Uploaded MeshParts (owner task) are the phone path.
 
 Missing for a convincing first impression: visibly distinct tier finishes, a landmark at spawn, event-mutation looks readable at distance. Guess: authored creatures and primitive world props may clash; check in a screenshot.
@@ -86,7 +86,7 @@ How to get them (feasibility is a Guess until tried):
 - Safe fallback code: `Sfx.play(name)` silently returns when the ID is `""`, wraps in pcall, honors the toggle. Ship this first so empty IDs never error.
 
 ### c4 UX / game design
-Fact: tutorial modal once per join (`Bootstrap.client.luau:721,995`), HOW TO PLAY in settings, HUD, DINOS, CHESTS, nests (BD-044), Fusion Menu (BD-065), shops.
+Fact: tutorial modal once per join (`Bootstrap.client.luau:721,995`), HOW TO PLAY in settings, HUD, DINOS, CHESTS, nests ([BD-044](kanban/rows/BD-0044.md)), Fusion Menu ([BD-065](kanban/rows/BD-0065.md)), shops.
 - Minute 1 (Guess): tutorial, run for food, catch an egg, hatch. Verify the first egg arrives within about 60 s.
 - Minute 10 (Guess): first weather and restock happen but no stated goal.
 - Minute 60 (Guess): Gold needs 50 Base with no visible progress (task 6).
@@ -96,11 +96,11 @@ Fact: tutorial modal once per join (`Bootstrap.client.luau:721,995`), HOW TO PLA
 
 ### c5 Performance / feel
 Fact = file exists; impact is a Guess until measured.
-- World art: Legacy props and the BiomeKit native fallback are both about 18k anchored noncolliding parts (doc 56). Mitigate: MeshParts, StreamingEnabled, lower `WorldArtDensity`.
+- World art: Legacy props and the BiomeKit native fallback are both about 18k anchored noncolliding parts ([doc 56](56-bd049-050-world-art.md)). Mitigate: MeshParts, StreamingEnabled, lower `WorldArtDensity`.
 - Per-frame scripts: `Bootstrap.client.luau:955`, `CosmeticVisuals.client.luau:18` (all players' aura/trail/mutation), `ResourceVisuals.client.luau:142`, `WeatherVisuals.client.luau:38`, `MutationEffects.luau:80` (already 30 Hz), `DinosaurPreview.luau:75`, `PreviewCamera.luau:44` (RenderStepped). Mitigate: distance-cull cosmetics, throttle to 15-30 Hz, pause hidden previews.
-- ViewportFrame previews: doc 38 cut collection descendants 3752 to 1974. Cap visible previews, lazy-load.
+- ViewportFrame previews: [doc 38](38-ui-motion-and-performance.md) cut collection descendants 3752 to 1974. Cap visible previews, lazy-load.
 - 400-egg reveals: `HatchPresentation.luau` fragments plus flight Heartbeat; `RevealSkip.luau` exists. Cap simultaneous particles; make bulk reveals skip-by-default.
-- Remote spam: validation exists (docs 14, 22). Confirm rate limits on catch, claim, leap.
+- Remote spam: validation exists ([docs 14](14-pvp-run-test.md), 22). Confirm rate limits on catch, claim, leap.
 - Cheap mitigations: lower particle rates on mobile, low-end default `MotionEnabled=false`, fewer lights.
 
 Targets: 60 fps desktop; 30+ fps (under 33 ms frames) on a mid Android with 8-12 players; no spike over 100 ms during hatch; memory under about 1 GB on mobile.

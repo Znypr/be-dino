@@ -54,4 +54,4 @@ Use a separate private place for any sync experiment. Do not live-sync over hand
 
 ## Verification boundary
 Local packaging/source-roundtrip tests can validate file structure; they cannot prove Roblox loads or executes this build correctly.
-Studio execution, real-client replication, phone performance and publication have not been tested from this environment. BD-004/BD-006 remain unaccepted until these checks have actual evidence.
+Studio execution, real-client replication, phone performance and publication have not been tested from this environment. [BD-004](kanban/rows/BD-0004.md)/BD-006 remain unaccepted until these checks have actual evidence.

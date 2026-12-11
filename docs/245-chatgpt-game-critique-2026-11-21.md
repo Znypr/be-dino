@@ -4,7 +4,7 @@ Owner 2026-11-21: "use chatgpt for critiques more angles about the game, show hi
 
 **Method.** ChatGPT (owner's account, via Claude in Chrome) was asked to act as a strict art director and product critic for top kids' Roblox games. It got three current Studio captures: the island spawn plaza with PlazaShopsV2 (`docs/evidence/2026-11-16-plaza-shops-v2/after-spawn-view.jpg`), the in-run HUD (`docs/evidence/2026-11-21-ui-hud-v6/studio-1274x481-run.jpg`) and the menus in the top-game look (`docs/evidence/2026-11-17-menus-top-look/contact-sheet.jpg`). It compared them with Pet Simulator 99 and Steal a Brainrot.
 
-What follows is our summary of its answer. **Every number is a proposed target to try in Studio, not a measurement of those games.** The HUD got its own rounds, in PR #632 (BD-1258, v4 5/10 -> v5 7/10).
+What follows is our summary of its answer. **Every number is a proposed target to try in Studio, not a measurement of those games.** The HUD got its own rounds, in PR #632 ([BD-1258](kanban/rows/BD-1258.md), v4 5/10 -> v5 7/10).
 
 ## Scores (from screenshots only; juice can't be judged from stills)
 
@@ -76,4 +76,4 @@ Reduce Motion stays respected for the big camera effects and particles. The soun
 
 ## Board
 
-Rows BD-1281..BD-1286 (Backlog, look/feel work; each is shown to the owner as one small slice first, per the owner rule of 2026-11-18). Every look that copies a reference goes through `tools/ref_compare.py` and a ChatGPT critique round before the owner sees it (memory rule, 2026-11-21).
+Rows [BD-1281](kanban/rows/BD-1281.md)..BD-1286 (Backlog, look/feel work; each is shown to the owner as one small slice first, per the owner rule of 2026-11-18). Every look that copies a reference goes through `tools/ref_compare.py` and a ChatGPT critique round before the owner sees it (memory rule, 2026-11-21).

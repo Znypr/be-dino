@@ -3,7 +3,7 @@
 **Purpose:** make the owner's job as fast as possible. Every still-pending art or sound item from [120](120-pending-owner-uploads-checklist.md) has a ready-to-paste prompt (ChatGPT image generation for 2D, a Blender or `generate_mesh` brief for 3D, Creator Store search words for sounds), an exact size and layout, a "good looks like" line and the **slot name** to send back in chat as `slot = id` (for example `trail_tidal = 123456789`; ids are never invented by agents). **Docs only; nothing is built or bound by this file.**
 
 **How this relates to other docs (nothing is duplicated, this is the single prompt sheet):**
-- It **merges and replaces for prompting purposes** the ChatGPT text of [109](109-owner-art-prompt-pack.md) (B1, B2, C1, C2, D1-D3, E1-E4), the Blender session of [83](83-playtest-asset-list.md) (ribbon item 5 = B1, notification items 15-20 = D2) and BD-336 (the prompt-pack task). 109 stays as the history and the after-upload steps; if a prompt here and in 109 differ, **this file wins** (it adds the handbook look and exact layouts).
+- It **merges and replaces for prompting purposes** the ChatGPT text of [109](109-owner-art-prompt-pack.md) (B1, B2, C1, C2, D1-D3, E1-E4), the Blender session of [83](83-playtest-asset-list.md) (ribbon item 5 = B1, notification items 15-20 = D2) and [BD-336](kanban/rows/BD-0336.md) (the prompt-pack task). 109 stays as the history and the after-upload steps; if a prompt here and in 109 differ, **this file wins** (it adds the handbook look and exact layouts).
 - Status lives in [the Kanban](07-kanban.md); ids in [77](77-asset-registry.md); the full pending list and binding columns in [120](120-pending-owner-uploads-checklist.md); sound rules in [124](124-sound-style-guide.md). Look rules: [114](114-handbook.md) section 0 and 4 (polished, satisfying, calm, bubbly, friendly, vibrant; friendly low-poly, matte, chunky; amber crystals; icons readable at 64 px; kids 7-10).
 - Binding after you send ids: `python tools/bind_assets.py ids.txt` with lines `slot=rbxassetid://N` (slot names below are the `bind_assets.py` names; `python tools/bind_assets.py --list` shows all).
 
@@ -29,14 +29,14 @@
 
 | Batch | What | Items | Blocks |
 |---|---|---|---|
-| 1 | Upload only (files already in the repo) | egg stage, 5 condition eggs, glow/ring/speed/crystal FX, ribbon stop-gap, 2 aura icons, 2 trail icons | BD-208, BD-394, BD-186..189 look |
-| 2 | Trails | 1 ribbon + 8 new trail icons | BD-178, BD-336 |
-| 3 | Hatch reveal | 7 mutation badges, paint bucket icon, class icons, rarity + tier badges | BD-190, BD-171, BD-113 |
-| 4 | Hatch sounds | 5 reveal stings, rare fanfare, mutation sounds, burst/rattle/cracked | BD-081, BD-428, BD-437, BD-162 |
-| 5 | FX sheets | glow/smoke/ring/motif sheets, confetti, anime FX P0 | BD-186..189, BD-430 |
-| 6 | Polish icons | notifications, toast plate, Royal aura, potion frames | BD-304, BD-101 |
-| 7 | Hatch v2 + cave | paint FX, bucket mesh, lava crust, gate arch, cave sounds, weather sounds | BD-397, BD-385, BD-132 |
-| 8 | P2 | combat HUD, crystal packs, station medallions, golden drumstick, anime FX P1/P2 | BD-248, BD-331, BD-207 |
+| 1 | Upload only (files already in the repo) | egg stage, 5 condition eggs, glow/ring/speed/crystal FX, ribbon stop-gap, 2 aura icons, 2 trail icons | [BD-208](kanban/rows/BD-0208.md), [BD-394](kanban/rows/BD-0394.md), [BD-186](kanban/rows/BD-0186.md)..189 look |
+| 2 | Trails | 1 ribbon + 8 new trail icons | [BD-178](kanban/rows/BD-0178.md), BD-336 |
+| 3 | Hatch reveal | 7 mutation badges, paint bucket icon, class icons, rarity + tier badges | [BD-190](kanban/rows/BD-0190.md), [BD-171](kanban/rows/BD-0171.md), [BD-113](kanban/rows/BD-0113.md) |
+| 4 | Hatch sounds | 5 reveal stings, rare fanfare, mutation sounds, burst/rattle/cracked | [BD-081](kanban/rows/BD-0081.md), [BD-428](kanban/rows/BD-0428.md), [BD-437](kanban/rows/BD-0437.md), [BD-162](kanban/rows/BD-0162.md) |
+| 5 | FX sheets | glow/smoke/ring/motif sheets, confetti, anime FX P0 | BD-186..189, [BD-430](kanban/rows/BD-0430.md) |
+| 6 | Polish icons | notifications, toast plate, Royal aura, potion frames | [BD-304](kanban/rows/BD-0304.md), [BD-101](kanban/rows/BD-0101.md) |
+| 7 | Hatch v2 + cave | paint FX, bucket mesh, lava crust, gate arch, cave sounds, weather sounds | [BD-397](kanban/rows/BD-0397.md), [BD-385](kanban/rows/BD-0385.md), [BD-132](kanban/rows/BD-0132.md) |
+| 8 | P2 | combat HUD, crystal packs, station medallions, golden drumstick, anime FX P1/P2 | [BD-248](kanban/rows/BD-0248.md), [BD-331](kanban/rows/BD-0331.md), [BD-207](kanban/rows/BD-0207.md) |
 
 ---
 
@@ -191,7 +191,7 @@ Notes: the older fx-v2 smoke, spark and flame sheets are superseded by the uploa
 
 - **Combat HUD (BD-248).** Slots `hud_heart`, `hud_class_1`, `hud_class_2`, `hud_class_3`, `hud_bite`, `hud_hit_bubble` (files `resources/ui/v2/icons/hud-*-v1.png`, 1024 RGBA; bite 512 x 256). STYLE + ICON block + "a chubby friendly pink-red heart" / three round badges "a dinosaur footprint", "a claw", "a shield" (reuse the class icons if you prefer) / "a chunky round bite button with a friendly dino mouth outline, no teeth, calm teal-orange (not alarm red)" / "a soft white speech bubble with a small star".
 - **Crystal packs (BD-331).** Slots `crystals_s`, `crystals_m`, `crystals_l`, `crystals_xl` (`crystals-<s|m|l|xl>-v1.png`). STYLE + ICON block + "a pile of faceted AMBER / golden-yellow gems in a [small cloth pouch / bigger cloth bag / wooden chest / golden vault], more gems for bigger packs". Good: AMBER, never blue (handbook 5.3). Does not enable Robux packs.
-- **Station medallions and Fame plaque (docs/104).** Slots `station_nests`, `station_potions`, `station_fusion`, `station_style`, `station_index`, `station_settings`, `fame_plaque`. STYLE + ICON block + "a round carved-stone sign medallion showing [an egg nest / a potion bottle / two merging dino eggs / a paint brush / an open book with a dino / a gear] in warm cream and moss green"; plaque: "a wide carved stone plaque with a small trophy and star, no text".
+- **Station medallions and Fame plaque ([docs/104](104-cave-hub-design.md)).** Slots `station_nests`, `station_potions`, `station_fusion`, `station_style`, `station_index`, `station_settings`, `fame_plaque`. STYLE + ICON block + "a round carved-stone sign medallion showing [an egg nest / a potion bottle / two merging dino eggs / a paint brush / an open book with a dino / a gear] in warm cream and moss green"; plaque: "a wide carved stone plaque with a small trophy and star, no text".
 - **Anime FX P1/P2:** see the table in Batch 5 and the 3D line in Batch 7.
 
 ---

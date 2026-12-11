@@ -68,4 +68,4 @@ With a much larger catalog, duplicates spread across more species and mutation p
 6. chest grants do not alter run-copy totals;
 7. invalid/noninteger scores are rejected.
 
-This closes BD-010 for the private mechanics test. BD-011 may consume this config, but launch balance remains a later playtest decision.
+This closes [BD-010](kanban/rows/BD-0010.md) for the private mechanics test. [BD-011](kanban/rows/BD-0011.md) may consume this config, but launch balance remains a later playtest decision.

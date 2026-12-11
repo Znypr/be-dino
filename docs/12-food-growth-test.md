@@ -28,7 +28,7 @@ When testing respawn timing, stand away from the spot so the returned berry is n
 Report test number, observed result and any red Output errors. Multiplayer score comparison requires both HUDs before and after the same pickup.
 
 ## Known scope limits
-No combat, catch accrual, inventory, chest, save/load, final tuning or movement-security acceptance. BD-005 full durable-state design remains open. This isolated increment defines only temporary score and server pickup authority.
+No combat, catch accrual, inventory, chest, save/load, final tuning or movement-security acceptance. [BD-005](kanban/rows/BD-0005.md) full durable-state design remains open. This isolated increment defines only temporary score and server pickup authority.
 
 ## Reference
 [Roblox raycasting documentation](https://create.roblox.com/docs/workspace/raycasting) reviewed for ground and occlusion queries.

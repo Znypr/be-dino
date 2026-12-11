@@ -1,6 +1,6 @@
 # BD-005: persistence and remote contracts
 
-> **HISTORICAL initial contract.** The line that durable storage remains to be implemented describes BD-005, not the later implemented/tested BD-011 profile repository. Retain the contract invariants; current evidence and open acceptance: [Kanban](07-kanban.md) and [Build 020 integration](44-main-integration-checklist.md).
+> **HISTORICAL initial contract.** The line that durable storage remains to be implemented describes [BD-005](kanban/rows/BD-0005.md), not the later implemented/tested [BD-011](kanban/rows/BD-0011.md) profile repository. Retain the contract invariants; current evidence and open acceptance: [Kanban](07-kanban.md) and [Build 020 integration](44-main-integration-checklist.md).
 
 > **HISTORICAL initial contract specification.** The line saying durable storage remains to be implemented describes the BD-005 design stage only: subsequent BD-011/storage and exactly-once reward features were implemented/tested in earlier builds. Use [Kanban](07-kanban.md) and [Build 020 integration](44-main-integration-checklist.md) for latest verification gates; retain this document for invariants/contracts, not live status.
 
@@ -59,12 +59,12 @@ Current Build 005 implements the `Active -> Ending` guard only. Predation, natur
 | `StartRun` | selected species ID, request token | loaded profile, owned/equippable species, state, rate, bounded strings | new server `runId`, spawn state |
 | `EquipSpecies` | species ID, request token | loaded profile, known ID, owns required copy, rate | equipped key persisted |
 | `ClaimEgg` | egg ID, request token | loaded profile, known queued egg, server time >= readyAt, rate | immutable reward persisted once |
-| ~~`MutateSpecies`~~ **REMOVED 2026-10-18 (BD-617; fusion is `FusionAction`, [52](52-fusion-remote-contract.md))** | species ID, target mutation, request token | loaded profile, known recipe, sufficient copies, equipped-copy rule, rate | atomic deduction + output |
+| ~~`MutateSpecies`~~ **REMOVED 2026-10-18 ([BD-617](kanban/rows/BD-0617.md); fusion is `FusionAction`, [52](52-fusion-remote-contract.md))** | species ID, target mutation, request token | loaded profile, known recipe, sufficient copies, equipped-copy rule, rate | atomic deduction + output |
 
 No remote accepts growth score, catch score, inventory count, reward quantity, victim death, ready timestamp or rarity result from the client.
 
 ## Physics and proximity
-Roblox character physics may be client-owned, so server-observed position is not automatically trustworthy. Food and predation use bounded server loops, distance/occlusion checks and sampled displacement rejection. This is only a first anti-teleport layer. BD-018 still requires exploit-oriented movement, flood and malformed-input tests.
+Roblox character physics may be client-owned, so server-observed position is not automatically trustworthy. Food and predation use bounded server loops, distance/occlusion checks and sampled displacement rejection. This is only a first anti-teleport layer. [BD-018](kanban/rows/BD-0018.md) still requires exploit-oriented movement, flood and malformed-input tests.
 
 ## Failure behavior
 - Load failure: block progression, retry with bounded backoff, do not write defaults.

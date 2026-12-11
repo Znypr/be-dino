@@ -1,6 +1,6 @@
 # 66 - Intake: mini objectives
 
-Template: [64](64-feature-intake-template.md). Status: **BD-072/BD-073/BD-074 built behind `ObjectivesEnabled=false` (2026-10-17, offline-tested only, Studio pending, see sections 17 and 20); BD-075 panel built behind the same flag (offline-tested, Studio pictures pending, see section 18)**; BD-076 to BD-078 are Backlog. All numbers PROVISIONAL.
+Template: [64](64-feature-intake-template.md). Status: **[BD-072](kanban/rows/BD-0072.md)/BD-073/BD-074 built behind `ObjectivesEnabled=false` (2026-10-17, offline-tested only, Studio pending, see sections 17 and 20); [BD-075](kanban/rows/BD-0075.md) panel built behind the same flag (offline-tested, Studio pictures pending, see section 18)**; [BD-076](kanban/rows/BD-0076.md) to [BD-078](kanban/rows/BD-0078.md) are Backlog. All numbers PROVISIONAL.
 
 ## 1-3. Intention, new vs extension, fit
 - **Intention:** teach the loop in the first 15 minutes, then give veterans small reasons to try leap, potions, fusion without a grind wall. Loop moments: run, hatch, shop, collection, fusion.
@@ -8,7 +8,7 @@ Template: [64](64-feature-intake-template.md). Status: **BD-072/BD-073/BD-074 bu
 - **Events needed (all exist server-side):** egg hatched, food eaten, run ended, potion bought, event egg caught, fusion, new species, leap, level up.
 
 ## 4. Where on screen (Proposal)
-Collapsed pill under the goal line (top-right): trophy icon + "2/3". Tap opens a panel about 300x220 on the right, below crystals, clear of thumbstick and jump zones; max 40% width on phones; auto-collapses 5 s after a run starts. Completion triggers a doc 65 card (key `objective`). Claim is a manual button (min 44 px) for a small reward moment.
+Collapsed pill under the goal line (top-right): trophy icon + "2/3". Tap opens a panel about 300x220 on the right, below crystals, clear of thumbstick and jump zones; max 40% width on phones; auto-collapses 5 s after a run starts. Completion triggers a [doc 65](65-intake-notifications.md) card (key `objective`). Claim is a manual button (min 44 px) for a small reward moment.
 
 ## 5. Catalogue (23 since BD-1041, 20 before; rewards in Crystals, PROVISIONAL)
 Scale (Seen in `ProgressionConfig`): a 40-egg run gives 30 Crystals, common potions cost 20-25, a random egg 150, first condition upgrade 100.
@@ -18,7 +18,7 @@ Scale (Seen in `ProgressionConfig`): a 40-egg run gives 30 Crystals, common poti
 | T1 | Tutorial | Eat 10 food | 10 | 10 |
 | T2 | Tutorial | Finish your first run (go Home) | 1 | 20 |
 | T3 | Tutorial | Hatch 3 eggs | 3 | 15 |
-| T10 | Tutorial | Find 3 patterns (BD-1041, after T3) | 3 | 15 |
+| T10 | Tutorial | Find 3 patterns ([BD-1041](kanban/rows/BD-1041.md), after T3) | 3 | 15 |
 | T11 | Tutorial | Find 3 colours (BD-1041) | 3 | 15 |
 | T12 | Tutorial | Find all Common patterns (BD-1041) | 3 | 20 |
 | T4 | Tutorial | Equip a dino in the Index | 1 | 10 |
@@ -58,7 +58,7 @@ Tutorial total 160 Crystals before BD-1041 (about 5 runs, one random egg): a gen
 
 ## 9. Visuals, icons, animations, audio
 - Visuals (reuse): popup-body panel, header-blue, card-common rows, progress-track bars, button-green Claim, button-dark pill, reward-burst on claim. None new.
-- Icons: reuse trophy, egg, leap, dinos, fusion, home, lock, `scalable/check`, `scalable/clock`, potion. New (4): chevron toggle, tutorial arrow, crystal and star (crystal and star shared with doc 65). **Art brief (BD-077, 2026-10-17): [109](109-owner-art-prompt-pack.md) section 9 gives purpose, place, size, palette, ChatGPT prompt and Blender note for each of the four; the panel reads the ids through new empty-id slots (BD-561), so an empty id keeps today's trophy-only panel.**
+- Icons: reuse trophy, egg, leap, dinos, fusion, home, lock, `scalable/check`, `scalable/clock`, potion. New (4): chevron toggle, tutorial arrow, crystal and star (crystal and star shared with doc 65). **Art brief ([BD-077](kanban/rows/BD-0077.md), 2026-10-17): [109](109-owner-art-prompt-pack.md) section 9 gives purpose, place, size, palette, ChatGPT prompt and Blender note for each of the four; the panel reads the ids through new empty-id slots ([BD-561](kanban/rows/BD-0561.md)), so an empty id keeps today's trophy-only panel.**
 - Animations: bar fill 0.2 s; row pulse and check pop on complete; claim burst 0.4 s; panel expand 0.15 s. Motion off: instant.
 - Audio (existing): shop_buy on claim, pickup_hi on complete, ui_click on toggle. No new sounds.
 
@@ -69,8 +69,8 @@ At most 7 pooled rows updated on events, never per frame. Metrics: percentage fi
 | ID | Size | Role | Task | Deps |
 |---|---|---|---|---|
 | BD-072 | S | design | `ObjectiveConfig` catalogue and rewards + schema tests | none |
-| BD-073 | L | server | `ObjectiveService`, profile migration, windows, claim remote | BD-072 |
-| BD-074 | M | server | Event hooks (hatch, eat, run, potion, event egg, fusion, species, leap, level) | BD-073 |
+| [BD-073](kanban/rows/BD-0073.md) | L | server | `ObjectiveService`, profile migration, windows, claim remote | BD-072 |
+| [BD-074](kanban/rows/BD-0074.md) | M | server | Event hooks (hatch, eat, run, potion, event egg, fusion, species, leap, level) | BD-073 |
 | BD-075 | L | UI | Collapsible panel, rows, claim, pill, phone layout | BD-073 |
 | BD-076 | S | UI | NextGoal integration | BD-075 |
 | BD-077 | M | art | 4 new icons, owner upload and bind | none |
@@ -87,7 +87,7 @@ Question: do the docs/66 mini objectives duplicate the Goals panel / goal line, 
 | Existing piece | What it is | Overlap with docs/66 |
 | --- | --- | --- |
 | `NextGoal` (HUD line, BD-076 will feed it) | Pure client text: best fusion progress, else level XP. Derived from data the client already has; no storage. | None of the 20 objectives. Only a *display slot*: docs/66 section 8 already says objectives feed this line. |
-| `GoalsRules` + `GoalsPanel` (BD-427) | Three permanent long-term lines (collect, perfect a favourite, play new dinos), derived from the Index/fusion list. Promises no reward. | Loose thematic overlap with T8/D4 (new species) and D5 (toward a fusion step). Those objectives still need counters and rewards that the derived lines cannot give. |
+| `GoalsRules` + `GoalsPanel` ([BD-427](kanban/rows/BD-0427.md)) | Three permanent long-term lines (collect, perfect a favourite, play new dinos), derived from the Index/fusion list. Promises no reward. | Loose thematic overlap with T8/D4 (new species) and D5 (toward a fusion step). Those objectives still need counters and rewards that the derived lines cannot give. |
 | Any stored goal state | None. Nothing in the profile, no counters, windows, claims or Crystal rewards. | docs/66 is almost all of it: event counters, server-clock windows, claim-once, rewards, anti-abuse caps. |
 
 **Verdict: the existing goals cover about 3 of 20 objectives in spirit and none of the mechanics. BUILD SEPARATELY** (`ObjectiveConfig`, `ObjectiveRules`, `ObjectiveService`) and merge only at the display layer later: BD-076 shows the top objective on the existing goal line, and BD-075's panel sits beside the Goals panel (the Goals panel stays the long-term compass; objectives are the small near-term steps). Merging objectives *into* the derived Goals lines was rejected: it would put persistent, server-owned, rewarded state behind a client-derived pure module. Overlap to watch in BD-075/076: do not show T8 "second species" and the long-term PLAY line as two competing species nudges at once.
@@ -97,7 +97,7 @@ Question: do the docs/66 mini objectives duplicate the Goals panel / goal line, 
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Catalogue (BD-072) | `src/shared/ObjectiveConfig.luau` | The 20 rows of section 5, Crystals/XP only, never Robux, never random items, eggs, nests or species. **PROVISIONAL:** every reward, `MaxClaimCrystals` 100, `MaxClaimXP` 50, `WindowCrystalCapPerDay` 600 (Short + Daily crystals per UTC day; a claim past it is clamped to what is left, not refused), counter cap 2 x goal. Not owner-approved balance (docs/09). |
+| Catalogue (BD-072) | `src/shared/ObjectiveConfig.luau` | The 20 rows of section 5, Crystals/XP only, never Robux, never random items, eggs, nests or species. **PROVISIONAL:** every reward, `MaxClaimCrystals` 100, `MaxClaimXP` 50, `WindowCrystalCapPerDay` 600 (Short + Daily crystals per UTC day; a claim past it is clamped to what is left, not refused), counter cap 2 x goal. Not owner-approved balance ([docs/09](09-reward-economy.md)). |
 | Rules | `src/shared/ObjectiveRules.luau` | Pure: window rollover, picks, counters, replay protection, claim, migration/sanitising, read-only view. No Instances, services or clock reads (`now` is passed in). |
 | Server | `src/server/ObjectiveService.luau`, `ProfileRepository.objectiveRecord / objectiveView / objectiveFlush / objectiveClaim` | `ObjectiveAction` RemoteFunction exists only while the flag is on. Requests: `{action="view"}` and `{action="claim", id, token}`, strict shapes, 10 requests per 10 s per player (PROVISIONAL), then `rate_limited`. The client never sends progress or amounts. |
 | Hook API for BD-074 | `ObjectiveService.record(player, kind, amount?, eventId?, value?)` | A no-op returning false while the flag is off. Kinds: `food_eaten, run_end, egg_hatched, dino_equipped, leap_used, potion_bought, level_reached (value = level), species_new, fusion_menu_opened, event_egg_caught, fusion_step_added, rare_hatched`. Use ids like `egg:<outcomeId>` / `run:<runId>` for replay safety. |
@@ -108,7 +108,7 @@ Question: do the docs/66 mini objectives duplicate the Goals panel / goal line, 
 
 **Claim exactly once.** The claim transaction (one `UpdateAsync`) checks the lease, finds the token in `recentOperations` (`objective:<token>`; the same token and id again answers `duplicate` with nothing granted, the same token for another id is `token_conflict`), applies queued progress, flips the claimed flag and credits `progression.crystals` (clamped to `MaxCrystals`) in the same write; a denied claim writes nothing, not even the events it carried. A new token for a finished claim answers `already_claimed`, so exactly-once survives the 50-entry operation trim. Statuses: `claimed, claimed_capped, duplicate, already_claimed, not_done, not_active, unknown_objective, invalid_token, token_conflict, rate_limited, newer_version, lease_lost, save_failed, disabled, profile_not_loaded`.
 
-**Reconnect safety.** Gameplay progress is queued in server memory (bounded 64, same-kind events merge) and committed in batches: inside the lease renew write every 30 s (BD-625, docs/156: the service has no flush timer of its own any more), inside every claim, and inside the lease release. A lost acknowledgement cannot double count: the last batch id is stored (`flush`) and a claim is idempotent by its operation record. Only a hard crash can lose up to 30 s of progress.
+**Reconnect safety.** Gameplay progress is queued in server memory (bounded 64, same-kind events merge) and committed in batches: inside the lease renew write every 30 s ([BD-625](kanban/rows/BD-0625.md), [docs/156](156-integration-sweep-2026-10-18.md): the service has no flush timer of its own any more), inside every claim, and inside the lease release. A lost acknowledgement cannot double count: the last batch id is stored (`flush`) and a claim is idempotent by its operation record. Only a hard crash can lose up to 30 s of progress.
 
 **Not done here (separate tasks).** UI and pill (BD-075), NextGoal feed (BD-076), the nine real event hooks (BD-074), icons (BD-077), Studio server-clock rollover and Android acceptance (BD-078).
 
@@ -124,11 +124,11 @@ Question: do the docs/66 mini objectives duplicate the Goals panel / goal line, 
 | Layout | `TouchLayout.OBJECTIVES`, `compute{objectives=true}`, `objectives` / `objectivesOpen` rects | Bootstrap publishes them as the `ObjectivesRect` / `ObjectivesOpenRect` attributes (only under the flag). |
 | Wiring | `GoalHud.luau` | Attaches the panel; feeds it the Goals PLAY state. |
 
-**What the player sees.** Folded: ONE 44 px line: trophy, the nearest task ("Hatch 3 eggs"), a chip "1/3" (or "Done!" in green when something is ready). Open: header "TASKS" with "New tasks in 20 min" (docs/72: "New tasks soon" under a minute, never "5m 0s"), then the 3 active tasks, each with name, progress bar, "1/3" and "+10 crystals"; a finished task shows a 100 x 44 **CLAIM** button instead. **Row layout (BD-562):** every row is a FIXED 60 px high (`TouchLayout.OBJECTIVES.rowH`) with a 4 px gap (`rowGap`) and a 2 px divider in the UITheme card colour under every row but the last (open height 238 px); name (3..35, or 3..23 with a note), progress bar (43..51) or, when finished, the prize line (38..58), count and prize on the right (8..52), and a 100 x 44 CLAIM centred in its own row; an optional catalogue `note` (T3 "Cracked eggs count too") is one 14 px line under the name in the UITheme text colour toned toward card, inside the same row. `verify_objectives_panel` lays the real panel out for 1 to 3 rows, no / first / every CLAIM, with and without a note, at desktop, 836 x 390 and 667 x 375 and fails on any overlapping text or bar rect. Tap sends the claim; "..." while the answer is out; the answer shows in the header for 2.5 s ("+10 crystals", "Already got it!", "Try again"). A lost answer is retried with the SAME token (claim-once), a definite answer frees the id for a new token.
+**What the player sees.** Folded: ONE 44 px line: trophy, the nearest task ("Hatch 3 eggs"), a chip "1/3" (or "Done!" in green when something is ready). Open: header "TASKS" with "New tasks in 20 min" (docs/72: "New tasks soon" under a minute, never "5m 0s"), then the 3 active tasks, each with name, progress bar, "1/3" and "+10 crystals"; a finished task shows a 100 x 44 **CLAIM** button instead. **Row layout ([BD-562](kanban/rows/BD-0562.md)):** every row is a FIXED 60 px high (`TouchLayout.OBJECTIVES.rowH`) with a 4 px gap (`rowGap`) and a 2 px divider in the UITheme card colour under every row but the last (open height 238 px); name (3..35, or 3..23 with a note), progress bar (43..51) or, when finished, the prize line (38..58), count and prize on the right (8..52), and a 100 x 44 CLAIM centred in its own row; an optional catalogue `note` (T3 "Cracked eggs count too") is one 14 px line under the name in the UITheme text colour toned toward card, inside the same row. `verify_objectives_panel` lays the real panel out for 1 to 3 rows, no / first / every CLAIM, with and without a note, at desktop, 836 x 390 and 667 x 375 and fails on any overlapping text or bar rect. Tap sends the claim; "..." while the answer is out; the answer shows in the header for 2.5 s ("+10 crystals", "Already got it!", "Try again"). A lost answer is retried with the SAME token (claim-once), a definite answer frees the id for a new token.
 
 **Which 3 tasks.** Finished tasks first (tutorial, carried, short, daily), then the tutorial task, then short and daily in turns, closest to done first, so a Daily is never starved by the 30 minute Shorts. Claimed tasks leave the list. Hidden: an UNFINISHED **T8 "Collect a second species"** while the Goals panel PLAY line is on screen and not finished (docs/66 s16 watch item: one species nudge, not two). A finished T8 is a reward, so it is shown to claim. D4 "Collect a new species" is kept (it is a daily reward, not a first-session nudge).
 
-**Where.** Hub only: hidden during a run and until the Goals panel appears (after the first egg, BD-440), exactly like the Goals panel; so the first screen and every run HUD are untouched. (docs/66 s4 "auto-collapses 5 s after a run starts" is therefore not needed: it is simply not shown in a run. Showing a folded line in a run is a later decision, it needs a spot on the crowded run HUD.)
+**Where.** Hub only: hidden during a run and until the Goals panel appears (after the first egg, [BD-440](kanban/rows/BD-0440.md)), exactly like the Goals panel; so the first screen and every run HUD are untouched. (docs/66 s4 "auto-collapses 5 s after a run starts" is therefore not needed: it is simply not shown in a run. Showing a folded line in a run is a later decision, it needs a spot on the crowded run HUD.)
 - **Desktop** (height 500 px or more): straight LEFT of the Goals panel, same top edge, 300 px wide; clear of the rail and of the OPEN Goals panel too.
 - **Phone / tablet touch and short canvases** (the TouchLayout phone layout): a new rect under the rail, between the thumbstick zone (or the egg plate / build badge) and the Goals header, 190 to 300 px wide; the weather column starts under it when they would touch. The folded rect is clear of EVERY HUD piece at 8 phones, 6 tablets and the 836 x 390 / 667 x 375 sizes minus 0/36/44/58 px of top bar. **The OPEN sheet on a phone** grows right and down from the pill and, because a phone has no free room for 3 tasks, may cover exactly three hub pieces while the player has it open: the Goals header, the weather column and the "Back to the middle" chip. It never covers the egg plate, wallet, goal line, rail, Home, Tell us!, Admin, the thumbstick zone or the jump corner; where it is shorter than 3 rows it scrolls.
 - Text is 14 px or more and every button is 44 px or more at 1:1 (the panel carries no UIScale).

@@ -3,7 +3,7 @@
 > **HISTORICAL early asset-pipeline plan.** Procedural Build 013 methods and proposals are history, not latest production guidance. See [artwork guide](32-artwork-guide-and-todo.md), [egg vision](39-egg-appearance-shared-vision.md), [Build 020 creature integration](43-creature-runtime-integration.md) and [new asset tasks](45-owner-feedback-shop-hud-world-weather-tasks.md).
 
 > **HISTORICAL asset-pipeline plan.** Procedural Build 013 methods and proposed future Blender work are early development history, not current production guidance. For current authoring standards and unfinished assets see [artwork guide](32-artwork-guide-and-todo.md), [egg appearance vision](39-egg-appearance-shared-vision.md), [Build 020 integration](43-creature-runtime-integration.md) and [BD-048–050](45-owner-feedback-shop-hud-world-weather-tasks.md).
-Goal: coherent original assets that are cheap to revise and work in Roblox. Build 013 now contains the first deliberate original procedural dinosaur/map kit; runtime art acceptance is BD-016.
+Goal: coherent original assets that are cheap to revise and work in Roblox. Build 013 now contains the first deliberate original procedural dinosaur/map kit; runtime art acceptance is [BD-016](kanban/rows/BD-0016.md).
 
 ## Production strategy
 Use procedural Roblox parts for the first playable dinosaur/map. Codex can generate the geometry/setup scripts directly.

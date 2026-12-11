@@ -6,11 +6,11 @@ Recorded 2026-10-04 from Znypr's playtest feedback and feature requests. Status 
 
 ## First: finish Build 017
 
-- [ ] BD-023: prevent menu cropping. Fit the full popup, title, close button and action footer within the usable screen with consistent margins; scroll overflow content. Check desktop, narrow Studio viewport, phone landscape and portrait.
-- [ ] BD-024: restore egg previews in Growing Eggs, hatch and any egg cards; verify empty/occupied/ready states, reopen and resize. Investigate the actual runtime error instead of assuming the previous smooth-mesh change works.
-- [ ] BD-025: enlarge dinosaurs in Index, sanctuary and detail previews. Fit visible geometry tightly, center it, reserve room for labels, and avoid cropping horns/tails during motion. Test all species and Gold variants.
-- [ ] BD-026: audit every UI image, including Home and Trophy. Remove enlarged 32px native-raster representations from the final presentation; integrate existing full-resolution originals and verify asset access under the experience owner. Use clean scalable geometry where suitable, never silently substitute a visibly pixelated icon.
-- [ ] BD-027: verify floor food appears, can be eaten, grants correct growth and respawns. Inspect FoodSpawnStatus/count/error if absent. Recheck End Run returning to sanctuary and menu regressions. Record actual Studio evidence before closing Build 017.
+- [ ] [BD-023](kanban/rows/BD-0023.md): prevent menu cropping. Fit the full popup, title, close button and action footer within the usable screen with consistent margins; scroll overflow content. Check desktop, narrow Studio viewport, phone landscape and portrait.
+- [ ] [BD-024](kanban/rows/BD-0024.md): restore egg previews in Growing Eggs, hatch and any egg cards; verify empty/occupied/ready states, reopen and resize. Investigate the actual runtime error instead of assuming the previous smooth-mesh change works.
+- [ ] [BD-025](kanban/rows/BD-0025.md): enlarge dinosaurs in Index, sanctuary and detail previews. Fit visible geometry tightly, center it, reserve room for labels, and avoid cropping horns/tails during motion. Test all species and Gold variants.
+- [ ] [BD-026](kanban/rows/BD-0026.md): audit every UI image, including Home and Trophy. Remove enlarged 32px native-raster representations from the final presentation; integrate existing full-resolution originals and verify asset access under the experience owner. Use clean scalable geometry where suitable, never silently substitute a visibly pixelated icon.
+- [ ] [BD-027](kanban/rows/BD-0027.md): verify floor food appears, can be eaten, grants correct growth and respawns. Inspect FoodSpawnStatus/count/error if absent. Recheck End Run returning to sanctuary and menu regressions. Record actual Studio evidence before closing Build 017.
 
 ## Then: implementation order
 
@@ -19,7 +19,7 @@ Recorded 2026-10-04 from Znypr's playtest feedback and feature requests. Status 
 3. Leap movement and cooldown UI, with multiplayer movement validation.
 4. Weather scheduling, rarity-adjusted buffs and timer UI.
 5. Potion catalog, timed buff inventory and purchase/use UI.
-6. Integrate matching icons alongside each system, then run combined economy, multiplayer and device checks. BD-033 art preparation can start after the icon rendering fix.
+6. Integrate matching icons alongside each system, then run combined economy, multiplayer and device checks. [BD-033](kanban/rows/BD-0033.md) art preparation can start after the icon rendering fix.
 
 ## BD-028: crystals as currency
 

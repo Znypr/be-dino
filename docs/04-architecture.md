@@ -36,7 +36,7 @@ Do not require distributed atomicity across attacker and victim profiles: victim
 
 ## Persistence
 One bounded profile per user: schemaVersion, revision, species/mutation counts, equipped key, eggs, recent settlement IDs, last checkpoint, session lease metadata.
-Use a reviewed persistence solution or a carefully tested UpdateAsync wrapper; choose during BD-005. Do not assume UpdateAsync alone solves session races.
+Use a reviewed persistence solution or a carefully tested UpdateAsync wrapper; choose during [BD-005](kanban/rows/BD-0005.md). Do not assume UpdateAsync alone solves session races.
 Define lease acquisition/renewal/expiry and stale-server write rejection. Never allow two servers to mutate the same live profile.
 On load failure, block progression and offer retry; never overwrite an existing profile with defaults.
 Bounded retry/backoff, autosave/checkpoints and shutdown handling. Shutdown saving is best effort, not a guarantee.

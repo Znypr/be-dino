@@ -1,6 +1,6 @@
 # 168 Work log and retrospectives
 
-Written 2026-10-18 (BD-654). Owner request, 2026-10-18: check not only the quality of the agents' work and the lead's work, but also **how long it took, what the quality was and what steps were involved**; then break down what went wrong or could be better, so we work faster and better and **do not spend hours on the same mistake twice**.
+Written 2026-10-18 ([BD-654](kanban/rows/BD-0654.md)). Owner request, 2026-10-18: check not only the quality of the agents' work and the lead's work, but also **how long it took, what the quality was and what steps were involved**; then break down what went wrong or could be better, so we work faster and better and **do not spend hours on the same mistake twice**.
 
 This page is the whole system. It is small on purpose.
 
@@ -66,10 +66,10 @@ Agent tasks: 18, about 421 minutes in total, median 18.5 minutes, 39% needed at 
 
 | # | Time sink | About | Fix | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Studio windows minimised or displays asleep; the owner's Place1 "lost unsaved work" scare | hours (rough guess 120 min) | memory rule "owner Place1 window"; virtual display plan in docs/158 (PR 457) | Rule in place. Virtual display not built yet |
+| 1 | Studio windows minimised or displays asleep; the owner's Place1 "lost unsaved work" scare | hours (rough guess 120 min) | memory rule "owner Place1 window"; virtual display plan in [docs/158](158-virtual-display-and-phone-emulator.md) (PR 457) | Rule in place. Virtual display not built yet |
 | 2 | Kanban merge conflicts: about 12 by hand by the lead (about 3 min each) plus about 10 agent rounds | about 57 min | `tools/merge_main_into_pr.py` | Being built, not merged. Per-row rule is in docs/160 |
 | 3 | Long tasks while main moves (remote audit: 3 merge rounds; rehearsal; WeatherVisuals) | about 9 min (the audit alone) | brief rule: merge main early and again before the PR | Rule added in this PR |
-| 4 | Stacked PRs and renamed kanban rows (BD-625 conflicted after the squash and `verify_kanban_merge` rejected a renamed title) | about 6 min | brief rules: base on `origin/main`, keep row titles, append outcomes | Rules added in this PR |
+| 4 | Stacked PRs and renamed kanban rows ([BD-625](kanban/rows/BD-0625.md) conflicted after the squash and `verify_kanban_merge` rejected a renamed title) | about 6 min | brief rules: base on `origin/main`, keep row titles, append outcomes | Rules added in this PR |
 | 5 | Stale or unchecked claims: old AGENTS.md copy (15/4/2 instead of 6/3/2), "browser unavailable" without a probe, movement window shipped ON with unmeasured margins | small in minutes, big in risk | brief rules: read AGENTS.md from the repo, probe tools first, measure before ON; `dev_env_check` planned | Rules added in this PR. `dev_env_check` not built yet |
 
 Also fixed already: doc-number collisions between parallel agents (`tools/next_bd_id.py --doc`), messages sent to the wrong agent (message by exact id), `verify_kanban_merge` run before committing (it reads committed state).

@@ -52,7 +52,7 @@ Znypr requested crystal sales for Robux, run-end crystal rewards/unboxing, cryst
 Requested condition factors are Cracked 80% (and low hatch probability), Dirty 80%, Normal 100%, Rainbow 120%, Astra 180%. Specific hatch failure rate, affected stats, account XP/level progression, pricing, speed cap and paid-random-item compliance must be resolved before public implementation. Full plan: [docs/36](36-crystal-shops-egg-genetics-and-progression.md); canonical task status: [BD-035–041](07-kanban.md).
 
 ## Reversible working defaults to avoid blocking early development
-Use separate disposable test data, 60-second test chest timers, the existing proposed 10% eating margin and 3-second exit channel only as configurable prototypes. These are not owner-approved final rules. Preserve one usable equipped copy when proposing mutation behavior; resolve exact consume/equip semantics before BD-014 acceptance. Desktop plus touch remain targets; name and test a real phone before release.
+Use separate disposable test data, 60-second test chest timers, the existing proposed 10% eating margin and 3-second exit channel only as configurable prototypes. These are not owner-approved final rules. Preserve one usable equipped copy when proposing mutation behavior; resolve exact consume/equip semantics before [BD-014](kanban/rows/BD-0014.md) acceptance. Desktop plus touch remain targets; name and test a real phone before release.
 Do not assume a strict reward cap is compatible with 'higher catch always means more loot': define a supported catch-score range and a run-ending limit instead of silently flattening rewards.
 
 ## Movement prototype status

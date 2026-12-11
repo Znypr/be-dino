@@ -1,6 +1,6 @@
 # Build 011: core UI and first-session guidance
 
-Build 011 validates BD-015 on desktop and Studio's phone landscape emulator. It removes the normal development test controls.
+Build 011 validates [BD-015](kanban/rows/BD-0015.md) on desktop and Studio's phone landscape emulator. It removes the normal development test controls.
 
 ## Player-facing UI
 
@@ -28,4 +28,4 @@ Use a private test experience with Studio API access enabled. Existing test save
 7. In Studio Device Emulator, switch to a phone in landscape orientation. The HUD, bottom buttons, tutorial/modal, DINOS and CHESTS must fit on screen without buttons being cut off. Click/tap each core button.
 8. Back on desktop or while still emulated, verify there are no SET 49/50/51, test chest grants or test unlock buttons anywhere in the normal UI.
 
-If all eight pass, BD-015 is Done for UI behavior. A real physical phone remains part of BD-019/device validation.
+If all eight pass, BD-015 is Done for UI behavior. A real physical phone remains part of [BD-019](kanban/rows/BD-0019.md)/device validation.

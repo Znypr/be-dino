@@ -1,6 +1,6 @@
 # Build 009: earned chest queue test
 
-Build 009 validates BD-013. It uses a 10-second accelerated timer only for this mechanics test; the planned private-alpha balance remains 60 seconds per chest.
+Build 009 validates [BD-013](kanban/rows/BD-0013.md). It uses a 10-second accelerated timer only for this mechanics test; the planned private-alpha balance remains 60 seconds per chest.
 
 ## Implemented
 
