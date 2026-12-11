@@ -25,7 +25,8 @@ PenService.GrassColor = Color3.fromRGB(66, 154, 98) -- pen floor: a true green i
 PenService.SignScale = 2 -- the pen sign board, x the kit board (lead: name about 2x at the frame-01 distance; gate on #770: must read from the walkway's end)
 PenService.SignTurn = 35 -- degrees the pen sign turns toward the walkway's tunnel end
 PenService.GrassEdgeColor = Color3.fromRGB(48, 112, 74) -- the darker, wider rim under the pen grass, so it reads as a grass patch, not a plate
-PenService.DinoSize = 9 -- studs, longest side of a pen dino (real sizes by size word are BD-1443)
+PenService.DinoSize = 9 -- studs, longest side of a pen dino when its species has no ScaleLadder height (fallback only)
+PenService.MaxDinoHeight = 14 -- BD-1443: a Jurassic king still fits the 32 deep pen and stays under the sign
 
 function PenService.start(repository: any)
     if Config.CrystalPensEnabled ~= true or Config.CaveHub ~= true then return nil end
@@ -33,7 +34,6 @@ function PenService.start(repository: any)
     local Layout = require(ReplicatedStorage.Shared.CaveHubLayout)
     local Resources = require(ReplicatedStorage.Shared.ResourceModels)
     local LowPoly = require(ReplicatedStorage.Shared.LowPolyDinos)
-    local TextStyle = require(ReplicatedStorage.Shared.TextStyle)
     local PrivateState = require(script.Parent.PrivateState)
 
     local folder = Instance.new("Folder")
@@ -49,18 +49,6 @@ function PenService.start(repository: any)
         return Layout.floorHeight(x, z)
     end
 
-    local function label(parent: Instance, name: string, text: string, size: UDim2, offset: number, distance: number, textSize: number): TextLabel
-        local board = Instance.new("BillboardGui")
-        board.Name, board.Size, board.StudsOffset, board.MaxDistance, board.AlwaysOnTop = name, size, Vector3.new(0, offset, 0), distance, false
-        board.Parent = parent
-        local t = Instance.new("TextLabel")
-        t.Size, t.BackgroundTransparency, t.Text, t.TextColor3, t.TextSize, t.Font = UDim2.fromScale(1, 1), 1, text, Color3.new(1, 1, 1), textSize, Enum.Font.FredokaOne
-        t.TextScaled = false
-        t.Parent = board
-        pcall(TextStyle.apply, t)
-        return t
-    end
-
     local function anchorPart(parent: Instance, name: string, cf: CFrame, size: Vector3): Part
         local p = Instance.new("Part")
         p.Name, p.Size, p.CFrame, p.Transparency = name, size, cf, 1
@@ -69,27 +57,66 @@ function PenService.start(repository: any)
         return p
     end
 
-    local function dinoModel(speciesId: string, cf: CFrame, parent: Instance): Model?
+    -- BD-1443 (docs/266 s4, lead 2026-12-10 "gliding reads as broken"): a pen dino is an invisible anchored root ("PenRoot") with the species'
+    -- low-poly model welded to it (ResourceWeld, like the wild NPCs), so client/LowPolyAnimator walks and idles it and moves the root around the
+    -- pen on each client (cosmetic, nothing replicates back). Real size: the species' ScaleLadder height x the size word (WildCatchRules).
+    -- A species without a low-poly model stands still, anchored, at the fallback size.
+    local Ladder = require(ReplicatedStorage.Shared.ScaleLadder)
+    local Wild = require(ReplicatedStorage.Shared.WildCatchRules)
+    local function dinoModel(dino: any, income: number, cf: CFrame, parent: Instance): Model?
+        local speciesId = dino.speciesId
+        local rigged = LowPoly.has(speciesId)
         local ok, model = pcall(function(): Model?
-            local clone = if LowPoly.has(speciesId) then LowPoly.clone(speciesId, nil) else nil
-            if not clone then clone = Resources.clone(speciesId) end
+            local clone = if rigged then LowPoly.clone(speciesId, nil) else nil
+            if not clone then rigged = false clone = Resources.clone(speciesId) end
             return clone
         end)
         if not ok or not model then return nil end
         local m = model :: Model
         local _, size = m:GetBoundingBox()
-        local longest = math.max(size.X, size.Y, size.Z, 0.1)
-        m:ScaleTo(math.clamp(PenService.DinoSize / longest, 0.05, 6))
-        local _, sized = m:GetBoundingBox()
-        m:PivotTo(cf * CFrame.new(0, sized.Y / 2, 0))
+        local height = Ladder.dinoHeight(speciesId, 1) * (Wild.Multiplier[R.sizeWord(dino)] or 1)
+        local scale = if height > 0 then math.min(height, PenService.MaxDinoHeight) / math.max(size.Y, 0.1)
+            else PenService.DinoSize / math.max(size.X, size.Y, size.Z, 0.1)
+        m:ScaleTo(math.clamp(scale, 0.05, 8))
+        m:PivotTo(cf)
         local pivot, box = m:GetBoundingBox()
-        m:PivotTo(m:GetPivot() + Vector3.new(0, cf.Position.Y - (pivot.Position.Y - box.Y / 2), 0))
+        m:PivotTo(m:GetPivot() + Vector3.new(0, cf.Position.Y - (pivot.Position.Y - box.Y / 2), 0)) -- feet on the pen floor
+        local holder = Instance.new("Model")
+        holder.Name = "PenDino"
+        local root = Instance.new("Part")
+        root.Name, root.Size, root.Transparency = "PenRoot", Vector3.new(1, 1, 1), 1
+        root.CFrame = CFrame.new(cf.Position) * cf.Rotation
+        root.Anchored, root.CanCollide, root.CanTouch, root.CanQuery, root.CastShadow = true, false, false, false, false
+        root.Parent = holder
+        holder.PrimaryPart = root
+        m.Name = "PenVisual"
         for _, part in m:GetDescendants() do
-            if part:IsA("BasePart") then part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false end
+            if part:IsA("BasePart") then
+                part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+                if rigged and part:IsA("MeshPart") then
+                    part.Anchored = false
+                    local weld = Instance.new("Weld") -- a Weld (not a WeldConstraint): the client animator writes C1
+                    weld.Name = "ResourceWeld"
+                    weld.C0 = root.CFrame:ToObjectSpace(part.CFrame)
+                    weld.Part0, weld.Part1, weld.Parent = root, part, part
+                else
+                    part.Anchored = true
+                end
+            end
         end
-        m.Name = "PenDino"
-        m.Parent = parent
-        return m
+        m.Parent = holder
+        local _, final = m:GetBoundingBox()
+        -- what the client label and the roam read (docs/264 label: rarity word, name, "+N / min")
+        holder:SetAttribute("PenRig", rigged)
+        holder:SetAttribute("Species", speciesId)
+        holder:SetAttribute("SpeciesName", (Config.SpeciesDisplayNames :: any)[speciesId] or speciesId)
+        holder:SetAttribute("Rarity", dino.rarity)
+        holder:SetAttribute("SizeWord", R.sizeWord(dino))
+        holder:SetAttribute("Income", income)
+        holder:SetAttribute("Height", final.Y)
+        holder:SetAttribute("Radius", math.max(final.X, final.Z) / 2)
+        holder.Parent = parent
+        return holder
     end
 
     -- BD-1438/1437: the Blender pen kit (Shared/PenKitArt), loaded once by model id (the owner's own uploads). A piece that fails to load is
@@ -135,12 +162,25 @@ function PenService.start(repository: any)
         return t
     end
 
-    type Pen = {cf: CFrame, holder: Folder, id: string?, rateText: TextLabel}
+    type Pen = {cf: CFrame, holder: Folder, id: string?}
     type Plot = {index: number, model: Model, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, signAway: {TextLabel}, owner: Player?, base: CFrame}
     local plots: {Plot} = {}
     local byPlayer: {[Player]: Plot} = {}
-    local nextCredit: {[Player]: number} = {}
     local AwayText, FullText = "Earns while you're away (up to 4 h)", "Your pen is full!"
+    -- BD-1443 (Studio 2026-12-11: the red line was unreadable in the away line's thin slot): a full pen gives "Your pen is full!" a big
+    -- slot under a smaller rate line; otherwise the rate is big and the away line small, as before.
+    local function setAway(plot: Plot, full: boolean)
+        for _, t in plot.signRate do
+            t.Size, t.Position = UDim2.fromScale(0.9, if full then 0.24 else 0.33), UDim2.fromScale(0.05, if full then 0.5 else 0.55)
+        end
+        for _, t in plot.signAway do
+            t.Text, t.TextColor3 = if full then FullText else AwayText, if full then SignText.full else SignText.away
+            t.Size, t.Position = UDim2.fromScale(0.9, if full then 0.2 else 0.09), UDim2.fromScale(0.05, if full then 0.76 else 0.89)
+            local stroke = t:FindFirstChildOfClass("UIStroke")
+            if stroke then stroke.Thickness = if full then 2 else 1 end
+        end
+    end
+    local nextCredit: {[Player]: number} = {}
 
     local function buildPlot(index: number, spot: any): Plot
         local model = Instance.new("Model")
@@ -216,10 +256,11 @@ function PenService.start(repository: any)
             local holder = Instance.new("Folder")
             holder.Name = "Pen" .. i
             holder.Parent = model
-            local tag = anchorPart(holder, "PenSign", cf * CFrame.new(0, 7.5, 0), Vector3.one)
-            local rateText = label(tag, "Rate", "", UDim2.fromOffset(120, 30), 0, 60, 20)
-            table.insert(pens, {cf = cf, holder = holder, id = nil, rateText = rateText})
+            table.insert(pens, {cf = cf, holder = holder, id = nil}) -- BD-1443: the label over each dino is the client's (PenLabels), it fades by distance
         end
+        -- BD-1443: where the dinos may roam (client/LowPolyAnimator): the pen box, pen-local, 3 studs in from the fence
+        model:SetAttribute("PenCenter", base)
+        model:SetAttribute("PenHalf", Vector3.new(P.halfX - 3, 0, P.halfZ - 3))
         -- BD-1442: no collect pad. An invisible mark at the gate is what "Your home!" (client PointAtCue) points at.
         local markPos = (base * CFrame.new(R.HomeMarkOffset[1], 0, R.HomeMarkOffset[2])).Position
         anchorPart(model, "HomeMark", CFrame.new(markPos.X, floorAt(markPos.X, markPos.Z) + 0.5, markPos.Z), Vector3.new(2, 1, 2))
@@ -295,10 +336,10 @@ function PenService.start(repository: any)
         if not player then
             for _, t in plot.signName do t.Text = "Free pen" end -- gate on #770: an empty pen still reads as a pen, never a blank board
             for _, t in plot.signRate do t.Text = "" end
-            for _, t in plot.signAway do t.Text, t.TextColor3 = AwayText, SignText.away end
+            setAway(plot, false)
             for _, pen in plot.pens do
                 for _, child in pen.holder:GetChildren() do if child.Name == "PenDino" then child:Destroy() end end
-                pen.id, pen.rateText.Text = nil, ""
+                pen.id = nil
             end
             return
         end
@@ -306,17 +347,16 @@ function PenService.start(repository: any)
         if not view then return end
         for _, t in plot.signName do t.Text = player.DisplayName .. "'s pen" end
         for _, t in plot.signRate do t.Text = R.rateText(view.rate) end
-        for _, t in plot.signAway do t.Text, t.TextColor3 = if view.full then FullText else AwayText, if view.full then SignText.full else SignText.away end
+        setAway(plot, view.full == true)
         for i, pen in plot.pens do
             local dino = view.dinos[i]
             local id = if dino then dino.id else nil
             if pen.id ~= id then
                 for _, child in pen.holder:GetChildren() do if child.Name == "PenDino" then child:Destroy() end end
                 pen.id = id
-                if dino then dinoModel(dino.speciesId, pen.cf * CFrame.new(-1, 0, -1) * CFrame.Angles(0, math.rad(200), 0), pen.holder) end
+                if dino then dinoModel(dino, view.incomes[i], pen.cf * CFrame.Angles(0, math.rad(200), 0), pen.holder) end
             end
             for _, model in pen.holder:GetChildren() do if model.Name == "PenDino" then model:SetAttribute("Income", if dino then view.incomes[i] else 0) end end
-            pen.rateText.Text = if dino then R.rateText(view.incomes[i]) else ""
         end
     end
 
