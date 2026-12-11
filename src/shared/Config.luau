@@ -502,6 +502,16 @@ return table.freeze({
     -- Shared/PhoneHudLayout, client/RunHud. Client presentation only: nothing is stored or sent. false = exactly today's HUD. Pinned off
     -- in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     RunHudV3Enabled = false,
+    -- BD-1479 HUD v3 + the Dinos inventory (OWNER 2026-12-11 with the Ride a Dino frame: "match closer hud and ui to this reference ... we
+    -- also need an inventory ... adding money or other stuff, and directing to shop"; look = docs/267, built through Shared/UiTokens +
+    -- Shared/UiKit, docs/268 step 0). Needs RunHudV3Enabled and PhoneHudZonesEnabled. true = hub: Shop and Index buttons left-middle with
+    -- the Music switch and the gear, a green "+" on the stat rows (crystals -> the Shop crystals page, size -> potions; never Robux), the
+    -- red EGG and orange PAW squares right, a hotbar of your dinos bottom centre (tap = ride), the next biome and weather timers bottom
+    -- right; PAW opens the Dinos panel (search, sort, cards with pen income, a tooltip with Ride and Pen, Eggs | Dinos tabs), which is the
+    -- one inventory (the Index species page points to it). Shared/HudV3Rules, client/HudV3, client/DinosInventory. Client presentation
+    -- only: Ride uses the existing EquipSpecies path, nothing new is stored. false = exactly the HUD v2. Pinned off in the default
+    -- profile, ON in the playtest profile (docs/157). Free, no Robux.
+    HudV3InventoryEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,

@@ -322,14 +322,14 @@ def source_checks():
     for needle, why in (
         ('local runHud = (Config :: any).RunHudV3Enabled == true', 'PhoneHud reads the flag'),
         ('local RunHud: any = if runHud then require(script.Parent:WaitForChild("RunHud")) else nil', 'RunHud is loaded only with the flag'),
-        ('runHud = runHud and inRun,', 'the layout gets the run HUD only with the flag and in a run'),
+        ('runHud = runHud and (inRun or hud3),', 'the layout gets the run HUD only with the flag and in a run (BD-1479: or in the hub with HUD v3)'),
         ('if runHud then\n    local row, number = counter("SizeCounter"', 'the size row and the plates exist only with the flag'),
         ('plateFrame.Visible, plateFrame.Size = lay.run2 == true', 'the plates show only in the run layout'),
         ('local v3Run = runHud and running', 'the run HUD state keys on the flag'),
         ('plate.Visible = running and not v3Run', 'the SMALL / BIGGER plate is off the run HUD (flag on only)'),
         ('hintLabel.Visible = hint ~= nil and hint.Visible and running and not v3Run', 'the grow hint is off the run HUD (flag on only)'),
         ('if not runHud then grownCallout(step) end', 'the GROWN! call-out yields to the big banner (flag on only)'),
-        ('if runHud then eggsRow.Visible = not v3Run or RunHud.eggsShown(eggCount, running) end', 'EGGS only while you carry eggs (flag on, in a run)'),
+        ('if runHud then eggsRow.Visible = if hud3 and not running then false else (not v3Run or RunHud.eggsShown(eggCount, running)) end','EGGS only while you carry eggs (flag on, in a run)'),
         ('if not runHud then return nil end', 'the thumbstick is read only with the flag'),
     ):
         if needle not in phone:

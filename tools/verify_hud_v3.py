@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""BD-1479 HUD v3 + the Dinos inventory (Config.HudV3InventoryEnabled, on top of the HUD v2 run HUD; OWNER 2026-12-11 "match closer hud and
+ui to this reference ... we also need an inventory ... adding money or other stuff, and directing to shop"). docs/267 is the look.
+src/shared/HudV3Rules.luau, src/shared/UiTokens.luau, src/shared/PhoneHudLayout.luau, src/shared/UiKit.luau, src/client/HudV3.luau,
+src/client/DinosInventory.luau, src/client/PhoneHud.client.luau.
+
+Runs the REAL HudV3Rules, PhoneHudLayout, PenRules, WildCatchRules and UiTokens in the pinned Luau runtime and checks:
+  * layout guards in the hub and in a run on the Studio canvases 1280 x 720, 848 x 423 (desktop), 667 x 375 (phone, touch) plus real phone
+    and big desktop canvases, with and without CHOMP and potion timers: Shop, Index, the Music switch, the gear, the stat rows and their "+",
+    the right squares, the hub hotbar / run hotbar, the biome + weather timers, the potion timers, the chips, Roblox's jump button and
+    thumbstick never touch; nothing is off the canvas; the toast lane covers nothing; on touch every tap target is >= 44 px; every text >= 14
+    (>= 19 on touch); Shop / Index sit left-middle, the "+" right of its row, the timers bottom-right, the hub hotbar bottom;
+  * the Dinos panel on every canvas: on the canvas, header pieces apart, 44 px targets on touch, the tabs outside the right edge;
+  * rules: "+" routes (crystals -> the Shop crystals page, size -> potions; never Robux), the earn card, the Music switch, kid timer words,
+    entries (copies grouped by what they ride, pen income from PenRules), sort (rarity / size / newest), search + Size filter, the count text,
+    the tooltip (Pen only with the pens on), the equipped entry, the hotbar picks (ridden first, favourites, best earners), short names,
+    the tooltip spot, the right tiles per state; docs/267 tokens (outline px, lighter-top gradients, 13 % header, opaque panels);
+Source guards: the flag ships false, off in default, ON in playtest + the rehearsal list + FLAG_KEYS; PhoneHud loads HudV3 only with the
+flag; the inventory uses MenuManager.acquire and closes on X / backdrop / Escape / another menu; Ride fires the existing EquipSpecies path
+with the size word; the "+" never touches MarketplaceService; every screen piece comes from UiKit; Bootstrap.client is untouched. Then every
+mutant of the rules and the layout must fail.
+Usage: python tools/verify_hud_v3.py --runner luau.exe"""
+from pathlib import Path
+import argparse
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+# (W, H, inset, touch): the BeDinoUI canvas in Studio (58 px top bar) for the three asked sizes, then real phones (36 px top bar), a big desktop
+CANVASES = [(1280, 662, 58, False), (848, 365, 58, False), (667, 297, 58, True),
+            (667, 339, 36, True), (873, 357, 36, True), (1029, 444, 36, True), (1920, 1022, 58, False)]
+
+
+def read(path):
+    p = ROOT / path
+    return p.read_text(encoding='utf-8').replace('\r\n', '\n') if p.exists() else ''
+
+
+LUAU = r'''
+local fails = {}
+local function check(ok, what) if not ok then table.insert(fails, what) end end
+-- ---------------------------------------------------------------- the HUD layout
+for _, c in Canvases do
+    local W, H, inset, touch = c[1], c[2], c[3], c[4]
+    for _, inRun in {false, true} do
+        for _, chomp in {true, false} do
+            for _, timers in {0, 3} do
+                local tag = string.format("%dx%d inset %d touch=%s run=%s chomp=%s timers=%d", W, H, inset, tostring(touch), tostring(inRun), tostring(chomp), timers)
+                local p = {W = W, H = H, touch = touch, tiles = 2, chomp = chomp, timers = timers, inset = inset, calm = true, star = true, minTile = 85, runHud = true}
+                local lay = R.layout(L.compute(p), {inRun = inRun})
+                for _, pr in R.problems(lay) do check(false, tag .. ": " .. pr) end
+                local h3 = lay.hud3
+                -- the "+" right of its row, the same height line
+                for _, pair in {{lay.sizeCounter, h3.plusSize}, {lay.crystals, h3.plusCrystals}} do
+                    local row, plus = pair[1], pair[2]
+                    check(plus.x > row.x + row.w and plus.x - (row.x + row.w) <= 2 * lay.unit + 3, tag .. ": the + sits right of its row")
+                    check(math.abs((plus.y + plus.h / 2) - (row.y + row.h / 2)) <= 1, tag .. ": the + is centred on its row")
+                    check(plus.w == plus.h, tag .. ": the + is square")
+                end
+                if not inRun then
+                    local shop, index = lay.left[1], lay.left[2]
+                    check(shop.x < (if touch then W * 0.35 else W * 0.1) and index.x + index.w < W * 0.75, tag .. ": Shop / Index on the left")
+                    check(shop.y > H * 0.08 and shop.y < H * 0.62, tag .. ": Shop / Index left-middle (" .. math.floor(shop.y) .. ")")
+                    check(shop.w > shop.h * 1.6, tag .. ": Shop is a wide labelled button")
+                    check(index.y >= shop.y and (index.y > shop.y or index.x > shop.x + shop.w), tag .. ": Index after Shop")
+                    if not touch then check(h3.mode == "stacked", tag .. ": a desktop stacks Shop over Index over the switch (" .. h3.mode .. ")") end
+                    check(h3.toggle.y >= index.y, tag .. ": the Music switch follows Index")
+                    check(#h3.hotbar == 5, tag .. ": five hub slots")
+                    for i, r in h3.hotbar do
+                        check(r.w == r.h and r.y == h3.hotbar[1].y, tag .. ": hub slot " .. i .. " square, in the row")
+                    end
+                    check(h3.hotbar[1].y + h3.hotbar[1].h > H - lay.unit * 6, tag .. ": the hub hotbar sits at the bottom")
+                    check(#lay.tiles == 2, tag .. ": exactly two right squares in the hub")
+                else
+                    check(lay.left[1].x < 0 and lay.left[2].x < 0, tag .. ": Shop / Index are off in a run")
+                end
+                check(h3.gear.x > h3.toggle.x + h3.toggle.w and h3.gear.y == h3.toggle.y, tag .. ": the gear closes the switch row")
+                check(h3.timers.x + h3.timers.w > W * 0.6 and h3.timers.y + h3.timers.h > H * 0.55, tag .. ": the timers bottom-right")
+                if not touch then check(h3.timers.x + h3.timers.w >= W - 8 * lay.unit, tag .. ": desktop timers at the right edge") end
+                -- the right squares: docs/267 gap = a third of a button is the HUD v2 column; mid-right
+                local lastT = lay.tiles[#lay.tiles]
+                local mid = (lay.tiles[1].y + lastT.y + lastT.h) / 2
+                check(mid > H * 0.25 and mid < H * 0.75, tag .. ": the right squares sit mid-right")
+                check(lay.text.leftWord >= (if touch then 19 else 14), tag .. ": Shop / Index words readable")
+            end
+        end
+    end
+    -- the Dinos panel
+    local P = R.panel(W, H, touch)
+    for _, pr in R.panelProblems(P, W, H) do check(false, string.format("%dx%d panel: %s", W, H, pr)) end
+    check(P.tabs[1].x >= P.panel.x + P.panel.w, string.format("%dx%d: the Eggs | Dinos tabs sit outside the right edge", W, H))
+    check(math.abs(P.header.h - math.max(math.floor(P.panel.h * 0.13 + 0.5), if touch then 44 else 36)) <= 0, string.format("%dx%d: header = 13 %% of the panel", W, H))
+    check(P.close.x + P.close.w <= P.panel.w and P.close.y >= 0 and P.close.y + P.close.h <= P.header.h, string.format("%dx%d: the X sits inside the header", W, H))
+    check(P.cols >= (if touch then 2 else 3), string.format("%dx%d: card columns %d", W, H, P.cols))
+    local tip = R.tooltipAt({x = P.grid.w - 20, y = P.panel.h - 30, w = P.card.w, h = P.card.h}, P.tip.w, P.tip.h, P.panel.w, P.panel.h)
+    check(tip.x >= 0 and tip.x + tip.w <= P.panel.w and tip.y >= 0 and tip.y + tip.h <= P.panel.h, string.format("%dx%d: the tooltip stays in the panel", W, H))
+end
+-- measured thumbstick / jump on a phone
+do
+    local base = {W = 667, H = 297, touch = true, tiles = 2, chomp = false, timers = 3, inset = 58, calm = true, runHud = true}
+    local a = table.clone(base) a.thumb = {x = 120, y = 190, w = 74, h = 74}
+    local lay = R.layout(L.compute(a), {inRun = false})
+    for _, pr in R.problems(lay) do check(false, "measured thumb: " .. pr) end
+    check(lay.hud3.hotbarRow.x >= 120 + 74, "measured thumb: the hub hotbar moves right of the ring")
+end
+-- ---------------------------------------------------------------- rules
+check(R.on({HudV3InventoryEnabled = true, RunHudV3Enabled = true, PhoneHudZonesEnabled = true}), "on with its parents")
+check(not R.on({HudV3InventoryEnabled = true, RunHudV3Enabled = false, PhoneHudZonesEnabled = true}), "needs the run HUD")
+check(not R.on({HudV3InventoryEnabled = false, RunHudV3Enabled = true, PhoneHudZonesEnabled = true}), "off = off")
+local rc = R.plusRoute("crystals")
+check(rc and rc.screen == "auras" and rc.tab == "crystals", "crystals + opens the Shop crystals page")
+local rs = R.plusRoute("size")
+check(rs and rs.screen == "potions", "size + opens the potions page")
+for _, route in R.PlusRoutes do
+    for k, v in route do check(not string.find(string.lower(tostring(v)), "robux") and not string.find(string.lower(tostring(v)), "product"), "a + route is never a Robux prompt") end
+end
+check(R.plusRoute("eggs") == nil, "no + for unknown rows")
+local t1, l1 = R.earnCard(true)
+check(t1 == "Earn crystals!" and string.find(l1, "pen") ~= nil, "earn card names the pen")
+check(not string.find(l1, "%d"), "the earn card has no price")
+check(R.musicOn(0.7) and not R.musicOn(0) and not R.musicOn(nil), "music on")
+check(R.musicToggle(0.7, 0.5) == 0, "a tap mutes")
+check(R.musicToggle(0, 0.5) == 0.5 and R.musicToggle(0, nil) == 0.7 and R.musicToggle(0, 0) == 0.7, "a tap brings the last level back")
+check(R.timerText(170) == "in 3 min" and R.timerText(40) == "in 40 s" and R.timerText(nil) == nil and R.timerText(-1) == nil, "kid timer words")
+check(R.tileShown("eggs", false) and R.tileShown("paw", false) and not R.tileShown("potions", false) and not R.tileShown("home", false), "hub tiles: egg + paw")
+do local t = R.tooltipAt({x = 50, y = 10, w = 100, h = 100}, 300, 100, 320, 400) check(t.x >= 0 and t.x + t.w <= 320, "a wide tooltip stays in a narrow panel") end
+check(R.tileShown("settings", true) and not R.tileShown("settings", false), "the gear is a right square in a run only")
+check(R.tileShown("home", true) and R.tileShown("potions", true) and not R.tileShown("paw", true) and not R.tileShown("fusion", false) and not R.tileShown("settings", false), "run tiles: home + potions; fusion / settings never")
+-- entries
+local deps = {
+    request = function(d) return {speciesId = d.speciesId, variantKey = if d.shiny then "k:" .. d.instanceId else "plain", sizeTag = d.sizeTag} end,
+    shiny = function(d) return d.shiny == true or d.wildShiny == true end,
+    mutation = function(d) if d.mutationId and d.mutationId ~= "" then return d.mutationId end return d.wildMutationId end,
+    rarities = {compy = 1, raptor = 1, trex = 5, stego = 2}, names = {compy = "Compy", raptor = "Raptor", trex = "T. rex", stego = "Stegosaurus"},
+}
+local dinos = {
+    {instanceId = "u/d:1", speciesId = "compy", stage = "base", sizeTag = "small"},
+    {instanceId = "u/d:2", speciesId = "compy", stage = "base", sizeTag = "small"},
+    {instanceId = "u/d:3", speciesId = "compy", stage = "base", sizeTag = "big"},
+    {instanceId = "u/d:9", speciesId = "trex", stage = "base"},
+    {instanceId = "u/d:5", speciesId = "stego", stage = "gold", favorited = true},
+    {instanceId = "u/d:7", speciesId = "raptor", stage = "base", shiny = true},
+    {instanceId = "u/d:8", speciesId = "raptor", stage = "base", wildShiny = true, sizeTag = "tiny"},
+    "junk", {speciesId = 5},
+}
+local E = R.entries(dinos, deps)
+check(#E == 6, "copies that ride the same share a card (" .. #E .. ")")
+local byName = {}
+for _, e in E do byName[e.name .. "|" .. e.word] = e end
+check(byName["Compy|small"] and byName["Compy|small"].count == 2, "two small Compies = one card x2")
+check(R.countBadge(2) == "x2" and R.countBadge(1) == nil, "count badge")
+check(R.countText(E) == "Dinos: 7", "the count counts copies (" .. R.countText(E) .. ")")
+check(byName["T. rex|normal"].income == Pen.income({rarity = 5}), "pen income from PenRules")
+check(byName["Compy|big"].income == Pen.income({rarity = 1, sizeTag = "big"}), "size word counts in the income")
+check(byName["Raptor|tiny"].shiny == true and byName["Raptor|tiny"].income == Pen.income({rarity = 1, sizeTag = "tiny", shiny = true}), "a caught Shiny counts")
+check(byName["Stegosaurus|normal"].income == Pen.income({rarity = 2, stage = "gold"}), "a Gold copy counts")
+check(R.incomeText(5) == "+5 / min", "income words")
+local sorted = R.sort(E, "rarity")
+check(sorted[1].name == "T. rex", "rarity: rarest first")
+check(sorted[#sorted].rank == 1, "rarity: commons last")
+local bySize = R.sort(E, "size")
+check(bySize[1].word == "big" and bySize[#bySize].word == "tiny", "size: biggest word first")
+local newest = R.sort(E, "newest")
+check(newest[1].name == "T. rex" and newest[2].name == "Raptor", "newest: latest copy first")
+check(R.sort(E, "nonsense")[1].name == "T. rex", "an unknown sort = rarity")
+check(#R.filter(E, "comp", "all") == 2 and #R.filter(E, " COMPY ", nil) == 2, "search: part of the name, any case")
+check(#R.filter(E, "", "small") == 1 and #R.filter(E, "rap", "tiny") == 1 and #R.filter(E, "zzz", "all") == 0, "the Size filter")
+local opts = R.sizeOptions(E)
+check(opts[1] == "all" and opts[2] == "tiny" and opts[#opts] == "big", "size options smallest first")
+check(R.nextSize(opts, "big") == "all" and R.nextSize(opts, "all") == "tiny", "the Size button cycles")
+check(R.sizeLabel("all") == "Size: All" and R.sizeLabel("big") == "Size: Big", "size words")
+local tipOn = R.tooltip(byName["T. rex|normal"], {"Common", "Uncommon", "Rare", "Epic", "Legendary"}, true)
+check(tipOn.rarity == "Legendary" and tipOn.name == "T. rex" and tipOn.earn == "Earns in pen" and tipOn.income == R.incomeText(byName["T. rex|normal"].income) and tipOn.ride == "Ride" and tipOn.pen == "Pen", "the tooltip")
+local tipOff = R.tooltip(byName["T. rex|normal"], {}, false)
+check(tipOff.pen == nil and tipOff.income == nil and tipOff.ride == "Ride", "no Pen and no income without the pens")
+check(R.equippedKey(E, {speciesId = "compy", sizeTag = "big"}) == byName["Compy|big"].key, "the ridden caught Compy")
+check(R.equippedKey(E, {speciesId = "raptor", variantKey = "k:u/d:7"}) == byName["Raptor|normal"].key, "the ridden variant")
+check(R.equippedKey(E, {speciesId = "nobody"}) == nil, "nothing ridden")
+local picks = R.hotbarPicks(E, byName["Compy|small"].key)
+check(#picks == 5, "five hotbar picks")
+check(picks[1].key == byName["Compy|small"].key, "the ridden dino first")
+check(picks[2].name == "Stegosaurus", "then favourites")
+check(picks[3].name == "T. rex", "then the best earners")
+check(#R.hotbarPicks({}, nil) == 0, "no dinos, no picks")
+check(R.shortName("Pachycephalosaurus", 7) == "Pachyc." and R.shortName("Compy", 7) == "Compy", "short names")
+check(R.serial("u/d:42") == 42 and R.serial(nil) == 0, "copy serial")
+-- docs/267 tokens
+check(Tok.Outline.panelPx >= 2 and Tok.Outline.panelPx <= 3 and Tok.Outline.buttonPx >= 2 and Tok.Outline.buttonPx <= 3, "dark 2-3 px outlines")
+for name in Tok.Roles do check(Tok.lighterTop(name), "role " .. name .. " is lighter on top") end
+check(Tok.Header.share == 0.13 and Tok.Header.closeShare == 0.75 and Tok.Header.titleShare == 0.55, "header 13 %, X 75 %, title 55 %")
+check(Tok.Panel.body == "#2d2d36", "slate panel")
+check(Tok.textStroke(20) == 2 and Tok.textStroke(40) == 4, "text stroke ~10 %")
+check(Tok.corner(50, 50) == 4, "small radius (8 % of the short side)")
+check(Tok.ColumnGap > 0.3 and Tok.ColumnGap < 0.34, "gaps a third of a button")
+check(Tok.PlateTransparency == 0.25, "only the HUD plates are see-through")
+if #fails > 0 then
+    for _, f in fails do print("FAIL: " .. f) end
+    error(#fails .. " HUD v3 checks failed")
+end
+print("HUD v3 checks passed")
+'''
+
+MUTANTS = {
+    'plus to robux': ('crystals = {screen = "auras", tab = "crystals", travel = "auras"}', 'crystals = {screen = "auras", tab = "robux", travel = "auras"}'),
+    'size plus to the wrong page': ('size = {screen = "potions", travel = "potions"}', 'size = {screen = "auras", travel = "potions"}'),
+    'music never comes back': ('    return 0.7\nend', '    return 0\nend'),
+    'timer clock words': ('return "in " .. L.duration(seconds)', 'return "in " .. tostring(seconds)'),
+    'grouping off': ('local e = byKey[key]', 'local e = nil'),
+    'income ignores size': ('sizeTag = d.sizeTag, big = d.big, shiny = shiny', 'sizeTag = nil, big = d.big, shiny = shiny'),
+    'rarity commons first': ('if a.rank ~= b.rank then return a.rank > b.rank end\n            if a.income', 'if a.rank ~= b.rank then return a.rank < b.rank end\n            if a.income'),
+    'newest oldest first': ('if a.newest ~= b.newest then return a.newest > b.newest end', 'if a.newest ~= b.newest then return a.newest < b.newest end'),
+    'search case': ('local name = string.lower(string.gsub(e.name, "%s", ""))', 'local name = string.gsub(e.name, "%s", "")'),
+    'size filter off': ('local okSize = size == nil or size == R.SizeAll or e.word == size', 'local okSize = true'),
+    'count counts cards': ('for _, e in entries do n += e.count end', 'for _, e in entries do n += 1 end'),
+    'pen without pens': ('pen = if pensOn then R.PenWord else nil', 'pen = R.PenWord'),
+    'hotbar ignores ridden': ('if ea ~= eb then return ea end', ''),
+    'hotbar ignores favourites': ('if a.favorited ~= b.favorited then return a.favorited end', ''),
+    'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
+    'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
+    'stack under the chips': ('if not inRun then y0 = math.max(y0, lay.chips.tellUs.y + lay.chips.tellUs.h + math.max(4, 1.5 * u) + overhang) end', ''),
+    'phone pair under the thumb': ('limit = math.min(th0.y, laneTop) - u', 'limit = H'),
+    'small phone plus': ('local plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'local plus = math.floor(row * S.plus.share + 0.5)'),
+    'tight plus rows': ('local pitch = math.max(row, plus) + gapR', 'local pitch = row + gapR'),
+    'shop over the thumbstick': ('    elseif y0 + 2 * (bh + gap) + th <= limit then', '    elseif true then'),
+    'small phone buttons': ('local bh = math.max(math.ceil(S.left.h * u), target, 40)', 'local bh = math.ceil(S.left.h * u)'),
+    'potion timers stay': ('            pt.y = top - u - pt.h\n', '            break\n'),
+    'hotbar on the timers': ('local right = if touch then math.min(jump.x, tx) - u else tx - u', 'local right = if touch then jump.x - u else W'),
+    'phone timers on the jump': ('        tx = jump.x - u - timersW\n', '        tx = W - mr - timersW\n'),
+    'run timers on the row': ('ty = if inRun then action.y - u - timersH else', 'ty = if false then action.y - u - timersH else'),
+    'test chip on tell us': ('        chip.x, chip.y = W - mr - chip.w, u\n', ''),
+    'tooltip leaves the panel': ('x = math.clamp(x, 4, math.max(4, panelW - 4 - tipW))', 'x = x'),
+    'tabs inside the panel': ('out.tabs[i] = rect(px + pw + tabGap,', 'out.tabs[i] = rect(px + pw - tabsW,'),
+    'small phone close': ('local closeS = math.max(math.floor(hh * T.Header.closeShare + 0.5), if touch then L.MinTarget else 0)', 'local closeS = math.floor(hh * 0.5 + 0.5)'),
+}
+TOKEN_MUTANTS = {
+    'thin outline': ('panelPx = 3,', 'panelPx = 1,'),
+    'darker top': ('egg = {top = "#fc525b", bottom = "#db272a"}', 'egg = {top = "#db272a", bottom = "#fc525b"}'),
+    'thin text stroke': ('T.TextStrokeShare = 0.10', 'T.TextStrokeShare = 0.03'),
+    'pill corners': ('T.CornerShare = 0.08', 'T.CornerShare = 0.5'),
+    'glass plates': ('T.PlateTransparency = 0.25', 'T.PlateTransparency = 0.6'),
+}
+
+
+def module(name, body):
+    body = re.sub(r'require\(script\.Parent\.(\w+)\)', r'MOD_\1', body)
+    return 'local MOD_%s = (function()\n%s\nend)()\n' % (name, body)
+
+
+def script(rules=None, tokens=None):
+    parts = []
+    for name in ('WildCatchRules', 'PenRules', 'PhoneHudLayout'):
+        parts.append(module(name, read('src/shared/%s.luau' % name)))
+    parts.append(module('UiTokens', tokens if tokens is not None else read('src/shared/UiTokens.luau')))
+    parts.append(module('HudV3Rules', rules if rules is not None else read('src/shared/HudV3Rules.luau')))
+    canv = '{' + ','.join('{%d,%d,%d,%s}' % (w, h, i, 'true' if t else 'false') for w, h, i, t in CANVASES) + '}'
+    parts.append('local R, L, Pen, Tok = MOD_HudV3Rules, MOD_PhoneHudLayout, MOD_PenRules, MOD_UiTokens\n')
+    parts.append('local Canvases = %s\n' % canv)
+    parts.append(LUAU)
+    return ''.join(parts)
+
+
+def run(runner, source):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'hud_v3.luau'
+        path.write_text(source, encoding='utf-8')
+        result = subprocess.run([runner, str(path)], capture_output=True, text=True, encoding='utf-8')
+    return result.returncode == 0 and 'HUD v3 checks passed' in result.stdout, result
+
+
+SOURCE_GUARDS = []  # (path, needle, why): filled in below
+
+
+def source_checks():
+    errors = []
+    config = read('src/shared/Config.luau')
+    if '    HudV3InventoryEnabled = false,\n' not in config:
+        errors.append('Config.HudV3InventoryEnabled must ship false')
+    profiles = read('tools/release_profiles.py')
+    if ('_flag_off("HudV3InventoryEnabled"' not in profiles or 'Rule("HudV3InventoryEnabled", "set", True' not in profiles
+            or '("HudV3InventoryEnabled", "BD-1479' not in profiles or '"HudV3InventoryEnabled"' not in read('tools/release_playtest.py')):
+        errors.append('HudV3InventoryEnabled: off in default, on in playtest, in the rehearsal list and FLAG_KEYS')
+    for path, needle, why in SOURCE_GUARDS:
+        if needle not in read(path):
+            errors.append('%s: %s' % (path, why))
+    for path in ('src/client/HudV3.luau', 'src/client/DinosInventory.luau', 'src/shared/HudV3Rules.luau', 'src/shared/UiKit.luau'):
+        text = read(path)
+        for bad in ('MarketplaceService', 'PromptProductPurchase', 'PromptPurchase', 'DataStore'):
+            if bad in text:
+                errors.append(path + ' never prompts Robux or stores: ' + bad)
+    for path in ('src/client/HudV3.luau', 'src/client/DinosInventory.luau'):
+        text = read(path)
+        for bad in ('Instance.new("TextButton")', 'Instance.new("ImageButton")', 'UIGradient', 'UICorner'):
+            if bad in text:
+                errors.append(path + ' builds every piece through UiKit (found %s)' % bad)
+    if 'HudV3' in read('src/client/Bootstrap.client.luau'):
+        errors.append('Bootstrap.client must not change (size ceiling)')
+    return errors
+
+
+SOURCE_GUARDS += [
+    ('src/client/PhoneHud.client.luau', 'local hud3 = runHud and (Config :: any).HudV3InventoryEnabled == true', 'PhoneHud reads the flag (on top of the run HUD)'),
+    ('src/client/PhoneHud.client.luau', 'local HudV3: any = if hud3 then require(script.Parent:WaitForChild("HudV3")) else nil', 'HudV3 is loaded only with the flag'),
+    ('src/client/PhoneHud.client.luau', 'runHud = runHud and (inRun or hud3),', 'the stat plates show in the hub only with the flag'),
+    ('src/client/PhoneHud.client.luau', 'if HudV3 then HudV3.layout(lay, inRun) end', 'HUD v3 places its pieces from HudV3Rules.layout'),
+    ('src/client/HudV3.luau', 'Rules.layout(lay, {inRun = inRun})', 'HudV3 lays out through the rules'),
+    ('src/client/HudV3.luau', 'Rules.plusRoute(', 'the + goes through the checked routes'),
+    ('src/client/HudV3.luau', 'Shop.openPage(route.tab, route.screen)', 'the + opens the Shop page through ShopScreens'),
+    ('src/client/HudV3.luau', 'Rules.musicToggle(', 'the Music switch follows the rules'),
+    ('src/client/HudV3.luau', 'Model.set("music"', 'the Music switch saves through SettingsModel'),
+    ('src/client/DinosInventory.luau', 'MenuManager.acquire(', 'the inventory hides the HUD (MenuManager)'),
+    ('src/client/DinosInventory.luau', 'Enum.KeyCode.Escape', 'Escape closes the inventory'),
+    ('src/client/DinosInventory.luau', 'GetAttributeChangedSignal("Screen")', 'another menu closes the inventory'),
+    ('src/client/DinosInventory.luau', 'M.ride(', 'Ride rides'),
+    ('src/client/DinosInventory.luau', ':FireServer(q.speciesId, Http:GenerateGUID(false), q.variantKey, q.sizeTag)', 'Ride fires the existing EquipSpecies path with the size word'),
+    ('src/client/DinosInventory.luau', 'Rules.tooltip(', 'the tooltip words come from the rules'),
+    ('src/client/DinosInventory.luau', 'Rules.panel(', 'the panel layout comes from the rules'),
+    ('src/client/DinosInventory.luau', 'MenuManager.blocks("collection")', 'the inventory never opens over the hatch'),
+    ('src/client/DinoIndexPanels.luau', 'Panels.loadAll = loadAll', 'the inventory shares the My dinos copy list'),
+    ('src/client/DinoIndexPanels.luau', 'if (Config :: any).HudV3InventoryEnabled == true and Panels.openInventory then', 'ONE inventory: the Index species page points to the Dinos panel'),
+    ('src/client/ShopScreens.luau', 'function Shop.openPage(', 'ShopScreens opens a shop page for the +'),
+    ('src/client/ShopScreens.luau', 'require(Shared.HudV3Rules).earnCard(', 'the crystals page shows the ways to earn while packs are off'),
+]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--runner', required=True)
+    args = ap.parse_args()
+    problems = source_checks()
+    ok, result = run(args.runner, script())
+    print(result.stdout, end='')
+    if not ok:
+        print(result.stderr, file=sys.stderr)
+        for p in problems:
+            print('FAIL:', p)
+        raise SystemExit(1)
+    rules, tokens = read('src/shared/HudV3Rules.luau'), read('src/shared/UiTokens.luau')
+    caught = 0
+    for name, (old, new) in MUTANTS.items():
+        assert old in rules, 'mutant target missing: ' + name
+        if run(args.runner, script(rules=rules.replace(old, new, 1)))[0]:
+            problems.append('mutant survived: ' + name)
+        else:
+            caught += 1
+    for name, (old, new) in TOKEN_MUTANTS.items():
+        assert old in tokens, 'token mutant target missing: ' + name
+        if run(args.runner, script(tokens=tokens.replace(old, new, 1)))[0]:
+            problems.append('token mutant survived: ' + name)
+        else:
+            caught += 1
+    for p in problems:
+        print('FAIL:', p)
+    if problems:
+        raise SystemExit(1)
+    print('HUD v3 passed: rules, layout in the hub and a run on %d canvases, the Dinos panel, source wiring, %d mutants caught' % (len(CANVASES), caught))
+
+
+if __name__ == '__main__':
+    main()

@@ -80,6 +80,23 @@ function Shop.attach(d: any)
     end)
 end
 
+-- BD-1479 (HudV3InventoryEnabled): the HUD "+" opens one Shop page directly (tab = a Crystal Shop page such as "crystals", screen = "auras"
+-- or "potions"); openScreen / closeScreen let the Dinos panel hand over to a Bootstrap screen. Never a purchase or a prompt.
+function Shop.openPage(tab: string?, screen: string)
+    if open == nil then return end
+    if tab then
+        cosmeticTab = tab
+        require(script.Parent.ShopTiles).landing = false
+    end
+    open(screen)
+end
+function Shop.openScreen(name: string)
+    if open then open(name) end
+end
+function Shop.closeScreen()
+    if closeModal then closeModal() end
+end
+
 -- Bootstrap's HUD tick: a purchase with no answer after 8 s is sent again with the same token (a delayed result cannot charge twice).
 function Shop.retryPending()
     if pendingShop and os.clock()-pendingShop.started>8 then
@@ -242,8 +259,10 @@ function Shop.render(name: string)
                 local soon=box(body,142,cardsY+50,540,200,C.card:Lerp(C.purple,.25),24)
                 soon.Name="CrystalsComingSoon"
                 art(soon,"amber",224,14,92)
-                label(soon,cardRules.SoonTitle,0,110,540,46,36,C.gold)
-                label(soon,cardRules.SoonLine,0,156,540,32,22)
+                local soonTitle,soonLine=cardRules.SoonTitle,cardRules.SoonLine
+                if (Config :: any).HudV3InventoryEnabled==true then soonTitle,soonLine=require(Shared.HudV3Rules).earnCard((Config :: any).CrystalPensEnabled==true) end -- BD-1479: the "+" lands here: ways to earn
+                label(soon,soonTitle,0,110,540,46,36,C.gold)
+                label(soon,soonLine,0,156,540,32,22)
                 return
             end
             local products={} for id,amount in Config.DeveloperProducts do table.insert(products,{id=id,amount=amount}) end
