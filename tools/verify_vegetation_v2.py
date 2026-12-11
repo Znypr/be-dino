@@ -185,6 +185,13 @@ for _, biome in {"jungle", "desert", "tundra", "volcano"} do
     end
 end
 check(Veg.fillVisual("meadow", "fill_edge_stones") == nil and Veg.fillVisual("swamp", "fill_log") == nil, "meadow and unknown biomes keep the fill look")
+-- BD-1390 (owner rule 2026-11-23: no stone rings or ground discs at plant bases): a sink sets a plate base into the ground; the volcano
+-- kit shows no stepped stone platform and the crystals grow out of the ground
+for key, a in Veg.Assets do
+    if a.sink ~= nil then check(type(a.sink) == "number" and a.sink > 0 and a.sink < .6, "sink is a share of the height under .6: " .. key) end
+end
+check(Veg.Assets.veg2_volcano_ledge == nil, "the volcano stepped platform is retired")
+check((Veg.Assets.veg2_volcano_crystals.sink or 0) >= .35, "the crystal cluster's basalt plate is set into the ground")
 for _, biome in {"desert", "tundra", "volcano"} do
     check(Veg.FillKit[biome].fill_edge_stones ~= "own" and Veg.FillKit[biome].fill_flower_patch ~= "own" and Veg.FillKit[biome].fill_log ~= "own",
         "the mossy stones, daisy patches and mossy logs never stay in the " .. biome)
@@ -307,7 +314,8 @@ def source_checks():
     if fill_keys != sorted(['fill_edge_stones', 'fill_flower_patch', 'fill_log', 'fill_pebbles']):
         errors.append('WorldFill fill_ keys changed (%s): answer them in VegetationV2.FillKit and the FILL_KEYS check' % ', '.join(fill_keys))
     for needle in ('local want = Veg.fillVisual(biome, slot.key)', 'if want == false then setOriginal(model, false) return end', 'applyFill(slot, biome)',
-                   'if trackFill(item) then return end'):
+                   'if trackFill(item) then return end', 'mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y * (.5 - sink), 0)', 'if originalHidden[model] and d:IsA("BasePart") and d.Name ~= MESH then d.LocalTransparencyModifier = 1 end',
+                   'model:SetAttribute("BiomeOriginalHidden", not visible)'):
         if needle not in read('src/client/BiomeKits.client.luau'):
             errors.append('BiomeKits.client must swap the WorldFill pieces (BD-1390): ' + needle)
     for needle in ('if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end', 'Veg.kitVisual(biome, slot.id, slot.roll, slot.layer, slot.zone)',

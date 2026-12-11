@@ -111,15 +111,15 @@ end
 -- docs/266 s4) keeping the heap already grown (PenRules.rebase). Returns ok, status, credit:
 --   ok = true: "applied" (something stored), "unchanged" (nothing to store, no write);
 --   ok = false: "disabled", "profile_not_loaded", "invalid_profile", "lease_lost", "save_failed".
-local function penTransaction(player: Player, collect: boolean): (boolean, string, number)
-    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end
-    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0 end
+local function penTransaction(player: Player, collect: boolean): (boolean, string, number, number)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0, 0 end
+    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded", 0, 0 end
     local R = rules()
     local now = os.time()
-    local status, credit, leaseLost = "unchanged", 0, false
+    local status, credit, gift, leaseLost = "unchanged", 0, 0, false
     local ok, updated = retry("pens", function()
         return store:UpdateAsync(keyFor(player), function(profile)
-            status, credit, leaseLost = "unchanged", 0, false
+            status, credit, gift, leaseLost = "unchanged", 0, 0, false
             if not isValidProfile(profile) then status = "invalid_profile" return nil end
             if not ownSession(profile) then leaseLost = true return nil end
             local s = penState(profile)
@@ -146,6 +146,15 @@ local function penTransaction(player: Player, collect: boolean): (boolean, strin
                     changed = true
                 end
             end
+            -- docs/266 s6.1 A (LEAD 2026-12-11): the starter gift, once per profile, in this same transaction (a replay, a reconnect or a
+            -- second server reads penStarterPaid and pays nothing); only once a dino stands in the pens
+            if profile.penStarterPaid ~= true and type(profile.pens) == "table" and #profile.pens > 0 then
+                local progress = shared.ProgressionRules.upgrade(profile)
+                progress.crystals = math.min(shared.ProgressionConfig.MaxCrystals, progress.crystals + R.StarterGift)
+                profile.penStarterPaid = true
+                gift = R.StarterGift
+                changed = true
+            end
             if not changed then return nil end
             profile.penClaimAt = claimAt
             status = "applied"
@@ -154,30 +163,32 @@ local function penTransaction(player: Player, collect: boolean): (boolean, strin
             return profile
         end)
     end)
-    if leaseLost then handleLeaseLost(player) return false, "lease_lost", 0 end
-    if status == "invalid_profile" then return false, status, 0 end
+    if leaseLost then handleLeaseLost(player) return false, "lease_lost", 0, 0 end
+    if status == "invalid_profile" then return false, status, 0, 0 end
     if not ok then
         player:SetAttribute("ProfileState", "SaveFailed")
-        return false, "save_failed", 0
+        return false, "save_failed", 0, 0
     end
     if updated ~= nil then
         adopt(player, updated)
         if profiles[player] then syncAttributes(player, profiles[player]) end
     end
-    return true, status, credit
+    return true, status, credit, gift
 end
 
--- Pay every pen's grown crystals (BD-1442: called by PenService by itself once a minute and on arrival). Returns ok, status, credit.
-function ProfileRepository.collectPens(player: Player): (boolean, string, number)
-    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end
+-- Pay every pen's grown crystals (BD-1442: called by PenService by itself once a minute and on arrival). Returns ok, status, credit, gift
+-- (gift = the one-time starter gift paid in this transaction, docs/266 s6.1 A; 0 almost always).
+function ProfileRepository.collectPens(player: Player): (boolean, string, number, number)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0, 0 end
     return penTransaction(player, true)
 end
 
 -- Open the pens (first time) and fill them with the best dinos; pays nothing. Writes only when something changes.
-function ProfileRepository.refreshPens(player: Player): (boolean, string)
-    if Config.CrystalPensEnabled ~= true then return false, "disabled" end
-    local ok, status = penTransaction(player, false)
-    return ok, status
+-- Returns ok, status, gift (the one-time starter gift paid in this transaction, docs/266 s6.1 A).
+function ProfileRepository.refreshPens(player: Player): (boolean, string, number)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end
+    local ok, status, _, gift = penTransaction(player, false)
+    return ok, status, gift
 end
 
 -- True when the stored pens are not the best dinos any more (a refresh would change them). Cached profile only, no store request.
@@ -186,6 +197,7 @@ function ProfileRepository.pensStale(player: Player): boolean
     local profile = profiles[player]
     if not profile or not ProfileRepository.isLoaded(player) then return false end
     if type(profile.penClaimAt) ~= "number" then return true end
+    if profile.penStarterPaid ~= true and #penState(profile).best > 0 then return true end -- docs/266 s6.1 A: the first dino brings the gift
     local s = penState(profile)
     return #s.best > 0 and not rules().sameIds(s.ids, s.best)
 end

@@ -12,6 +12,7 @@ local R = {}
 
 R.StartPens = 4 -- docs/266 s4: start with 4 pens
 R.MaxPens = 12 -- docs/266 s4: up to 12 (spots 5-12 are slice 3)
+R.StarterGift = 50 -- docs/266 s6.1 A (LEAD 2026-12-11): paid ONCE per profile (stored penStarterPaid) by the first pen transaction with a dino in the pens
 R.MaxAccrueSeconds = 4 * 3600 -- docs/266 s5.5 (LEAD, PROVISIONAL): pens keep earning up to 4 hours while nobody collects
 
 -- Home pens in the homes room behind the hub (BD-1437; OWNER 2026-12-10 "Yes, room A"; CaveHubLayout.Homes): local cave coordinates (x, dz from
@@ -175,6 +176,9 @@ function R.popText(perMinute: number): string
     return string.format(R.CreditPopText, math.max(1, math.floor(perMinute)))
 end
 -- BD-1442: shown once on arrival when the time away paid something (docs/266 s5.5)
+function R.starterGiftText(crystals: number): string -- docs/266 s6.1 A: the one-time starter gift, told once at the pens
+    return string.format("Your dinos found %d crystals!", math.max(0, math.floor(crystals)))
+end
 function R.welcomeText(crystals: number): string
     return string.format("Your dinos earned %d crystals!", math.max(0, math.floor(crystals)))
 end
