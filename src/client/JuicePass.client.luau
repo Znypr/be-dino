@@ -96,6 +96,8 @@ local function watch(character: Model)
     local last = character:GetAttribute("GrowthScore")
     local lastNumber = if typeof(last) == "number" then last else 0
     local pending, scheduled = 0, false
+    -- BD-1467 (Config.RunHudV3Enabled): the SIZE plate is gone in a run; the run HUD's size number shows its own "+N" (client/RunHud)
+    if (Config :: any).RunHudV3Enabled == true then return end
     character:GetAttributeChangedSignal("GrowthScore"):Connect(function()
         local now = character:GetAttribute("GrowthScore")
         local value = if typeof(now) == "number" then now else 0
