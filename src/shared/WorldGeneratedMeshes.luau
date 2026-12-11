@@ -95,10 +95,8 @@ Generated.Landmarks = {
     landmark_v3_lagoon_arch = {assetId = "98605517737411", site = "lagoon_arch", height = 46, colliders = {{-.36, .4, 0, .26, .8, .9}, {.36, .4, 0, .26, .8, .9}, {0, .88, 0, 1, .24, .9}}},
     landmark_v3_fossil_statue = {assetId = "103276379519605", site = "fossil_statue", height = 40, colliders = {{0, .06, 0, .9, .12, .9}, {0, .5, 0, .45, .8, .5}}},
     landmark_v3_waterfall = {assetId = "82497121541738", site = "waterfall", height = 50, flip = true, colliders = {{-.4, .45, 0, .2, .9, .8}, {.4, .45, 0, .2, .9, .8}}}, -- front is +Z
-    -- BD-1371 centre zone centrepiece (stand-in until the BD-1281 Blender hatchery egg): the EXISTING V3 food egg in its twig nest (food_v3_egg_a,
-    -- the same published id, nothing new uploaded) scaled up to a monument on WorldV3.Centrepiece. site "centre" = WorldV3.Centrepiece, not a zone
-    -- landmark; rotX = the turn that stands the mesh upright (it came in on its side, like the food pickup); height = upright height in studs.
-    landmark_v3_hatchery_egg = {assetId = "117479980654305", site = "centre", height = 20, rotX = 90, colliders = {{0, .3, 0, .7, .6, .7}}},
+    -- BD-1470 (owner 2026-12-11, "remove this statue ... not a fan of the big statues currently"): the BD-1371 centre egg-in-nest monument is gone;
+    -- WorldV3.Centrepiece stays an open clearing. An entry with site = "centre" here would put a mesh back on it (Arena reads it, rotX supported).
 }
 -- BD-463/464 step 2: true for a pasted Roblox asset id (digits only, no leading zero, 9-18 long). "" and anything else mean "not uploaded yet".
 function Generated.validId(id: any): boolean
