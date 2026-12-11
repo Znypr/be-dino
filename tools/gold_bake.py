@@ -46,9 +46,12 @@ PALE_SAT = 0.18  # saturation below this counts as "pale"
 PALE_CAP = 0.8  # lightness cap for pale pixels
 
 
-def recolour(rgba: np.ndarray) -> np.ndarray:
-    """rgba uint8 (H, W, 4) -> gold rgba uint8 (fix C)."""
+def recolour(rgba: np.ndarray, soften: float = 0.0) -> np.ndarray:
+    """rgba uint8 (H, W, 4) -> gold rgba uint8 (fix C). soften (0..1) first blends each pixel toward its own grey (less saturation)."""
     rgb = rgba[..., :3].astype(np.float32)
+    if soften > 0:
+        grey = rgb.mean(axis=-1, keepdims=True)
+        rgb = rgb + (grey - rgb) * float(soften)
     mx = rgb.max(axis=-1)
     mn = rgb.min(axis=-1)
     light = (mx + mn) / 510.0
@@ -119,6 +122,12 @@ def selftest() -> int:
     assert out[0, 3, 3] == 0, "alpha is kept"
     stripe = out[0, 4, :3].astype(int)
     assert stripe[0] > stripe[1] > stripe[2], "a dark green stripe turns dark gold: %s" % stripe
+    assert recolour(px, 0.0).tolist() == out.tolist(), "soften 0 leaves the slice-1 output unchanged"
+    sat = np.array([[[200, 60, 40, 255]]], dtype=np.uint8)
+    base = recolour(sat).astype(int)[0, 0]
+    soft = recolour(sat, 0.05).astype(int)[0, 0]
+    assert abs(soft - base).max() <= 12 and (soft != base).any(), "soften 0.05 nudges, never jumps: %s vs %s" % (soft, base)
+    assert recolour(px, 0.05)[0, 3, 3] == 0, "alpha is kept with soften"
     print("gold_bake selftest ok")
     return 0
 
@@ -128,6 +137,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--species", default="")
     ap.add_argument("--no-download", action="store_true")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--soften", type=float, default=0.0, help="blend this share (e.g. 0.05) of each pixel toward its own grey before recolouring")
     args = ap.parse_args(argv)
     if args.selftest:
         return selftest()
@@ -165,7 +175,7 @@ def main(argv: list[str]) -> int:
                     continue
                 time.sleep(0.3)
             src = Image.open(src_path).convert("RGBA")
-            gold = Image.fromarray(recolour(np.asarray(src)), "RGBA")
+            gold = Image.fromarray(recolour(np.asarray(src), args.soften), "RGBA")
             gold_path = OUT / "gold" / species / f"{safe(part)}.png"
             gold_path.parent.mkdir(parents=True, exist_ok=True)
             gold.save(gold_path)

@@ -2572,6 +2572,1846 @@
     "uploaded": "2026-12-10T22:28:31Z"
   },
   {
+    "assetId": "91583324145858",
+    "assetType": "Decal",
+    "displayName": "gold_ankylosaurus_Body",
+    "file": "gold_ankylosaurus_Body.png",
+    "bytes": 139074,
+    "sha256": "4fc5a5f336624d2cbdc5a7cfbeef9b1c7786815bf65224caf39f0951136f1fdd",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:02Z"
+  },
+  {
+    "assetId": "119579708189994",
+    "assetType": "Decal",
+    "displayName": "gold_ankylosaurus_Head",
+    "file": "gold_ankylosaurus_Head.png",
+    "bytes": 168098,
+    "sha256": "c5765e76b1d45f5d1cdfcfb50b2f056fd92d85b983fa993b3b9175ba5878ea60",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:07Z"
+  },
+  {
+    "assetId": "75242817155781",
+    "assetType": "Decal",
+    "displayName": "gold_ankylosaurus_LegBL",
+    "file": "gold_ankylosaurus_LegBL.png",
+    "bytes": 51894,
+    "sha256": "2fa8a26b5555ddf3f3622a645440934e7651182d059e95bd59502a83269addd0",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:13Z"
+  },
+  {
+    "assetId": "110234533656425",
+    "assetType": "Decal",
+    "displayName": "gold_ankylosaurus_LegBR",
+    "file": "gold_ankylosaurus_LegBR.png",
+    "bytes": 51021,
+    "sha256": "decd532bc49f0933e534e54f0ea30bf62c1b1053d234e089982109b436b68463",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:20Z"
+  },
+  {
+    "assetId": "131959493538207",
+    "assetType": "Decal",
+    "displayName": "gold_ankylosaurus_LegFL",
+    "file": "gold_ankylosaurus_LegFL.png",
+    "bytes": 45996,
+    "sha256": "3c52be9a43ad213c5003bcb575b0aa20482d1234dfe1215a698eacc0a4bc58f2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:25Z"
+  },
+  {
+    "assetId": "84750866320500",
+    "assetType": "Decal",
+    "displayName": "gold_ankylosaurus_LegFR",
+    "file": "gold_ankylosaurus_LegFR.png",
+    "bytes": 44779,
+    "sha256": "caba3a66eabb1ef5c59e3db22d03c8e90557c3beeb48759afd8a55c5ed754847",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:29Z"
+  },
+  {
+    "assetId": "111263935860240",
+    "assetType": "Decal",
+    "displayName": "gold_ankylosaurus_Tail",
+    "file": "gold_ankylosaurus_Tail.png",
+    "bytes": 30438,
+    "sha256": "3028d3d1b6d29a7151c009a6dfb60bacc51780cb40359888fece42f3a8d84ad7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:35Z"
+  },
+  {
+    "assetId": "122263456817683",
+    "assetType": "Decal",
+    "displayName": "gold_archaeopteryx_body_geom",
+    "file": "gold_archaeopteryx_body_geom.png",
+    "bytes": 776806,
+    "sha256": "7e1629ce68cca9876cca2af240cb1de3dfc85b3b93dde63d788ec391a412010b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:41Z"
+  },
+  {
+    "assetId": "70794058628914",
+    "assetType": "Decal",
+    "displayName": "gold_archaeopteryx_head_geom",
+    "file": "gold_archaeopteryx_head_geom.png",
+    "bytes": 571807,
+    "sha256": "fadb08ffebb05fb228e5b427912e453f1a0634c7f4b0a970d7aa07ca4895745c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:44:52Z"
+  },
+  {
+    "assetId": "136946151996713",
+    "assetType": "Decal",
+    "displayName": "gold_archaeopteryx_left_leg_geom",
+    "file": "gold_archaeopteryx_left_leg_geom.png",
+    "bytes": 540834,
+    "sha256": "6087bd1032a7dae3324e6ac5b4f607d55f8b60510801e3cc3fbd553a5a6c8f7d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:00Z"
+  },
+  {
+    "assetId": "123132166913404",
+    "assetType": "Decal",
+    "displayName": "gold_archaeopteryx_left_wing_geom",
+    "file": "gold_archaeopteryx_left_wing_geom.png",
+    "bytes": 517299,
+    "sha256": "5b01fe2587b2edba7cd367177a2419d64fe93c128f1036e864c9a79cb11fd8d3",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:06Z"
+  },
+  {
+    "assetId": "89479070141979",
+    "assetType": "Decal",
+    "displayName": "gold_archaeopteryx_right_leg_geom",
+    "file": "gold_archaeopteryx_right_leg_geom.png",
+    "bytes": 499991,
+    "sha256": "eb8cff96f1ef1684de72d7aba3c1530d1f9361b599e1ed2536ce7eb679d2cab0",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:14Z"
+  },
+  {
+    "assetId": "86660976382673",
+    "assetType": "Decal",
+    "displayName": "gold_archaeopteryx_right_wing_geom",
+    "file": "gold_archaeopteryx_right_wing_geom.png",
+    "bytes": 567154,
+    "sha256": "04e2a3756eba1abf3517fd7c727b52f25e55513bcc5472bd328bf2bd4c600dd4",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:23Z"
+  },
+  {
+    "assetId": "73267801931440",
+    "assetType": "Decal",
+    "displayName": "gold_archaeopteryx_tail_geom",
+    "file": "gold_archaeopteryx_tail_geom.png",
+    "bytes": 613094,
+    "sha256": "7e594a287a9ede612b681d9af12a11955b51140f0c92f2e79491416f0bea7588",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:31Z"
+  },
+  {
+    "assetId": "94840009921044",
+    "assetType": "Decal",
+    "displayName": "gold_baryonyx_body_geom",
+    "file": "gold_baryonyx_body_geom.png",
+    "bytes": 588293,
+    "sha256": "018027bc6fcb5d1036f64c2e1a5e352f3dbc723479565c3a79fbe4af1cf36d7d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:39Z"
+  },
+  {
+    "assetId": "79214600441145",
+    "assetType": "Decal",
+    "displayName": "gold_baryonyx_head_geom",
+    "file": "gold_baryonyx_head_geom.png",
+    "bytes": 541193,
+    "sha256": "7bdd0b49f4e10cabd1f9fd538e09f7d2014beb20ad4696c7e8d0bc765e62e97c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:47Z"
+  },
+  {
+    "assetId": "92772233845677",
+    "assetType": "Decal",
+    "displayName": "gold_baryonyx_left_arm_geom",
+    "file": "gold_baryonyx_left_arm_geom.png",
+    "bytes": 545136,
+    "sha256": "f0771667a0b450331d09e6af5186db8c822cf23f9eaa00ed38cc7514c9b4f0db",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:45:56Z"
+  },
+  {
+    "assetId": "90358617165023",
+    "assetType": "Decal",
+    "displayName": "gold_baryonyx_left_leg_geom",
+    "file": "gold_baryonyx_left_leg_geom.png",
+    "bytes": 471020,
+    "sha256": "75876e5dc7d99049b02529363c61598bbf972f8f992d452a8d421eb030996bc2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:06Z"
+  },
+  {
+    "assetId": "138882797900223",
+    "assetType": "Decal",
+    "displayName": "gold_baryonyx_right_arm_geom",
+    "file": "gold_baryonyx_right_arm_geom.png",
+    "bytes": 563793,
+    "sha256": "ed91961f7457524e913eade2caff3332274b4f5f1b3eb61b423004de4b67e8bb",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:17Z"
+  },
+  {
+    "assetId": "118725158382243",
+    "assetType": "Decal",
+    "displayName": "gold_baryonyx_right_leg_geom",
+    "file": "gold_baryonyx_right_leg_geom.png",
+    "bytes": 441321,
+    "sha256": "b6413d29a12083b26d53093bede21cac9a052468b9e591ffdec7c0d408a31c5b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:26Z"
+  },
+  {
+    "assetId": "98003985358794",
+    "assetType": "Decal",
+    "displayName": "gold_baryonyx_tail_geom",
+    "file": "gold_baryonyx_tail_geom.png",
+    "bytes": 521557,
+    "sha256": "cc0ec33f0c0ee12213b99dbd94207d9dc23c64da36c96bd6a88a77e385865b14",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:29Z"
+  },
+  {
+    "assetId": "88492277804799",
+    "assetType": "Decal",
+    "displayName": "gold_brachiosaurus_back_left_leg_geom",
+    "file": "gold_brachiosaurus_back_left_leg_geom.png",
+    "bytes": 425592,
+    "sha256": "79faed59c8ca9a9c2b8af02cdff305fc859793726651f0270195632f41d53088",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:35Z"
+  },
+  {
+    "assetId": "108675462399858",
+    "assetType": "Decal",
+    "displayName": "gold_brachiosaurus_back_right_leg_geom",
+    "file": "gold_brachiosaurus_back_right_leg_geom.png",
+    "bytes": 414438,
+    "sha256": "65938ec98e6d011be88aab512872eaf36a88209a47847707b6066845d186901c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:44Z"
+  },
+  {
+    "assetId": "81403384192439",
+    "assetType": "Decal",
+    "displayName": "gold_brachiosaurus_body_geom",
+    "file": "gold_brachiosaurus_body_geom.png",
+    "bytes": 713079,
+    "sha256": "4e65d2fb2b8ed044d94f5d5902fdb52025aff9fcba58a8fd7d8bf49bbfb83809",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:46:54Z"
+  },
+  {
+    "assetId": "96603957842784",
+    "assetType": "Decal",
+    "displayName": "gold_brachiosaurus_front_left_leg_geom",
+    "file": "gold_brachiosaurus_front_left_leg_geom.png",
+    "bytes": 376820,
+    "sha256": "4dde97ad08158043eaae1e657c312a8d754b0b3870ddbf8fe287a05b37ae79c7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:00Z"
+  },
+  {
+    "assetId": "132882144689035",
+    "assetType": "Decal",
+    "displayName": "gold_brachiosaurus_front_right_leg_geom",
+    "file": "gold_brachiosaurus_front_right_leg_geom.png",
+    "bytes": 357868,
+    "sha256": "cfb8148947ed4995487d0e394036a41cade99c29530402bfd4f27bb2d0f45c2a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:04Z"
+  },
+  {
+    "assetId": "132714079872113",
+    "assetType": "Decal",
+    "displayName": "gold_brachiosaurus_neck_and_head_geom",
+    "file": "gold_brachiosaurus_neck_and_head_geom.png",
+    "bytes": 674867,
+    "sha256": "16cdd6c7e6314a252cf67c1742ad2aedd894623190085b2e5a477f55ab37c8bc",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:14Z"
+  },
+  {
+    "assetId": "82905431840061",
+    "assetType": "Decal",
+    "displayName": "gold_brachiosaurus_tail_geom",
+    "file": "gold_brachiosaurus_tail_geom.png",
+    "bytes": 464488,
+    "sha256": "77280b01505941c3e93d45c2e8af6aa602528d213403edf945228c9810bdfafc",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:20Z"
+  },
+  {
+    "assetId": "76850750481054",
+    "assetType": "Decal",
+    "displayName": "gold_budgiesaurus_Body",
+    "file": "gold_budgiesaurus_Body.png",
+    "bytes": 200052,
+    "sha256": "649859ce7dbbf908b01fce6291a9e1a7d330d494ec9b00baeee69d30582a4ef2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:26Z"
+  },
+  {
+    "assetId": "92322304017672",
+    "assetType": "Decal",
+    "displayName": "gold_budgiesaurus_Head",
+    "file": "gold_budgiesaurus_Head.png",
+    "bytes": 167257,
+    "sha256": "f1aa0494d92f14282faa73e512f7d0d28601a6321866c95991012db8484168d1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:33Z"
+  },
+  {
+    "assetId": "126335504596104",
+    "assetType": "Decal",
+    "displayName": "gold_budgiesaurus_LegL",
+    "file": "gold_budgiesaurus_LegL.png",
+    "bytes": 62063,
+    "sha256": "ae6d78f08557cd6861327c947b52964e2f30fbb8d9c321da44c353f3c496fb80",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:36Z"
+  },
+  {
+    "assetId": "103898062284514",
+    "assetType": "Decal",
+    "displayName": "gold_budgiesaurus_LegR",
+    "file": "gold_budgiesaurus_LegR.png",
+    "bytes": 63038,
+    "sha256": "48467321dd0239727e594496db05bd788feb661eca6ac8f4bef2a210acec45af",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:42Z"
+  },
+  {
+    "assetId": "77092926820124",
+    "assetType": "Decal",
+    "displayName": "gold_budgiesaurus_Tail",
+    "file": "gold_budgiesaurus_Tail.png",
+    "bytes": 39653,
+    "sha256": "ce7ac93ff328736ee86adf3c448a98841cd16342c00b55c13ef40f3fffe1a2f0",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:48Z"
+  },
+  {
+    "assetId": "104066201456602",
+    "assetType": "Decal",
+    "displayName": "gold_budgiesaurus_WingL",
+    "file": "gold_budgiesaurus_WingL.png",
+    "bytes": 46451,
+    "sha256": "72d4efa14ff51881f18a044c6cada5b7ad5acebc8d67e6ee079464c561eb3cd3",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:47:54Z"
+  },
+  {
+    "assetId": "84192292462369",
+    "assetType": "Decal",
+    "displayName": "gold_budgiesaurus_WingR",
+    "file": "gold_budgiesaurus_WingR.png",
+    "bytes": 46008,
+    "sha256": "252e9f195e55b96a4bb59f824026ff773a9f25928a01e7c71ada82bf8bb02299",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:00Z"
+  },
+  {
+    "assetId": "97658676520746",
+    "assetType": "Decal",
+    "displayName": "gold_chickosaurus_body_geom",
+    "file": "gold_chickosaurus_body_geom.png",
+    "bytes": 814278,
+    "sha256": "d63345bcfe152fc1a479c4af2a52439e843a059e34104ecd933cb877a79f1c21",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:11Z"
+  },
+  {
+    "assetId": "109986028313469",
+    "assetType": "Decal",
+    "displayName": "gold_chickosaurus_head_geom",
+    "file": "gold_chickosaurus_head_geom.png",
+    "bytes": 714673,
+    "sha256": "5b91280730c165edcb6890e018597bad145d4fb4a4932694552437572d0d9dce",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:24Z"
+  },
+  {
+    "assetId": "99600787650957",
+    "assetType": "Decal",
+    "displayName": "gold_chickosaurus_left_leg_geom",
+    "file": "gold_chickosaurus_left_leg_geom.png",
+    "bytes": 593319,
+    "sha256": "4df971a76b2aaeb8864d3fec7096acaf1ac28c55314279fa5f14ef802308d64b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:30Z"
+  },
+  {
+    "assetId": "89236071660384",
+    "assetType": "Decal",
+    "displayName": "gold_chickosaurus_left_wing_geom",
+    "file": "gold_chickosaurus_left_wing_geom.png",
+    "bytes": 426920,
+    "sha256": "db946dd34ee303d58fc94383bab306295e93bebf206a88d5e62f388310280b94",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:36Z"
+  },
+  {
+    "assetId": "81633495538550",
+    "assetType": "Decal",
+    "displayName": "gold_chickosaurus_right_leg_geom",
+    "file": "gold_chickosaurus_right_leg_geom.png",
+    "bytes": 617340,
+    "sha256": "00fba2de929b75cfb58cadcba4cef62cf0d91f9424d195fd60aa79193701dec5",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:42Z"
+  },
+  {
+    "assetId": "131815463095495",
+    "assetType": "Decal",
+    "displayName": "gold_chickosaurus_right_wing_geom",
+    "file": "gold_chickosaurus_right_wing_geom.png",
+    "bytes": 464834,
+    "sha256": "828be05e04208f7258f0a8bff002ab7e21e27c580b011ee532a6957f774223f7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:46Z"
+  },
+  {
+    "assetId": "132532793377147",
+    "assetType": "Decal",
+    "displayName": "gold_chickosaurus_tail_feathers_geom",
+    "file": "gold_chickosaurus_tail_feathers_geom.png",
+    "bytes": 528042,
+    "sha256": "dd89870851222e54edec4d52d9a560a6070711c8db162e9da52718a552b1fd24",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:48:52Z"
+  },
+  {
+    "assetId": "81342569289298",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_body_geom",
+    "file": "gold_cockatoosaurus_body_geom.png",
+    "bytes": 614369,
+    "sha256": "378c6a9d98beffbab2455ce464a7e050c4c1ee6ba08ecf66cbe1f0bacb50f49a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:03Z"
+  },
+  {
+    "assetId": "81893906912338",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_crest_geom",
+    "file": "gold_cockatoosaurus_crest_geom.png",
+    "bytes": 693583,
+    "sha256": "2047cee736f5ca0e6b7fc19ee565881f6340ff8b591d29e28141fab4c7ca8cc8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:09Z"
+  },
+  {
+    "assetId": "129779496313036",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_head_geom",
+    "file": "gold_cockatoosaurus_head_geom.png",
+    "bytes": 676987,
+    "sha256": "de3b8f2205ff6aaf51462849d050da62729e7d47b16490d10c07ead8af4910c6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:20Z"
+  },
+  {
+    "assetId": "88659375777746",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_left_leg_geom",
+    "file": "gold_cockatoosaurus_left_leg_geom.png",
+    "bytes": 804516,
+    "sha256": "e3196f788369509961ef213b7babf2ff322b955b2deeef3348f5b947f8edec45",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:28Z"
+  },
+  {
+    "assetId": "71682431407500",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_left_wing_geom",
+    "file": "gold_cockatoosaurus_left_wing_geom.png",
+    "bytes": 178389,
+    "sha256": "7902459b265a2bfc40f53c2114d5dd37e7695acd1d9f6b267d9ea2f49ebf97df",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:34Z"
+  },
+  {
+    "assetId": "129890020999963",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_right_leg_geom",
+    "file": "gold_cockatoosaurus_right_leg_geom.png",
+    "bytes": 778811,
+    "sha256": "cca7532e7812d714aadeeed185609698e3d47b297151323905aa263a9c6ace1c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:44Z"
+  },
+  {
+    "assetId": "111219265789392",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_right_wing_geom",
+    "file": "gold_cockatoosaurus_right_wing_geom.png",
+    "bytes": 184041,
+    "sha256": "721f6227ea66b1c21ee84a28dce3493b94c5aa3260636c649194a60f1598d6f1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:50Z"
+  },
+  {
+    "assetId": "119857360110640",
+    "assetType": "Decal",
+    "displayName": "gold_cockatoosaurus_tail_geom",
+    "file": "gold_cockatoosaurus_tail_geom.png",
+    "bytes": 728516,
+    "sha256": "75c5400989f95a1b9b1e2f6549c194f93095318d6416598d41d8925a8bf89b13",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:49:59Z"
+  },
+  {
+    "assetId": "86777033133870",
+    "assetType": "Decal",
+    "displayName": "gold_dodo_body_geom",
+    "file": "gold_dodo_body_geom.png",
+    "bytes": 966301,
+    "sha256": "74ffd782644d6e505efb4d6c526aa08ea4644c2233df98c05fd84b0d70d77f14",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:50:09Z"
+  },
+  {
+    "assetId": "105335570556676",
+    "assetType": "Decal",
+    "displayName": "gold_dodo_head_geom",
+    "file": "gold_dodo_head_geom.png",
+    "bytes": 837792,
+    "sha256": "e6d789a9f8e185eb1d9ba35202eae2fc9450ea5f877767946da5fd0581080d6a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:50:22Z"
+  },
+  {
+    "assetId": "117240272212491",
+    "assetType": "Decal",
+    "displayName": "gold_dodo_left_leg_geom",
+    "file": "gold_dodo_left_leg_geom.png",
+    "bytes": 846382,
+    "sha256": "d24bef5fce803bddfade29be0002165fa74c6a706e15449d4a0255d25120800d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:50:33Z"
+  },
+  {
+    "assetId": "102316324617026",
+    "assetType": "Decal",
+    "displayName": "gold_dodo_left_wing_geom",
+    "file": "gold_dodo_left_wing_geom.png",
+    "bytes": 578361,
+    "sha256": "5ead2b43646bd5f768c0818684f9437d2f7add3859511a94cebec766b26b4440",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:50:39Z"
+  },
+  {
+    "assetId": "100250941790668",
+    "assetType": "Decal",
+    "displayName": "gold_dodo_right_leg_geom",
+    "file": "gold_dodo_right_leg_geom.png",
+    "bytes": 854287,
+    "sha256": "cfcc8b3bc38656f508d772996f81c2d3fb371c592b4d5fda4cba2317708c532f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:50:50Z"
+  },
+  {
+    "assetId": "90604402269090",
+    "assetType": "Decal",
+    "displayName": "gold_dodo_right_wing_geom",
+    "file": "gold_dodo_right_wing_geom.png",
+    "bytes": 570177,
+    "sha256": "14b4b53f2b766e35ef5b0346bfec694f5d223dabf84a39a715a61b63d1415e44",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:50:53Z"
+  },
+  {
+    "assetId": "136499361811275",
+    "assetType": "Decal",
+    "displayName": "gold_dodo_tail_feathers_geom",
+    "file": "gold_dodo_tail_feathers_geom.png",
+    "bytes": 428824,
+    "sha256": "82d16621f519440aadd02710d3fd58b322eb08bde9c4356fab3c7c7df3bd9610",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:00Z"
+  },
+  {
+    "assetId": "77739646654229",
+    "assetType": "Decal",
+    "displayName": "gold_duck_body_geom",
+    "file": "gold_duck_body_geom.png",
+    "bytes": 600322,
+    "sha256": "b75163c87442f01c58cd84c1c2585bbcbd305a38876a28961e293f2015f8cb8c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:08Z"
+  },
+  {
+    "assetId": "130421761496815",
+    "assetType": "Decal",
+    "displayName": "gold_duck_head_geom",
+    "file": "gold_duck_head_geom.png",
+    "bytes": 670631,
+    "sha256": "09cb3065681b5309e318435061f219f91c7c9eb93a1e0344d7dbbb355e13ef73",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:20Z"
+  },
+  {
+    "assetId": "133256014175239",
+    "assetType": "Decal",
+    "displayName": "gold_duck_left_leg_geom",
+    "file": "gold_duck_left_leg_geom.png",
+    "bytes": 498177,
+    "sha256": "70e3a28304916920428c601af49db3fc3cb12d3749fe9195bd18c53c9c8877dd",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:27Z"
+  },
+  {
+    "assetId": "79523060771028",
+    "assetType": "Decal",
+    "displayName": "gold_duck_left_wing_geom",
+    "file": "gold_duck_left_wing_geom.png",
+    "bytes": 479249,
+    "sha256": "2cd6b6c8acedf3223125f7e0cb1db0ebc6459324580801ef2c9bd977f21dc4ce",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:32Z"
+  },
+  {
+    "assetId": "73231332207627",
+    "assetType": "Decal",
+    "displayName": "gold_duck_right_leg_geom",
+    "file": "gold_duck_right_leg_geom.png",
+    "bytes": 531470,
+    "sha256": "92ae6df1a73337dad3437dcf9494dec24e127456b2ad6203e109cda3966f38bc",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:38Z"
+  },
+  {
+    "assetId": "128493426987821",
+    "assetType": "Decal",
+    "displayName": "gold_duck_right_wing_geom",
+    "file": "gold_duck_right_wing_geom.png",
+    "bytes": 538417,
+    "sha256": "0bdfb37c9119123345134b9f34e2c281ac0e1ec687436d5fa2d63bf958d1d5ec",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:47Z"
+  },
+  {
+    "assetId": "87389634890861",
+    "assetType": "Decal",
+    "displayName": "gold_duck_tail_feathers_geom",
+    "file": "gold_duck_tail_feathers_geom.png",
+    "bytes": 515940,
+    "sha256": "087388affae86bfd13838db1dc7af49c8c1247bf73135e6141171e876cbb3822",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:51:55Z"
+  },
+  {
+    "assetId": "84658192325074",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_beak_geom",
+    "file": "gold_eaglesaurus_beak_geom.png",
+    "bytes": 568641,
+    "sha256": "2241b96d523ea6c2baee85da17a5796591c99e69f643ca6de673dd44ca9575a9",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:06Z"
+  },
+  {
+    "assetId": "108994821688025",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_body_geom",
+    "file": "gold_eaglesaurus_body_geom.png",
+    "bytes": 737707,
+    "sha256": "9a5a312cb1593a31380c54869796865eff16d7132af5688206a8e17ef80152a7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:12Z"
+  },
+  {
+    "assetId": "128037951341262",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_head_geom",
+    "file": "gold_eaglesaurus_head_geom.png",
+    "bytes": 577910,
+    "sha256": "fb5d9c398d0db3d525860596e8a3ed70db55ab27dcf1ac603102ae29f3ed5f72",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:22Z"
+  },
+  {
+    "assetId": "127727763224028",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_left_leg_geom",
+    "file": "gold_eaglesaurus_left_leg_geom.png",
+    "bytes": 775752,
+    "sha256": "218e0dc95765c9b8b863a9f89156170528547ba4b601449981df0c48f712b8fd",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:33Z"
+  },
+  {
+    "assetId": "80928290737597",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_left_wing_geom",
+    "file": "gold_eaglesaurus_left_wing_geom.png",
+    "bytes": 700480,
+    "sha256": "19add90873598fa3a7a5121dbb70a59e6c69bbb96ef31d9508f616e1c91c34fc",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:43Z"
+  },
+  {
+    "assetId": "114982709792215",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_right_leg_geom",
+    "file": "gold_eaglesaurus_right_leg_geom.png",
+    "bytes": 763540,
+    "sha256": "4d28b301f5b68e8d224292aebb73ad6a62a4c36c3d7f1b30bbf757f368bc291c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:52:54Z"
+  },
+  {
+    "assetId": "137642449207003",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_right_wing_geom",
+    "file": "gold_eaglesaurus_right_wing_geom.png",
+    "bytes": 725371,
+    "sha256": "a7a804dbbbc6cdf44a3024dee3987bb0d3ccbbed180d1d75260cc7046b23464f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:04Z"
+  },
+  {
+    "assetId": "113928285954635",
+    "assetType": "Decal",
+    "displayName": "gold_eaglesaurus_tail_geom",
+    "file": "gold_eaglesaurus_tail_geom.png",
+    "bytes": 704936,
+    "sha256": "13ad7e267078f70290470f30aac6304598bbcf29dd0f3055322c5561ce6e3c34",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:10Z"
+  },
+  {
+    "assetId": "129979442407065",
+    "assetType": "Decal",
+    "displayName": "gold_elasmosaurus_back_left_flipper_geom",
+    "file": "gold_elasmosaurus_back_left_flipper_geom.png",
+    "bytes": 482273,
+    "sha256": "57c43334033f79c4036cc536312a534d7d6e6767944e3b1c0cc38d6bea3b2116",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:17Z"
+  },
+  {
+    "assetId": "102015911102241",
+    "assetType": "Decal",
+    "displayName": "gold_elasmosaurus_back_right_flipper_geom",
+    "file": "gold_elasmosaurus_back_right_flipper_geom.png",
+    "bytes": 571447,
+    "sha256": "af29b06e8f33a8830544088f22e17683eb5a79965ea009cec711adf03124723c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:23Z"
+  },
+  {
+    "assetId": "112414693521046",
+    "assetType": "Decal",
+    "displayName": "gold_elasmosaurus_body_geom",
+    "file": "gold_elasmosaurus_body_geom.png",
+    "bytes": 926993,
+    "sha256": "93df999915d3c3c246c3240c3f0d2f0d8d5f74ec5365d9c4c20abb4a2524e671",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:36Z"
+  },
+  {
+    "assetId": "135998422710325",
+    "assetType": "Decal",
+    "displayName": "gold_elasmosaurus_front_left_flipper_geom",
+    "file": "gold_elasmosaurus_front_left_flipper_geom.png",
+    "bytes": 569532,
+    "sha256": "23a6aa45c5ca29d86ec83c5616b8f79b35b8bc83fcacfc8ba95ca1b14fd20bc6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:39Z"
+  },
+  {
+    "assetId": "113249166469995",
+    "assetType": "Decal",
+    "displayName": "gold_elasmosaurus_front_right_flipper_geom",
+    "file": "gold_elasmosaurus_front_right_flipper_geom.png",
+    "bytes": 677112,
+    "sha256": "1cc1cfe469a04145149699cdcab9ddf4391ab90af0558c7b987c79078989e095",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:46Z"
+  },
+  {
+    "assetId": "112444548198061",
+    "assetType": "Decal",
+    "displayName": "gold_elasmosaurus_neck_and_head_geom",
+    "file": "gold_elasmosaurus_neck_and_head_geom.png",
+    "bytes": 818398,
+    "sha256": "249e3162b1faeaa56237df7bd32e30e629d73f53e294e9458d42a0b59126692b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:53:59Z"
+  },
+  {
+    "assetId": "132110395751661",
+    "assetType": "Decal",
+    "displayName": "gold_elasmosaurus_tail_geom",
+    "file": "gold_elasmosaurus_tail_geom.png",
+    "bytes": 841025,
+    "sha256": "baba6f2575f57f1fd6c321abcb85896be3eb5896e95a2823f594eae1cf52cc4a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:54:09Z"
+  },
+  {
+    "assetId": "133462122967591",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_body_geom",
+    "file": "gold_foxosaurus_body_geom.png",
+    "bytes": 827235,
+    "sha256": "5310e2fadbeda5a86f173064d51be2cde7252c171bde97115cb497cfdbd7322a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:54:23Z"
+  },
+  {
+    "assetId": "87787512024895",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_hair_geom",
+    "file": "gold_foxosaurus_hair_geom.png",
+    "bytes": 635665,
+    "sha256": "76ea53756732c4bd0413127629cad3fa4e316e43d5f4249e5bcf940b6f6acedf",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:54:26Z"
+  },
+  {
+    "assetId": "137549989115020",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_head_geom",
+    "file": "gold_foxosaurus_head_geom.png",
+    "bytes": 461354,
+    "sha256": "3a81d2467c4f92795c312df2cc819a0fd14619b87e2e6db6077945c7ece6803d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:54:35Z"
+  },
+  {
+    "assetId": "131843673031299",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_left_ear_geom",
+    "file": "gold_foxosaurus_left_ear_geom.png",
+    "bytes": 713506,
+    "sha256": "61819ed3f7df85a23962278c018c318b61f3590666ff5e9c52d168c49176f11d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:54:47Z"
+  },
+  {
+    "assetId": "79928433973010",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_left_leg_geom",
+    "file": "gold_foxosaurus_left_leg_geom.png",
+    "bytes": 525306,
+    "sha256": "92f2160faae090ed1e71b6df0e0f8c273095795834769b8cb02a369e6f5f8549",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:54:56Z"
+  },
+  {
+    "assetId": "78009146258044",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_right_ear_geom",
+    "file": "gold_foxosaurus_right_ear_geom.png",
+    "bytes": 700274,
+    "sha256": "93bc61dbb855b31117dbd8317c0e4febbee8ab3d2e619816e9cdf2ea144976ad",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:55:09Z"
+  },
+  {
+    "assetId": "138971407413666",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_right_leg_geom",
+    "file": "gold_foxosaurus_right_leg_geom.png",
+    "bytes": 516237,
+    "sha256": "a848589bc5666598fea8de03eeb5595b8bbe3a751b9a67d352c165556d1ac4a6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:55:15Z"
+  },
+  {
+    "assetId": "112166339825721",
+    "assetType": "Decal",
+    "displayName": "gold_foxosaurus_tail_geom",
+    "file": "gold_foxosaurus_tail_geom.png",
+    "bytes": 618236,
+    "sha256": "7374570cd1dce6c6342ecc49837c6269f667b737c880e4ded529a0a3dfac846e",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:55:25Z"
+  },
+  {
+    "assetId": "126413153351026",
+    "assetType": "Decal",
+    "displayName": "gold_ichthyosaurus_body_geom",
+    "file": "gold_ichthyosaurus_body_geom.png",
+    "bytes": 800701,
+    "sha256": "b411e8cdbc59126756842486f511e7e62da782bed9134d876ddca8817c503fda",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:55:38Z"
+  },
+  {
+    "assetId": "104731269595337",
+    "assetType": "Decal",
+    "displayName": "gold_ichthyosaurus_dorsal_fin_geom",
+    "file": "gold_ichthyosaurus_dorsal_fin_geom.png",
+    "bytes": 460111,
+    "sha256": "ae33902b41a42d39c22f93b8b61f2924f25efc93be0a6db242d2ac39f70acf3f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:55:44Z"
+  },
+  {
+    "assetId": "85481906756475",
+    "assetType": "Decal",
+    "displayName": "gold_ichthyosaurus_head_geom",
+    "file": "gold_ichthyosaurus_head_geom.png",
+    "bytes": 734004,
+    "sha256": "d576fff55b84bb8f23748ecb29c63952bdb76e2845dbc93430034107ae8342ec",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:55:55Z"
+  },
+  {
+    "assetId": "81018863236157",
+    "assetType": "Decal",
+    "displayName": "gold_ichthyosaurus_left_flipper_geom",
+    "file": "gold_ichthyosaurus_left_flipper_geom.png",
+    "bytes": 439884,
+    "sha256": "755a69312784ff010911d346aa7edc5d2688d85fbde316ace74ed44dafc06459",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:55:58Z"
+  },
+  {
+    "assetId": "99517422993030",
+    "assetType": "Decal",
+    "displayName": "gold_ichthyosaurus_right_flipper_geom",
+    "file": "gold_ichthyosaurus_right_flipper_geom.png",
+    "bytes": 545321,
+    "sha256": "a2fd8ebc6606db1cf66cf7b4f43468d1cd4746900eed88612afcb27729ca9279",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:56:04Z"
+  },
+  {
+    "assetId": "85853525789053",
+    "assetType": "Decal",
+    "displayName": "gold_ichthyosaurus_tail_geom",
+    "file": "gold_ichthyosaurus_tail_geom.png",
+    "bytes": 839508,
+    "sha256": "48c27b5026eeb1b668f9fc592a2f55841e443d717e0ab36d68c0678f1fa599cc",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:56:15Z"
+  },
+  {
+    "assetId": "123476188822357",
+    "assetType": "Decal",
+    "displayName": "gold_mosasaurus_back_left_flipper_geom",
+    "file": "gold_mosasaurus_back_left_flipper_geom.png",
+    "bytes": 541319,
+    "sha256": "e23153756c4eea7b6f7efca87e339242de5d893d20af5e7c1887c62cbab349fd",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:56:21Z"
+  },
+  {
+    "assetId": "85957549512180",
+    "assetType": "Decal",
+    "displayName": "gold_mosasaurus_back_right_flipper_geom",
+    "file": "gold_mosasaurus_back_right_flipper_geom.png",
+    "bytes": 530900,
+    "sha256": "8d1e5f9e532cda2fa0d492088f5fe27fef24ce7163903881d98ea98ae1f9c791",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:56:27Z"
+  },
+  {
+    "assetId": "98761835532962",
+    "assetType": "Decal",
+    "displayName": "gold_mosasaurus_body_geom",
+    "file": "gold_mosasaurus_body_geom.png",
+    "bytes": 836010,
+    "sha256": "835060dc7b87af095367c157205c3484bbefeb2bb556c2d889ff7bf6ab1456da",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:56:38Z"
+  },
+  {
+    "assetId": "113841187537702",
+    "assetType": "Decal",
+    "displayName": "gold_mosasaurus_front_left_flipper_geom",
+    "file": "gold_mosasaurus_front_left_flipper_geom.png",
+    "bytes": 551781,
+    "sha256": "f49df856caaa7eb75266e8b9cde7370ccd8a670e1e650f15f23b800340f30e11",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:56:44Z"
+  },
+  {
+    "assetId": "120022356511176",
+    "assetType": "Decal",
+    "displayName": "gold_mosasaurus_front_right_flipper_geom",
+    "file": "gold_mosasaurus_front_right_flipper_geom.png",
+    "bytes": 525028,
+    "sha256": "110242afc96af9a0000ef07a29d6bf7d11e8acd8f71adf0d7b8f6179fe906b33",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:56:50Z"
+  },
+  {
+    "assetId": "116152385842666",
+    "assetType": "Decal",
+    "displayName": "gold_mosasaurus_head_geom",
+    "file": "gold_mosasaurus_head_geom.png",
+    "bytes": 749401,
+    "sha256": "3085a4406195a35a64d8040f9d2a23102468e942aa7d7b1f9607d3510c2e931f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:57:01Z"
+  },
+  {
+    "assetId": "82954366474620",
+    "assetType": "Decal",
+    "displayName": "gold_mosasaurus_tail_geom",
+    "file": "gold_mosasaurus_tail_geom.png",
+    "bytes": 778075,
+    "sha256": "7009425063991cd91a0072266c2dc08acfcd02168e2be912f8802e226896d9de",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:57:14Z"
+  },
+  {
+    "assetId": "93625899904469",
+    "assetType": "Decal",
+    "displayName": "gold_pachycephalosaurus_body_geom",
+    "file": "gold_pachycephalosaurus_body_geom.png",
+    "bytes": 865219,
+    "sha256": "bbb5e33d2d03ef41cec6cfd5939d163c04f1c25d19660fff8b7c6045f83841c2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:57:24Z"
+  },
+  {
+    "assetId": "135473443885055",
+    "assetType": "Decal",
+    "displayName": "gold_pachycephalosaurus_head_geom",
+    "file": "gold_pachycephalosaurus_head_geom.png",
+    "bytes": 770315,
+    "sha256": "3b19fb68feff47b707ae6dfbdbb921fb2ea59d9faa0d22805dc780895eb7da05",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:57:39Z"
+  },
+  {
+    "assetId": "116541795307619",
+    "assetType": "Decal",
+    "displayName": "gold_pachycephalosaurus_left_arm_geom",
+    "file": "gold_pachycephalosaurus_left_arm_geom.png",
+    "bytes": 629520,
+    "sha256": "b9c27053c9d3ad869df39014b26e438ced710e429ec0503281f15f6f76e71bbe",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:57:52Z"
+  },
+  {
+    "assetId": "75807969642175",
+    "assetType": "Decal",
+    "displayName": "gold_pachycephalosaurus_left_leg_geom",
+    "file": "gold_pachycephalosaurus_left_leg_geom.png",
+    "bytes": 583600,
+    "sha256": "64dd77dd3ea89c379e1d76188c62ee5e06dfb68217f8077c301e5129a4da4d3e",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:02Z"
+  },
+  {
+    "assetId": "79904971547180",
+    "assetType": "Decal",
+    "displayName": "gold_pachycephalosaurus_right_arm_geom",
+    "file": "gold_pachycephalosaurus_right_arm_geom.png",
+    "bytes": 662400,
+    "sha256": "009a3c6fa032e04dafe9f4d476ace9bbd00cb26e1d3e5293b1bee5c3c42da939",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:13Z"
+  },
+  {
+    "assetId": "113237168319628",
+    "assetType": "Decal",
+    "displayName": "gold_pachycephalosaurus_right_leg_geom",
+    "file": "gold_pachycephalosaurus_right_leg_geom.png",
+    "bytes": 571173,
+    "sha256": "35cd8555d6dd686d0a2d73cd14dfbf18f33873169b32f23b2f8773ff0c7c5db7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:21Z"
+  },
+  {
+    "assetId": "106750426203406",
+    "assetType": "Decal",
+    "displayName": "gold_pachycephalosaurus_tail_geom",
+    "file": "gold_pachycephalosaurus_tail_geom.png",
+    "bytes": 639048,
+    "sha256": "446ab5d45a8b735aa28b8cb260fd44969b22321a71779e011e107c0054045226",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:31Z"
+  },
+  {
+    "assetId": "87198997727529",
+    "assetType": "Decal",
+    "displayName": "gold_parasaurolophus_Body",
+    "file": "gold_parasaurolophus_Body.png",
+    "bytes": 223798,
+    "sha256": "69843543272a049c1d8c4ad8addd274d35ad33d50355e6c21778cd345829fcbd",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:37Z"
+  },
+  {
+    "assetId": "71234171282401",
+    "assetType": "Decal",
+    "displayName": "gold_parasaurolophus_Head",
+    "file": "gold_parasaurolophus_Head.png",
+    "bytes": 205050,
+    "sha256": "e4c7228377107442d5d63ba77c4310346ebe3fa144ae1e90008493cc4a90fb51",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:43Z"
+  },
+  {
+    "assetId": "99521044023497",
+    "assetType": "Decal",
+    "displayName": "gold_parasaurolophus_LegBL",
+    "file": "gold_parasaurolophus_LegBL.png",
+    "bytes": 58872,
+    "sha256": "80453b56cd4d2ea88fc0bc24fc986db1a40e59e9413cb405addcd708b686c50b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:49Z"
+  },
+  {
+    "assetId": "95690741037491",
+    "assetType": "Decal",
+    "displayName": "gold_parasaurolophus_LegBR",
+    "file": "gold_parasaurolophus_LegBR.png",
+    "bytes": 58213,
+    "sha256": "ea4a36fa481e896e4441b4a514aacbef7f9547a54d4a2fff55a6a21d02d6e11b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:53Z"
+  },
+  {
+    "assetId": "104690988487722",
+    "assetType": "Decal",
+    "displayName": "gold_parasaurolophus_LegFL",
+    "file": "gold_parasaurolophus_LegFL.png",
+    "bytes": 40655,
+    "sha256": "4d6c4b0c4c0359f307d18f9d592b08e100f4625bb41e4b26447e6934537c5217",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:58:59Z"
+  },
+  {
+    "assetId": "104924000099912",
+    "assetType": "Decal",
+    "displayName": "gold_parasaurolophus_LegFR",
+    "file": "gold_parasaurolophus_LegFR.png",
+    "bytes": 40180,
+    "sha256": "feae1d6599880843676b96147817ebfaaf91798156dd8952f99aa1d3034fb80a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:59:04Z"
+  },
+  {
+    "assetId": "77851820713183",
+    "assetType": "Decal",
+    "displayName": "gold_parasaurolophus_Tail",
+    "file": "gold_parasaurolophus_Tail.png",
+    "bytes": 37731,
+    "sha256": "b1281c8f8b378304aaaa1c02f37b90c9da5c83b366353d823411ecbfa99994b2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:59:10Z"
+  },
+  {
+    "assetId": "119536695053275",
+    "assetType": "Decal",
+    "displayName": "gold_penguin_body_geom",
+    "file": "gold_penguin_body_geom.png",
+    "bytes": 1099792,
+    "sha256": "9677e247e90219dcf03ac617e0d2ee5946d010784b75aaa6b1bfb4db6d3c01be",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:59:23Z"
+  },
+  {
+    "assetId": "100686655892370",
+    "assetType": "Decal",
+    "displayName": "gold_penguin_head_geom",
+    "file": "gold_penguin_head_geom.png",
+    "bytes": 793208,
+    "sha256": "5e3f00c8147612ba1d19d94b4d1a08f17a8ad1a83c932dcb4a1f9865e4e3ae6a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:59:32Z"
+  },
+  {
+    "assetId": "124087360129068",
+    "assetType": "Decal",
+    "displayName": "gold_penguin_left_flipper_geom",
+    "file": "gold_penguin_left_flipper_geom.png",
+    "bytes": 856478,
+    "sha256": "dc827b4da38993738a4c4e2854e1352a17eb249c8c5032418ada0b0be6f9104d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:59:42Z"
+  },
+  {
+    "assetId": "127527786423972",
+    "assetType": "Decal",
+    "displayName": "gold_penguin_left_foot_geom",
+    "file": "gold_penguin_left_foot_geom.png",
+    "bytes": 556320,
+    "sha256": "8265d3464846ea87b7dadac0f63d6658355b813a166d0aa78c90ef0225959478",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:59:49Z"
+  },
+  {
+    "assetId": "117901028499302",
+    "assetType": "Decal",
+    "displayName": "gold_penguin_right_flipper_geom",
+    "file": "gold_penguin_right_flipper_geom.png",
+    "bytes": 806573,
+    "sha256": "d5a55978450e6d5f9a3cff8edd7d97a8e28ae072201430388bc0584eb0ca6f0e",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T22:59:59Z"
+  },
+  {
+    "assetId": "108090527110737",
+    "assetType": "Decal",
+    "displayName": "gold_penguin_right_foot_geom",
+    "file": "gold_penguin_right_foot_geom.png",
+    "bytes": 558663,
+    "sha256": "41727eb29b88bf571dcb29a54e7d0a78e7ecac49cdeac1494fb6085e7cc4f9b2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:05Z"
+  },
+  {
+    "assetId": "139465817664903",
+    "assetType": "Decal",
+    "displayName": "gold_penguin_tail_geom",
+    "file": "gold_penguin_tail_geom.png",
+    "bytes": 589762,
+    "sha256": "13c8531c632f783c462bcbeebe19522b7ae3d06bf3259017a238279591c5c08b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:11Z"
+  },
+  {
+    "assetId": "124268420008926",
+    "assetType": "Decal",
+    "displayName": "gold_pigeon_body_geom",
+    "file": "gold_pigeon_body_geom.png",
+    "bytes": 516818,
+    "sha256": "3d0642e2bf84e02cd82023b1f93151213460990ecd732ed27343304ad2f6c2ec",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:19Z"
+  },
+  {
+    "assetId": "96733700535046",
+    "assetType": "Decal",
+    "displayName": "gold_pigeon_head_geom",
+    "file": "gold_pigeon_head_geom.png",
+    "bytes": 747668,
+    "sha256": "7f029ce8074caedbb3f778465a3f44df9f6b8f6b43408a45a9921f85612a172a",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:30Z"
+  },
+  {
+    "assetId": "109769517881918",
+    "assetType": "Decal",
+    "displayName": "gold_pigeon_left_leg_geom",
+    "file": "gold_pigeon_left_leg_geom.png",
+    "bytes": 591404,
+    "sha256": "564c1c46b13bd496cde19a363c82518675341d65c92ee72f5b024b4f61bc8a2c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:36Z"
+  },
+  {
+    "assetId": "73567541497432",
+    "assetType": "Decal",
+    "displayName": "gold_pigeon_left_wing_geom",
+    "file": "gold_pigeon_left_wing_geom.png",
+    "bytes": 538215,
+    "sha256": "b21bb5a77a6eb9373b76e664e2491188a48132826ca4f80b493bc172924a2dfe",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:42Z"
+  },
+  {
+    "assetId": "113833717040530",
+    "assetType": "Decal",
+    "displayName": "gold_pigeon_right_leg_geom",
+    "file": "gold_pigeon_right_leg_geom.png",
+    "bytes": 538451,
+    "sha256": "e991f181a1f7d43d913e09121565e363235dfc7d3208b7d7f8271e857698d614",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:48Z"
+  },
+  {
+    "assetId": "107836187498560",
+    "assetType": "Decal",
+    "displayName": "gold_pigeon_right_wing_geom",
+    "file": "gold_pigeon_right_wing_geom.png",
+    "bytes": 530565,
+    "sha256": "24adaf2b955bc9bf75b095f8d53a1d87d3ad0a061a7095cfbc13f8fe41bd1a96",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:00:54Z"
+  },
+  {
+    "assetId": "122685959783279",
+    "assetType": "Decal",
+    "displayName": "gold_pigeon_tail_feathers_geom",
+    "file": "gold_pigeon_tail_feathers_geom.png",
+    "bytes": 467952,
+    "sha256": "a43ea9495e32a0710dd5826650585e90caf1d2771c22821e23baf231980f8188",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:02Z"
+  },
+  {
+    "assetId": "90398119453050",
+    "assetType": "Decal",
+    "displayName": "gold_plesiosaurus_back_left_flipper_geom",
+    "file": "gold_plesiosaurus_back_left_flipper_geom.png",
+    "bytes": 508850,
+    "sha256": "73af7ae26d3408555b6696884592f3d703544ac556bf0f6611b3274b50cb270d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:08Z"
+  },
+  {
+    "assetId": "126764788348818",
+    "assetType": "Decal",
+    "displayName": "gold_plesiosaurus_back_right_flipper_geom",
+    "file": "gold_plesiosaurus_back_right_flipper_geom.png",
+    "bytes": 516799,
+    "sha256": "2c556b47d2c4b57038e13f66e529c4c3a0d4c604e5ac44cedee8199f5894b826",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:14Z"
+  },
+  {
+    "assetId": "109722196231847",
+    "assetType": "Decal",
+    "displayName": "gold_plesiosaurus_body_geom",
+    "file": "gold_plesiosaurus_body_geom.png",
+    "bytes": 852664,
+    "sha256": "791b8bd5f69ebe68cc66fa23654735d851e10cb77f378bed5c5a05c2b75babf1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:24Z"
+  },
+  {
+    "assetId": "122591799211829",
+    "assetType": "Decal",
+    "displayName": "gold_plesiosaurus_front_left_flipper_geom",
+    "file": "gold_plesiosaurus_front_left_flipper_geom.png",
+    "bytes": 447941,
+    "sha256": "9c3366d8ac49b3adb00e51289508dcf28239c7d6f67f5a2dd3d140b836edcdda",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:33Z"
+  },
+  {
+    "assetId": "103246309373521",
+    "assetType": "Decal",
+    "displayName": "gold_plesiosaurus_front_right_flipper_geom",
+    "file": "gold_plesiosaurus_front_right_flipper_geom.png",
+    "bytes": 453853,
+    "sha256": "bed60e8a08a4e22522f6896ce2b7e7c08e9b93be6ed7b7d41c9b82e73e71ad0b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:39Z"
+  },
+  {
+    "assetId": "97573635940421",
+    "assetType": "Decal",
+    "displayName": "gold_plesiosaurus_neck_and_head_geom",
+    "file": "gold_plesiosaurus_neck_and_head_geom.png",
+    "bytes": 816318,
+    "sha256": "e9227ee72c49b9e28212780ac40955491318cff21e405451c3239474636c39d0",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:50Z"
+  },
+  {
+    "assetId": "124550830747548",
+    "assetType": "Decal",
+    "displayName": "gold_plesiosaurus_tail_geom",
+    "file": "gold_plesiosaurus_tail_geom.png",
+    "bytes": 594556,
+    "sha256": "895479a3beacbf7b09632aaeae81159222f25483d526b178d141212c8d2b5db1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:56Z"
+  },
+  {
+    "assetId": "134091736362585",
+    "assetType": "Decal",
+    "displayName": "gold_pteranodon_body_geom",
+    "file": "gold_pteranodon_body_geom.png",
+    "bytes": 831298,
+    "sha256": "5ed1f0ed4ce591aa3c4bbaa503457ee66882858585e8a997144ca4570ef0266d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:01:59Z"
+  },
+  {
+    "assetId": "126837232569361",
+    "assetType": "Decal",
+    "displayName": "gold_pteranodon_head_geom",
+    "file": "gold_pteranodon_head_geom.png",
+    "bytes": 613561,
+    "sha256": "38938566cac76b26dd0608021874403f83da5494ddcb7390515b6d5af349c78b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:02:10Z"
+  },
+  {
+    "assetId": "83991742685599",
+    "assetType": "Decal",
+    "displayName": "gold_pteranodon_left_leg_geom",
+    "file": "gold_pteranodon_left_leg_geom.png",
+    "bytes": 638002,
+    "sha256": "7f4e55cc50e8ebdf2d1a4c0b30b944bd17522703db0dc5906cf9edd8967cfbc8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:02:18Z"
+  },
+  {
+    "assetId": "129080004080961",
+    "assetType": "Decal",
+    "displayName": "gold_pteranodon_left_wing_geom",
+    "file": "gold_pteranodon_left_wing_geom.png",
+    "bytes": 600154,
+    "sha256": "0ebe5be1b63f3ec124e41a623450f8d666345ff471cf882249a0b0caa21c45e4",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:02:24Z"
+  },
+  {
+    "assetId": "131015859099395",
+    "assetType": "Decal",
+    "displayName": "gold_pteranodon_right_leg_geom",
+    "file": "gold_pteranodon_right_leg_geom.png",
+    "bytes": 611406,
+    "sha256": "9cd1be1805018b99193bfd24cbab48a44c852bf2928ed3724feebe435071337c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:02:33Z"
+  },
+  {
+    "assetId": "109839552805722",
+    "assetType": "Decal",
+    "displayName": "gold_pteranodon_right_wing_geom",
+    "file": "gold_pteranodon_right_wing_geom.png",
+    "bytes": 596597,
+    "sha256": "a41205f3c3f9022e53d77f913434ef63def49924566043551439c3ca3048d6f3",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:02:38Z"
+  },
+  {
+    "assetId": "108173978327212",
+    "assetType": "Decal",
+    "displayName": "gold_pteranodon_tail_geom",
+    "file": "gold_pteranodon_tail_geom.png",
+    "bytes": 569814,
+    "sha256": "9aaccee0a52b90fed174cfdb0a82b416ea10ebcf0732a10cbe5002ab44f720ae",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:02:47Z"
+  },
+  {
+    "assetId": "139877379341071",
+    "assetType": "Decal",
+    "displayName": "gold_quetzalcoatlus_body_geom",
+    "file": "gold_quetzalcoatlus_body_geom.png",
+    "bytes": 985206,
+    "sha256": "99448b82d57118404e16bd8a53a1b3985b1b8e3ecfb83687e934c217dd6417ad",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:03:00Z"
+  },
+  {
+    "assetId": "97936757362954",
+    "assetType": "Decal",
+    "displayName": "gold_quetzalcoatlus_left_leg_geom",
+    "file": "gold_quetzalcoatlus_left_leg_geom.png",
+    "bytes": 773233,
+    "sha256": "958fda613e3bcd06ef27233d0b2844df1bb54889a1a4d11cee56aa0c5474c987",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:03:10Z"
+  },
+  {
+    "assetId": "124212481219880",
+    "assetType": "Decal",
+    "displayName": "gold_quetzalcoatlus_left_wing_geom",
+    "file": "gold_quetzalcoatlus_left_wing_geom.png",
+    "bytes": 745270,
+    "sha256": "e6fd9fac7f6f2400d59abcaf86fca0ad82d0df333b43f12d2840fcff910953b6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:03:23Z"
+  },
+  {
+    "assetId": "84456575524487",
+    "assetType": "Decal",
+    "displayName": "gold_quetzalcoatlus_neck_and_head_geom",
+    "file": "gold_quetzalcoatlus_neck_and_head_geom.png",
+    "bytes": 889457,
+    "sha256": "734a4ed0ebfb1d24b12b522652e393938372a360c72e2780c55a9a1069d1d87b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:03:33Z"
+  },
+  {
+    "assetId": "122607588654429",
+    "assetType": "Decal",
+    "displayName": "gold_quetzalcoatlus_right_leg_geom",
+    "file": "gold_quetzalcoatlus_right_leg_geom.png",
+    "bytes": 832392,
+    "sha256": "49362cdd928eba5607fd3f9819cc067506908275e1f1e1a29b03cd6938d69288",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:03:46Z"
+  },
+  {
+    "assetId": "104980571147238",
+    "assetType": "Decal",
+    "displayName": "gold_quetzalcoatlus_right_wing_geom",
+    "file": "gold_quetzalcoatlus_right_wing_geom.png",
+    "bytes": 773938,
+    "sha256": "57c9778b347218b3e94abab33a3c6d271ca1ae69d002ef26d41d89f37f40efe4",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:03:59Z"
+  },
+  {
+    "assetId": "137235706174488",
+    "assetType": "Decal",
+    "displayName": "gold_quetzalcoatlus_tail_geom",
+    "file": "gold_quetzalcoatlus_tail_geom.png",
+    "bytes": 799886,
+    "sha256": "c71f1f9583de90e8de02bbcf26d889ea47d2e03292c4a70cfe42da8ccdcb1c86",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:04:10Z"
+  },
+  {
+    "assetId": "86705482795257",
+    "assetType": "Decal",
+    "displayName": "gold_spinosaurus_body_geom",
+    "file": "gold_spinosaurus_body_geom.png",
+    "bytes": 783879,
+    "sha256": "bdf9260f27399359ca5db6b557b669a551a1237e4514eac725ff74a6e61a8ac4",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:04:18Z"
+  },
+  {
+    "assetId": "107909482038470",
+    "assetType": "Decal",
+    "displayName": "gold_spinosaurus_head_geom",
+    "file": "gold_spinosaurus_head_geom.png",
+    "bytes": 640054,
+    "sha256": "02c030fcb0ca1625fc40fd4262284dbdb0f3009f6e994086e3dd02ac699a9d9f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:04:26Z"
+  },
+  {
+    "assetId": "116209288971937",
+    "assetType": "Decal",
+    "displayName": "gold_spinosaurus_left_arm_geom",
+    "file": "gold_spinosaurus_left_arm_geom.png",
+    "bytes": 614764,
+    "sha256": "289191ff974c6a829a50a8c54087b4eb7b5e4a824e445019bfe9481e02acfa86",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:04:36Z"
+  },
+  {
+    "assetId": "125580522657376",
+    "assetType": "Decal",
+    "displayName": "gold_spinosaurus_left_leg_geom",
+    "file": "gold_spinosaurus_left_leg_geom.png",
+    "bytes": 544317,
+    "sha256": "581096f480633e883040d6d95bfaab3e9a936ab6a74d677477a693be574e6275",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:04:47Z"
+  },
+  {
+    "assetId": "131290931844983",
+    "assetType": "Decal",
+    "displayName": "gold_spinosaurus_right_arm_geom",
+    "file": "gold_spinosaurus_right_arm_geom.png",
+    "bytes": 664197,
+    "sha256": "1562dec712ce25abfbb21564790e38c8531df184002ef18fcb519c9bc6aaaf23",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:04:58Z"
+  },
+  {
+    "assetId": "131336283061983",
+    "assetType": "Decal",
+    "displayName": "gold_spinosaurus_right_leg_geom",
+    "file": "gold_spinosaurus_right_leg_geom.png",
+    "bytes": 515993,
+    "sha256": "aafcbc7b844d63efc9507e21afec36bd6e655031971f4f08acd9f282617487e5",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:05:08Z"
+  },
+  {
+    "assetId": "76008672161182",
+    "assetType": "Decal",
+    "displayName": "gold_spinosaurus_tail_geom",
+    "file": "gold_spinosaurus_tail_geom.png",
+    "bytes": 518473,
+    "sha256": "8981c6c23dc43ef9e5992c0b97702f4b67638427421e437d1086cdc7ea711b03",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:05:14Z"
+  },
+  {
+    "assetId": "94095287780092",
+    "assetType": "Decal",
+    "displayName": "gold_stegosaurus_back_left_leg_geom",
+    "file": "gold_stegosaurus_back_left_leg_geom.png",
+    "bytes": 609050,
+    "sha256": "0dca4c4f883f9546581c22c46307b8114b5b5bba8e3e3bbc8ae705661647e445",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:05:24Z"
+  },
+  {
+    "assetId": "139982318365546",
+    "assetType": "Decal",
+    "displayName": "gold_stegosaurus_back_right_leg_geom",
+    "file": "gold_stegosaurus_back_right_leg_geom.png",
+    "bytes": 615791,
+    "sha256": "e27971af4a24859d8d84762fb593a34a98a4b7beab97a8c6cf1d52ffab9f432b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:05:35Z"
+  },
+  {
+    "assetId": "111209004427723",
+    "assetType": "Decal",
+    "displayName": "gold_stegosaurus_body_geom",
+    "file": "gold_stegosaurus_body_geom.png",
+    "bytes": 879415,
+    "sha256": "1ebcead4a176a377997e6e65fd93eb19f96675ffb9e1346fe3cc96c6c73fe9c1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:05:48Z"
+  },
+  {
+    "assetId": "88018367707733",
+    "assetType": "Decal",
+    "displayName": "gold_stegosaurus_front_left_leg_geom",
+    "file": "gold_stegosaurus_front_left_leg_geom.png",
+    "bytes": 611836,
+    "sha256": "a6dd4cfbea2649728bafbe8f6d614651548daee9cb1296967f7afc5d8b2ee2c8",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:05:58Z"
+  },
+  {
+    "assetId": "96274703422633",
+    "assetType": "Decal",
+    "displayName": "gold_stegosaurus_front_right_leg_geom",
+    "file": "gold_stegosaurus_front_right_leg_geom.png",
+    "bytes": 580278,
+    "sha256": "49eccc6134bf2cb55714917ba76f3bcddfeb3562e74d20e8e8746d298edd2b55",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:06:06Z"
+  },
+  {
+    "assetId": "124263045638475",
+    "assetType": "Decal",
+    "displayName": "gold_stegosaurus_head_geom",
+    "file": "gold_stegosaurus_head_geom.png",
+    "bytes": 781452,
+    "sha256": "0dee932c54889b533973df91d3b5710133a3dd2d3d1837e46be5e2671819a383",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:06:19Z"
+  },
+  {
+    "assetId": "85338630701727",
+    "assetType": "Decal",
+    "displayName": "gold_stegosaurus_tail_geom",
+    "file": "gold_stegosaurus_tail_geom.png",
+    "bytes": 564346,
+    "sha256": "a72854aa55458f7400817a36656f1040d00dfc427d89c8c0f8b27386e297d776",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:06:25Z"
+  },
+  {
+    "assetId": "83149133089453",
+    "assetType": "Decal",
+    "displayName": "gold_therizinosaurus_body_geom",
+    "file": "gold_therizinosaurus_body_geom.png",
+    "bytes": 946986,
+    "sha256": "0ec877692bb9ace5b85f80a1666d4d4ad56fdc2c7530d7fbb95e3c5dd62c5d20",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:06:38Z"
+  },
+  {
+    "assetId": "77115435610208",
+    "assetType": "Decal",
+    "displayName": "gold_therizinosaurus_head_geom",
+    "file": "gold_therizinosaurus_head_geom.png",
+    "bytes": 664528,
+    "sha256": "09487e898d185123618925928a861b5cf86341c8f55d0f531fad8d6527fc5004",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:06:49Z"
+  },
+  {
+    "assetId": "79908224506241",
+    "assetType": "Decal",
+    "displayName": "gold_therizinosaurus_left_arm_geom",
+    "file": "gold_therizinosaurus_left_arm_geom.png",
+    "bytes": 795028,
+    "sha256": "89205c8c2e7269d39bcd050ba40d98556f13feed40ed9a848e5ba590a3e1e3d9",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:06:57Z"
+  },
+  {
+    "assetId": "121750774444591",
+    "assetType": "Decal",
+    "displayName": "gold_therizinosaurus_left_leg_geom",
+    "file": "gold_therizinosaurus_left_leg_geom.png",
+    "bytes": 687631,
+    "sha256": "055e33c9670ed519c7a12cb599b1d39360d9e598a566bc692b7acaa1f98cadfa",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:07:07Z"
+  },
+  {
+    "assetId": "117700314246100",
+    "assetType": "Decal",
+    "displayName": "gold_therizinosaurus_right_arm_geom",
+    "file": "gold_therizinosaurus_right_arm_geom.png",
+    "bytes": 802112,
+    "sha256": "67e4b619991c331ade1933d1d0bb36f1bd05c0618c1d66db19c0729a6896b8a6",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:07:22Z"
+  },
+  {
+    "assetId": "96902506540484",
+    "assetType": "Decal",
+    "displayName": "gold_therizinosaurus_right_leg_geom",
+    "file": "gold_therizinosaurus_right_leg_geom.png",
+    "bytes": 657691,
+    "sha256": "458122a0feebe39adec30217d93b16f530987ede6f6ca38875195e2b7c311343",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:07:35Z"
+  },
+  {
+    "assetId": "108324620479620",
+    "assetType": "Decal",
+    "displayName": "gold_therizinosaurus_tail_geom",
+    "file": "gold_therizinosaurus_tail_geom.png",
+    "bytes": 684866,
+    "sha256": "0d25d3209d9e1d10f82df52d590d8a90959fecf1799a4723dec169002ef98684",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:07:41Z"
+  },
+  {
+    "assetId": "103501989093633",
+    "assetType": "Decal",
+    "displayName": "gold_triceratops_back_left_leg_geom",
+    "file": "gold_triceratops_back_left_leg_geom.png",
+    "bytes": 589724,
+    "sha256": "ec1ed297981c64d8d1733663df671125a1e1a054da4fd27ca814aeb72ee798d3",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:07:49Z"
+  },
+  {
+    "assetId": "76577198554827",
+    "assetType": "Decal",
+    "displayName": "gold_triceratops_back_right_leg_geom",
+    "file": "gold_triceratops_back_right_leg_geom.png",
+    "bytes": 583417,
+    "sha256": "ac2501d12ef63df47bc5ff84778a558de1b06812f0b4cea8ed92e34de957234f",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:08:00Z"
+  },
+  {
+    "assetId": "70784349658837",
+    "assetType": "Decal",
+    "displayName": "gold_triceratops_body_geom",
+    "file": "gold_triceratops_body_geom.png",
+    "bytes": 935694,
+    "sha256": "ae14a2cd5f23f2426586ea6b3defa8e429a47c0483b427b0fb37f9f17a00fb17",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:08:13Z"
+  },
+  {
+    "assetId": "113243782278109",
+    "assetType": "Decal",
+    "displayName": "gold_triceratops_front_left_leg_geom",
+    "file": "gold_triceratops_front_left_leg_geom.png",
+    "bytes": 603467,
+    "sha256": "992aaf2456641f2690c889b79c15e2e94bcd358ff4063fccb90268d9ea449f0d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:08:23Z"
+  },
+  {
+    "assetId": "128712510689671",
+    "assetType": "Decal",
+    "displayName": "gold_triceratops_front_right_leg_geom",
+    "file": "gold_triceratops_front_right_leg_geom.png",
+    "bytes": 616688,
+    "sha256": "adc0b940147b75f29910421fb4f18f9e982b1b61295b4893d859f7c4f71eb1f7",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:08:34Z"
+  },
+  {
+    "assetId": "138655310473494",
+    "assetType": "Decal",
+    "displayName": "gold_triceratops_head_geom",
+    "file": "gold_triceratops_head_geom.png",
+    "bytes": 948470,
+    "sha256": "0673f4a753bacc5b6920280a7caaba0d48d9262879990c623eadc20e0722793c",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:08:45Z"
+  },
+  {
+    "assetId": "73220434029570",
+    "assetType": "Decal",
+    "displayName": "gold_triceratops_tail_geom",
+    "file": "gold_triceratops_tail_geom.png",
+    "bytes": 782129,
+    "sha256": "53e9ee94fa1a4226d72a4ed9b84343162fb7ad6e9853518620e96917c0409871",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:08:51Z"
+  },
+  {
+    "assetId": "108194287081397",
+    "assetType": "Decal",
+    "displayName": "gold_tyrannosaurus_body_geom",
+    "file": "gold_tyrannosaurus_body_geom.png",
+    "bytes": 841400,
+    "sha256": "cbe75feb5b0198f24f9e1c4c5a415234b25414369fd68b2746d7471970c3e3ef",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:09:04Z"
+  },
+  {
+    "assetId": "86027927021567",
+    "assetType": "Decal",
+    "displayName": "gold_tyrannosaurus_head_geom",
+    "file": "gold_tyrannosaurus_head_geom.png",
+    "bytes": 731236,
+    "sha256": "b693c4d8e62f81916bfbb46f816c365a3e21a0e148705656c9df0c79cbf39d48",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:09:17Z"
+  },
+  {
+    "assetId": "124609046863125",
+    "assetType": "Decal",
+    "displayName": "gold_tyrannosaurus_left_arm_geom",
+    "file": "gold_tyrannosaurus_left_arm_geom.png",
+    "bytes": 526800,
+    "sha256": "3b0fe83a631e073bff2271f6487b7500194eb5d0dd1b3fe739cdab6a21c80389",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:09:23Z"
+  },
+  {
+    "assetId": "115787937521589",
+    "assetType": "Decal",
+    "displayName": "gold_tyrannosaurus_left_leg_geom",
+    "file": "gold_tyrannosaurus_left_leg_geom.png",
+    "bytes": 686364,
+    "sha256": "04eca118556caafdee4b5ec9050835c46c20b94e5bb48fe68c1140ec4e79a519",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:09:29Z"
+  },
+  {
+    "assetId": "112925852129432",
+    "assetType": "Decal",
+    "displayName": "gold_tyrannosaurus_right_arm_geom",
+    "file": "gold_tyrannosaurus_right_arm_geom.png",
+    "bytes": 518618,
+    "sha256": "bcf79e73824766f47a5220aa0b9d59279a51f3773c3b72582497294b997be8fb",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:09:35Z"
+  },
+  {
+    "assetId": "91863707768523",
+    "assetType": "Decal",
+    "displayName": "gold_tyrannosaurus_right_leg_geom",
+    "file": "gold_tyrannosaurus_right_leg_geom.png",
+    "bytes": 600891,
+    "sha256": "6b95476df5ec9516faff4ad9d95b08426e74c37e7538864768fabe6f889f8322",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:09:41Z"
+  },
+  {
+    "assetId": "139256095543628",
+    "assetType": "Decal",
+    "displayName": "gold_tyrannosaurus_tail_geom",
+    "file": "gold_tyrannosaurus_tail_geom.png",
+    "bytes": 699401,
+    "sha256": "c1a498b17f5a1b4964a9bcee324b3ddfbfc60c2611dcf8abb6468e242bb997fc",
+    "moderation": "Approved",
+    "uploaded": "2026-12-10T23:09:47Z"
+  },
+  {
     "assetId": "98099675253522",
     "assetType": "Model",
     "displayName": "BeDino_pen_fence_post",
