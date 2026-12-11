@@ -72,6 +72,15 @@ function R.isHudPiece(name: string): boolean
     return not R.Keep[name]
 end
 
+-- BD-1458 (Studio QA 2026-12-11, lead: the Gifts / Codes panel joins the manager): its own ScreenGui (GiftsGui), so the shared ModalScrim never
+-- saw it: a tap outside did nothing and the HUD stayed around it. With the flag, while the panel is open: a cover behind it whose tap closes it,
+-- the HUD veil held (acquire), its own Codes button hidden. Flag off or panel shut: none of that (the old panel). X still closes it.
+R.GiftsCover = 0.55 -- the cover's transparency (a dim world behind the panel, like the menus)
+function R.giftsState(enabled: boolean, open: boolean): {cover: boolean, veil: boolean, button: boolean}
+    local managed = enabled and open
+    return {cover = managed, veil = managed, button = not managed}
+end
+
 -- The right tiles: an icon readable at 64 px; PhoneHud draws the icon at 76 % of the tile.
 R.ReadableIcon = 64
 R.TileIconShare = 0.76
