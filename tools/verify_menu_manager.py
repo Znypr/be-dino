@@ -10,6 +10,7 @@ Runs the REAL MenuManagerRules and PhoneHudLayout in the pinned Luau runtime and
   * the HUD hides only with the flag and only while a menu is up; every HUD piece draws under the menu cover (ZIndex);
   * the right tiles: icon readable at 64 px (tile >= 85 px) on every desktop canvas, and the phone HUD layout still has no overlap anywhere;
   * the Goals panel ends a gap left of the right tiles and never moves right;
+  * BD-1453: the Tasks pill (ObjectivesPanel) ends a gap left of that shifted Goals header, clear of SHOP / DINOS on its row (Studio 2026-12-11);
   * Settings wears the gear (an uploaded owner picture, AssetSlots station_settings) only with the flag.
 Source guards: the flag ships false, off in default, ON in playtest and the rehearsal list; Bootstrap.client is untouched; every reader keys on the
 flag; the one PhoneHud line passes minTile only with the flag. Then every mutant of the rules must fail.
@@ -92,6 +93,32 @@ check(R.goalsShift(1000, 260, 1100) == -172, "the panel ends 12 px left of the t
 check(R.goalsShift(1000, 260, nil) == 0, "no tiles: no move")
 check(R.goalsShift(50, 260, 200, 12, 0) == -50, "never further left than the screen edge")
 for x = 0, 1200, 37 do check(R.goalsShift(x, 260, 1100) <= 0, "never moves right") end
+-- BD-1453: the Tasks pill keeps left of the SHIFTED Goals header. Studio QA 2026-12-11 measured (BeDinoUI px): pill / Goals header / SHOP
+local function clearOf(a, b) return a.x + a.w <= b.x or b.x + b.w <= a.x or a.y + a.h <= b.y or b.y + b.h <= a.y end
+for _, c in {
+    {name = "1279x718", tasks = {x = 691, y = 79, w = 300, h = 44}, goals = {x = 886, y = 79, w = 260, h = 44}, hud = {{x = 31, y = 120, w = 226, h = 79}}},
+    {name = "848x423", tasks = {x = 366, y = 72, w = 300, h = 44}, goals = {x = 561, y = 65, w = 170, h = 44}, hud = {{x = 23, y = 61, w = 171, h = 60}}},
+    {name = "667x375", tasks = {x = 278, y = 72, w = 206, h = 44}, goals = {x = 392, y = 65, w = 169, h = 44}, hud = {{x = 21, y = 47, w = 152, h = 53}}},
+} do
+    local left = R.rowLeftLimit(c.tasks, c.hud, c.goals.x - R.TasksGap)
+    local t = R.tasksRow(c.tasks, c.goals, left)
+    check(clearOf(t, c.goals) and t.x + t.w <= c.goals.x - R.TasksGap + 0.01, c.name .. ": the pill ends a gap left of the Goals header (it hid GOALS (tap))")
+    for _, b in c.hud do check(clearOf(t, b), c.name .. ": the pill stays clear of SHOP / DINOS") end
+    check(t.w >= R.TasksMinW and t.w <= c.tasks.w and t.y == c.tasks.y and t.h == c.tasks.h, c.name .. ": same row, never wider, readable width")
+end
+do
+    local apart = {x = 100, y = 79, w = 300, h = 44}
+    check(R.tasksRow(apart, {x = 886, y = 79, w = 260, h = 44}, 0) == apart, "a pill already left of the Goals header stays")
+    check(R.tasksRow(apart, {x = 200, y = 300, w = 260, h = 44}, 0) == apart, "a pill on another row stays")
+    check(R.tasksRow(apart, nil, 0) == apart, "no Goals header: no move")
+    local tight = {x = 150, y = 79, w = 300, h = 44}
+    check(R.tasksRow(tight, {x = 260, y = 79, w = 169, h = 44}, 180) == tight, "no room for a readable pill: it keeps its place")
+    check(R.rowLeftLimit({x = 300, y = 79, w = 300, h = 44}, {{x = 20, y = 300, w = 200, h = 50}}, 500) == 0, "a piece on another row is no limit")
+    local left = R.rowLeftLimit({x = 300, y = 79, w = 300, h = 44}, {{x = 20, y = 70, w = 200, h = 50}}, 500)
+    check(left == 232, "a piece on the row: the pill starts a gap right of it (" .. left .. ")")
+    local squeezed = R.tasksRow({x = 300, y = 79, w = 300, h = 44}, {x = 512, y = 79, w = 169, h = 44}, left)
+    check(squeezed.x >= 232 and squeezed.x + squeezed.w <= 500, "squeezed between SHOP and the Goals header")
+end
 -- the hatch reveal: (a) the rarity ribbon clears the dino's head on every canvas, for both layouts (storyboard, plain stage), normal and big
 for _, c in RevealCanvases do
     for _, lay in Layouts do
@@ -157,6 +184,11 @@ MUTANTS = {
     'the tile rule ignores the flag': ('    if not enabled then return specSide end\n', ''),
     'the Goals panel stays under the tiles': ('    if over <= 0 then return 0 end\n    return -math.min', '    if over > -1e9 then return 0 end\n    return -math.min'),
     'the Goals panel touches the tiles': ('R.GoalsGap = 12', 'R.GoalsGap = 0'),
+    'the Tasks pill stays under the Goals header': ('    if tasks.x + tasks.w <= right then return tasks end\n', '    if true then return tasks end\n'),
+    'the Tasks pill touches the Goals header': ('R.TasksGap = 12', 'R.TasksGap = 0'),
+    'the Tasks pill runs over SHOP': ('            left = math.max(left, b.x + b.w + (gap or R.TasksGap))', '            left = left'),
+    'the Tasks pill ignores the row': ('    if tasks.y >= goals.y + goals.h or goals.y >= tasks.y + tasks.h then return tasks end -- not on the Goals row\n', ''),
+    'a sliver of a Tasks pill': ('    if w < R.TasksMinW then return tasks end\n', ''),
     'the shield stays': ('R.GearIcon = "station_settings"', 'R.GearIcon = "shield"'),
     'the ribbon keeps its old size': ('    if bh > room then\n', '    if false then\n'),
     'the ribbon touches the head': ('R.RibbonGap = 8', 'R.RibbonGap = 0'),
@@ -199,7 +231,15 @@ def source_checks():
         'src/client/PhoneHud.client.luau': 'minTile = if (Config :: any).MenuManagerEnabled == true then require(Shared.MenuManagerRules).readableTile() else nil',
         'src/client/MenuManagerWatch.client.luau': 'if (Config :: any).MenuManagerEnabled ~= true then return end',
         'src/client/HatchStage.luau': 'local Manage = (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true',
+        # BD-1453: the Tasks pill follows the shifted Goals header (flag off = TouchLayout's spot, untouched)
+        'src/client/ObjectivesPanel.luau': 'local ManagerRules = if (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true then require(Shared:WaitForChild("MenuManagerRules")) else nil',
     }
+    objectives = read('src/client/ObjectivesPanel.luau')
+    for needle in ('if ManagerRules and typeof(folded) == "Rect" then folded, openRect = besideGoals(gui, folded, openRect) end',
+                   'local goals = Stack.fromRect(gui:GetAttribute("GoalsFoldedRect"))',
+                   'rules.tasksRow(box, goals, rules.rowLeftLimit(box, boxes, goals.x - rules.TasksGap))'):
+        if needle not in objectives:
+            errors.append('ObjectivesPanel BD-1453 wiring missing: ' + needle)
     stage = read('src/client/HatchStage.luau')
     for needle in ('local rib = ManagerRules.ribbon(Manage, screen.X, screen.Y, ManagerRules.dinoTop(',
                    'Vector2.new(rib.w, rib.h), Vector2.new(screen.X / 2, rib.cy)', 'Stage.growDino(s, rank, rib.push)',

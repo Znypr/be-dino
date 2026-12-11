@@ -102,6 +102,33 @@ function R.goalsShift(x: number, w: number, railLeft: number?, gap: number?, min
     return -math.min(over, math.max(0, x - (minX or 0)))
 end
 
+-- BD-1453 (Studio QA 2026-12-11, every window size 1279 x 718 to 667 x 375): the Tasks pill (ObjectivesPanel, "Finish a run  Done!") is placed by
+-- TouchLayout left of the Goals header's OLD spot; goalsShift then moved the Goals header left onto it, so "GOALS (tap)" lay under the pill.
+-- The pill follows: on the Goals row it ends `gap` px left of the shifted Goals header, never further left than `leftLimit` (the right edge
+-- of the HUD pieces left of it); with too little room (< TasksMinW) it keeps its place. tasks / goals = {x, y, w, h}; returns the new box.
+R.TasksGap = 12
+R.TasksMinW = 140
+function R.tasksRow(tasks: any, goals: any, leftLimit: number?, gap: number?): any
+    if typeof(tasks) ~= "table" or typeof(goals) ~= "table" then return tasks end
+    if tasks.y >= goals.y + goals.h or goals.y >= tasks.y + tasks.h then return tasks end -- not on the Goals row
+    local right = goals.x - (gap or R.TasksGap)
+    if tasks.x + tasks.w <= right then return tasks end
+    local w = math.min(tasks.w, right - math.max(0, leftLimit or 0))
+    if w < R.TasksMinW then return tasks end
+    return {x = right - w, y = tasks.y, w = w, h = tasks.h}
+end
+
+-- BD-1453: the right edge (+ gap) of the HUD pieces on the pill's row and left of `right` (boxes = {x, y, w, h}); 0 when none.
+function R.rowLeftLimit(row: any, boxes: {any}, right: number, gap: number?): number
+    local left = 0
+    for _, b in boxes do
+        if b.y < row.y + row.h and row.y < b.y + b.h and b.x < right and b.x + b.w <= right then
+            left = math.max(left, b.x + b.w + (gap or R.TasksGap))
+        end
+    end
+    return left
+end
+
 -- ------------------------------------------------------------------ the hatch reveal (lead 2026-12-11, play-mode picture 07-new-compy-hatch-reveal-play)
 -- (a) the COMMON rarity ribbon sat over the hatched dino's head: the ribbon (444 x 167 art) is drawn at the top of the screen at min(30 % w,
 --     520 x fitY) wide, but the storyboard's dino model reaches up to about 11 % h. With the flag the ribbon fits above the model's top.
