@@ -185,7 +185,7 @@ inside the run), so the size number stays the thing that matters.
   [BD-1467](kanban/rows/BD-1467.md) (`RunHudV3Enabled`, OWNER 2026-12-11 "Yes, build it"): the SIZE plate and the grow hint leave the run HUD; your number
   (`WildCatchRules.playerNumber`) sits bottom-left one row above CRYSTALS with a "+N" pop and a "BIG!" pop on a new step, and a dino card
   top-left shows your portrait, name and word chips. See [115](115-decisions-log.md).
-  BD-1473 (same flag; OWNER 2026-12-11 rejected that card HUD: copy the layout of the top dino/egg games, our own art only): the card is
+  [BD-1473](kanban/rows/BD-1473.md) (same flag; OWNER 2026-12-11 rejected that card HUD: copy the layout of the top dino/egg games, our own art only): the card is
   gone; your number heads a bottom-left stat stack (dark see-through plates, "+N" beside it; top-left on a phone), the carried catches show
   in a 5-slot hotbar bottom centre (portrait, short name, rarity border) instead of DINOS n/5, an angled banner says BIG! or RARE!/EPIC!/
   LEGENDARY! for a Rare+ catch, and a biome strip names the biome on run start and after each biome storm.
