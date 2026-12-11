@@ -21,6 +21,7 @@ Usage: python tools/verify_sae_frame.py --runner luau.exe"""
 from pathlib import Path
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -214,7 +215,8 @@ def scan():
 SLICE2 = {'rules': 'src/shared/SaeMenuRules.luau', 'potion': 'src/client/PotionSaeShop.luau', 'index': 'src/client/DinoIndexKit.luau',
           'shops': 'src/client/ShopScreens.luau', 'screens': 'src/client/DinoIndexScreens.luau', 'window': 'src/client/KitWindow.luau',
           'kit2': 'src/shared/ShopKit2.luau', 'tabs': 'src/client/IndexTabs.luau', 'boot': 'src/client/Bootstrap.client.luau',
-          'rail': 'src/client/KitRail.luau', 'timer': 'src/shared/TimerWords.luau', 'preview': 'src/shared/DinosaurPreview.luau'}
+          'rail': 'src/client/KitRail.luau', 'timer': 'src/shared/TimerWords.luau', 'preview': 'src/shared/DinosaurPreview.luau',
+          'zones': 'src/client/DinoIndexZones.luau', 'izones': 'src/shared/IndexZones.luau'}
 
 LUAU2 = r'''
 local fails = {}
@@ -292,11 +294,33 @@ for _, size in {{1280, 720, 0}, {1920, 1080, 0}, {1366, 768, 36}, {1024, 768, 36
     check(L.bar.y >= L.cards[8].y + L.cards[8].h and L.footer.y >= L.bar.y + L.bar.h and L.rewards.y >= L.panel.y + L.panel.h, tag .. ": bar under the grid, footer under the bar, rewards under the panel")
     for _, z in L.zones do check(z.x >= win.x + win.w and z.x + z.w <= sw and z.y >= 0 and z.y + z.h <= sh and z.h >= 44, tag .. ": zone button outside the window on the right, 44+ px, on screen") end
     for _, s in L.icons do check(s.x >= L.zones[1].x + L.zones[1].w and s.x + s.w <= sw and s.y + s.h <= sh, tag .. ": icon right of the zone buttons, on screen") end
-    check(L.icon >= 44 and (L.iconText >= 19 or (L.iconText == 0 and sw < 760)) and L.zoneText >= 19 and L.cardName >= 19 and L.bar.text >= 19 and L.footer.text >= 19, tag .. ": icons 44+, words 19+")
+    check(L.icon >= 44 and L.zoneText >= 19 and L.cardName >= 19 and L.bar.text >= 19 and L.footer.text >= 19, tag .. ": icons 44+, words 19+")
+    -- BD-1459: every rail icon has its word at every size (19 px, 14 px on a narrow phone) and the column is wide enough for "Patterns"
+    check(L.iconText >= (if sw < 760 then M.SmallText else 19), tag .. ": rail icon words at every size (19 px, 14 px on a narrow phone)")
+    for _, s in L.icons do check(s.w >= M.textWidth("Patterns", L.iconText) and s.h >= L.icon + L.iconText, tag .. ": the icon column holds its longest word under the icon") end
+    for _, z in L.zones do check(M.textWidth(M.ZoneLongest, L.zoneText) <= z.w - 12, tag .. ": the zone button holds the longest zone name at full size") end
     check(L.panel.nameText >= 19 and L.panel.wordText >= 19 and L.panel.button >= 44 and L.panel.render >= 40, tag .. ": panel words 19+, View 44+, picture 40+")
     check(L.rewards.text >= 19 and L.rewards.button >= 44 and L.rewards.buttonText >= 19, tag .. ": rewards words 19+, CLAIM 44+")
     check(L.panel.edge + L.panel.render + L.panel.nameText + 2 * L.panel.wordText + 4 <= L.panel.h, tag .. ": panel parts fit")
     check(L.rewards.pad + (if L.rewards.oneLine then L.rewards.row else L.rewards.text + 2 + L.rewards.row) + 4 + L.rewards.button <= L.rewards.h, tag .. ": rewards parts fit")
+    -- BD-1459: a card name shrinks (short name first) to 14 px at the least; only below that it is cut, and it is never drawn wider than the card
+    for _, pair in {{"Dimorphodon", "Dimorpho"}, {"Pachycephalosaurus", "Pachy"}, {"Triceratops", "Trike"}, {"Compy", nil}, {"???", nil}} do
+        local width = L.cards[1].w - 10
+        local text, size, cut = M.cardNameFit(pair[1], pair[2], width, L.cardName)
+        check(size >= M.SmallText and size <= L.cardName, tag .. ": card name " .. pair[1] .. " between 14 px and its size")
+        check(cut == (M.textWidth(text, size) > width) and (cut == false or size == M.SmallText), tag .. ": card name " .. pair[1] .. " cut only at 14 px")
+        if M.textWidth(pair[1], 19) <= width then check(text == pair[1] and size >= 19, tag .. ": a name that fits at 19 px stays whole") end
+    end
+end
+do -- BD-1459: the card-name rule on its own
+    local t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 200, 22)
+    check(t == "Dimorphodon" and s == 22 and c == false, "a roomy card shows the full name at full size")
+    t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 100, 22)
+    check(t == "Dimorpho" and s >= 19 and s <= 22 and c == false, "too long at 19 px: the short name")
+    t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 70, 22)
+    check(t == "Dimorpho" and s >= 14 and s < 19 and c == false and M.textWidth(t, s) <= 70, "the short name shrinks down to 14 px")
+    t, s, c = M.cardNameFit("Dimorphodon", "Dimorpho", 35, 22)
+    check(t == "Dimorpho" and s == 14 and c == true, "too wide at 14 px: cut (never under 14)")
 end
 if #fails > 0 then error("sae menus FAILED:\n" .. table.concat(fails, "\n")) end
 print("sae menus passed")
@@ -447,6 +471,14 @@ def scan2(src):
     need('K.HeaderCards = {cyan = "rare"}' in src['kit2'], 'the cyan header is the kit 2 Rare card piece')
     need('function Tabs.choose(tab: string) lastTab = Index.validTab(tab) end' in src['tabs'], 'IndexTabs.choose keeps the tab valid')
     need('M.PotionSpec = {' in src['rules'] and 'window = {h = 0.717, aspect = 724 / 516, top = 0.161},' in src['rules'] and 'M.Index = {w = 0.50, h = 0.63,' in src['rules'], 'window sizes: the Potion Shop as the proposed picture (BD-1298), the Index docs/246')
+    # BD-1459 (Studio QA 2026-12-11 at 667 x 375): zone Index card names fit or are cut inside the card; every rail icon has its word
+    zones = src['zones']
+    need('Menu.cardNameFit(fullName, if found then Zones.CardNames[id] else nil, w - 10, lay.cardName)' in zones, 'zone Index cards size their names with SaeMenuRules.cardNameFit')
+    need('label.TextTruncate = Enum.TextTruncate.AtEnd' in zones and 'c:FindFirstChild("NameDrop")' in zones, 'a card name (and its drop) is cut with "..." inside the card, never past its edge')
+    need('lay.iconText > 0' not in zones and 'Art.words(holder, "ZoneIconWord_" .. tab, Menu.ZoneRailWords[tab],' in zones, 'every rail icon of the zone Index has its word at every size')
+    longest = re.search(r'M\.ZoneLongest = "([^"]+)"', src['rules'])
+    names = re.findall(r'name = "([A-Za-z ]+)"', src['izones'])
+    need(longest is not None and names and all(len(n) <= len(longest.group(1)) for n in names), 'SaeMenuRules.ZoneLongest is the longest IndexZones name')
     return errors
 
 
@@ -470,6 +502,9 @@ MUTANTS = {
     'the progress fill rounds up to a square': ('index', 'local fill = if total > 0 then math.floor(B.w * unlocked / total + 0.5) else 0', 'local fill = math.max(B.h, math.floor(B.w * unlocked / total + 0.5))'),
     'one found dino shows no fill': ('index', 'if unlocked > 0 then fill = math.max(fill, B.minFill) end', ''),
     'the Index window at shop size': ('rules', 'M.Index = {w = 0.50, h = 0.63,', 'M.Index = {w = 0.58, h = 0.67,'),
+    'BD-1459: a zone card name runs past the card': ('zones', 'label.TextTruncate = Enum.TextTruncate.AtEnd', 'label.TextTruncate = Enum.TextTruncate.None'),
+    'BD-1459: the old card-name rule (19 px or clip)': ('zones', 'Menu.cardNameFit(fullName, if found then Zones.CardNames[id] else nil, w - 10, lay.cardName)', 'fullName, FrameRules.fitSize(fullName, w - 10, lay.cardName)'),
+    'BD-1459: the rail words only on a wide screen': ('zones', 'Art.words(holder, "ZoneIconWord_" .. tab,', 'if lay.iconText > 0 then end Art.words(holder, "ZoneIconWord_" .. tab,'),
 }
 LUAU_MUTANTS = {
     'the potion window back at 1.85 : 1': ('window = {h = 0.717, aspect = 724 / 516,', 'window = {h = 0.717, aspect = 1.85,'),
@@ -488,6 +523,10 @@ LUAU_MUTANTS = {
     'the zone buttons inside the window': ('local railX = win.x + winW + railGap', 'local railX = win.x + winW - 60'),
     'the zones title not bigger': ('local titleSize = math.clamp(round(h * 0.063), 30, 46)', 'local titleSize = math.clamp(round(h * 0.053), 26, 40)'),
     'the CLAIM button under 44 px': ('local rButton = math.max(M.MinTap, round(h * 0.062))', 'local rButton = round(h * 0.05)'),
+    'BD-1459: no rail words on a phone': ('local iconText = if narrow then M.SmallText else M.MinText', 'local iconText = if narrow then 0 else M.MinText'),
+    'BD-1459: card names under 14 px': ('    size = fit(text, M.SmallText)\n', '    size = fit(text, 10)\n'),
+    'BD-1459: the full name squeezed before the short name': ('local size = fit(full, M.MinText)', 'local size = fit(full, M.SmallText)'),
+    'BD-1459: wide zone buttons on a phone (cards under 44 px)': ('local zoneW = if narrow then math.max(88,', 'local zoneW = if false then math.max(88,'),
 }
 
 

@@ -186,9 +186,16 @@ function M.build(body: GuiObject, d: any): boolean
                     local view = Preview.add(c, id, "silhouette", CHARCOAL)
                     view.Position, view.Size, view.ZIndex = UDim2.fromOffset(rx, ry), UDim2.fromOffset(render, render), c.ZIndex + 2
                 end
-                local name = if found then (Config.SpeciesDisplayNames[id] or Secret.name(id)) else Menu.SecretMark
-                if found and FrameRules.textWidth(name, Menu.MinText) > w - 10 and Zones.CardNames[id] then name = Zones.CardNames[id] end
-                Art.words(c, "Name", name, 2, h - nameH - 3, w - 4, nameH, FrameRules.fitSize(name, w - 10, lay.cardName), c.ZIndex + 3)
+                local fullName = if found then (Config.SpeciesDisplayNames[id] or Secret.name(id)) else Menu.SecretMark
+                -- BD-1459: the name shrinks to fit (short name first, 14 px floor on a phone); only below that is it cut with "...", never past the card edge
+                local name, nameSize = Menu.cardNameFit(fullName, if found then Zones.CardNames[id] else nil, w - 10, lay.cardName)
+                local nameLabel = Art.words(c, "Name", name, 2, h - nameH - 3, w - 4, nameH, nameSize, c.ZIndex + 3)
+                local nameLabels: {Instance} = {nameLabel}
+                local nameDrop = c:FindFirstChild("NameDrop")
+                if nameDrop then table.insert(nameLabels, nameDrop) end
+                for _, label in nameLabels do
+                    if label:IsA("TextLabel") then label.TextTruncate = Enum.TextTruncate.AtEnd end
+                end
                 Art.tap(c, "Tap", 0, 0, w, h, c.ZIndex + 5, function()
                     if id == d.selected() and found then d.openDetail() return end
                     d.select(id)
@@ -319,7 +326,7 @@ function M.build(body: GuiObject, d: any): boolean
                 if not s then break end
                 local id = if tab == "fusion" then ShopArt.validId((require(Shared.UIIconAssets) :: any).fusion) else Slots.image("index_tab_" .. tab)
                 if id then Art.picture(holder, "ZoneIcon_" .. tab, id, s.x + math.floor((s.w - lay.icon) / 2), s.y, lay.icon, lay.icon, 32) end
-                if lay.iconText > 0 then Art.words(holder, "ZoneIconWord_" .. tab, Menu.ZoneRailWords[tab], s.x - 6, s.y + lay.icon, s.w + 12, lay.iconText + 2, lay.iconText, 32) end
+                Art.words(holder, "ZoneIconWord_" .. tab, Menu.ZoneRailWords[tab], s.x - 6, s.y + lay.icon, s.w + 12, lay.iconText + 2, lay.iconText, 32) -- BD-1459: a word at every size
                 Art.tap(holder, "ZoneIconTap_" .. tab, s.x, s.y, s.w, s.h, 34, function()
                     if tab == "fusion" then d.openFusion() else IndexTabs.choose(tab) d.open("collection") end
                 end)
