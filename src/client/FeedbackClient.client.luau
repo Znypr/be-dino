@@ -159,6 +159,7 @@ do
         local found = Ftue.hasFoundEgg({activeEggs = PrivateState.get("ActiveChestCount"), waitingEggs = PrivateState.get("QueuedEggsWaiting"),
             lastRunEggs = PrivateState.get("LastRunEggCount"), copies = Ftue.collectionCopies(if okJson then decoded else {})})
         open.Visible = Rules.showButton({sawRunEnd = sawRunEnd, foundEgg = found, runActive = active, menuOpen = menuOpen(), compact = compactCanvas(), fusionOpen = fusionOpen()})
+            and not (active and (Config :: any).RunHudV3Enabled == true) -- BD-1467: in a run the dino card owns the top-left corner; Tell us waits for home
         if not open.Visible then panel.Visible = false end
     end
     local function watch(c: Model)
