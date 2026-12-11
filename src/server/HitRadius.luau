@@ -35,8 +35,15 @@ end
 -- A wild predator passes its own species and drawn scale. Callers keep their own clamp (CombatRules.bodyRadius, the NPC [1, 14]).
 -- BD-1419: without an explicit scale (a player character) the floor is HitSize.PlayerMinScale, so a small-spawn body (0.6) keeps its
 -- real hit size; a player's VisualScale is never below 1 with Config.SmallSpawnEnabled off, so nothing changes then.
+-- BD-1445: an AlwaysOn species (the Compy, LowPolyDinos.AlwaysOn) is its low-poly model on every line, so it takes the measured rule
+-- with the flag off too. Every other species with the flag off keeps the legacy measure, exactly as before.
+local function alwaysOn(speciesId: any): boolean
+    lowPolyOn() -- loads the module
+    return lowPolyModule ~= nil and type(lowPolyModule.AlwaysOn) == "table" and type(speciesId) == "string" and lowPolyModule.AlwaysOn[speciesId] == true
+end
+
 function HitRadius.of(model: Instance, speciesId: string?, scale: number?): number
-    if lowPolyOn() then
+    if lowPolyOn() or alwaysOn(speciesId or model:GetAttribute("SpeciesId")) then
         if scale == nil then
             return HitSize.radiusOrFallback(speciesId or model:GetAttribute("SpeciesId"), model:GetAttribute("VisualScale"), HitSize.PlayerMinScale)
         end

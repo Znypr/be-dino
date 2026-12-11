@@ -20,6 +20,7 @@ local PRIVATE = {
     "StarterRun", -- BD-1163: 1 while this save has no settled run (the starter run applies), else 0; set only with Config.StarterRunEnabled
     "IndexZonesJson", -- BD-1299: the Dino Index zone rewards this save already claimed (a JSON list of zone_step words such as meadow_half), only with Config.IndexZonesEnabled
     "IndexMilestonesJson", -- BD-1230: the Dino Index milestone steps this save already got (a JSON list of percent words), only with Config.IndexMilestonesEnabled
+    "PenWelcomeCrystals", -- BD-1442: crystals the pens earned while the player was away, credited on arrival (set once per join, only with Config.CrystalPensEnabled)
     "WelcomeBackNests", -- BD-1168: how many nests finished while the player was away (set once per join, only with Config.WelcomeBackEnabled)
     "RunStreak", "LastRunStreak", "LastRunStreakCrystals", -- BD-1199: run streak of the current / last run and its crystal bonus (server-set, session-only, only with Config.PlayAgainEnabled)
     "FriendBonus", "LastRunFriendCrystals", -- BD-1228: friend bonus percent while a friend is in the server (0 = none) and the last run's extra crystals (only with Config.FriendBonusEnabled)
@@ -38,6 +39,7 @@ local PRIVATE = {
 local PUBLIC: {[string]: string} = {
     EquippedSpeciesId = "render", EquippedBig = "render", EquippedShiny = "render", EquippedGenesJson = "render",
     EquippedEventMutation = "render", EquippedAura = "render", AccountLevel = "render",
+    EquippedSizeTag = "render", -- BD-1448: the caught size word of the equipped dino (a short word or nil), only with Config.WildCatchEquipSizeEnabled
     ProfileState = "state", ProfileMode = "state", CharacterState = "state", Location = "state", WorldReady = "state",
     IsAdmin = "state", JoinedAt = "state", HubStation = "state",
     LastRunId = "run", LastRunEndAt = "run", LastRunEndReason = "run", LastRunCatchScore = "run", LastRunKillEggs = "run", LastRunGrowthScore = "run",

@@ -4,6 +4,7 @@
 -- CodeAction remote; the SERVER (CodeService) checks the code table, the group and the one-use token and answers in kid words, shown here.
 -- Style: a cream panel with an ink outline (style tile R1), chunky tags (Chip.apply), FredokaOne, text at least 14 px, buttons at least 44 px.
 -- Placement: the button sits on the right edge, under the top bar, and hides while another menu window is open.
+-- BD-1458: with Config.MenuManagerEnabled the open panel is a managed menu (a tap outside closes it, the HUD hides; Shared/MenuManagerRules.giftsState).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config")) :: any
@@ -45,6 +46,20 @@ end
 -- The Gifts button: right edge, under the crystals plate and the friend chip slot (44 px target).
 -- BD-1237 (docs/240 R3): with Config.MenusCohesionEnabled the HUD button is the kit grey (gold is a rarity colour and CHOMP / Explore is the one green)
 local open = button(gui, "GiftsButton", "Codes", if (Config :: any).MenusCohesionEnabled == true then Color3.fromRGB(128, 142, 158) else GOLD, UDim2.fromOffset(110, 44), UDim2.new(1, -128, 0, 162)) -- under the crystals plate and the friend chip
+
+-- BD-1458 (Config.MenuManagerEnabled only; nil = flag off): the cover behind the open panel, a tap on it closes the panel (as every menu)
+local Manager = if Config.MenuManagerEnabled == true then require(Shared:WaitForChild("MenuManagerRules")) else nil
+local cover: TextButton? = nil
+if Manager then
+    local c = Instance.new("TextButton")
+    c.Name, c.Text, c.AutoButtonColor, c.BorderSizePixel = "GiftsCover", "", false, 0
+    c.Size, c.BackgroundColor3, c.BackgroundTransparency, c.ZIndex, c.Visible = UDim2.fromScale(1, 1), Color3.new(0, 0, 0), Manager.GiftsCover, 0, false
+    -- BD-1463 (Studio QA 2026-12-11): the gui keeps the top-bar inset, so the dim stopped 58 px under the top edge; the cover reaches up over it
+    local inset = game:GetService("GuiService"):GetGuiInset()
+    c.Position, c.Size = UDim2.fromOffset(0, -inset.Y), UDim2.new(1, 0, 1, inset.Y)
+    c.Parent = gui
+    cover = c
+end
 
 -- The panel: centred, cream with an ink outline.
 local panel = Instance.new("Frame")
@@ -130,8 +145,31 @@ local function refresh()
     local screen = if u then u:GetAttribute("Screen") else nil
     local character = player.Character
     local running = character ~= nil and character:GetAttribute("RunState") == "Active"
-    open.Visible = (screen == nil or screen == "") and not running
-    if not open.Visible then panel.Visible = false end
+    local allowed = (screen == nil or screen == "") and not running
+    if not allowed then panel.Visible = false end
+    open.Visible = allowed and (Manager == nil or Manager.giftsState(true, panel.Visible).button) -- BD-1458: hidden with the HUD while the panel is open
+end
+-- BD-1458 (Config.MenuManagerEnabled): the panel is a menu like the others: the cover behind it closes it on a tap, the HUD veil is held
+-- while it is open (MenuManager.acquire, shared with the other menus) and the Codes button hides. Flag off: no cover, no veil (the old panel).
+if Manager and cover then
+    local rules, coverButton = Manager, cover :: TextButton
+    local release: (() -> ())? = nil
+    local function sync()
+        local state = rules.giftsState(true, panel.Visible)
+        coverButton.Visible = state.cover
+        if state.veil and release == nil then
+            local u = player:WaitForChild("PlayerGui"):FindFirstChild("BeDinoUI")
+            if u and u:IsA("ScreenGui") then release = require(script.Parent:WaitForChild("MenuManager")).acquire(u) end
+        elseif not state.veil and release then
+            local r = release
+            release = nil
+            r()
+        end
+        refresh()
+    end
+    coverButton.Activated:Connect(function() panel.Visible = false end)
+    panel:GetPropertyChangedSignal("Visible"):Connect(sync)
+    sync()
 end
 local function watchCharacter(character: Model)
     character:GetAttributeChangedSignal("RunState"):Connect(refresh)
@@ -157,17 +195,21 @@ task.spawn(function()
                 return
             end
             open.Size = UDim2.fromOffset(110, 44)
-            local blockers = {}
+            local blockers, hard, core = {}, {}, {}
             for name, value in u:GetAttributes() do
-                if string.sub(name, -4) == "Rect" then
+                if Spot.isBlockerName(name) then -- BD-1454: also the phone HUD's PhoneHud_<piece> rects (the right tiles, SHOP / DINOS)
                     local r = Spot.fromAttribute(value)
-                    if r then table.insert(blockers, r) end
+                    if r then
+                        table.insert(blockers, r)
+                        if not Spot.isSoftBlockerName(name) then table.insert(hard, r) end -- BD-1461: never on a tile to dodge the open Tasks list
+                        if Spot.isCoreBlockerName(name) then table.insert(core, r) end -- BD-1461: nor to dodge a stale desktop rect
+                    end
                 end
             end
-            local r = Spot.place({x = size.X - 128, y = 162, w = 110, h = 44}, blockers, size.X, size.Y)
+            local r = Spot.place({x = size.X - 128, y = 162, w = 110, h = 44}, blockers, size.X, size.Y, hard, core)
             open.Position = UDim2.fromOffset(r.x, r.y)
         end
-        u.AttributeChanged:Connect(function(name: string) if string.sub(name, -4) == "Rect" or name == "PhoneHudCodesSpot" then place() end end)
+        u.AttributeChanged:Connect(function(name: string) if Spot.isBlockerName(name) or name == "PhoneHudCodesSpot" then place() end end)
         gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
         place()
     end

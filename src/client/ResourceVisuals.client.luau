@@ -43,6 +43,12 @@ local function characterVisual(character: Model)
             for _,item in previous:GetDescendants() do
                 if item:IsA("Weld") or item:IsA("WeldConstraint") then item.Enabled=false;table.insert(welds,item) end
             end
+            -- BD-1451: put every part where its weld holds it BEFORE scaling. Right after the run-start teleport the client can still
+            -- hold the parts' pre-teleport CFrames (the hub); disabling the welds froze them there and ScaleTo about the island pivot
+            -- left the body 0.6 x the hub distance (330 studs) away from the player, with the huge offset then baked into C0.
+            for _,weld in welds do
+                if weld:IsA("Weld") and weld.Part0 and weld.Part1 then weld.Part1.CFrame=weld.Part0.CFrame*weld.C0*weld.C1:Inverse() end
+            end
             previous.WorldPivot=groundFrame()
             previous:ScaleTo(scale);previous:PivotTo(groundFrame());previous:SetAttribute("Scale",scale)
             for _,weld in welds do
@@ -62,7 +68,7 @@ local function characterVisual(character: Model)
     end
     local overrides=ReplicatedStorage:FindFirstChild("ResourceOverrides")
     local okGenes,genes=pcall(function() return Http:JSONDecode(genesJson) end)
-    local realGenes=if okGenes and typeof(genes)=="table" and (mutation=="base" or LowPoly.enabled()) then genes else nil -- a low-poly fused dino keeps its genes under the tier
+    local realGenes=if okGenes and typeof(genes)=="table" and (mutation=="base" or LowPoly.enabled() or LowPoly.has(id)) then genes else nil -- a low-poly fused dino keeps its genes under the tier
     local model = Resources.clone(id,realGenes)
     if not model then
         -- BD-146: the new species has no local mesh (yet). Never keep the OLD species on top: drop it and let the
@@ -194,7 +200,7 @@ RuntimeMeshes.Ready.Event:Connect(upgradeAll)
 -- BD-225 spike: the low-poly models replicate after spawn; swap any fallback visual of that species for the low-poly one.
 task.spawn(function()
     local LowPoly = require(ReplicatedStorage.Shared.LowPolyDinos)
-    if not LowPoly.enabled() then return end
+    if not LowPoly.active() then return end -- BD-1445: also with the flag off (the AlwaysOn Compy)
     local folder = ReplicatedStorage:WaitForChild(LowPoly.FolderName, 60)
     if not folder then return end
     folder.ChildAdded:Connect(function(child)

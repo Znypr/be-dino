@@ -327,6 +327,29 @@ def guards(t):
             continue
         if re.search(r'\.(pens|penClaimAt)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
             problems.append('pens / penClaimAt are written only by ProfilePens: ' + rel)
+    # BD-1442 (OWNER 2026-12-10 "income comes in by itself"): no collect pad, no heaps; the server pays through the one exactly-once
+    # transaction (collectPens) on its own minute and on arrival, nothing else ever adds pen crystals
+    for gone in ('CollectPad', 'Touched', 'heapShow', 'SharedCollectPad'):
+        if gone in service:
+            problems.append('BD-1442: no collect pad or heap in PenService: ' + gone)
+    if service.count('repository.collectPens(player)') != 1 or 'PenService.CreditSeconds = 60' not in t['service']:
+        problems.append('BD-1442: one credit path (collectPens) on a 60 s clock')
+    if 'PrivateState.set(player, "PenWelcomeCrystals", paid)' not in service:
+        problems.append('BD-1442: the time away is told privately on arrival')
+    if 'crystals' in code_only(t['service']).replace('PenWelcomeCrystals', ''):
+        problems.append('BD-1442: PenService never touches crystals itself')
+    # BD-1443 (docs/266 s4): real-size dinos welded to an anchored PenRoot (the client walks them), the size word sets the height, the
+    # labels are the client's (they fade), and the client roam / labels are cosmetic and flag-gated
+    for need in ('Ladder.dinoHeight(speciesId, 1) * (Wild.Multiplier[R.sizeWord(dino)] or 1)', 'weld.Name = "ResourceWeld"',
+                 'model:SetAttribute("PenCenter", base)', 'holder:SetAttribute("PenRig", rigged)'):
+        if need not in service:
+            problems.append('BD-1443: PenService pen dino shape: ' + need)
+    labels = (ROOT / 'src/client/PenLabels.client.luau').read_text(encoding='utf-8')
+    if 'if (Config :: any).CrystalPensEnabled ~= true or (Config :: any).CaveHub ~= true then return end' not in labels:
+        problems.append('BD-1443: PenLabels returns at once with the flag off')
+    animator = code_only((ROOT / 'src/client/LowPolyAnimator.client.luau').read_text(encoding='utf-8'))
+    if 'penRoam(rig, center, half, now, dt, amp > 0, mates)' not in animator or 'workspace:FindFirstChild("BeDinoPens")' not in animator:
+        problems.append('BD-1443: the pen roam stops with Reduce Motion and runs only while the pens exist')
     code = code_only(t['rules'] + t['part'] + t['service'])
     for banned in ('Robux', 'MarketplaceService', 'ProductId', 'PromptPurchase', 'DeveloperProduct', 'GetServerTimeNow', 'tick()'):
         if banned in code:

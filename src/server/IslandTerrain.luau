@@ -42,8 +42,9 @@ local function farSea(V3: any, half: number, resolution: number, early: boolean)
     end
     local flat = function(_x: number, _z: number) return flatM, flatO end
     local shaped = function(x: number, z: number) return Sea.column(V3.height(x, z), resolution) end
+    local homeBox = Sea.homeBox() -- BD-1437: may reach further back (the late sea must never flood the home's shell)
     for _, t in Sea.tiles(V3.CenterX, V3.CenterZ, half) do
-        if Sea.overlaps(t, Sea.HomeBox) ~= early then continue end
+        if Sea.overlaps(t, homeBox) ~= early then continue end
         -- the nearest corner decides: blocks touching the shelf by the island get their real floor per column
         local nx = math.clamp(V3.CenterX, t[1], t[1] + Sea.Tile) - V3.CenterX
         local nz = math.clamp(V3.CenterZ, t[2], t[2] + Sea.Tile) - V3.CenterZ

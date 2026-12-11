@@ -111,7 +111,9 @@ function ProfileRepository.listDinosaurs(player: Player, cursor: number?, limit:
             genes = DinosaurIdentity.copy(d.genes), big = d.big == true, shiny = d.shiny == true,
             mutationId = d.mutationId or "", originKind = if type(d.origin) == "table" then d.origin.kind else "legacy_unknown",
             locked = d.locked == true, favorited = d.favorited == true, auraCount = auras, trailCount = trails,
-            equippedAuraId = c.equippedAuraId or "", equippedTrailId = c.equippedTrailId or ""})
+            equippedAuraId = c.equippedAuraId or "", equippedTrailId = c.equippedTrailId or "",
+            -- BD-1448: a caught copy's size word for My Dinos ("Big 78"), only with Config.WildCatchEquipSizeEnabled (absent otherwise)
+            sizeTag = if (Config :: any).WildCatchEquipSizeEnabled == true and type(d.sizeTag) == "string" then d.sizeTag else nil})
     end
     local nextCursor = if #entries > size then entries[size].sequence else nil
     return {dinosaurs = page, nextCursor = nextCursor}

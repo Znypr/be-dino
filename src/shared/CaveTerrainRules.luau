@@ -16,6 +16,7 @@ Rules.Res = 4 -- voxel size (the terrain resolution setting; asserted equal by t
 Rules.XMin, Rules.XMax = -148, 148
 Rules.YMin, Rules.YMax = -8, 84
 Rules.ZMin, Rules.ZMax = 452, 708
+if Layout.homesOn() then Rules.ZMax = Layout.Homes.terrainZMax end -- BD-1437: the homes room behind the hub (only with the crystal pens on, CaveHubLayout.homesOn)
 Rules.ChunkSlices = 8 -- x slices per WriteVoxels call
 Rules.YieldSlices = 2 -- x slices computed between two task.wait() calls
 Rules.RoofThickness = 10
@@ -142,6 +143,8 @@ function Rules.column(x: number, z: number): any
     col.gateTop = Layout.FloorY + Rules.GateHeight * math.sqrt(math.max(0, 1 - (gx / (L.gate.mouthWidth / 2)) ^ 2))
     col.gate = math.min(L.gate.mouthWidth / 2 - gx, sd + Rules.GateCut, -(dz - (g.z - 10)))
     col.flat = Layout.flatDistance(x, z)
+    col.homes = Layout.homesAreaAt(x, z, 14) -- BD-1437 look pass: the room and its tunnel are plain cave ground (no moss: Grass colour follows the island biome and read as lava pools)
+    if Layout.homesFloorAt(x, z) then col.flat = 3 end -- BD-1437: the homes room floor is flat but reads as cave ground (stone + moss), not a laid path
     return col
 end
 
@@ -180,6 +183,7 @@ local function material(col: any, y: number, air: number): string
     local onFloor = col.dIn >= 0 and y < col.floorTop + 1 and y > col.floorTop - FLOOR_BAND
     if onFloor then
         if col.poolDist <= Layout.Pool.r + 4.5 then return "Basalt" end -- rim of the lava pool
+        if col.homes then return Rules.WallStone end -- BD-1437 look pass: one plain cave stone (the orange Cobblestone patches read as lava)
         local v = relief(x, z, 6, 21.3)
         if col.flat <= 0.5 then
             -- paths and pads: laid stone, a little slate
@@ -200,7 +204,7 @@ local function material(col: any, y: number, air: number): string
     -- patches) and Cobblestone (tile grid); the lead's Studio view (docs/evidence/2026-10-16-cave-organic 6, 7) showed all three read badly.
     -- BD-296 dressing: moss on the wet bottom of the wall (surface layers only), a few Cobblestone strata patches just above it
     local dy = y - col.floorTop
-    if -air <= Rules.Moss.depth and col.flat > 0.5 then
+    if -air <= Rules.Moss.depth and col.flat > 0.5 and not col.homes then
         local M = Rules.Moss
         if col.mossV > M.thr and dy >= -1 and dy <= M.bandMin + (M.bandMax - M.bandMin) * clamp((col.mossV - M.thr) * 4, 0, 1) then return "LeafyGrass" end
         local S = Rules.Strata

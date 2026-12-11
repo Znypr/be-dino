@@ -20,7 +20,7 @@ local NpcLowPoly = require(Shared.NpcLowPoly)
 local Clips = require(Shared.LowPolyClips)
 local Gait = require(Shared.LowPolyGait)
 local Config = require(Shared.Config)
-if not LowPoly.enabled() then return end
+if not LowPoly.active() then return end -- BD-1445: the flag, or an AlwaysOn species (the Compy also animates on the default line)
 local RIG = (Config :: any).DinoRigClipsEnabled == true -- BD-1217 rig follow-up (off = the procedural poses exactly as before)
 
 local RANGE, REMOTE_STEP, RUN_SPEED = 80, 1 / 20, 24
@@ -258,7 +258,7 @@ end
 
 local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?)
     local root = rig.root
-    local v = root.AssemblyLinearVelocity
+    local v = rig.vel or root.AssemblyLinearVelocity -- BD-1443: a pen dino moves by CFrame (anchored root), its roam sets rig.vel
     local speed01 = math.clamp(math.sqrt(v.X * v.X + v.Z * v.Z) / RUN_SPEED, 0, 1)
     if speed01 < 0.06 then speed01 = 0 end
     rig.speed = rig.speed + (speed01 - rig.speed) * math.min(1, dt * 8) -- ease in/out
@@ -424,6 +424,98 @@ RunService.Heartbeat:Connect(function(dt)
         if camera and (camera.CFrame.Position - root.Position).Magnitude <= RANGE then
             rig.acc += dt
             if rig.acc >= REMOTE_STEP then apply(rig, now, rig.acc, amp, model) rig.acc = 0 end
+        end
+    end
+end)
+-- BD-1443 (docs/266 s4, lead 2026-12-10 "gliding reads as broken"): the pen dinos (server-made "PenDino": anchored invisible PenRoot + the
+-- low-poly model welded to it, flagged PenRig) walk around their pen and stand idle in between, posed by the same functions (walk gait from
+-- rig.vel, the NPC path for actions = plain idle/walk). The roam is cosmetic and local to each client: the root moves by CFrame inside the
+-- plot's PenCenter / PenHalf box (minus the dino's radius), turns before it walks, and stops while Reduce Motion is on. Within PEN_RANGE only.
+local PEN_RANGE, PEN_WALK, PEN_TURN, PEN_IDLE = 140, 5, 2.6, {2, 6}
+local penRigs: {[Model]: any} = setmetatable({}, {__mode = "k"}) :: any
+-- a free spot in the pen: inside the box (the dino's half width in from the fence) and clear of the pen mates' spots and paths' ends
+local function penSpot(rig: any, center: CFrame, half: Vector3, mates: {any}): Vector3
+    local r = rig.radius * 0.6 -- the length runs along the walk, so the body's half width keeps it off the fence
+    local hx, hz = math.max(0.5, half.X - r), math.max(0.5, half.Z - r)
+    local best, bestGap = Vector3.zero, -math.huge
+    for _ = 1, 10 do
+        local c = Vector3.new((math.random() * 2 - 1) * hx, 0, (math.random() * 2 - 1) * hz)
+        local gap = math.huge
+        for _, o in mates do
+            if o ~= rig then
+                local at = center:PointToObjectSpace(o.root.Position)
+                local need = (rig.radius + o.radius) * 0.7
+                gap = math.min(gap, (Vector3.new(at.X, 0, at.Z) - c).Magnitude - need)
+                if o.target then gap = math.min(gap, (o.target - c).Magnitude - need) end
+            end
+        end
+        if gap > bestGap then best, bestGap = c, gap end
+        if gap >= 0 then break end
+    end
+    return best
+end
+local function penRoam(rig: any, center: CFrame, half: Vector3, now: number, dt: number, moving: boolean, mates: {any})
+    local root = rig.root
+    local here = center:PointToObjectSpace(root.Position)
+    rig.vel = Vector3.zero
+    if not moving then return end
+    if not rig.target then
+        if now < rig.waitUntil then return end
+        rig.target = penSpot(rig, center, half, mates)
+    end
+    local to = rig.target - Vector3.new(here.X, 0, here.Z)
+    local dist = to.Magnitude
+    if dist < 0.6 then
+        rig.target, rig.waitUntil = nil, now + PEN_IDLE[1] + math.random() * (PEN_IDLE[2] - PEN_IDLE[1])
+        return
+    end
+    local want = math.atan2(-to.X, -to.Z) -- pen-local yaw that faces the target (the models face -Z)
+    local _, yaw, _ = (center.Rotation:Inverse() * root.CFrame.Rotation):ToOrientation()
+    local diff = (want - yaw + math.pi) % (2 * math.pi) - math.pi
+    local step = math.clamp(diff, -PEN_TURN * dt, PEN_TURN * dt)
+    yaw += step
+    local walk = if math.abs(diff) < 0.6 then math.min(dist, PEN_WALK * dt) else 0 -- turn first, then walk
+    local fwd = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+    local nextLocal = Vector3.new(here.X, 0, here.Z) + fwd * walk
+    local world = center:PointToWorldSpace(nextLocal)
+    root.CFrame = CFrame.new(world.X, root.Position.Y, world.Z) * center.Rotation * CFrame.fromOrientation(0, yaw, 0)
+    if dt > 0 then rig.vel = center:VectorToWorldSpace(fwd) * (walk / dt) end
+end
+RunService.Heartbeat:Connect(function(dt)
+    local folder = workspace:FindFirstChild("BeDinoPens")
+    if not folder then return end
+    local camera = workspace.CurrentCamera
+    if not camera then return end
+    local now = os.clock()
+    local amp = if Theme.MotionEnabled then 1 else 0
+    for _, plot in folder:GetChildren() do
+        local center, half = plot:GetAttribute("PenCenter"), plot:GetAttribute("PenHalf")
+        if typeof(center) ~= "CFrame" or typeof(half) ~= "Vector3" then continue end
+        local mates: {any} = {}
+        for _, pen in plot:GetChildren() do
+            for _, model in pen:GetChildren() do
+                local rig = penRigs[model]
+                if rig and model.Parent then table.insert(mates, rig) end
+            end
+        end
+        for _, pen in plot:GetChildren() do
+            for _, model in pen:GetChildren() do
+                if model.Name ~= "PenDino" or not model:IsA("Model") or model:GetAttribute("PenRig") ~= true then continue end
+                local visual, root = model:FindFirstChild("PenVisual"), model.PrimaryPart
+                if not visual or not visual:IsA("Model") or not root then continue end
+                local rig = penRigs[model]
+                if not rig or rig.visual ~= visual then
+                    local _, size = visual:GetBoundingBox()
+                    rig = {visual = visual, root = root, parts = collect(visual), phase = 0, speed = 0, acc = 0, height = math.max(size.Y, 1), aggr = 0, carry = 0, landFrom = 1, flap = 0, wing = 1,
+                        leapAt = -10, lastPredict = 0, lastUntil = 0, jumpHeld = false, surgeLeap = -1, amp = 1, class = visual:GetAttribute("LPClass"), skin = Pose.skinOf(visual:GetAttribute("LPSkin")),
+                        seed = math.random() * 10, radius = tonumber(model:GetAttribute("Radius")) or 2, waitUntil = now + math.random() * 3, vel = Vector3.zero}
+                    penRigs[model] = rig
+                end
+                if (camera.CFrame.Position - root.Position).Magnitude > PEN_RANGE then continue end
+                penRoam(rig, center, half, now, dt, amp > 0, mates)
+                rig.acc += dt
+                if rig.acc >= REMOTE_STEP then apply(rig, now, rig.acc, amp, model) rig.acc = 0 end
+            end
         end
     end
 end)

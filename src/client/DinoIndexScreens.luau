@@ -174,9 +174,14 @@ function Screens.render(name: string)
             equipped=function()
                 local ok,genes=pcall(function() return Http:JSONDecode(str("EquippedGenesJson","null")) end)
                 return {speciesId=str("EquippedSpeciesId","compy"),genes=if ok and typeof(genes)=="table" then genes else nil,
-                    shiny=player:GetAttribute("EquippedShiny")==true,big=player:GetAttribute("EquippedBig")==true,mutationId=str("EquippedEventMutation")}
+                    shiny=player:GetAttribute("EquippedShiny")==true,big=player:GetAttribute("EquippedBig")==true,mutationId=str("EquippedEventMutation"),
+                    sizeTag=player:GetAttribute("EquippedSizeTag")} -- BD-1448: the caught word in play (nil without the flag)
             end,
-            equip=function(speciesId,variantKey) notify("Equipping...",C.blue) equip:FireServer(speciesId,Http:GenerateGUID(false),variantKey) end,
+            equip=function(speciesId,variantKey,sizeTag)
+                notify("Equipping...",C.blue)
+                if sizeTag~=nil then equip:FireServer(speciesId,Http:GenerateGUID(false),variantKey,sizeTag) -- BD-1448: a caught copy's word
+                else equip:FireServer(speciesId,Http:GenerateGUID(false),variantKey) end
+            end,
             notify=notify,
             onBack=function() open("collection") end,
         })

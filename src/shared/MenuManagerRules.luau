@@ -64,12 +64,29 @@ R.HudMaxZ = 19
 function R.hudUnderMenu(hudZ: number, menuZ: number?): boolean
     return hudZ < (menuZ or R.MenuZ)
 end
+-- BD-1462 (Studio QA 2026-12-11, 667 x 375 and 848 x 423): HUD ScreenGuis drawn ABOVE BeDinoUI (higher DisplayOrder) that still hide with a menu.
+-- The run's catch counter "DINOS n/5" (WildTagClient's WildCatchHud, DisplayOrder 30) sat over menu titles and the GOLD tier tab.
+R.AboveHudGuis = {WildCatchHud = true}
+function R.hidesWithMenu(guiName: string, displayOrder: number, hudOrder: number): boolean
+    if R.KeepGuis[guiName] then return false end
+    return displayOrder <= hudOrder or R.AboveHudGuis[guiName] == true
+end
+
 -- Top-level BeDinoUI pieces that are NOT HUD and stay while a menu is open: the cover itself, the toasts, the hatch's own layers, the travel fade.
 R.Keep = {ModalScrim = true, Toasts = true, HatchUiLayer = true, HatchTapCatcher = true, RevealFlash = true, HubTravelFade = true, PhoneHudParked = true}
 -- Other ScreenGuis that are menus or stages, never HUD (they are left alone).
 R.KeepGuis = {BeDinoFusionUI = true, HatchStageBackdrop = true, HatchStoryboardUI = true}
 function R.isHudPiece(name: string): boolean
     return not R.Keep[name]
+end
+
+-- BD-1458 (Studio QA 2026-12-11, lead: the Gifts / Codes panel joins the manager): its own ScreenGui (GiftsGui), so the shared ModalScrim never
+-- saw it: a tap outside did nothing and the HUD stayed around it. With the flag, while the panel is open: a cover behind it whose tap closes it,
+-- the HUD veil held (acquire), its own Codes button hidden. Flag off or panel shut: none of that (the old panel). X still closes it.
+R.GiftsCover = 0.55 -- the cover's transparency (a dim world behind the panel, like the menus)
+function R.giftsState(enabled: boolean, open: boolean): {cover: boolean, veil: boolean, button: boolean}
+    local managed = enabled and open
+    return {cover = managed, veil = managed, button = not managed}
 end
 
 -- The right tiles: an icon readable at 64 px; PhoneHud draws the icon at 76 % of the tile.
@@ -100,6 +117,33 @@ function R.goalsShift(x: number, w: number, railLeft: number?, gap: number?, min
     local over = x + w - limit
     if over <= 0 then return 0 end
     return -math.min(over, math.max(0, x - (minX or 0)))
+end
+
+-- BD-1453 (Studio QA 2026-12-11, every window size 1279 x 718 to 667 x 375): the Tasks pill (ObjectivesPanel, "Finish a run  Done!") is placed by
+-- TouchLayout left of the Goals header's OLD spot; goalsShift then moved the Goals header left onto it, so "GOALS (tap)" lay under the pill.
+-- The pill follows: on the Goals row it ends `gap` px left of the shifted Goals header, never further left than `leftLimit` (the right edge
+-- of the HUD pieces left of it); with too little room (< TasksMinW) it keeps its place. tasks / goals = {x, y, w, h}; returns the new box.
+R.TasksGap = 12
+R.TasksMinW = 140
+function R.tasksRow(tasks: any, goals: any, leftLimit: number?, gap: number?): any
+    if typeof(tasks) ~= "table" or typeof(goals) ~= "table" then return tasks end
+    if tasks.y >= goals.y + goals.h or goals.y >= tasks.y + tasks.h then return tasks end -- not on the Goals row
+    local right = goals.x - (gap or R.TasksGap)
+    if tasks.x + tasks.w <= right then return tasks end
+    local w = math.min(tasks.w, right - math.max(0, leftLimit or 0))
+    if w < R.TasksMinW then return tasks end
+    return {x = right - w, y = tasks.y, w = w, h = tasks.h}
+end
+
+-- BD-1453: the right edge (+ gap) of the HUD pieces on the pill's row and left of `right` (boxes = {x, y, w, h}); 0 when none.
+function R.rowLeftLimit(row: any, boxes: {any}, right: number, gap: number?): number
+    local left = 0
+    for _, b in boxes do
+        if b.y < row.y + row.h and row.y < b.y + b.h and b.x < right and b.x + b.w <= right then
+            left = math.max(left, b.x + b.w + (gap or R.TasksGap))
+        end
+    end
+    return left
 end
 
 -- ------------------------------------------------------------------ the hatch reveal (lead 2026-12-11, play-mode picture 07-new-compy-hatch-reveal-play)

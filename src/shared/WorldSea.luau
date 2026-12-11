@@ -45,6 +45,18 @@ end
 
 -- The home's terrain box {minX, minZ, maxX, maxZ} (the cave hall shell, CaveTerrainRules XMin/ZMin/XMax/ZMax; verify_world_look checks they match).
 WorldSea.HomeBox = {-148, 452, 148, 708}
+-- BD-1437: the box the sea writer treats as "home" (written first, before the shell). With the homes room behind the hub
+-- (CaveHubLayout.homesOn, only with Config.CrystalPensEnabled) the shell reaches back to CaveHubLayout.Homes.terrainZMax. Offline harnesses
+-- without `script` get HomeBox.
+function WorldSea.homeBox(): {number}
+    local ok, zMax = pcall(function(): number?
+        local Cave = require((script :: any).Parent.CaveHubLayout) :: any
+        return if Cave.homesOn() then Cave.Homes.terrainZMax else nil
+    end)
+    local b = WorldSea.HomeBox
+    if ok and zMax then return {b[1], b[2], b[3], zMax} end
+    return b
+end
 -- True when a block (minimum corner {x, z}, Tile wide) overlaps the box {minX, minZ, maxX, maxZ} (the home's terrain box).
 function WorldSea.overlaps(tile: {number}, box: {number}): boolean
     return tile[1] < box[3] and tile[1] + WorldSea.Tile > box[1] and tile[2] < box[4] and tile[2] + WorldSea.Tile > box[2]

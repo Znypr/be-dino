@@ -39,11 +39,14 @@ Everything above is switched by one flag, `CrystalPensEnabled` (default off; pla
   - the income in green under it, "+5 / min".
 
   The nearest label is readable; far ones are smaller.
+- **Built 2026-12-11 (BD-1442):** the server pays once a minute and on arrival through the one exactly-once transaction (`ProfilePens.collectPens`, one store write per player per minute); `client/PenIncomeFx` pops the green "+N" over each dino and shows the welcome line; the pad and heaps are gone.
+- **Built 2026-12-11 (BD-1443):** pen dinos at real size (ScaleLadder height x size word) walk and idle around their pen on each client (`client/LowPolyAnimator`, cosmetic); `client/PenLabels` shows the label over each dino, full size only in the nearest pen, fading with distance elsewhere.
 - **No collect pad: income comes in by itself.** Each dino sends a green "+5" floating up as it earns, and the crystal counter pops (juice rules, [245](245-juice-pass.md)). Credited by the server on its own clock, exactly once (`penClaimAt`).
 - **A sign over the pen** reads "<name>'s pen", the total "+94 / min", and "Earns while you're away (up to 4 h)".
 - **Pen spots** = how many dinos fit. Start with 4; buy more with crystals (s6), up to 12. When it is full, "Your pen is full!" shows in red.
 - **Filling:** new players' pens fill themselves with their best dinos (highest income first). "My Dinos" gets a **Put in pen / Take out** button. A dino can be in the pen AND be the one you play: owning it is enough (LEAD: simpler for kids, no "my best dino can't work" trade-off).
 - **Where: the homes room behind the cave hub (OWNER 2026-12-10: "pens should not be on main island").** It is a cave room reached by a tunnel from the hub with a "Pens" sign, with the pens in a row (BD-1437, Steal-an-Egg style bases). Mocks: `docs/evidence/2026-12-10-crystal-pens/12-14` (option A). The meadow ring on the island (option B, pictures 10-11) is dropped. Code rule: `PenRules.offIsland` refuses any pen box that overlaps the island square (+-420 studs). PenService skips such a spot, and `tools/verify_pens.py` checks every spot. Slice 1's 4 compact plots in the hub are a stand-in until the room is built.
+- **Built 2026-12-11 (BD-1437):** `CaveHubLayout.Homes` adds the room (3 ovals behind the Hall of Fame, ceiling 40) and the tunnel from the south-east nook, only when `CrystalPensEnabled` and `CaveHub` are on. The 4 pens sit in a 2x2 with a walkway, built from the Blender kit, under a PENS arch at the tunnel mouth. Checked by `tools/verify_homes_room.py`; pictures `docs/evidence/2026-12-11-homes-room/`.
 - **OWNER 2026-12-10: "Yes, room A"** (dressed mock `docs/evidence/2026-12-10-crystal-pens/15-17`), with the lead's 6 notes for the real build:
   1. Grass in the hub's soft cave tone, not neon green.
   2. A warm wood brown fence, as in the reference.
@@ -76,6 +79,21 @@ Pens keep earning while you are away, **up to 4 hours** of income (LEAD, PROVISI
 
 ## 6. Spending (the sinks)
 Existing shop lines stay: trails (speed), auras (growth), potions, the condition shop, the random egg (150), fast travel. New: **pen spots** 5th 250, 6th 600, 7th 1,200, 8th 2,500, 9th 5,000, 10th 9,000, 11th 15,000, 12th 25,000 (PROVISIONAL). No Robux in this spec: crystal packs stay off sale; any paid pen or income boost is a later owner decision behind its own off flag.
+
+### 6.1 Balance proposal (2026-12-11, for the lead to decide; numbers only, PROVISIONAL)
+Measured in Studio on the playtest build (docs/evidence/2026-12-11-pens-on): a brand-new player's first visit home has the Compy plus 5 Tiny / Small catches, the pen earns **+4 / min**, and the sign says red "Your pen is full!" (6 dinos, 4 spots). The session-1 smoke gives +6-8 / min after the first hatch. At 4 / min the first aura (Meadow Glow, 60) takes 15 min and the first potion (20) 5 min: too slow for s5.6 ("first buy within about 3 minutes").
+
+**A. First buy within 3 minutes: a one-time pen starter gift (recommended).**
+- `PenRules.StarterGift = 50` crystals, paid **once per profile** by the first pen transaction that opens the pens, in the same exactly-once UpdateAsync (additive field `penStarterPaid = true`; replays and second servers pay nothing; verify_pens gets the proof). Shown with the welcome line: "Your dinos found 50 crystals!" and the "+50" counter pop.
+- Timeline for the measured new player (4 / min): **0 min** 50 crystals, a Common potion (20) at once; **3 min** 62, Meadow Glow (60); **~15 min** Fern Drift (100) as s5.6 aims.
+- Why not cheaper first tiers: aura and perk prices are shared with the default line and every existing save (a price drop there changes the old economy too); a gift touches only the pens path and new profiles. Why not a higher Common income: it multiplies every dino forever (Common 1 -> 2 doubles all later numbers).
+
+**B. No scolding on the first visit: the full line waits for a real way out (recommended).**
+- Today "Your pen is full!" points at nothing: buying pen spots (slice 3) is not built. Proposal: the sign's small line stays "Earns while you're away (up to 4 h)" until slice 3 exists. With slice 3 the line becomes a friendly call to action, **shown only when the player can afford the next spot**: green "More room: 100 crystals" (never red), and the next empty spot carries a "Buy pen" sign.
+- Make the **5th spot 100** (was 250) so it is the second goal of a new player (about 12 min at 4 / min after the gift), then 6th 400 (was 600); 7th+ unchanged (1,200 / 2,500 / 5,000 / 9,000 / 15,000 / 25,000).
+- Alternative the lead may prefer: start with **5 spots** (`StartPens = 5`, 6th 250, the rest shifted). Simpler, but the first visit is still full with 6 dinos, so B's "only when affordable" rule is needed either way.
+
+**What it costs to build:** A is a small server change (one constant, one additive field, one line in the welcome text) plus verify_pens mutants; B part 1 is a one-line sign change now; the prices wait for slice 3. Nothing paid, no Robux, default profile unchanged.
 
 ## 7. Questions answered by the lead (owner may overrule)
 1. **Income comes in by itself** (OWNER 2026-12-10, Steal an Egg reference; this replaces the lead's first pick, a collect pad). The satisfying moment is the green "+N" pops over each dino and the counter pop. Offline income is credited on join (s5.5).

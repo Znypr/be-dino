@@ -2,7 +2,7 @@
 -- BD-1430 (docs/266 slice 1, OWNER 2026-12-10 "you dont gain crystals from runs, but you can put your dinos into a pen. they earn crystals
 -- over time"): the PURE rules of the crystal pens. No Roblox APIs and no requires: plain numbers and tables only, so tools/verify_pens.py runs
 -- this same file in the pinned Luau runner and drives every branch. Glue: server/ProfilePens (the stored transactions), server/PenService (the
--- home plot, heaps, collect pad), client/PenCollectFx (fly-to-counter + chime). Everything is behind Config.CrystalPensEnabled.
+-- home plot; BD-1442 credits by itself once a minute), client/PenIncomeFx (the green "+N" pops). Everything is behind Config.CrystalPensEnabled.
 -- Every number here is PROVISIONAL (docs/266 s5, LEAD); slice 5 retunes them from playtest telemetry.
 --
 -- Stored (additive, docs/266 s8): profile.pens = {identity instance ids} (at most MaxPens) and profile.penClaimAt = server os.time() of the
@@ -14,26 +14,28 @@ R.StartPens = 4 -- docs/266 s4: start with 4 pens
 R.MaxPens = 12 -- docs/266 s4: up to 12 (spots 5-12 are slice 3)
 R.MaxAccrueSeconds = 4 * 3600 -- docs/266 s5.5 (LEAD, PROVISIONAL): pens keep earning up to 4 hours while nobody collects
 
--- Home plots in the cave hub (LEAD, PROVISIONAL slice 1): local cave coordinates (x, dz from CaveHubLayout.CenterZ), the only four 18 x 20 stud
--- floor patches clear of stations and colliders (scan 2026-12-10). One plot per player in join order; 2 x 2 pens (PenOffsets, plot-local
--- studs) and one collect pad (PadOffset) in front. SharedPad (by the Heart) serves players without a free plot.
+-- Home pens in the homes room behind the hub (BD-1437; OWNER 2026-12-10 "Yes, room A"; CaveHubLayout.Homes): local cave coordinates (x, dz from
+-- CaveHubLayout.CenterZ). One big pen per player in join order (Steal-an-Egg reference: one 44 x 32 fenced pen, the dinos inside), 2 x 2 with
+-- the walkway between the rows (dz 184..204). Pen-local: the gate (a 10 stud gap) is on the local -Z side, facing the walkway; the sign stands
+-- behind the pen on the local +Z side, facing the walkway across the pen. yaw follows CFrame.Angles(0, yaw, 0) (yaw 0 faces -Z).
 R.PlotSpots = {
-    {x = -60, dz = -8, yaw = math.rad(90)}, -- west of the Heart
-    {x = 88, dz = 4, yaw = math.rad(-90)}, -- east nook
-    {x = -74, dz = 70, yaw = math.rad(150)}, -- by the Quiet Spot
-    {x = 24, dz = 76, yaw = math.rad(200)}, -- by Top Dinos
+    {x = -27, dz = 168, yaw = math.pi}, -- front row, west
+    {x = 27, dz = 168, yaw = math.pi}, -- front row, east
+    {x = -27, dz = 220, yaw = 0}, -- back row, west
+    {x = 27, dz = 220, yaw = 0}, -- back row, east
 }
+R.Pen = {halfX = 22, halfZ = 16, gate = 10, postEvery = 6, signZ = 17.4, signPostHeight = 16.6} -- pen-local studs
 -- OWNER 2026-12-10: "pens should not be on main island". The island play area is the square inside its boundary walls (Arena, +-418 studs);
 -- a pen box (centre, half sizes in world studs) may never overlap it. PenService skips any spot that fails this; verify_pens checks every spot.
 R.IslandHalf = 420
 function R.offIsland(cx: number, cz: number, halfX: number, halfZ: number): boolean
     return math.abs(cx) - halfX > R.IslandHalf or math.abs(cz) - halfZ > R.IslandHalf
 end
-R.PenOffsets = {{-4, -2}, {4, -2}, {-4, 6}, {4, 6}}
-R.PadOffset = {0, -8}
-R.SharedPad = {x = 0, dz = -26}
--- The plot box in plot-local studs (pens, corner rocks and the pad): non-collider dressing inside it is hidden while the flag is on.
-R.PlotHalf = {x = 9, zMin = -12, zMax = 13}
+R.PenOffsets = {{-11, -5}, {11, -5}, {-11, 7}, {11, 7}} -- where the 4 dinos stand inside the pen (pen-local)
+R.HomeMarkOffset = {0, -21} -- BD-1442: the invisible "Your home!" mark just outside the gate, on the walkway (the collect pad is gone)
+R.CreditPopText = "+%d" -- the green pop over a dino as it earns (BD-1442)
+-- The plot box in plot-local studs (fence, sign and the gate mark): non-collider dressing inside it is hidden while the flag is on.
+R.PlotHalf = {x = 23, zMin = -24, zMax = 19}
 function R.insidePlot(x: number, z: number): boolean
     return math.abs(x) <= R.PlotHalf.x and z >= R.PlotHalf.zMin and z <= R.PlotHalf.zMax
 end
@@ -162,20 +164,19 @@ function R.sameIds(a: {string}, b: {string}): boolean
     return true
 end
 
--- Heap size step for the picture: 0 empty, 1 a few, 2 a pile, 3 a big pile (crystals in that pen).
-function R.heapStep(crystals: number): number
-    if crystals <= 0 then return 0 end
-    if crystals < 10 then return 1 end
-    if crystals < 60 then return 2 end
-    return 3
-end
-
 -- Kid words (docs/266 s9): one number, no multipliers on screen.
 function R.rateText(perMinute: number): string
     return string.format("+%d / min", math.max(0, math.floor(perMinute)))
 end
 function R.collectText(crystals: number): string
     return string.format("+%d crystals!", math.max(0, math.floor(crystals)))
+end
+function R.popText(perMinute: number): string
+    return string.format(R.CreditPopText, math.max(1, math.floor(perMinute)))
+end
+-- BD-1442: shown once on arrival when the time away paid something (docs/266 s5.5)
+function R.welcomeText(crystals: number): string
+    return string.format("Your dinos earned %d crystals!", math.max(0, math.floor(crystals)))
 end
 
 return R
