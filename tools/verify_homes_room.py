@@ -119,7 +119,26 @@ for x = -110, 110, 4 do for dz = 96, 252, 4 do
 end end
 assert(grassy == 0, "no moss or lava material in the homes room or tunnel: " .. grassy)
 for _, spot in P.PlotSpots do local x, z = world(spot, 0, 0); assert(R.homesAt(x, z), "pens in the brighter homes look") end
+-- wall dressing (lead 2026-12-11, mock A): present, inside the room, never in a pen, on a sign or on the walkway
+local dressN = 0
+for _, pr in L.props do
+  if pr.owner == "homes_dress" then
+    dressN += 1
+    assert(C.homesAreaAt(pr.x, CZ + pr.z, 0), "dressing inside the room: " .. pr.key)
+    if not pr.hang then
+      local r = math.max(pr.w, pr.d) / 2
+      for i, spot in P.PlotSpots do
+        local lx = (pr.x - spot.x) * math.cos(spot.yaw) - (pr.z - spot.dz) * math.sin(spot.yaw)
+        local lz = (pr.x - spot.x) * math.sin(spot.yaw) + (pr.z - spot.dz) * math.cos(spot.yaw)
+        assert(math.abs(lx) > Pen.halfX + r or math.abs(lz) > Pen.halfZ + 3 + r, "dressing clear of pen " .. i .. ": " .. pr.key)
+      end
+      assert(math.abs(pr.z - 194) > 6 + r or math.abs(pr.x) > 60, "dressing off the walkway: " .. pr.key)
+    end
+  end
+end
+assert(dressN >= 35, "the room is dressed: " .. dressN)
 assert(not R.homesAt(0, CZ + 40), "the hub keeps its own look")
+print(string.format("dressing %d props", dressN))
 print(string.format("homes room ON ok: %d floor points, %d pens, tunnel %d legs, lights %d/%d, terrain z to %d", checked, #P.PlotSpots, #H.tunnel - 1, #L.lights, C.MaxLights, T.ZMax))
 '''
 
@@ -129,6 +148,7 @@ local L = C.get()
 assert(C.homesOn() == false, "off")
 assert(C.MaxLights == 30 and T.ZMax == 708, "cap and region unchanged")
 for _, l in L.lights do assert(l.owner ~= "homes" and l.owner ~= "homes_arch", "no room light") end
+for _, pr in L.props do assert(pr.owner ~= "homes_dress", "no room dressing") end
 assert(#L.holes == 4 and not C.homesAreaAt(0, C.CenterZ + 190, 0), "no skylights, no homes area")
 for _, p in L.paths do assert(not string.find(p.id, "homes"), "no homes path") end
 assert(C.caveSd(0, C.CenterZ + 190) < 0 and C.caveSd(27, C.CenterZ + 168) < 0, "no room in the rock")

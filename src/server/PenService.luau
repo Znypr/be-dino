@@ -20,10 +20,10 @@ local PenService = {}
 PenService.RefreshSeconds = 20
 PenService.HeapSeconds = 1
 PenService.PadGap = 8 -- seconds between two collects of one player (Studio 2026-12-10: Touched repeats while standing on the pad)
-PenService.GrassColor = Color3.fromRGB(112, 158, 82) -- pen floor (lead 2026-12-10: bright soft grass, closer to the reference, not neon)
+PenService.GrassColor = Color3.fromRGB(66, 154, 98) -- pen floor: a true green in the cave light (lead 2026-12-11: 112,158,82 read yellow-lime under the warm grade; picked by eye in Studio)
 PenService.SignScale = 2 -- the pen sign board, x the kit board (lead: name about 2x at the frame-01 distance; gate on #770: must read from the walkway's end)
 PenService.SignTurn = 35 -- degrees the pen sign turns toward the walkway's tunnel end
-PenService.GrassEdgeColor = Color3.fromRGB(84, 118, 62) -- the darker, wider rim under the pen grass, so it reads as a grass patch, not a plate
+PenService.GrassEdgeColor = Color3.fromRGB(48, 112, 74) -- the darker, wider rim under the pen grass, so it reads as a grass patch, not a plate
 PenService.DinoSize = 9 -- studs, longest side of a pen dino (real sizes by size word are BD-1443)
 
 function PenService.start(repository: any)
@@ -230,7 +230,7 @@ function PenService.start(repository: any)
                 -- gate on #770: text fills the board and ignores the cave light (LightInfluence 0) so it reads from the walkway's end
                 gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 11, 0 -- low on purpose: TextScaled caps at 100 px, so 11 px/stud lets the name fill the board
                 gui.Parent = board
-                table.insert(signName, signLabel(gui, "", 0.04, 0.5, SignText.name, 3))
+                table.insert(signName, signLabel(gui, "Free pen", 0.04, 0.5, SignText.name, 3))
                 table.insert(signRate, signLabel(gui, "", 0.55, 0.33, SignText.rate, 2))
                 signLabel(gui, "Earns while you're away (up to 4 h)", 0.89, 0.09, SignText.away, 1)
             end
