@@ -476,6 +476,10 @@ return table.freeze({
     -- meets 2-3 Small wild dinos within 25 studs and the arrow points home after the first catch. Shared/WildRareRules.
     -- false = exactly slice 1. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildRareSpawnsEnabled = false,
+    -- BD-1424 (docs/265 s9, gold look fix C): true = a low-poly dino at the Gold tier wears its offline-baked gold texture (shared/GoldTextures,
+    -- generated from tools/gold_bake_images.json) with SmoothPlastic + Reflectance 0.12 and no gloss shell. A species or part with no baked id keeps
+    -- today's Gold look. Needs LowPolyDinos. false = exactly today. Pinned off in the default profile, ON in the playtest profile (docs/157).
+    GoldBakedTexturesEnabled = false,
     -- BD-1448 (docs/261 slice 3, owner 2026-12-10 "use them in the next run to start going for bigger dinos faster"; needs
     -- WildCatchEnabled): true = My Dinos lists caught copies by their size word ("Big 78") and equipping one starts the run at
     -- base x that word: the size number, the tags and the drawn body (word multiplier x growth on the species' own model) follow

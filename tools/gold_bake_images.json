@@ -1,4 +1,68 @@
 {
+ "ankylosaurus": {
+  "Body": "77164743016529",
+  "Head": "128682954282788",
+  "LegBL": "72174571667846",
+  "LegBR": "118632668459913",
+  "LegFL": "78714201091517",
+  "LegFR": "100077860268280",
+  "Tail": "88011019924875"
+ },
+ "archaeopteryx": {
+  "body_geom": "78999672328962",
+  "head_geom": "119979877757824",
+  "left leg_geom": "140065717961352",
+  "left wing_geom": "80249213169997",
+  "right leg_geom": "109376302734840",
+  "right wing_geom": "79300241272349",
+  "tail_geom": "72578377580857"
+ },
+ "baryonyx": {
+  "body_geom": "94936730525084",
+  "head_geom": "82148035026069",
+  "left arm_geom": "70711133542057",
+  "left leg_geom": "112879866699363",
+  "right arm_geom": "129714138357649",
+  "right leg_geom": "74669270253054",
+  "tail_geom": "74856106963530"
+ },
+ "brachiosaurus": {
+  "back left leg_geom": "92194365197403",
+  "back right leg_geom": "80049458895755",
+  "body_geom": "78197398967676",
+  "front left leg_geom": "75429620583727",
+  "front right leg_geom": "131223211067454",
+  "neck and head_geom": "78346413168093",
+  "tail_geom": "89793322942811"
+ },
+ "budgiesaurus": {
+  "Body": "102200600894146",
+  "Head": "92369942203507",
+  "LegL": "123216034500917",
+  "LegR": "104325061536510",
+  "Tail": "102954277740220",
+  "WingL": "101505851671010",
+  "WingR": "136174877439872"
+ },
+ "chickosaurus": {
+  "body_geom": "126213079688811",
+  "head_geom": "119071516032503",
+  "left leg_geom": "89683639119702",
+  "left wing_geom": "140564392651797",
+  "right leg_geom": "124489772341487",
+  "right wing_geom": "101783613799885",
+  "tail feathers_geom": "88069050073257"
+ },
+ "cockatoosaurus": {
+  "body_geom": "111285643287538",
+  "crest_geom": "95729565196637",
+  "head_geom": "136099996532763",
+  "left leg_geom": "101282007220270",
+  "left wing_geom": "94771899921545",
+  "right leg_geom": "127031692585590",
+  "right wing_geom": "106450216677357",
+  "tail_geom": "102807421185780"
+ },
  "compy": {
   "Body": "115253238395794",
   "Head": "72554207347291",
@@ -17,6 +81,53 @@
   "right wing_geom": "126850002828752",
   "tail_geom": "76812590481212"
  },
+ "dodo": {
+  "body_geom": "76729215905383",
+  "head_geom": "139462708011142",
+  "left leg_geom": "105534551570717",
+  "left wing_geom": "123491547909046",
+  "right leg_geom": "112657390450562",
+  "right wing_geom": "117236004783992",
+  "tail feathers_geom": "78866604245160"
+ },
+ "duck": {
+  "body_geom": "133910385720510",
+  "head_geom": "82982792790629",
+  "left leg_geom": "77592190963539",
+  "left wing_geom": "82095502736052",
+  "right leg_geom": "138101166872024",
+  "right wing_geom": "83898883457937",
+  "tail feathers_geom": "102311114365675"
+ },
+ "eaglesaurus": {
+  "beak_geom": "113678677674842",
+  "body_geom": "101042997531059",
+  "head_geom": "118133131042936",
+  "left leg_geom": "114942204459530",
+  "left wing_geom": "120705535531572",
+  "right leg_geom": "81260964765287",
+  "right wing_geom": "111573973095404",
+  "tail_geom": "121312987276615"
+ },
+ "elasmosaurus": {
+  "back left flipper_geom": "120998310337518",
+  "back right flipper_geom": "95717632896980",
+  "body_geom": "96515482223144",
+  "front left flipper_geom": "93640001563874",
+  "front right flipper_geom": "110034912477644",
+  "neck and head_geom": "100445336399136",
+  "tail_geom": "86036486669732"
+ },
+ "foxosaurus": {
+  "body_geom": "85159754701089",
+  "hair_geom": "115433445274754",
+  "head_geom": "116307147816564",
+  "left ear_geom": "115852744936618",
+  "left leg_geom": "104894694882423",
+  "right ear_geom": "90418688896972",
+  "right leg_geom": "95878205658664",
+  "tail_geom": "126264508812684"
+ },
  "gallimimus": {
   "body_geom": "93627847661163",
   "left arm_geom": "139841446911157",
@@ -25,6 +136,14 @@
   "right arm_geom": "112177583433718",
   "right leg_geom": "98784532059999",
   "tail_geom": "93710464809930"
+ },
+ "ichthyosaurus": {
+  "body_geom": "106065998880042",
+  "dorsal fin_geom": "96104956319829",
+  "head_geom": "102391983337022",
+  "left flipper_geom": "135377054678411",
+  "right flipper_geom": "140025733860288",
+  "tail_geom": "72537393473808"
  },
  "microraptor": {
   "Body": "81934943532825",
@@ -35,6 +154,78 @@
   "WingL": "84932893141180",
   "WingR": "95419886518539"
  },
+ "mosasaurus": {
+  "back left flipper_geom": "129788682058699",
+  "back right flipper_geom": "90841575412926",
+  "body_geom": "126120569079797",
+  "front left flipper_geom": "74277386593851",
+  "front right flipper_geom": "119943236843599",
+  "head_geom": "131086479030038",
+  "tail_geom": "118263567827752"
+ },
+ "pachycephalosaurus": {
+  "body_geom": "71724484020032",
+  "head_geom": "74195768171851",
+  "left arm_geom": "89206267119259",
+  "left leg_geom": "117636440403932",
+  "right arm_geom": "107077763544598",
+  "right leg_geom": "137207212742934",
+  "tail_geom": "87864707595221"
+ },
+ "parasaurolophus": {
+  "Body": "76004397871856",
+  "Head": "121309674486310",
+  "LegBL": "87648781008994",
+  "LegBR": "95765279489292",
+  "LegFL": "123202722222476",
+  "LegFR": "79200124626190",
+  "Tail": "137956941863497"
+ },
+ "penguin": {
+  "body_geom": "137818059740205",
+  "head_geom": "75020724256564",
+  "left flipper_geom": "116515104003867",
+  "left foot_geom": "115929120023375",
+  "right flipper_geom": "129321069667336",
+  "right foot_geom": "105156826223642",
+  "tail_geom": "93862097454501"
+ },
+ "pigeon": {
+  "body_geom": "74518169240861",
+  "head_geom": "133857136488847",
+  "left leg_geom": "111884091669978",
+  "left wing_geom": "126947907807794",
+  "right leg_geom": "92854922902152",
+  "right wing_geom": "106114471964528",
+  "tail feathers_geom": "138246763996104"
+ },
+ "plesiosaurus": {
+  "back left flipper_geom": "124060067826418",
+  "back right flipper_geom": "94889718920063",
+  "body_geom": "98074846316917",
+  "front left flipper_geom": "74589684458658",
+  "front right flipper_geom": "85704027461862",
+  "neck and head_geom": "91971721795538",
+  "tail_geom": "110170937312557"
+ },
+ "pteranodon": {
+  "body_geom": "123550970718792",
+  "head_geom": "72793634625941",
+  "left leg_geom": "85609964876637",
+  "left wing_geom": "115880645289388",
+  "right leg_geom": "117570103744133",
+  "right wing_geom": "129302600495999",
+  "tail_geom": "117000068427777"
+ },
+ "quetzalcoatlus": {
+  "body_geom": "134145783588545",
+  "left leg_geom": "95952847803262",
+  "left wing_geom": "102278951398265",
+  "neck and head_geom": "106434099218886",
+  "right leg_geom": "107736458174515",
+  "right wing_geom": "138724328602697",
+  "tail_geom": "134902376119439"
+ },
  "raptor": {
   "[\\\"body\\\"_geom": "109209362099460",
   "\\\"head\\\"_geom": "79152151141182",
@@ -43,5 +234,50 @@
   "\\\"right arm\\\"_geom": "72087611060030",
   "\\\"right leg\\\"]_geom": "121886218467825",
   "\\\"tail\\\"_geom": "88880561477550"
+ },
+ "spinosaurus": {
+  "body_geom": "125881828739378",
+  "head_geom": "128639381736031",
+  "left arm_geom": "139037144595913",
+  "left leg_geom": "89690349144668",
+  "right arm_geom": "134559559212521",
+  "right leg_geom": "73440708061282",
+  "tail_geom": "79924261085362"
+ },
+ "stegosaurus": {
+  "back left leg_geom": "91397640078636",
+  "back right leg_geom": "101255597554095",
+  "body_geom": "96451807191584",
+  "front left leg_geom": "110001097289441",
+  "front right leg_geom": "100744741615675",
+  "head_geom": "119075718176237",
+  "tail_geom": "139973026627004"
+ },
+ "therizinosaurus": {
+  "body_geom": "78892388467681",
+  "head_geom": "90510807976791",
+  "left arm_geom": "120087387775308",
+  "left leg_geom": "116940171606467",
+  "right arm_geom": "74076170461952",
+  "right leg_geom": "103191799970544",
+  "tail_geom": "124686054074098"
+ },
+ "triceratops": {
+  "back left leg_geom": "117886321119896",
+  "back right leg_geom": "94343254036514",
+  "body_geom": "130819780735671",
+  "front left leg_geom": "134888386694440",
+  "front right leg_geom": "119707282319940",
+  "head_geom": "109669782207968",
+  "tail_geom": "106679355336000"
+ },
+ "tyrannosaurus": {
+  "body_geom": "127578745421306",
+  "head_geom": "115025984944030",
+  "left arm_geom": "82849572081609",
+  "left leg_geom": "139899067211161",
+  "right arm_geom": "119939416196857",
+  "right leg_geom": "85221210498344",
+  "tail_geom": "120053385126865"
  }
 }

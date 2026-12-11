@@ -917,3 +917,7 @@ Owner answers to the reference sheets in `docs/evidence/2026-11-14-owner-questio
 ## Pens balance: starter gift, no red line, spot prices (2026-12-11, LEAD decision)
 
 - **LEAD (2026-12-11):** docs/266 s6.1 A and B approved as proposed. A one-time 50-crystal pen starter gift (stored `penStarterPaid`, BD-1450, #795); no red "Your pen is full!" line, the sign keeps "Earns while you're away" and shows a green "More room: N" only when the next spot is affordable (BD-1469, #799). Pen spots cost 5th 100 and 6th 400 (decided); 7th 1,200, 8th 2,500, 9th 5,000, 10th 9,000, 11th 15,000, 12th 25,000 are **PROVISIONAL balance** until playtest numbers (docs/266 s8 slice 5). Crystals only, no Robux. Saves: additive `penStarterPaid` and `penSpots`.
+
+## BD-1424: gold look fix C (offline-baked gold textures)
+
+- **LEAD decision (owner delegated 2026-10-16, 2026-12-11):** all 31 species baked (26 with saturation softened 5%), 219 textures Approved; `GoldBakedTexturesEnabled` off by default, ON in the playtest profile (docs/157 standing rule: test builds carry the newest built features). Gate passed: Studio Play day close, night close and far shots (docs/evidence/2026-12-11-gold-bake 10-12). NOT verified: cave light and a gold dino walking in the world (the lead takes them in its next test-build Studio pass), phone. Overturn: set the playtest rule back to off.
