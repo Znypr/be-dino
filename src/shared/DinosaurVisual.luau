@@ -167,25 +167,9 @@ function Dinosaur.render(character: Model, scale: number, requestedSpeciesId: st
             Color3.fromRGB(25, 37, 31), Vector3.zero, Enum.PartType.Ball)
     end
 
-    if speciesId == "compy" then
-        piece("Body", Vector3.new(2.2, 1.65, 3.1), Vector3.new(0, -0.75, 0.25), palette.primary, nil, Enum.PartType.Ball)
-        piece("Chest", Vector3.new(1.65, 1.15, 1.9), Vector3.new(0, -1.25, -0.65), palette.light, nil, Enum.PartType.Ball)
-        piece("Head", Vector3.new(2.15, 1.55, 1.95), Vector3.new(0, 0.15, -1.85), palette.primary, nil, Enum.PartType.Ball)
-        piece("Snout", Vector3.new(1.75, 0.75, 1.25), Vector3.new(0, -0.10, -3.0), palette.light, nil, Enum.PartType.Ball)
-        piece("Tail", Vector3.new(0.95, 0.95, 3.4), Vector3.new(0, -0.75, 2.85), palette.primary, Vector3.new(-12,0,0))
-        piece("TailTip", Vector3.new(0.48, 0.48, 2.0), Vector3.new(0, -0.15, 5.15), palette.dark, Vector3.new(-20,0,0))
-        for _, side in {-1, 1} do
-            piece("Leg" .. side, Vector3.new(0.68, 1.45, 0.78), Vector3.new(side * 0.78, -2.05, 0.25), palette.dark)
-            piece("Foot" .. side, Vector3.new(0.8, 0.32, 1.45), Vector3.new(side * 0.78, -2.82, -0.10), palette.primary)
-            piece("Arm" .. side, Vector3.new(0.38, 0.44, 0.95), Vector3.new(side * 1.0, -0.72, -1.18), palette.primary, Vector3.new(18,0,side*12))
-            eye(side, 0.92, 0.45, -2.15)
-        end
-        for i = 1, 4 do
-            piece("BackSpike" .. i, Vector3.new(0.30, 0.75, 0.42),
-                Vector3.new(0, 0.22, 0.95 + (i - 1) * 0.68), palette.accent, Vector3.new(0,0,45))
-        end
-        piece("Crest", Vector3.new(0.50, 0.85, 0.75), Vector3.new(0, 1.02, -1.45), palette.accent, Vector3.new(0,0,45))
-    elseif speciesId == "triceratops" then
+    -- BD-1445 (OWNER 2026-12-10, legacy Compy retired): the code-built Compy parts are gone; the Compy is its low-poly V4 model
+    -- (LowPolyDinos.AlwaysOn). This shell is only a last-resort fallback and uses the generic body below.
+    if speciesId == "triceratops" then
         piece("Body", Vector3.new(3.35, 1.95, 3.75), Vector3.new(0, -0.95, 0.35), palette.primary, nil, Enum.PartType.Ball)
         piece("Belly", Vector3.new(2.35, 0.85, 2.7), Vector3.new(0, -1.70, 0.20), palette.light, nil, Enum.PartType.Ball)
         piece("Head", Vector3.new(2.75, 1.75, 2.0), Vector3.new(0, -0.05, -2.0), palette.primary, nil, Enum.PartType.Ball)

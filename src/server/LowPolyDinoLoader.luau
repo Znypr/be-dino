@@ -7,7 +7,7 @@ local Assets = require(ReplicatedStorage.Shared.LowPolyDinoAssets)
 local LowPoly = require(ReplicatedStorage.Shared.LowPolyDinos)
 local Loader = {}
 function Loader.load(): (number, number)
-    if not LowPoly.enabled() then return 0, 0 end
+    if not LowPoly.active() then return 0, 0 end -- BD-1445: with the flag off only the AlwaysOn species (Compy) load
     local folder = ReplicatedStorage:FindFirstChild(LowPoly.FolderName) or Instance.new("Folder")
     folder.Name = LowPoly.FolderName
     folder.Parent = ReplicatedStorage
@@ -43,9 +43,9 @@ function Loader.load(): (number, number)
     -- BD-381: the starter (compy) first, then every other species at once. One after the other took about 25 s, and every menu
     -- preview or world dino built in that window showed the legacy model. The clients also wait for a pending template (LowPoly.pending).
     local running = 0
-    if (Assets :: any).compy then loadOne("compy", (Assets :: any).compy) end
+    if LowPoly.has("compy") then loadOne("compy", (Assets :: any).compy) end
     for speciesId, info in Assets :: any do
-        if speciesId == "compy" then continue end
+        if speciesId == "compy" or not LowPoly.has(speciesId) then continue end
         running += 1
         task.spawn(function()
             loadOne(speciesId, info)

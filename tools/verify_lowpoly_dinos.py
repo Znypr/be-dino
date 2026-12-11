@@ -491,7 +491,9 @@ print("low-poly preview guards passed")
 NPC_BODY = r'''
 local P, R, N = M.Pose, M.Recolor, M.Npc
 assert(N.pick(true, true, true) == "lowpoly")
-assert(N.pick(false, true, true) == "legacy" and N.pick(true, false, true) == "legacy" and N.pick(true, true, false) == "legacy", "fallback to legacy")
+assert(N.pick(false, false, true) == "legacy" and N.pick(true, false, true) == "legacy" and N.pick(true, true, false) == "legacy", "fallback to legacy")
+-- BD-1445: hasAsset = LowPolyDinos.has, true with the flag off only for an AlwaysOn species (the Compy): that one is low-poly on the default line
+assert(N.pick(false, true, true) == "lowpoly" and N.pick(false, true, false) == "legacy", "AlwaysOn species with the flag off")
 for _, sp in {"raptor", "baryonyx", "tyrannosaurus", "spinosaurus", "zzz"} do
   local r, g, b = N.shellColor(sp)
   for _, c in {r, g, b} do assert(c >= 0.05 and c <= 0.4 and c == c, sp .. ": a dark muted shell colour") end

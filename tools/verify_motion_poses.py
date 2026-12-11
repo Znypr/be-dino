@@ -919,7 +919,7 @@ local function boot(opts)
     end
     local Shared = {
         LowPolyPose = Pose,
-        LowPolyDinos = {enabled = function() return opts.enabled ~= false end},
+        LowPolyDinos = {enabled = function() return opts.enabled ~= false end, active = function() return opts.enabled ~= false end},
         UITheme = env.theme,
         EffectAssets = {isSheet = function() return false end, isAdditive = function() return false end, resolve = function() return "x" end, Builtin = {smoke = "smoke"}},
         NpcLowPoly = NpcLowPoly,
@@ -1730,7 +1730,7 @@ MUTANTS = [
     ('animator casts hip rays while rising too (BD-556)', ANIM, 'if rig.inAir and rig.root.AssemblyLinearVelocity.Y > -1 then return 0 end', '', 1),
     ('animator ignores the dip on the touch-down frame that still reads as airborne (BD-556)', ANIM, 'if rig.inAir and rig.root.AssemblyLinearVelocity.Y > -1 then return 0 end', 'if rig.inAir then return 0 end', 1),
     ('animator never learns the settled gap (BD-556)', ANIM, 'if now - rig.gapAt >= 0.25 then', 'if false then', 1),
-    ('animator ignores the flag', ANIM, 'if not LowPoly.enabled() then return end', '', 1),
+    ('animator ignores the flag', ANIM, 'if not LowPoly.active() then return end', '', 1),
     ('rig: the default Animate is never switched off (BD-1217)', ANIM, 'if RIG and not rig.animateOff then', 'if false then', 1),
     ('rig: the authored loops are never used (BD-1217)', ANIM, 'if rigOn and Gait.uses(item.role, rig.class) then', 'if false then', 1),
     ('rig: follow-through ignores turning (BD-1217)', ANIM, 'Gait.turnRate(rig.yaw, yaw, dt)', '0', 1),
