@@ -7,6 +7,8 @@ Runs the REAL src/shared/CodesButtonSpot.luau with the pinned Luau runner:
   * phone canvases (iPhone 844 x 390, small Android 640 x 360) with a timers column under the crystals plate get a clear spot;
   * when no spot is clear the old spot is returned and reported as not clear (never off screen);
   * BD-1454: the phone HUD's PhoneHud_<piece> rects (right tiles, SHOP / DINOS) are blockers too (Studio 844 x 390: Codes sat on the gear).
+  * BD-1461: with every Rect measured at 667 x 375 after the first egg, Codes never lands on a right tile: the open Tasks list
+    (ObjectivesOpenRect) is a soft blocker, dropped in a second pass; MUTANTS.
 And a source scan: GiftsPanel uses the rule only inside the Config.MenusCohesionEnabled block (flag off = the old fixed spot).
 
     python tools/verify_codes_button_spot.py --runner <luau.exe>
@@ -67,6 +69,35 @@ local phone = {
 }
 local onPhone = check("Studio 844x390 phone HUD", 843, 332, phone, true)
 assert(onPhone.x + onPhone.w <= 747.04, "844x390: Codes must stay left of the right tiles (it covered Potions and the gear)")
+-- BD-1461 (Studio QA 2026-12-11, 667 x 375 = canvas 666 x 317, after the first egg): every BeDinoUI Rect attribute as measured. The open Tasks
+-- list (ObjectivesOpenRect, drawn only while tapped open) blocked every spot, so Codes fell back onto PhoneHud_tile3 (Potions).
+local measured = {
+    PhoneHud_tile1 = {574, 9.56, 642, 77.56}, PhoneHud_tile2 = {574, 86.19, 642, 154.19}, PhoneHud_tile3 = {574, 162.81, 642, 230.81},
+    PhoneHud_tile4 = {574, 239.44, 642, 307.44}, PhoneHud_square1 = {291, 230.75, 375, 307.63}, PhoneHudAdminRect = {127, 9.38, 215, 53.38},
+    GoalsRect = {489, 65.3, 658, 109.3}, PhoneHud_crystals = {21.38, 224.38, 166.38, 262.63}, PhoneHudFeedbackRect = {21.38, 9.38, 121.38, 53.38},
+    ObjectivesOpenRect = {278.4, 72, 559, 261}, AdminRect = {136, 261, 256, 309}, FeedbackRect = {8, 261, 128, 309},
+    WalletBlockRect = {1044.5, 8, 1259, 76.35}, TimersRect = {1023.05, 456.5, 1259, 638}, PhoneHud_timers = {446.63, 227, 547.63, 304.63},
+    HudRect = {18, 589.2, 191.25, 642}, NoticeRect = {389.5, 8, 889.5, 33}, RailRect = {14, 178.61, 165.8, 481.39}, BadgeRect = {514.5, 36, 764.5, 60},
+    PhoneHud_banner = {218.75, -23.38, 447.25, 17.88}, PhoneHud_sizePlate = {218.75, 21.63, 447.25, 57.25}, GoalsFoldedRect = {393, 65, 562, 109},
+    PhoneHud_shop = {21.38, 47.38, 173.38, 100.25}, PhoneHud_dinos = {21.38, 112.63, 173.38, 165.5}, PhoneHud_eggs = {21.38, 269.38, 166.38, 307.63},
+    ChipRect = {204.27, 173, 444.27, 221}, PhoneHud_admin = {127, 9.38, 215, 53.38}, PhoneHud_tellUs = {21.38, 9.38, 121.38, 53.38},
+    ActionRect = {538.85, 588.5, 740.15, 638}, ObjectivesRect = {278.4, 72, 485, 116}, ToastLaneRect = {223.13, 187, 442.88, 227},
+}
+local all, hard, tiles = {}, {}, {}
+for name, v in measured do
+    assert(Spot.isBlockerName(name), name .. " is a blocker")
+    local r = {x = v[1], y = v[2], w = v[3] - v[1], h = v[4] - v[2]}
+    table.insert(all, r)
+    if not Spot.isSoftBlockerName(name) then table.insert(hard, r) end
+    if string.find(name, "PhoneHud_tile", 1, true) then table.insert(tiles, r) end
+end
+assert(Spot.isSoftBlockerName("ObjectivesOpenRect") and not Spot.isSoftBlockerName("ObjectivesRect") and not Spot.isSoftBlockerName("PhoneHud_tile3"), "only the open Tasks list is soft")
+local spot = Spot.place({x = 666 - 128, y = 162, w = 110, h = 44}, all, 666, 317, hard)
+for _, t in tiles do assert(not overlaps(spot, t), "667x375: Codes on a right tile (a Potions tap opened Codes)") end
+for _, b in hard do assert(not overlaps(spot, b), "667x375: Codes on an always-shown HUD piece") end
+assert(spot.x >= 0 and spot.y >= 0 and spot.x + spot.w <= 666 and spot.y + spot.h <= 317, "667x375: Codes on the canvas")
+local same = Spot.place({x = 300, y = 10, w = 110, h = 44}, {{x = 0, y = 0, w = 50, h = 50}}, 666, 317, {})
+assert(same.x == 300 and same.y == 10, "a clear default stays")
 print("CodesButtonSpot passed")
 '''
 
@@ -80,6 +111,24 @@ def scan():
     # BD-1454: the blocker list and the re-place trigger both take the PhoneHud_<piece> rects (the Studio bug: only "...Rect" names counted)
     assert src.count("Spot.isBlockerName(name)") == 2, "GiftsPanel must use Spot.isBlockerName for the blockers AND the AttributeChanged re-place"
     assert 'if string.sub(name, -4) == "Rect" then' not in block, "the old Rect-only blocker filter is back (Codes sits on the right tiles)"
+    # BD-1461: the hard list (no soft blockers) goes to Spot.place
+    assert 'if not Spot.isSoftBlockerName(name) then table.insert(hard, r) end' in block and 'size.X, size.Y, hard)' in block, \
+        "GiftsPanel must pass the hard blockers (Codes fell onto the Potions tile at 667 x 375)"
+
+
+MUTANTS = {  # BD-1461, applied to src/shared/CodesButtonSpot.luau
+    'no second pass: Codes back on the tile': ('        local second = search(default, hard, width, height)\n        if second then return second, false end\n', ''),
+    'the open Tasks list is hard again': ('Spot.SoftBlockers = {ObjectivesOpenRect = true}', 'Spot.SoftBlockers = {}'),
+    'every piece is soft': ('return typeof(name) == "string" and Spot.SoftBlockers[name] == true', 'return typeof(name) == "string"'),
+}
+
+
+def run(runner, module):
+    script = "local Spot = (function()\n" + module + "\nend)()\n" + BODY
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "codes_button_spot.luau"
+        path.write_text(script, encoding="utf-8")
+        return subprocess.run([runner, str(path)], capture_output=True, text=True)
 
 
 if __name__ == "__main__":
@@ -88,11 +137,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
     scan()
     module = (ROOT / "src/shared/CodesButtonSpot.luau").read_text(encoding="utf-8")
-    script = "local Spot = (function()\n" + module + "\nend)()\n" + BODY
-    with tempfile.TemporaryDirectory() as d:
-        path = Path(d) / "codes_button_spot.luau"
-        path.write_text(script, encoding="utf-8")
-        result = subprocess.run([args.runner, str(path)], capture_output=True, text=True)
-        print(result.stdout, end="")
-        print(result.stderr, end="")
+    result = run(args.runner, module)
+    print(result.stdout, end="")
+    print(result.stderr, end="")
+    if result.returncode:
         raise SystemExit(result.returncode)
+    for name, (old, new) in MUTANTS.items():
+        assert old in module, "mutant target missing: " + name
+        if run(args.runner, module.replace(old, new, 1)).returncode == 0:
+            raise SystemExit("MUTANT SURVIVED: " + name)
+    print("CodesButtonSpot: %d mutants caught" % len(MUTANTS))
