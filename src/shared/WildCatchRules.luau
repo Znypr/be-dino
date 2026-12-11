@@ -245,13 +245,182 @@ function R.keepsOnEnd(reason: any): boolean
 end
 
 -- What settlement credits: a clean copy of the bag (at most CarryMax, valid words and species only), or nothing.
-function R.settlementList(list: any, reason: any): {any}
+-- traits (BD-1465, only with Config.WildCatchTraitsEnabled): {genesValid = EggGenetics.valid}; each kept dino then also carries its checked
+-- traits (R.cleanTraits). nil = slice 1 exactly: the same three fields, nothing else.
+function R.settlementList(list: any, reason: any, traits: any): {any}
     local out = {}
     if not R.keepsOnEnd(reason) or typeof(list) ~= "table" then return out end
     for _, c in list do
         if #out >= C.CarryMax then break end
         if typeof(c) == "table" and typeof(c.speciesId) == "string" and #c.speciesId > 0 and #c.speciesId <= 40 and R.validWord(c.sizeTag) then
-            table.insert(out, {speciesId = c.speciesId, sizeTag = c.sizeTag, n = #out + 1})
+            local kept = {speciesId = c.speciesId, sizeTag = c.sizeTag, n = #out + 1}
+            if typeof(traits) == "table" then
+                local t = R.cleanTraits(c, traits.genesValid)
+                kept.stage, kept.shiny, kept.mutationId, kept.genes = t.stage, t.shiny, t.mutationId, t.genes
+            end
+            table.insert(out, kept)
+        end
+    end
+    return out
+end
+
+-- ---------------------------------------------------------------- BD-1465 slice 5a: wild traits, featured spawns, weather boost
+-- docs/261 slice 5a + s3.3, behind Config.WildCatchTraitsEnabled (WildCatchService, WildTagClient, ProfileEggs settlement). Every chance
+-- is PROVISIONAL (slice 7 retunes). Pure: the caller passes every uniform u in [0, 1) and every table it needs (ProgressionConfig.Weather,
+-- BiomeRotation.Featured, EggGenetics.valid), so tools/verify_wild_traits.py drives every branch deterministically.
+R.TraitChance = table.freeze({
+    shiny = 0.006, -- = Config.ShinyChance; no weather gate for wild dinos (s3.3)
+    gold = 0.01, emerald = 0.0025, diamond = 0.0005, -- OWNER D3: a REAL fusion stage, credited to collection gold/emerald/diamond
+    biomeMutation = 0.03, -- the biome's own mutation (BiomeMutation below)
+})
+R.Stages = {"diamond", "emerald", "gold"} -- rarest first (one roll decides the stage)
+-- The biome's mutation (s3.3): volcanic Ember, conifer Frost, marsh Dewdrop, badlands Seismic. Meadow and fern have none.
+R.BiomeMutation = {volcanic = "ember", conifer = "frost", marsh = "dewdrop", badlands = "seismic"}
+-- = MutationLook.Order (tools/verify_wild_traits.py checks it never drifts); the only mutation ids settlement accepts.
+R.MutationIds = {"dewdrop", "charged", "frost", "seismic", "ember", "aurora", "bloodmoon"}
+-- LEAD 2026-12-11 (docs/261 slice 5a point 4): with BiomeRotationEnabled the whole island is one rotation biome; its word row (s2.4) and
+-- biome mutation come from this map. meadow -> fern (the gentle all-round row: the whole-island meadow must not be Tiny/Small only),
+-- jungle -> marsh (wet: Dewdrop), desert -> badlands (Seismic), tundra -> conifer (Frost), volcano -> volcanic (Ember).
+-- The start meadow (NpcPredatorRules safe zone) keeps the harmless meadow row in every biome.
+R.RotationRow = {meadow = "fern", jungle = "marsh", desert = "badlands", tundra = "conifer", volcano = "volcanic"}
+R.FeaturedWeight = 2 -- PROVISIONAL: a featured species is x2 as likely inside its rarity tier (= BiomeFeatured.Multiplier)
+R.WeatherBoost = 2 -- PROVISIONAL: during a weather event the Rare-and-up rarity weights double ...
+R.RareFrom = 3 -- ... = weight index 3 and up (Rare, Epic, Legendary, Mythic, Secret); Common + Uncommon shrink to keep 100 %
+-- The one word on the tag's trait line (docs/72: one word), highest first: Diamond > Emerald > Gold > Shiny > mutation.
+R.TraitNames = {diamond = "Diamond", emerald = "Emerald", gold = "Gold", shiny = "Shiny", dewdrop = "Dewdrop", charged = "Charged",
+    frost = "Frost", seismic = "Seismic", ember = "Ember", aurora = "Aurora", bloodmoon = "Blood Moon"}
+-- Existing uploaded icons (AssetSlots / Theme.ImageIds names): fusion tier badges, mutation badges, the star for Shiny.
+R.TraitIcons = {diamond = "tier_diamond", emerald = "tier_emerald", gold = "tier_gold", shiny = "notify_star", dewdrop = "mutation_dewdrop",
+    charged = "mutation_charged", frost = "mutation_frost", seismic = "mutation_seismic", ember = "mutation_ember", aurora = "mutation_aurora",
+    bloodmoon = "mutation_bloodmoon"}
+
+local function validMutation(id: any): boolean
+    return typeof(id) == "string" and table.find(R.MutationIds, id) ~= nil
+end
+R.validMutation = validMutation
+
+local function validStage(stage: any): boolean
+    return typeof(stage) == "string" and table.find(R.Stages, stage) ~= nil
+end
+R.validStage = validStage
+
+-- The word row a spawn uses: the start meadow is always "meadow"; with rotation on (rotationBiome = the CurrentBiome attribute) the mapped row;
+-- else the BiomeMap region (slice 1).
+function R.wordBiome(region: any, rotationBiome: any, inSafe: any): string
+    if inSafe == true then return "meadow" end
+    local mapped = if typeof(rotationBiome) == "string" then R.RotationRow[rotationBiome] else nil
+    if mapped then return mapped end
+    return if typeof(region) == "string" and R.BiomeWords[region] then region else "fern"
+end
+
+-- A weather event is active while the WeatherId attribute is a real id other than "clear".
+function R.weatherActive(weatherId: any): boolean
+    return typeof(weatherId) == "string" and weatherId ~= "" and weatherId ~= "clear"
+end
+
+-- The active weather's mutation and its own chance (ProgressionConfig.Weather rows {id, mutation, chance}); nil when clear / unknown.
+function R.weatherMutation(weatherId: any, rows: any): (string?, number)
+    if not R.weatherActive(weatherId) or typeof(rows) ~= "table" then return nil, 0 end
+    for _, row in rows do
+        if typeof(row) == "table" and row.id == weatherId and validMutation(row.mutation) and finite(row.chance) then
+            return row.mutation, math.clamp(row.chance, 0, 1)
+        end
+    end
+    return nil, 0
+end
+
+-- Weather boost (s3.3 / slice 5a point 5): a NEW list with every weight from RareFrom up doubled and the lower ones scaled down so the
+-- total is unchanged. Not active (or nothing left to shrink) = an unchanged copy.
+function R.boostWeights(weights: {number}, active: any): {number}
+    local out = table.clone(weights)
+    if active ~= true then return out end
+    local total, rare = 0, 0
+    for i, w in weights do
+        total += w
+        if i >= R.RareFrom then rare += w end
+    end
+    local low, lowLeft = total - rare, total - rare * R.WeatherBoost
+    if low <= 0 or lowLeft <= 0 then return out end
+    for i, w in weights do
+        out[i] = if i >= R.RareFrom then w * R.WeatherBoost else w * lowLeft / low
+    end
+    return out
+end
+
+-- One species from its rarity tier's pool; a species on `featured` (BiomeRotation.Featured[biome], nil = none) is FeaturedWeight x as likely.
+function R.pickSpecies(pool: {string}, featured: any, u: any): string?
+    if #pool == 0 then return nil end
+    local weights = {}
+    for i, id in pool do
+        weights[i] = if typeof(featured) == "table" and table.find(featured, id) ~= nil then R.FeaturedWeight else 1
+    end
+    return pool[R.pickWeighted(weights, u)] -- (defined further down, with the spawn rolls)
+end
+
+-- The stage of one spawn (one roll, rarest first): "diamond" / "emerald" / "gold", or nil (a plain dino).
+function R.rollStage(u: any): string?
+    local x = if finite(u) then u :: number else 1
+    local edge = 0
+    for _, stage in R.Stages do
+        edge += (R.TraitChance :: any)[stage]
+        if x < edge then return stage end
+    end
+    return nil
+end
+
+-- The mutation of one spawn: the weather's at its own chance first, else the biome's at TraitChance.biomeMutation, else nil.
+function R.rollMutation(uWeather: any, uBiome: any, weatherMutation: any, weatherChance: any, row: any): string?
+    if validMutation(weatherMutation) and finite(uWeather) and finite(weatherChance) and (uWeather :: number) < (weatherChance :: number) then
+        return weatherMutation
+    end
+    local own = if typeof(row) == "string" then R.BiomeMutation[row] else nil
+    if own and finite(uBiome) and (uBiome :: number) < R.TraitChance.biomeMutation then return own end
+    return nil
+end
+
+-- All traits of one spawn. u = {stage, shiny, weather, biome} uniforms; ctx = {row (the word row), weatherMutation, weatherChance}.
+-- LEAD: a Gold/Emerald/Diamond dino has no mutation (MutationLook: fused tiers never get a mutation tint; the grouped gold/emerald/diamond
+-- counters hold no mutation). Shiny is independent of everything (looks only).
+function R.rollTraits(u: any, ctx: any): {stage: string?, shiny: boolean, mutationId: string?}
+    local uu = if typeof(u) == "table" then u else {}
+    local c = if typeof(ctx) == "table" then ctx else {}
+    local stage = R.rollStage(uu.stage)
+    local shiny = finite(uu.shiny) and (uu.shiny :: number) < R.TraitChance.shiny
+    local mutation = if stage then nil else R.rollMutation(uu.weather, uu.biome, c.weatherMutation, c.weatherChance, c.row)
+    return {stage = stage, shiny = shiny, mutationId = mutation}
+end
+
+-- The one trait the tag shows (priority Diamond > Emerald > Gold > Shiny > mutation), or nil for a plain dino.
+function R.tagTrait(traits: any): string?
+    if typeof(traits) ~= "table" then return nil end
+    if validStage(traits.stage) then return traits.stage end
+    if traits.shiny == true then return "shiny" end
+    if validMutation(traits.mutationId) then return traits.mutationId end
+    return nil
+end
+
+local GENE_KEYS = {conditionId = "string", hatchSuccess = "boolean", primaryColorId = "string", secondaryColorId = "string", blend = "number", patternId = "string"}
+-- Never trust shapes (settlement): a checked copy of a carried dino's traits. Unknown stage / mutation dropped; shiny only when exactly true;
+-- genes = a fresh table of the known gene keys only (short strings, finite blend), kept only when genesValid (EggGenetics.valid) accepts it.
+function R.cleanTraits(c: any, genesValid: any): {stage: string?, shiny: boolean?, mutationId: string?, genes: any?}
+    local out = {}
+    if typeof(c) ~= "table" then return out end
+    if validStage(c.stage) then out.stage = c.stage end
+    if c.shiny == true then out.shiny = true end
+    if validMutation(c.mutationId) and out.stage == nil then out.mutationId = c.mutationId end
+    local g = c.genes
+    if typeof(g) == "table" and getmetatable(g) == nil and typeof(genesValid) == "function" then
+        local copy, ok = {}, true
+        for key, kind in GENE_KEYS do
+            local v = rawget(g, key)
+            if v ~= nil then
+                if typeof(v) ~= kind or (kind == "string" and #(v :: string) > 40) or (kind == "number" and not finite(v)) then ok = false break end
+                copy[key] = v
+            end
+        end
+        if ok then
+            local valid = pcall(function() ok = genesValid(copy) == true end)
+            if valid and ok then out.genes = copy end
         end
     end
     return out
@@ -324,9 +493,11 @@ local function pickWeighted(weights: {number}, u: any): number
     end
     return #weights
 end
+R.pickWeighted = pickWeighted
 
-function R.rollTier(u: any): number
-    return pickWeighted(R.TierWeights, u)
+-- weights (BD-1465, optional): the tier weights to roll with (R.boostWeights during weather); nil = R.TierWeights exactly as before.
+function R.rollTier(u: any, weights: any): number
+    return pickWeighted(if typeof(weights) == "table" then weights else R.TierWeights, u)
 end
 
 -- The word for one spawn: the biome row, restricted to words at or above the tier's minimum (re-roll inside the row);

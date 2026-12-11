@@ -483,6 +483,13 @@ return table.freeze({
     -- equip clears it. Additive profile field equippedSizeTag; old saves (no field) keep exactly today's size (Normal, BIG = Big).
     -- false = exactly slice 2. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildCatchEquipSizeEnabled = false,
+    -- BD-1465 (docs/261 slice 5a; needs WildCatchEnabled): true = every wild dino rolls traits (Shiny 0.6 %, Gold 1 % / Emerald 0.25 % /
+    -- Diamond 0.05 %, the weather's mutation at its own chance, the biome's at 3 %, egg genes), shows them (body look + one trait word on
+    -- its tag) and a caught one keeps them (a stage catch credits collection gold/emerald/diamond; the identity keeps the additive field
+    -- wildTraits); featured species x2 inside their tier (with BiomeFeaturedEnabled); the rotation biome picks the word row (with
+    -- BiomeRotationEnabled); a weather event doubles the Rare-and-up spawn weights. Shared/WildCatchRules, tools/verify_wild_traits.py.
+    -- false = exactly slice 3. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildCatchTraitsEnabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,
