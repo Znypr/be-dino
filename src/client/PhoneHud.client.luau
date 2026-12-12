@@ -623,7 +623,8 @@ local function layout()
     -- left word buttons: ONE TextSize for both words, the largest that fits the narrower word box (measured with TextService, v5)
     do
         local r = lay.left[1]
-        local pad = L.Spec.left.pad * u
+        local fh = math.min(r.face or r.h, r.h) -- BD-1486: the drawn face of a phone hub's Shop / Index
+        local pad = if fh < r.h then math.floor(fh * 0.2) else L.Spec.left.pad * u
         local room = r.w - r.icon - pad * 2 - u
         local size = T.leftWord
         local floor = if lay.touch then L.PhoneFloor else L.MinText
@@ -642,10 +643,13 @@ local function layout()
         put(o, r)
         if not HudV3 then toy(o, r, lay.buttonStroke, 0.29) end -- BD-1479: the kit face keeps its own outline and corner
         if lay.leftWords then (o.word :: TextLabel).Text = lay.leftWords[i] end
-        local pad = L.Spec.left.pad * u
-        inner(o.holder :: Frame, {x = pad, y = (r.h - r.icon) / 2, w = r.icon, h = r.icon})
+        -- BD-1486: a phone hub draws a smaller face (r.face px) centred in the 44 px tap row; the button keeps the whole row as its tap area
+        local fh = math.min(r.face or r.h, r.h)
+        o.face.Position, o.face.Size = UDim2.fromOffset(0, math.floor((r.h - fh) / 2)), UDim2.new(1, 0, 0, fh)
+        local pad = if fh < r.h then math.floor(fh * 0.2) else L.Spec.left.pad * u
+        inner(o.holder :: Frame, {x = pad, y = (fh - r.icon) / 2, w = r.icon, h = r.icon})
         local w = o.word :: TextLabel
-        inner(w, {x = pad + r.icon + u, y = -r.h * 0.05, w = r.w - r.icon - pad * 2 - u, h = r.h}) -- right after the icon, a hair high (the lip)
+        inner(w, {x = pad + r.icon + u, y = -fh * 0.05, w = r.w - r.icon - pad * 2 - u, h = fh}) -- right after the icon, a hair high (the lip)
         w.TextSize, w.TextXAlignment = T.leftWord, Enum.TextXAlignment.Left
     end
     -- right tiles (hidden ones keep their last spot: they are not shown)

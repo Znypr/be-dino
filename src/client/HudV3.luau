@@ -94,7 +94,7 @@ local function refreshHotbar()
     for i = 1, #Rules.Keys do drawSlot(i) end
 end
 local function rideSlot(i: number)
-    if inRun or Inventory.isOpen() then return end
+    if inRun then return end -- BD-1486: the hotbar stays in sight and usable while the Dinos panel is open (Ride a Dino 01)
     local e = picks[i]
     if e and e.key ~= ui.equipped then Inventory.ride(e) end
 end
@@ -200,10 +200,18 @@ function M.layout(newLay: any, running: boolean)
     local sw = h3.switch
     local r = h3.toggle
     ui.switch.Size = UDim2.fromOffset(sw.w, sw.h)
-    ui.switch.Position = UDim2.fromOffset(r.w - sw.w - 6, math.floor((r.h - sw.h) / 2))
     local knob = ui.switch:FindFirstChild("Knob") :: Frame?
     if knob then knob.Size = UDim2.fromOffset(sw.h - 6, sw.h - 6) end
-    ui.musicWord.Position, ui.musicWord.Size = UDim2.fromOffset(8, 0), UDim2.fromOffset(r.w - sw.w - 18, r.h)
+    if h3.toggleLabelAbove then -- BD-1486 a phone hub: Steal an Egg's "Slow Mode" (the word over a small switch, one narrow box)
+        local wordH = math.ceil(t.toggle * 1.15)
+        ui.musicWord.TextXAlignment = Enum.TextXAlignment.Center
+        ui.musicWord.Position, ui.musicWord.Size = UDim2.fromOffset(2, 1), UDim2.fromOffset(r.w - 4, wordH)
+        ui.switch.Position = UDim2.fromOffset(math.floor((r.w - sw.w) / 2), math.min(r.h - sw.h - 3, wordH + 2))
+    else
+        ui.musicWord.TextXAlignment = Enum.TextXAlignment.Left
+        ui.switch.Position = UDim2.fromOffset(r.w - sw.w - 6, math.floor((r.h - sw.h) / 2))
+        ui.musicWord.Position, ui.musicWord.Size = UDim2.fromOffset(8, 0), UDim2.fromOffset(r.w - sw.w - 18, r.h)
+    end
     K.size(ui.musicWord, t.toggle)
     paintMusic()
     for i, s in ui.slots do
@@ -242,6 +250,12 @@ function M.layout(newLay: any, running: boolean)
         local p = item.rect
         ctx.gui:SetAttribute("PhoneHud_hud3_" .. item.name, Rect.new(p.x, p.y, p.x + p.w, p.y + p.h))
     end
+    -- BD-1486 (c, d): the goals pill's room and its open sheet's room (client/ObjectivesPanel places the ONE kit pill there); nil in a run
+    local function asRect(b: any): Rect? return if b then Rect.new(b.x, b.y, b.x + b.w, b.y + b.h) else nil end
+    ctx.gui:SetAttribute("HudV3TasksRoom", asRect(h3.tasksRoom))
+    ctx.gui:SetAttribute("HudV3SheetRoom", asRect(h3.sheetRoom))
+    -- BD-1486 (b): the Dinos panel opens in the room the HUD leaves (the stat rows, the hotbar and the timers stay in sight)
+    Inventory.setRoom(Rules.panelRoom(lay))
     M.tick()
     return lay
 end

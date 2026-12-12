@@ -40,7 +40,8 @@ def read(path):
 
 LUAU = r'''
 local fails = {}
-local function check(ok, what) if not ok then table.insert(fails, what) end end
+local seenFail = {}
+local function check(ok, what) if not ok and not seenFail[what] then seenFail[what] = true table.insert(fails, what) end end
 -- ---------------------------------------------------------------- the HUD layout
 for _, c in Canvases do
     local W, H, inset, touch = c[1], c[2], c[3], c[4]
@@ -68,7 +69,54 @@ for _, c in Canvases do
                     if touch then check(string.sub(h3.mode, 1, 7) == "stacked", tag .. ": a phone stacks Shop over Index left-middle (" .. h3.mode .. ")") end
                     if touch then check(lay.chips.tellUs.x > W / 2, tag .. ": the chips sit in the top-right corner") end
                     if not touch then check(h3.mode == "stacked",tag .. ": a desktop stacks Shop over Index over the switch (" .. h3.mode .. ")") end
-                    check(h3.toggle.y >= index.y or (h3.mode == "stacked2" and h3.toggle.x >= shop.x + shop.w), tag .. ": the Music switch follows Index (a phone: beside Shop)")
+                    check(h3.toggle.y >= index.y or (h3.mode == "stacked2" and h3.toggle.x >= shop.x + shop.w)
+                        or (h3.mode == "stackedChips" and h3.toggle.y + h3.toggle.h <= h3.chipBottom and h3.toggle.x >= h3.columnRight), tag .. ": the Music switch follows Index (a short phone: in the top-right chip row)")
+                    -- BD-1486 (a): a phone's left column = Steal an Egg 20 proportions (<= 1/5 of the width), Shop / Index drawn about half
+                    if touch then
+                        check(h3.columnRight <= W * 0.2 + 0.5, tag .. ": the phone left column ends at " .. h3.columnRight .. " (> 1/5 of " .. W .. ")")
+                        for _, r in {lay.sizeCounter, lay.crystals, h3.plusSize, h3.plusCrystals, shop, index} do
+                            check(r.x + r.w <= W * 0.2 + 0.5, tag .. ": a left-column piece reaches past 1/5 of the width")
+                        end
+                        if h3.mode == "stacked" then check(h3.gear.x + h3.gear.w <= W * 0.2 + 0.5, tag .. ": the Music row reaches past 1/5 of the width") end
+                        check(shop.face ~= nil and shop.face <= 32 and shop.w <= 100 and shop.w * shop.face <= 3000, tag .. ": Shop / Index drawn about half their BD-1479 size (" .. shop.w .. " x " .. tostring(shop.face) .. ")")
+                        check(shop.h >= 44 and index.h >= 44 and h3.toggle.h >= 44 and h3.gear.h >= 44, tag .. ": the left column taps stay 44 px")
+                        check(h3.toggleLabelAbove and h3.switch.h + math.ceil(lay.text.toggle * 1.15) + 4 <= h3.toggle.h, tag .. ": the Music word sits above its switch")
+                    end
+                    -- BD-1486 (b): the Dinos panel leaves the stat rows, the hotbar and the timers in sight (Ride a Dino 01)
+                    local room = R.panelRoom(lay)
+                    check(room ~= nil, tag .. ": a hub has a panel room")
+                    local PR = R.panel(W, H, touch, room)
+                    for _, pr in R.panelProblems(PR, W, H) do check(false, tag .. ": the panel in its room: " .. pr) end
+                    local covers = {PR.panel, PR.tabs[1], PR.tabs[2]}
+                    local kept = {{"the size row", lay.sizeCounter}, {"the crystals row", lay.crystals}, {"the size +", h3.plusSize}, {"the crystals +", h3.plusCrystals},
+                        {"the hotbar", h3.hotbarRow}, {"the timers", h3.timers}}
+                    if touch then table.insert(kept, {"the jump button", lay.jump}) end
+                    for _, k in kept do
+                        for _, c in covers do check(not L.overlaps(k[2], c), tag .. ": the Dinos panel covers " .. k[1]) end
+                    end
+                    for _, c in covers do check(c.x >= room.x - 0.5 and c.y >= room.y - 0.5 and c.x + c.w <= room.x + room.w + 0.5 and c.y + c.h <= room.y + room.h + 0.5, tag .. ": the panel stays in its room") end
+                    -- BD-1486 (c, d): the ONE goals pill shows every task name whole and touches nothing; the open sheet stays off the hotbar / timers
+                    local tr = h3.tasksRoom
+                    check(tr ~= nil and tr.w > 0, tag .. ": a hub has a goals room")
+                    local size = if touch then R.PillText.touch else R.PillText.desktop
+                    local others = R.pieces(lay)
+                    for _, name in TaskNames do
+                        for _, has in {{chip = true, chevron = true, arrow = true}, {chip = true, chevron = true, star = true}, {chip = true}} do
+                            local content = R.pillContent(Obj.textWidth(name, size), has)
+                            local pill = R.tasksPill(tr, content)
+                            check(R.pillFits(pill, content), tag .. ": the goals pill cuts '" .. name .. "'")
+                            local hl = Obj.headerLayout(pill.w, {chevron = has.chevron, arrow = has.arrow, star = has.star, chip = has.chip, open = false})
+                            check(Obj.fitWords(name, hl.titleW, size) == name, tag .. ": '" .. name .. "' would end in ... (title " .. math.floor(hl.titleW) .. " px)")
+                            local sheet = R.tasksSheet(h3.sheetRoom, pill)
+                            check(sheet.w >= 190, tag .. ": the open Tasks sheet is only " .. sheet.w .. " px wide")
+                            check(sheet.h >= R.Spec.tasks.minSheet, tag .. ": the open Tasks sheet is " .. sheet.h .. " px (< header + a row)")
+                            for _, o in others do
+                                check(not L.overlaps(pill, o.rect), tag .. ": the goals pill overlaps " .. o.name)
+                                check(not L.overlaps(sheet, o.rect), tag .. ": the open Tasks sheet overlaps " .. o.name)
+                            end
+                            check(not L.overlaps(sheet, h3.hotbarRow), tag .. ": the open Tasks sheet covers the hotbar")
+                        end
+                    end
                     check(#h3.hotbar == 5, tag .. ": five hub slots")
                     for i, r in h3.hotbar do
                         check(r.w == r.h and r.y == h3.hotbar[1].y, tag .. ": hub slot " .. i .. " square, in the row")
@@ -225,7 +273,17 @@ MUTANTS = {
     'phone pair under the thumb': ('limit = th0.y - u', 'limit = H'),
     'small phone plus': ('local plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'local plus = math.floor(row * S.plus.share + 0.5)'),
     'tight plus rows': ('local pitch = math.max(row, plus) + gapR', 'local pitch = row + gapR'),
-    'shop over the thumbstick': ('    elseif y0 + 2 * (bh + gap) + th <= limit then', '    elseif true then'),
+    'shop over the thumbstick': ('        if index.y + bh + gap + th <= limit then', '        if true then'),
+    # BD-1486
+    'wide phone column': ('phone = {share = 0.2,', 'phone = {share = 0.3,'),
+    'full-size phone faces': ('local face = if phoneHub then P.face else bh', 'local face = bh'),
+    'music word beside the switch': ('    if phoneHub then -- Steal an Egg\'s "Slow Mode"', '    if false then -- '),
+    'panel ignores the HUD room': ('    if typeof(room) == "table" then\n        pw = math.min', '    if false then\n        pw = math.min'),
+    'goals pill cut short': ('local w = math.min(math.ceil(content), room.w)', 'local w = math.min(math.ceil(content) - 40, room.w)'),
+    'rooms ignore the hotbar and timers': ('if b and b.w > 0 and b.h > 0 and L.overlaps(box, b) then', 'if false then'),
+    'tasks sheet over the potion timers': ('if pt.h > 0 then pt else nil, if touch then lay.jump else nil}, TS.minSheet', 'nil, if touch then lay.jump else nil}, TS.minSheet'),
+    'goals pill on the chips': ('local top = h3.chipBottom + TS.gap', 'local top = TS.gap'),
+    'goals pill on the egg column': ('        for _, r in lay.tiles do right = math.min(right, r.x - TS.gap) end\n', ''),
     'small phone buttons': ('if touch then bh = target end', 'if touch then bh = 36 end'),
     'potion timers stay': ('            pt.y = top - u - pt.h\n', '            break\n'),
     'hotbar on the timers': ('local right = if touch then math.min(jump.x, tx) - u else tx - u', 'local right = if touch then jump.x - u else W'),
@@ -252,13 +310,16 @@ def module(name, body):
 
 def script(rules=None, tokens=None):
     parts = []
-    for name in ('WildCatchRules', 'PenRules', 'PhoneHudLayout', 'ShopCardState'):
+    for name in ('WildCatchRules', 'PenRules', 'PhoneHudLayout', 'ShopCardState', 'ObjectivePanelRules'):
         parts.append(module(name, read('src/shared/%s.luau' % name)))
     parts.append(module('UiTokens', tokens if tokens is not None else read('src/shared/UiTokens.luau')))
     parts.append(module('HudV3Rules', rules if rules is not None else read('src/shared/HudV3Rules.luau')))
     canv = '{' + ','.join('{%d,%d,%d,%s}' % (w, h, i, 'true' if t else 'false') for w, h, i, t in CANVASES) + '}'
     parts.append('local R, L, Pen, Tok = MOD_HudV3Rules, MOD_PhoneHudLayout, MOD_PenRules, MOD_UiTokens\n')
     parts.append('local Canvases = %s\n' % canv)
+    # BD-1486 (d): every task name of the catalogue must show whole in the goals pill
+    names = re.findall(r'name = "([^"]+)"', read('src/shared/ObjectiveConfig.luau'))
+    parts.append('local Obj = MOD_ObjectivePanelRules\nlocal TaskNames = {%s}\n' % ', '.join('"%s"' % n for n in names))
     parts.append(LUAU)
     return ''.join(parts)
 
@@ -322,6 +383,20 @@ SOURCE_GUARDS += [
     ('src/client/DinoIndexPanels.luau', 'Panels.loadAll = loadAll', 'the inventory shares the My dinos copy list'),
     ('src/client/DinoIndexPanels.luau', 'if (Config :: any).HudV3InventoryEnabled == true and Panels.openInventory then', 'ONE inventory: the Index species page points to the Dinos panel'),
     ('src/client/ShopScreens.luau', 'function Shop.openPage(', 'ShopScreens opens a shop page for the +'),
+    # BD-1486 (a) the phone faces, (b) the HUD stays behind the Dinos panel, (c, d) the ONE goals pill and its sheet
+    ('src/client/PhoneHud.client.luau', 'local fh = math.min(r.face or r.h, r.h)', 'Shop / Index draw their smaller phone face in the 44 px row'),
+    ('src/client/HudV3.luau', 'Inventory.setRoom(Rules.panelRoom(lay))', 'the Dinos panel opens in the room the HUD leaves'),
+    ('src/client/HudV3.luau', 'ctx.gui:SetAttribute("HudV3TasksRoom", asRect(h3.tasksRoom))', 'HudV3 publishes the goals pill room'),
+    ('src/client/HudV3.luau', 'ctx.gui:SetAttribute("HudV3SheetRoom", asRect(h3.sheetRoom))', 'HudV3 publishes the Tasks sheet room'),
+    ('src/client/DinosInventory.luau', 'Rules.panel(size.X, size.Y, touchMode(), room)', 'the panel stays in its HUD room'),
+    ('src/client/DinosInventory.luau', 'MenuManager.acquire(beDino, "dinos", {p.panel, p.tabs[1], p.tabs[2]})', 'only the HUD the panel covers hides'),
+    ('src/client/DinosInventory.luau', 'K.Cover(g, "DinosCover", room ~= nil)', 'a clear backdrop only over the room (the HUD keeps its taps)'),
+    ('src/client/MenuManager.luau', 'if not Rules.keepBehind(keepMenu, {x = at.X, y = at.Y, w = size.X, h = size.Y}, covers) then hold(piece, "Visible") end', 'the veil keeps what the Dinos panel does not cover'),
+    ('src/client/MenuManager.luau', 'hideAll(gui, Rules.keepingMenu(names), covers)', 'one plain menu still hides the whole HUD'),
+    ('src/client/ObjectivesPanel.luau', 'local pill = Hud3.tasksPill(roomBox, content)', 'the goals pill is placed by HudV3Rules'),
+    ('src/client/ObjectivesPanel.luau', 'local sheet = Hud3.tasksSheet(Stack.fromRect(gui:GetAttribute("HudV3SheetRoom")) or roomBox, pill)', 'the open sheet stays above the hotbar / timers'),
+    ('src/client/ObjectivesPanel.luau', 'Kit.reskin(root, "dark")', 'the goals pill has the kit look'),
+    ('src/client/GoalsPanel.luau', 'if hud3Pill then', 'ONE goals block: the old GOALS header hides with HUD v3'),
     ('src/client/ShopScreens.luau', 'cardRules.earnCard(', 'the crystals page shows the ways to earn while packs are off'),
 ]
 

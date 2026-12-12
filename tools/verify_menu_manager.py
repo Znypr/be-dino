@@ -216,6 +216,22 @@ for _, c in Desktops do
     for i, t in lay.tiles do check(not R.overlaps(nx, t), string.format("%dx%d: NEXT touches tile %d", c[1], c[2], i)) end
 end
 check(R.overlaps({x = 0, y = 0, w = 10, h = 10}, {x = 5, y = 5, w = 10, h = 10}) and not R.overlaps({x = 0, y = 0, w = 10, h = 10}, {x = 10, y = 0, w = 5, h = 5}), "overlap test")
+-- BD-1486: the Dinos panel keeps the HUD it does not cover; every other menu hides it all (as before)
+do
+    local panel, tabs = {x = 139, y = 6, w = 365, h = 224}, {x = 510, y = 50, w = 56, h = 54}
+    local covers = {panel, tabs}
+    local stats, hotbar, timers, chips = {x = 6, y = 12, w = 127, h = 80}, {x = 197, y = 236, w = 266, h = 50}, {x = 467, y = 239, w = 101, h = 46}, {x = 276, y = 2, w = 368, h = 44}
+    for _, r in {stats, hotbar, timers} do
+        check(R.keepBehind("dinos", r, covers), "the Dinos panel keeps the stat rows / hotbar / timers in sight")
+        check(not R.keepBehind(nil, r, covers) and not R.keepBehind("shop", r, covers) and not R.keepBehind("eggs", r, covers), "every other menu hides the HUD as before")
+    end
+    check(not R.keepBehind("dinos", chips, covers), "a piece the panel covers hides")
+    check(not R.keepBehind("dinos", {x = 600, y = 60, w = 20, h = 20}, {tabs, {x = 590, y = 55, w = 40, h = 40}}), "a piece under a tab hides")
+    check(not R.keepBehind("dinos", {x = 0, y = 0, w = 0, h = 0}, covers), "an empty piece is not kept")
+    check(R.keepingMenu({"dinos"}) == "dinos" and R.keepingMenu({"dinos", "dinos"}) == "dinos", "the Dinos panel alone keeps the HUD")
+    check(R.keepingMenu({"dinos", false}) == nil and R.keepingMenu({false}) == nil and R.keepingMenu({"shop"}) == nil, "one plain menu hides it all")
+    check(R.HudRoot == "PhoneHud", "the kept layer is the phone HUD")
+end
 -- gear
 check(R.settingsIcon(true) == "station_settings" and R.settingsIcon(false) == "shield", "Settings: the gear with the flag, the shield without")
 if #fails > 0 then for _, f in fails do print("FAIL: " .. f) end error("menu manager checks failed") end
@@ -270,6 +286,11 @@ MUTANTS = {
     'the catch counter stays over the menu': ('R.AboveHudGuis = {WildCatchHud = true}', 'R.AboveHudGuis = {}'),
     'every gui above BeDinoUI hides': ('    return displayOrder <= hudOrder or R.AboveHudGuis[guiName] == true', '    return true'),
     'the menus hide each other': ('    if R.KeepGuis[guiName] then return false end\n', ''),
+    # BD-1486
+    'every menu keeps the HUD': ('    if menu == nil or R.KeepBehind[menu] ~= true then return false end\n', '    if menu == nil then return false end\n'),
+    'the Dinos panel hides the HUD': ('R.KeepBehind = {dinos = true}', 'R.KeepBehind = {}'),
+    'the panel keeps what it covers': ('        if R.overlaps(rect, c) then return false end\n', ''),
+    'a plain menu keeps the HUD too': ('        if typeof(h) ~= "string" or R.KeepBehind[h] ~= true then return nil end\n', ''),
 }
 LAYOUT_MUTANTS = {
     'minTile is ignored': ('local specTile = math.max(S.tile.side * u, if touch then 0 else (p.minTile or 0))', 'local specTile = S.tile.side * u'),

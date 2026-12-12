@@ -348,12 +348,23 @@ end
 
 -- The dark backdrop under a panel (BD-1019 close-path review: it is ZIndex 0 in the panel's own ScreenGui, UNDER the panel, its X and its
 -- tabs; a tap on it closes the panel; it shows only while the panel is open). No blur, no glow (docs/267 s6).
-function K.Cover(parent: Instance, name: string): TextButton
+-- clear (BD-1486): no dim, the world and the HUD around the panel stay as they are (Ride a Dino 01); the caller sizes it to the panel's room.
+function K.Cover(parent: Instance, name: string, clear: boolean?): TextButton
     local c = Instance.new("TextButton")
     c.Name, c.Text, c.AutoButtonColor, c.BorderSizePixel = name, "", false, 0
-    c.Size, c.BackgroundColor3, c.BackgroundTransparency, c.ZIndex = UDim2.fromScale(1, 1), c3(T.Plate), 0.55, 0
+    c.Size, c.BackgroundColor3, c.BackgroundTransparency, c.ZIndex = UDim2.fromScale(1, 1), c3(T.Plate), if clear then 1 else 0.55, 0
     c.Parent = parent
     return c
+end
+
+-- BD-1486 (d): an older label (the goals pill) in the kit's text look: FredokaOne, white, the dark ~10 % stroke; its old engine stroke off.
+function K.restyle(t: TextLabel | TextButton, size: number, kind: string?)
+    t.FontFace = if kind == "number" or kind == "timer" then FONT_I else FONT
+    t.TextColor3 = if kind == "income" then c3(T.Income.text) elseif kind == "shiny" then c3(T.Shiny) else K.White
+    t.TextStrokeTransparency = 1
+    local s = t:FindFirstChildOfClass("UIStroke") or stroke(t, T.Outline.text, T.textStroke(size), Enum.ApplyStrokeMode.Contextual)
+    s.Color, s.Thickness, s.Enabled = c3(T.Outline.text), T.textStroke(size), true
+    t.TextSize = size
 end
 
 -- the plus glyph and the X are words on a button (no drawn art)
