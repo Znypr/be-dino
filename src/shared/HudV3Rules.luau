@@ -546,10 +546,18 @@ function R.panelRoom(lay: any): any?
         for _, r in {lay.left[1], lay.left[2], h3.toggle, if h3.gearRight then lay.left[1] else h3.gear} do if r.x >= 0 then left = math.max(left, r.x + r.w + gap) end end
     end
     -- the potion timers are not kept: the panel may cover them (they hide while it is open, like every covered piece)
-    local box = rect(left, top, math.max(0, right - left), math.max(0, lay.H - gap - top))
     local minH = if lay.touch then R.PanelMinH.touch else R.PanelMinH.desktop
     local stack = rect(lay.sizeCounter.x, h3.stackTop, h3.stackRight - lay.sizeCounter.x, h3.stackBottom - h3.stackTop)
-    return fitRoom(box, {h3.hotbarRow, if h3.timersSqueezed then nil else h3.timers, stack, if lay.touch then lay.jump else nil}, minH, gap)
+    local keep = {h3.hotbarRow, if h3.timersSqueezed then nil else h3.timers, stack, if lay.touch then lay.jump else nil}
+    -- BD-1486 (Studio 667 shot: the X sat on "Tell us!"): under the chip row when it reaches over the panel's columns
+    local chipsLeft = math.huge
+    for _, r in {lay.chips.codes, lay.chips.tellUs, lay.testChip} do if r and r.w > 0 and r.y < 2 * gap + 50 then chipsLeft = math.min(chipsLeft, r.x) end end
+    if lay.touch and h3.chipBottom and chipsLeft < right then
+        local under = fitRoom(rect(left, h3.chipBottom + gap, math.max(0, right - left), math.max(0, lay.H - 2 * gap - h3.chipBottom)), keep, minH, gap)
+        if under and under.h >= minH and under.w >= 330 then return under end -- (330 = R.panel's touch width floor)
+    end
+    local box = rect(left, top, math.max(0, right - left), math.max(0, lay.H - gap - top))
+    return fitRoom(box, keep, minH, gap)
 end
 R.PanelMinH = {touch = 200, desktop = 240}
 
