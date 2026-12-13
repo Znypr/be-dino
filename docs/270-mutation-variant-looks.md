@@ -110,3 +110,49 @@ Everything else uses textures that are already live.
 - The point light is approximate.
 - Sizes assume a Compy 2.6 studs tall.
 - NOT verified in Studio or on a phone. Next is a Studio lab row that builds these recipes from the JSON, plus a phone frame-time check.
+
+## 7. Gene patterns x mutation colours (BD-1506)
+**OWNER 2026-12-13:** "Also check out how the current patterns we came up with would look with the colors". Before more FX work.
+
+**How it was made: the game's own paint path, offline.**
+- `tools/pattern_variant_grid.py` ports `LowPolyPattern.mask3` (with its noise, dots, scales, threshold and coverage curve) and `LowPolyRecolor` 1:1 to numpy.
+- `--check` runs the real Luau module on the pinned runner. Same masks (max difference 5e-10) and same seeds.
+- Same inputs as the game:
+  - bake sizes: body and head 256 px, limbs 128 px;
+  - seed name `compy|<role>`;
+  - the species base colour measured from the texture;
+  - the u8 position map in model space (longest side = 1).
+- `tools/blender/compy_pattern_grid.py` renders Compy V4 once per look. One side three-quarter angle, the meadow set, no FX.
+
+**Rows:** the 8 patterns of `ProgressionConfig.EggPatterns`, each with a usual gene pair at blend 60 (Plain Green, Islands Teal + Lime, Dots Blue + Sky, Patches Clay + Cream, Bands Green + Amber, Waves Purple + Lilac, Diamonds Navy + Amber, Freckles Pink + Cream).
+
+**Columns:** Base (the gene colours, as the game paints today), then the 10 palettes of `tools/variant_palettes.json`. Belly and claws take the palette's colours, as in round 1. Eyes never change.
+
+**Two ways (sheets in `docs/evidence/2026-12-13-mutation-variants/`):**
+
+| Sheet | Rule |
+|---|---|
+| `patterns-repaint.png` (a) | The mutation colour replaces both gene colours. The pattern stays as marks in the mutation hue: lighter on a dark palette, darker on a light one (contrast rule) |
+| `patterns-keep.png` (b) | The mutation colour replaces the primary gene colour only. The pattern marks keep the gene's secondary colour |
+
+Each sheet also has a `-phone.png` copy (a dino about 60 px tall) and a `-row-dots.png` crop (one row at full size).
+
+**What reads, what doesn't:**
+
+| | (a) Full repaint | (b) Pattern keeps its colours |
+|---|---|---|
+| Mutation recognisable | Every cell, at phone size too: one hue per mutation | Diluted: Waves on Void or Aurora reads as a normal purple dino; Lime islands cover half the body |
+| Pattern readable | All 8 on all 10 palettes. Weakest: Diamonds on Void, Bands on Ember (still visible) | Vanishes where the gene colour is close to the palette: Amber bands/diamonds on Gold and Ember, Cream freckles/patches on Frost, Lilac waves on Aurora and Void |
+| Clashes | None (one hue) | Lime on Blood Moon and Ember, Lilac on Gold and Ember (clown look), Amber on Dewdrop |
+| Dark palettes (Shadow, Void) | Light marks read well; Islands and Patches a little muddy | Reads well: gene colours pop on near-black |
+| Collection value | The pattern still counts (the shape is the gene's) | The gene colour also counts, but at the cost of the mutation look |
+
+**Recommendation: (a) full repaint with the contrast rule.**
+- A mutation must read at a glance, from across the pen and on a phone. (a) does that in every cell; (b) fails it in about a quarter of the cells.
+- The pattern stays a real collectible: its shape comes from the genes, so a Gold Waves differs from a Gold Dots.
+- Cost: none extra. It is the same bake as today with the two gene colours swapped for two shades of the mutation colour. `LowPolyTexture.paint` already has the hook (`Look.pull`).
+
+**Not done:**
+- Studio and phone check.
+- Species other than Compy.
+- Gradient palettes (Aurora, Void) use the round-1 gradient for the body colour; the marks follow it.
