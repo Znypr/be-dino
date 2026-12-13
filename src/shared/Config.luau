@@ -189,6 +189,14 @@ return table.freeze({
     -- state at once. Client presentation only: nothing is stored, sent or decided. false = every window and button moves exactly as before
     -- and src/client/MotionFx.luau is never required. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     MotionPresetsEnabled = false,
+    -- BD-1524 (owner 2026-12-14 "add the 5 new menus to the game"): the kit menus from the owner-reviewed Studio mock, built by the
+    -- swarm BD-1525..1527: Codes + Tell us! panels in the kit window (BD-1525), the Weather forecast window opened from the HUD
+    -- weather timers (BD-1526), the My Effects window for owned auras / trails (BD-1527). Client presentation only. Off by default,
+    -- ON in the playtest profile (docs/157). Free, no Robux.
+    KitMenusV2Enabled = false,
+    -- BD-1528: Sell Dinos (owner mock 2026-12-14): pick dinos in a grid, sell them for crystals after a "Sure?" tap. Server-checked;
+    -- the price is PROVISIONAL (pen income per minute x 5, owner not asked yet). Off by default, ON in the playtest profile. Free, no Robux.
+    SellDinosEnabled = false,
     -- BD-1177 (docs/228 board 1, docs/230): true = the "Toybox" UI skin of Shared/ToyboxSkin: the menu windows get a stud body in a dark frame,
     -- a glossy striped header in the colour of the place (amber shop, green potions, blue dinos, purple fusion, cream eggs, dark settings) and a
     -- red gloss X; every button becomes a two-tone gloss button; outlined text is 3..4 px thick. The pictures are Blender renders bound in
