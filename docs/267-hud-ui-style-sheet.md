@@ -95,3 +95,28 @@ Set today (shaded v2): `hud-egg-v2.png` (the green-spotted egg, bigger spots tha
 
 ## 10. How these numbers were taken
 A small pixel sampler scanned rows and columns through each crop and logged every colour change (edges = outline widths, flat runs = fills, top-to-bottom runs = gradients). Re-run it on our own screenshots to compare: the same scan on both is the gate.
+
+## 11. HUD layout gate (BD-1489, QA, owner 2026-12-13)
+Owner 2026-12-13 about the phone HUD (Music + gear top-middle, a floating Codes chip, the goal pill mid-screen, counters top-left): "in the future bad huds like this should fail, because it should be obvious that this is a no go in a relaseased game." The rules live in `tools/verify_hud_layout.py`, not in a builder's judgment.
+
+| Rule | A HUD fails when |
+|---|---|
+| R1 no floating | a piece is not within the edge margin (3 % of the width + 16 px phone / 8 px desktop safe area) of a side edge, not in a corner, and not part of a stack that grows from one (a side stack grows vertically on the same edge, a corner row horizontally, a "+" sits beside its counter). Only the hotbar (bottom centre), the banner (top centre), toasts and open modals may be in the middle. |
+| R2 zones | counters (stats and their "+") are not bottom-left; Shop / Index / Music / gear are not one left-edge stack (in a run the gear may close the right column); egg / paw / run squares are not a right-edge column; timers are not at the right edge, bottom (phone: directly above the jump button); Codes / Tell us / the test chip are not in a top corner; the goal pill is not at the right edge. |
+| R3 no overlap | two pieces overlap, or a piece covers Roblox's top-left buttons, the thumbstick zone or the jump button. |
+| R4 alignment | the pieces of one stack do not share their left (right) edge within 2 px, or their gaps differ by more than 2 px. |
+| R5 tap size | a phone button's tap area is under 44 x 44 px. |
+| R6 left column | on a phone the left column reaches past 1/5 of the width. |
+| R7 visibility | a piece is visible that is not ALWAYS ON in the "HUD element purposes" table (a CONTEXTUAL piece only with its trigger, `--context`), or has no role. |
+
+**Roles.** A piece's role is its `HudRole` attribute, else its PhoneHud `Destination`, else its name (map in the tool). A visible piece without a role fails R7: new HUD pieces set `HudRole`. R7 reads the "HUD element purposes" table in this doc (columns `Role` with the role id in backticks and `Shown` starting with ALWAYS ON or CONTEXTUAL: trigger); until that table exists every live run reports R7.
+
+**How to run it (every UI / HUD PR, both sizes, docs/254 s4).**
+1. Build the playtest place, open it in your own hidden Studio (`tools/monitor4.py launch studio <file> --hidden`).
+2. Device Simulator by API (Edit datamodel): `StudioDeviceSimulatorService:CreateDeviceAsync({Name = "QA Phone 667", Width = 667, Height = 375, PixelDensity = 326})` and `{Name = "QA Desktop 1280", Width = 1280, Height = 720, PixelDensity = 96, DeviceForm = Enum.DeviceForm.Desktop}`, then `SetDeviceAsync(name)` and `SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.ActualResolution)`.
+3. Play, reach the idle hub and a run, and paste `tools/studio/dump_hud_layout.luau` into `execute_luau` (Client). Save each JSON string as `build/qa-<date>/hud-<w>x<h>-<state>.json`.
+4. `python tools/verify_hud_layout.py <dumps...> [--context goal]`: it must print PASS for the hub and the run at 667x375 and 1280x720. Paste the output in the PR.
+
+**Offline twin (CI).** `python tools/verify_hud_layout.py --offline --runner <luau> --baseline tools/hud_layout_baseline.json` checks R1-R6 on HudV3Rules' own rects (phone 667 and desktop 1280, hub and run). The baseline holds the failures of the HUD on 2026-12-13; any NEW failure fails CI. A UI fix that clears a failure removes its line from the baseline. The twin only knows the pieces HudV3Rules places (not Codes from GiftsPanel, the goal pill, banners or real visibility), so the live run stays required.
+
+`python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 16 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.
