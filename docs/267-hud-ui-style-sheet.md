@@ -21,6 +21,20 @@ Bright, flat, toy-like: **thick near-black outlines on everything**, a **vertica
 
 **Rule:** if it is a button, a panel, a header or an icon, it has a dark outline. Ours today often has none or a thin light one: that is the main "cheap" tell.
 
+### HUD icons: one outline
+**OWNER 2026-12-13** (the right column): "eggs outline is differnt from dino outline. really incohesive. bad". Measured before: the egg (`egg-green-v1`) had a thin dark edge of **1.0-1.4 %** of its canvas with a light rim inside, the dino (`dinos.png`) a thick dark edge of **1.4-2.2 %** (it also filled 98 % of its canvas against the egg's 88 %). Every HUD icon now comes out of ONE Blender scene, `tools/blender/build_hud_icons.py` (scene `tools/blender/hud_icons.blend`), with these numbers:
+
+| | Rule |
+|---|---|
+| Canvas | **512 x 512 px** RGBA, transparent; orthographic camera, scale 2.6 world units |
+| Outline | ONE flat unlit plate behind the silhouette, colour **`#10100B`** (`UiTokens.Outline.icon`), **30 px at 512 = 5.9 % of the canvas** (about 2 px at phone size), round joins, never scaled with the symbol |
+| Inner edge | none: no light rim, no second line |
+| Padding | the outlined silhouette's longer side = **88 %** of the canvas, centred (6 % free on each side) |
+| Light | the BD-047 rig: key sun 2.4 from the top-left, cool fill 0.7, warm rim 0.6; Standard view; soft-bevel matte toy plastic |
+| On the button | the icon at **76 %** of the square (`HudV3.placePaw`) |
+
+Set today: `hud-egg-v1.png` (the green-spotted egg, bigger spots than the shop egg so it holds at 36 px) and `hud-paw-v1.png` (BD-1484: our own three-toed dino paw, green with cream claws; a cream variant was rejected because claws and toes merged on the orange square). New HUD icons are added as one more builder in that script, never as a separate render. Gate: `python tools/hud_icon_gate.py --out <png>` prints each icon's measured dark edge and fill and draws before/after on the kit egg/paw squares at phone size and 4x (`docs/evidence/2026-12-13-hud-icons/`).
+
 ## 3. Colours (measured)
 **Panel**
 - Body background `#2d2d36` to `#25263a` (dark slate, a touch of blue), **fully opaque**, with a faint grid/checker texture about 6 % lighter (`#3f4054`), squares about 1/12 of the panel width.
