@@ -299,7 +299,8 @@ def check_wiring():
     sys.path.insert(0, str(ROOT / 'tools'))
     import kanban_lib
     row = kanban_lib.read_rows(ROOT).get('BD-397', '')
-    assert row.startswith('| BD-397 | Review / test |') and 'docs/118' in row, 'BD-397 row missing or not Review / test with docs/118'
+    # Board triage 2026-12-14 (#841) parked BD-397 (merged, nothing pending); either state keeps the doc link.
+    assert row.startswith(('| BD-397 | Review / test |', '| BD-397 | Parked |')) and 'docs/118' in row, 'BD-397 row missing, not Review / test or Parked, or without docs/118'
     print('Wiring checks passed: flag off, guarded loader, placeholder bucket registered, v1 fallback, no Bootstrap growth, doc and Kanban row')
 
 
