@@ -204,20 +204,36 @@ function R.layout(lay: any, p: any): any
         toggle = rect(-2000, -2000, tw, th)
         mode = "run"
     elseif phoneHub then
-        -- BD-1486 (OWNER 2026-12-13 "nothing floats mid-screen"): Shop over Index over the Music row (Steal an Egg's Slow Mode), centred in the
-        -- room above the counters; no room for the Music row = it (and the gear) takes the top-right corner of the chip row (placed below)
-        local three = 3 * bh + 2 * gap
-        if y0 + three <= limit then
+        -- BD-1486 (OWNER 2026-12-13 "nothing floats mid-screen"; BD-1489 gate: Shop / Index / Music / gear form ONE left-edge stack):
+        -- Shop over Index over the Music row (Steal an Egg's Slow Mode) over the gear, centred in the room above the counters. Less room:
+        -- the gear tops the EGG / PAW column (the gate's run-column rule); a phone too short for the Music row too: the switch folds into
+        -- Settings (its Music row, BD-1391) and the gear still tops EGG / PAW.
+        local four, three = 3 * bh + th + 3 * gap, 3 * bh + 2 * gap
+        if y0 + four <= limit then
+            y0 += math.floor((limit - y0 - four) / 2)
+            shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
+            toggle = rect(m, index.y + bh + gap, tw, th)
+            mode = "stacked"
+            h3.gearBelow = true
+        elseif y0 + three <= limit then
             y0 += math.floor((limit - y0 - three) / 2)
             shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
             toggle = rect(m, index.y + bh + gap, tw, th)
             mode = "stacked"
+            h3.gearRight = true
         else
             y0 = math.max(y0, y0 + math.floor((limit - y0 - (2 * bh + gap)) / 2))
             shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
-            toggle = rect(0, 0, tw, th) -- the chip row places it
+            toggle = rect(-2000, -2000, tw, th) -- in Settings
             mode = "stackedChips"
+            h3.gearRight = true
         end
+    elseif not touch and y0 + 2 * (bh + gap) + 2 * th + gap <= limit then
+        -- BD-1486 (BD-1489 gate): the gear right under the Music row, the same left edge and gaps as the stack
+        shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
+        toggle = rect(m, index.y + bh + gap, tw, th)
+        mode = "stacked"
+        h3.gearBelow = true
     elseif y0 + 2 * (bh + gap) + th <= limit then
         shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
         toggle = rect(m, index.y + bh + gap, tw, th)
@@ -240,19 +256,15 @@ function R.layout(lay: any, p: any): any
     h3.mode = mode
     h3.toggle = toggle
     local gearSide = th
-    h3.gear = rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide)
-    -- BD-1486 (OWNER 2026-12-13): the hub chips in ONE row packed from the top-right corner: the Music row first when it lives here (a short
-    -- phone), then Codes, Tell us!, Admin (the hidden ones at the far end leave no hole). The test chip gets a corner of its own: a phone =
-    -- under the jump button, a desktop = the top-left corner (Shop / Index sit lower).
+    h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
+        else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
+    -- BD-1486 (OWNER 2026-12-13): the hub chips in ONE row packed from the top-right corner: Codes, Tell us!, Admin (the hidden ones at
+    -- the far end leave no hole), then on a phone the test chip (BD-1489 gate: chips in a top corner). A desktop's test chip takes the
+    -- top-left corner (Shop / Index sit lower).
     if not inRun then
         local CS = S.chips
         local cg = math.max(4, math.floor(u + 0.5))
         local cx, cy = W - mr, top0
-        if mode == "stackedChips" then
-            h3.gear = rect(cx - gearSide, cy, gearSide, gearSide)
-            toggle.x, toggle.y = h3.gear.x - gearGap - toggle.w, cy
-            cx = toggle.x - cg
-        end
         local function chipAt(r: any, w: number)
             cx -= w
             r.x, r.y, r.w, r.h = cx, cy, w, chipH
@@ -262,12 +274,9 @@ function R.layout(lay: any, p: any): any
         chipAt(lay.chips.codes, CS.codes)
         chipAt(lay.chips.tellUs, CS.tellUs)
         chipAt(lay.chips.admin, CS.admin)
-        h3.chipBottom = cy + math.max(chipH, if mode == "stackedChips" then th else 0)
+        h3.chipBottom = cy + chipH
         local chip = lay.testChip
-        local jump = lay.jump
-        if touch and jump and H - (jump.y + jump.h) >= chip.h + 2 then
-            chip.x, chip.y = W - mr - chip.w, H - chip.h - 1
-        elseif not touch then
+        if not touch then
             chip.x, chip.y = m, top0
         else
             chip.x, chip.y = cx - chip.w, cy
@@ -279,7 +288,8 @@ function R.layout(lay: any, p: any): any
     }
     -- BD-1486: the right edge of the left column (the stat rows with their "+", Shop / Index, the Music row when it is there)
     local colRight = stackRight
-    local inColumn = if mode == "stackedChips" then {lay.left[1], lay.left[2]} else {lay.left[1], lay.left[2], h3.toggle, h3.gear}
+    local inColumn = {lay.left[1], lay.left[2], h3.toggle}
+    if not h3.gearRight then table.insert(inColumn, h3.gear) end
     for _, r in inColumn do
         if r.x >= 0 then colRight = math.max(colRight, r.x + r.w) end
     end
@@ -305,9 +315,16 @@ function R.layout(lay: any, p: any): any
         -- screen edge, right above the jump button; EGG / PAW move up to make room (never above the goals pill under the chips). A phone too
         -- short for both: the timers right-aligned against the EGG / PAW column instead.
         tx, ty = W - mr - timersW, jump.y - tgap - timersH
-        local tiles = lay.tiles
+        local tiles = table.clone(lay.tiles)
         if #tiles > 0 then
-            local need = h3.chipBottom + S.tasks.gap + S.tasks.h + S.tasks.gap
+            -- the gear tops the column when the left stack has no room for it (the goals pill then sits left of it, under the chips)
+            local need = h3.chipBottom + (if h3.gearRight then 2 else S.tasks.gap + S.tasks.h + S.tasks.gap) -- (the gear hugs the chips)
+            if h3.gearRight then
+                local t1 = tiles[1]
+                local tg = if #tiles > 1 then tiles[2].y - (t1.y + t1.h) else gap
+                h3.gear = rect(t1.x, t1.y - tg - t1.w, t1.w, t1.w)
+                table.insert(tiles, 1, h3.gear)
+            end
             local first, last = tiles[1], tiles[#tiles]
             local function shift(dy: number) for _, r in tiles do r.y += dy end end
             if first.y < need then shift(need - first.y) end
@@ -320,6 +337,8 @@ function R.layout(lay: any, p: any): any
                     h3.timersSqueezed = true -- (the Dinos panel may cover them here: a squeezed phone has no room for both)
                 end
             end
+        elseif h3.gearRight then
+            h3.gear = rect(W - mr - gearSide, h3.chipBottom + S.tasks.gap, gearSide, gearSide)
         end
     else
         tx = W - mr - timersW
@@ -371,8 +390,8 @@ function R.layout(lay: any, p: any): any
     -- hotbar, the biome / weather timers and the potion timers. nil in a run (the panel hides there).
     if not inRun then
         local TS = S.tasks
-        local edge = W - mr
-        local colLeft = edge
+        local edge = if h3.gearRight then h3.gear.x - TS.gap else W - mr
+        local colLeft = W - mr
         for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end
         local left = h3.columnRight + TS.gap
         local top = h3.chipBottom + TS.gap
@@ -385,7 +404,7 @@ function R.layout(lay: any, p: any): any
     local rightEdge = math.min(tx, if pt.h > 0 then pt.x else tx)
     local leftEdge = stackRight
     if not inRun then
-        for _, r in {lay.left[1], lay.left[2], h3.toggle, h3.gear} do
+        for _, r in inColumn do
             if r.x >= 0 and r.y + r.h > rowRect.y - L.Spec.toast.gap * u - lay.lane.h then leftEdge = math.max(leftEdge, r.x + r.w) end
         end
     end
@@ -426,7 +445,7 @@ function R.pieces(lay: any): {{name: string, rect: any}}
         for i, r in lay.hotbar do table.insert(list, {name = "slot" .. i, rect = r}) end
         for i, r in lay.squares do table.insert(list, {name = "square" .. i, rect = r}) end
     else
-        table.insert(list, {name = "toggle", rect = h3.toggle})
+        if h3.toggle.x + h3.toggle.w > 0 then table.insert(list, {name = "toggle", rect = h3.toggle}) end -- (a short phone: in Settings)
         table.insert(list, {name = "gear", rect = h3.gear})
         table.insert(list, {name = "shop", rect = lay.left[1]})
         table.insert(list, {name = "index", rect = lay.left[2]})
@@ -527,7 +546,7 @@ function R.panelRoom(lay: any): any?
     local top = gap
     if not lay.touch then -- a desktop: the stat stack sits bottom-left; the column right of it is free from the top
         left = gap
-        for _, r in {lay.left[1], lay.left[2], h3.toggle, h3.gear} do if r.x >= 0 then left = math.max(left, r.x + r.w + gap) end end
+        for _, r in {lay.left[1], lay.left[2], h3.toggle, if h3.gearRight then lay.left[1] else h3.gear} do if r.x >= 0 then left = math.max(left, r.x + r.w + gap) end end
     end
     -- the potion timers are not kept: the panel may cover them (they hide while it is open, like every covered piece)
     local box = rect(left, top, math.max(0, right - left), math.max(0, lay.H - gap - top))

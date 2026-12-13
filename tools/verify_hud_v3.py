@@ -96,10 +96,22 @@ for _, c in Canvases do
                         end
                     end
                     local codes = lay.chips.codes
-                    check(codes.y <= H * 0.1 and codes.x + codes.w >= W - 8 * lay.unit - (if h3.mode == "stackedChips" then h3.toggle.w + h3.gear.w + 16 else 0), tag .. ": Codes in the top-right corner")
-                    if h3.mode == "stackedChips" then check(h3.gear.x + h3.gear.w >= W - 8 * lay.unit and h3.gear.y <= H * 0.1, tag .. ": the Music row takes the top-right corner") end
+                    check(codes.y <= H * 0.1 and codes.x + codes.w >= W - 8 * lay.unit, tag .. ": Codes in the top-right corner")
+                    -- BD-1489 gate: the gear is the last piece of the left stack (Music's left edge, the stack's gap) or tops EGG / PAW
+                    local gr = h3.gear
+                    if h3.gearRight then
+                        local t1 = lay.tiles[1]
+                        local t2 = lay.tiles[2] or t1
+                        check(t1 ~= nil and gr.x + gr.w == t1.x + t1.w and gr.y + gr.h < t1.y and math.abs(t1.y - (gr.y + gr.h) - math.max(0, t2.y - (t1.y + t1.h))) <= 1 and gr.y >= h3.chipBottom,
+                            tag .. ": the gear tops the EGG / PAW column, same edge and gap, under the chips")
+                    elseif h3.gearBelow then
+                        check(gr.x == h3.toggle.x and gr.y - (h3.toggle.y + h3.toggle.h) == index.y - (shop.y + shop.h) and gr.y + gr.h <= h3.stackTop,
+                            tag .. ": the gear sits under the Music row on the stack's edge and gap")
+                    end
+                    if touch then check(h3.gearRight or h3.gearBelow, tag .. ": a phone's gear is in the left stack or the EGG / PAW column") end
                     local chip = lay.testChip
-                    check((chip.x <= W * 0.05 or chip.x + chip.w >= W * 0.95) and (chip.y <= H * 0.05 or chip.y + chip.h >= H * 0.95), tag .. ": the test chip sits in a corner")
+                    check((chip.x <= W * 0.05 or chip.x + chip.w >= W * 0.95 or (touch and chip.y == codes.y and chip.x + chip.w <= lay.chips.admin.x + 1)) and chip.y <= H * 0.05,
+                        tag .. ": the test chip sits in a top corner (a phone: the end of the chip row)")
                     -- the timers: right-aligned to the edge (a squeezed phone: to the EGG / PAW column), right above the jump button on a phone
                     local tm = h3.timers
                     if touch then
@@ -117,14 +129,15 @@ for _, c in Canvases do
                     if touch then check(lay.chips.tellUs.x > W / 2, tag .. ": the chips sit in the top-right corner") end
                     if not touch then check(h3.mode == "stacked",tag .. ": a desktop stacks Shop over Index over the switch (" .. h3.mode .. ")") end
                     check(h3.toggle.y >= index.y or (h3.mode == "stacked2" and h3.toggle.x >= shop.x + shop.w)
-                        or (h3.mode == "stackedChips" and h3.toggle.y + h3.toggle.h <= h3.chipBottom and h3.toggle.x >= h3.columnRight), tag .. ": the Music switch follows Index (a short phone: in the top-right chip row)")
+                        or (h3.mode == "stackedChips" and h3.toggle.x + h3.toggle.w < 0), tag .. ": the Music switch follows Index (a short phone: in Settings)")
+                    if h3.toggle.x >= 0 and h3.mode == "stacked" then check(h3.toggle.x == shop.x and h3.toggle.y - (index.y + index.h) == index.y - (shop.y + shop.h), tag .. ": the Music row on the stack's edge and gap") end
                     -- BD-1486 (a): a phone's left column = Steal an Egg 20 proportions (<= 1/5 of the width), Shop / Index drawn about half
                     if touch then
                         check(h3.columnRight <= W * 0.2 + 0.5, tag .. ": the phone left column ends at " .. h3.columnRight .. " (> 1/5 of " .. W .. ")")
                         for _, r in {lay.sizeCounter, lay.crystals, h3.plusSize, h3.plusCrystals, shop, index} do
                             check(r.x + r.w <= W * 0.2 + 0.5, tag .. ": a left-column piece reaches past 1/5 of the width")
                         end
-                        if h3.mode == "stacked" then check(h3.gear.x + h3.gear.w <= W * 0.2 + 0.5, tag .. ": the Music row reaches past 1/5 of the width") end
+                        if h3.mode == "stacked" then check(h3.toggle.x + h3.toggle.w <= W * 0.2 + 0.5 and (h3.gearRight or h3.gear.x + h3.gear.w <= W * 0.2 + 0.5), tag .. ": the Music row reaches past 1/5 of the width") end
                         check(shop.face ~= nil and shop.face <= 32 and shop.w <= 100 and shop.w * shop.face <= 3000, tag .. ": Shop / Index drawn about half their BD-1479 size (" .. shop.w .. " x " .. tostring(shop.face) .. ")")
                         check(shop.h >= 44 and index.h >= 44 and h3.toggle.h >= 44 and h3.gear.h >= 44, tag .. ": the left column taps stay 44 px")
                         check(h3.toggleLabelAbove and h3.switch.h + math.ceil(lay.text.toggle * 1.15) + 4 <= h3.toggle.h, tag .. ": the Music word sits above its switch")
@@ -153,7 +166,8 @@ for _, c in Canvases do
                             local content = R.pillContent(Obj.textWidth(name, size), has)
                             local pill = R.tasksPill(tr, content)
                             check(R.pillFits(pill, content), tag .. ": the goals pill cuts '" .. name .. "'")
-                            check(pill.x + pill.w >= W - 8 * lay.unit and pill.y >= h3.chipBottom and pill.y + pill.h <= lay.tiles[1].y, tag .. ": the goals pill on the right edge, under the chips, over EGG / PAW")
+                            local pillEdge = if h3.gearRight then h3.gear.x - R.Spec.tasks.gap - 1 else W - 8 * lay.unit -- (the gear tops EGG / PAW: left of it)
+                            check(pill.x + pill.w >= pillEdge and pill.y >= h3.chipBottom and pill.y + pill.h <= lay.tiles[1].y, tag .. ": the goals pill on the right edge, under the chips, over EGG / PAW")
                             local hl = Obj.headerLayout(pill.w, {chevron = has.chevron, arrow = has.arrow, star = has.star, chip = has.chip, open = false})
                             check(Obj.fitWords(name, hl.titleW, size) == name, tag .. ": '" .. name .. "' would end in ... (title " .. math.floor(hl.titleW) .. " px)")
                             local sheet = R.tasksSheet(h3.sheetRoom, pill)
@@ -175,7 +189,9 @@ for _, c in Canvases do
                 else
                     check(lay.left[1].x < 0 and lay.left[2].x < 0, tag .. ": Shop / Index are off in a run")
                 end
-                check(h3.gear.x > h3.toggle.x + h3.toggle.w and h3.gear.y == h3.toggle.y, tag .. ": the gear closes the switch row")
+                if inRun or not (h3.gearBelow or h3.gearRight) then
+                    check(h3.gear.x > h3.toggle.x + h3.toggle.w and h3.gear.y == h3.toggle.y, tag .. ": the gear closes the switch row")
+                end
                 check(h3.timers.x + h3.timers.w > W * 0.6 and h3.timers.y + h3.timers.h > H * 0.55, tag .. ": the timers bottom-right")
                 if not touch then check(h3.timers.x + h3.timers.w >= W - 8 * lay.unit, tag .. ": desktop timers at the right edge") end
                 -- the right squares: docs/267 gap = a third of a button is the HUD v2 column; mid-right
@@ -322,7 +338,7 @@ MUTANTS = {
     'phone pair over the counters': ('limit = if inRun then thumb.y - u else stackTop - gap', 'limit = if inRun then thumb.y - u else H'),
     'small phone plus': ('plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'plus = math.floor(row * S.plus.share + 0.5)'),
     'tight plus rows': ('local pitch = math.max(row, plus) + gapR', 'local pitch = row + gapR'),
-    'music row in the middle': ('        if y0 + three <= limit then', '        if true then'),
+    'music row in the middle': ('        if y0 + four <= limit then', '        if true then'),
     # BD-1486 (OWNER 2026-12-13)
     'counters back up top': ('local bottom = H - math.max(6, math.floor(H * C.bottom + 0.5))', 'local bottom = H * 0.45'),
     'counters on plates': ('h3.bareCounters = true', 'h3.bareCounters = false'),
@@ -335,9 +351,10 @@ MUTANTS = {
     'tiles never move up': ('                if up > 0 then shift(-up) end\n', ''),
     'pill left of the egg column': ('h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)', 'h3.tasksRoom = rect(left, top, math.max(0, colLeft - left), TS.h)'),
     'codes not in the corner': ('        chipAt(lay.chips.codes, CS.codes)\n        chipAt(lay.chips.tellUs, CS.tellUs)\n', '        chipAt(lay.chips.tellUs, CS.tellUs)\n        chipAt(lay.chips.codes, CS.codes)\n'),
-    'test chip mid-screen': ('chip.x, chip.y = W - mr - chip.w, H - chip.h - 1', 'chip.x, chip.y = W / 2, H - chip.h - 1'),
+    'test chip mid-screen': ('chip.x, chip.y = cx - chip.w, cy', 'chip.x, chip.y = W / 2 - chip.w, H / 2'),
     'desktop test chip mid-top': ('            chip.x, chip.y = m, top0\n', '            chip.x, chip.y = W / 2, top0\n'),
-    'music row floats left of the chips': ('            h3.gear = rect(cx - gearSide, cy, gearSide, gearSide)\n', '            h3.gear = rect(cx - gearSide - 160, cy, gearSide, gearSide)\n'),
+    'gear floats left of the egg column': ('h3.gear = rect(t1.x, t1.y - tg - t1.w, t1.w, t1.w)', 'h3.gear = rect(t1.x - 80, t1.y - tg - t1.w, t1.w, t1.w)'),
+    'gear beside the music row': ('h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)', 'h3.gear = if h3.gearBelow then rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide)'),
     # BD-1486
     'wide phone column': ('if touch then rowW = math.min(rowW, math.floor(W * P.share) - cm) end', 'if touch then rowW = math.floor(W * 0.3) end'),
     'full-size phone faces': ('local face = if phoneHub then P.face else bh', 'local face = bh'),
