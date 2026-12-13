@@ -6,19 +6,19 @@ Related: the style sheet [267](267-hud-ui-style-sheet.md), the older Toybox kit 
 
 ## 1. Pipeline (who does what)
 1. **Art** asks ChatGPT for one kit-piece sheet in the approved mock style, **no text on any piece**: Button in 6 colours (green, blue, red, orange, purple, grey), Tile (red, orange), CounterPlate, PlusButton, TimerPill, Slot (normal, selected), Panel, TitleStrip, CloseButton, Card (4 rarity colours), Toggle (on, off), SettingsRow.
-2. The owner picks. Art cuts the pieces out (rembg), cleans them, gives each a flat stretchable centre, scales each to 256 px on its long side, and packs them into one or two 1024 x 1024 sprite sheets. It also writes `UiSkinManifest`: per piece, the sheet, its rect and its SliceCenter.
-3. The owner uploads the sheets. Art writes the ids into the manifest and adds a line to [77](77-asset-registry.md).
+2. The owner picks. Art cuts the pieces out (rembg), cleans them, gives each a flat stretchable centre and packs them into one or two 1024 x 1024 sprite sheets (1x sizes: buttons, plates, strips and rows 256 x 96; tiles and panel 256 x 256; cards 256 x 320; slots, plus, close and icon circle 128 x 128; toggles 192 x 80). It writes the manifest `resources/ui/kit-v2/kit-v2.json` (format in s2, agreed between Art and UI 2026-12-14).
+3. The owner uploads the sheets. Art writes each sheet's `assetId` into the JSON, runs `python tools/kit_v2_manifest.py` (it writes `Shared/UiSkinManifest`; CI runs it with `--check`) and adds a line to [77](77-asset-registry.md).
 4. **UI** (this doc) places the pieces. Code never draws a final look. Until a piece has an id, the component falls back to today's kit surface (`UiKit`), so nothing changes in game before the upload.
 
 ## 2. Skin layer `Shared/UiSkin` (BD-1515)
-- One manifest module `Shared/UiSkinManifest`: `sheets = {name = {id, w, h}}`, `pieces = {Piece_colour = {sheet, rect = {x, y, w, h}, center = {x, y, w, h}}}`. `center` is relative to the piece's rect (Roblox reads SliceCenter in ImageRect space; tested in Studio, s6).
+- **Manifest** (Art's `kit-v2.json`; the game reads the generated `Shared/UiSkinManifest`): `sheets = {"1": {file, size: [w, h], assetId}}` (assetId null until the upload), `outlinePx`, `outlineColor`, `pieces = {Name: {sheet, offset: [x, y], size: [w, h], sliceCenter: [x0, y0, x1, y1], sliceScale, shape, stretch}}`. `sliceCenter` is in the piece's own pixels (Roblox reads SliceCenter in ImageRect space; tested in Studio, s6). `stretch`: `both`, `x` or `none` (toggles: drawn with ScaleType.Fit, the knob is never sliced). Names: `Button_{green,blue,red,orange,purple,grey}`, `Tile_{red,orange}`, `CounterPlate`, `PlusButton`, `TimerPill`, `Slot`, `Slot_selected`, `Panel`, `TitleStrip`, `CloseButton`, `Card_{green,blue,purple,yellow}`, `Toggle_on`, `Toggle_off`, `SettingsRow`, `IconCircle`.
 - Components:
-  - **Pieces:** `Button(colour)`, `Tile(colour)`, `CounterPlate`, `PlusButton`, `TimerPill`, `Slot(selected)`, `Panel`, `TitleStrip`, `CloseButton`, `Card(colour)`, `Toggle(on)`, `SettingsRow`.
-  - **Build:** each one is an ImageButton (tappable) or ImageLabel with `ScaleType.Slice`, `ImageRectOffset / ImageRectSize` from the manifest, `SliceCenter` from `center`, and `SliceScale` per device (`UiSkin.sliceScale`).
+  - **Pieces:** `Button(colour)`, `Tile(colour)`, `CounterPlate`, `PlusButton`, `TimerPill`, `Slot(selected)`, `Panel`, `TitleStrip`, `CloseButton`, `Card(colour)`, `Toggle(on)`, `SettingsRow`, `IconCircle`.
+  - **Build:** each one is an ImageButton (tappable) or ImageLabel with `ScaleType.Slice`, `ImageRectOffset / ImageRectSize` = `offset / size`, `SliceCenter` = `sliceCenter`, and `SliceScale` per device (`UiSkin.sliceScale`).
   - **Contents:** words and icons are children on top (text style from s3); no piece paints a word.
 - **Batching:** pieces from the same sheet are created one after another under one parent (same ZIndex band), so the renderer can batch them; `UiSkin.order(list)` sorts a build list by sheet.
-- **SliceScale:** the pieces are painted at 256 px. A HUD piece's corner should be about 12 % of its short side, so `sliceScale = clamp(shortSide / 256 * k, 0.15, 1)`.
-- **Fallback:** a piece with no id (`id == ""` or `"rbxassetid://0"`) builds the `UiKit` surface for its role (Button colour to kit role). Pure helpers (`UiSkin.resolve`, `UiSkin.sliceProps`, `UiSkin.sliceScale`, `UiSkin.order`) have no Roblox calls, so `tools/verify_ui_skin.py` checks them offline.
+- **SliceScale:** Art sets each piece's `sliceScale` for a 720 px-tall screen (0.5 draws the 6 px painted outline at 3 px). The game multiplies it by the device factor `clamp(screen short side / 720, 0.75, 1.5)`, so outlines stay the same width on every piece of one screen.
+- **Fallback:** a piece whose sheet has no `assetId` builds the `UiKit` surface for its role (Button colour to kit role). Pure helpers (`UiSkin.resolve`, `deviceFactor`, `sliceScale`, `sliceProps`, `order`, `check`) have no Roblox calls, so `tools/verify_ui_skin.py` checks them offline; `UiSkin.check` rejects unknown names, pieces off their sheet and centres that touch an edge.
 
 ## 3. Text style `Shared/UiText` (BD-1516)
 - **Two faces:** FredokaOne (Bold) for buttons and body text; LuckiestGuy for big numbers and titles.
@@ -62,4 +62,4 @@ Order: HUD first, then Eggs + Settings, then Shop and My Dinos, then the rest. A
 - At 300 x 56 with SliceScale 0.5 it is the same, only smaller.
 - The same region drawn Stretch instead smears the end.
 
-So the pieces ship packed in 1-2 sheets, and `center` in the manifest is in region space. The picture is local only: `build/bd-1486/80-slice-on-imagerect-region-test.png`.
+So the pieces ship packed in 1-2 sheets, and `sliceCenter` in the manifest is in region space. The picture is local only: `build/bd-1486/80-slice-on-imagerect-region-test.png`.
