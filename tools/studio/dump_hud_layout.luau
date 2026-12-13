@@ -76,6 +76,15 @@ local function add(o: GuiObject, sg: ScreenGui)
 	local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
 	local function grow(g: GuiObject)
 		local a, s = g.AbsolutePosition, g.AbsoluteSize
+		if (g:IsA("TextLabel") or g:IsA("TextButton")) and g.BackgroundTransparency >= 0.99 then
+			-- BD-1520: a text with no background draws only its glyphs: measure TextBounds, placed by its alignment, not the label's
+			-- box (a "Shop" word box 3 px taller than its plate made the left stack's gaps look uneven)
+			local t = g :: TextLabel
+			local tb = Vector2.new(math.min(t.TextBounds.X, s.X), math.min(t.TextBounds.Y, s.Y))
+			local fx = if t.TextXAlignment == Enum.TextXAlignment.Left then 0 elseif t.TextXAlignment == Enum.TextXAlignment.Right then 1 else 0.5
+			local fy = if t.TextYAlignment == Enum.TextYAlignment.Top then 0 elseif t.TextYAlignment == Enum.TextYAlignment.Bottom then 1 else 0.5
+			a, s = Vector2.new(a.X + (s.X - tb.X) * fx, a.Y + (s.Y - tb.Y) * fy), tb
+		end
 		x0, y0 = math.min(x0, a.X), math.min(y0, a.Y)
 		x1, y1 = math.max(x1, a.X + s.X), math.max(y1, a.Y + s.Y)
 	end
@@ -148,8 +157,18 @@ if touchGui and touchGui:IsA("ScreenGui") and touchGui.Enabled then
 	end
 	local stick = touchGui:FindFirstChild("DynamicThumbstickFrame", true) or touchGui:FindFirstChild("ThumbstickFrame", true)
 	if stick and stick:IsA("GuiObject") and shown(stick) then
-		-- the dynamic thumbstick frame is a large touch area; the drawn ring sits in its bottom-left: use the left 40 % x bottom 45 % of the canvas
-		zones.thumbstick = {0, inset.Y + (vh - inset.Y) * 0.55, vw * 0.25, (vh - inset.Y) * 0.45}
+		-- BD-1520: the dynamic thumbstick frame is a large touch area, not a drawing. Use the ring Roblox actually draws at rest
+		-- (ThumbstickStart; a classic ThumbstickFrame is itself the ring), padded by 10 % a side for the knob's travel: the same
+		-- zone the offline twin uses (HudV3Rules thumbZone = PhoneHudLayout.thumbGuess + 2u), so live and twin agree.
+		local ring = stick:FindFirstChild("ThumbstickStart", true)
+		local r: GuiObject = if ring and ring:IsA("GuiObject") and ring.AbsoluteSize.X > 0 then ring :: GuiObject else stick :: GuiObject
+		if r == stick and stick.Name == "DynamicThumbstickFrame" then
+			-- no ring drawn yet: the old guess, the left 25 % x bottom 45 % of the canvas
+			zones.thumbstick = {0, inset.Y + (vh - inset.Y) * 0.55, vw * 0.25, (vh - inset.Y) * 0.45}
+		else
+			local pad = r.AbsoluteSize.X * 0.1
+			zones.thumbstick = {r.AbsolutePosition.X + cx - pad, r.AbsolutePosition.Y + cy - pad, r.AbsoluteSize.X + 2 * pad, r.AbsoluteSize.Y + 2 * pad}
+		end
 	end
 end
 -- Roblox's top-left buttons (menu, chat) live in the top bar: y 0 .. inset.Y, x 0 .. about 3 buttons

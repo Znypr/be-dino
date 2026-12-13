@@ -443,7 +443,14 @@ for _, c in {{1280, 720, false}, {667, 355, true}} do
                 if string.match(name, "^hot") or string.match(name, "^slot") then role = "hotbar" end
                 if string.match(name, "^tile") then role = if inRun then (({"home", "potions", "gear"})[tonumber(string.sub(name, 5))] or "home") else (if name == "tile1" then "egg" else "paw") end
                 if string.match(name, "^square") then role = "hotbar" end -- the run row's action squares (CHOMP / LEAP) beside the slots
-                table.insert(pieces, {name = NAME[name] or name, role = role or "unknown", rect = {r.x, r.y + inset, r.w, r.h},
+                -- BD-1520: like the live dump, a "+" is its DRAWN square (rect) with its 44 px tap area as hit, so twin and live agree
+                local face = lay.hud3 and (if name == "plusSize" then lay.hud3.plusFaceSize elseif name == "plusCrystals" then lay.hud3.plusFaceCrystals else nil)
+                -- (a phone hub's Shop / Index: the smaller face drawn centred in its 44 px tap row, lay.left[i].face)
+                local side = if name == "shop" then lay.left[1] elseif name == "index" then lay.left[2] else nil
+                if side and side.face and side.face < r.h then face = {x = r.x, y = r.y + math.floor((r.h - side.face) / 2), w = r.w, h = side.face} end
+                local drawn = face or r
+                table.insert(pieces, {name = NAME[name] or name, role = role or "unknown", rect = {drawn.x, drawn.y + inset, drawn.w, drawn.h},
+                    hit = if BUTTON[name] then {r.x, r.y + inset, r.w, r.h} else nil,
                     button = BUTTON[name] == true or role == "hotbar" or role == "egg" or role == "paw" or role == "home" or role == "potions"})
             end
         end
