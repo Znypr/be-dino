@@ -103,7 +103,7 @@ function Screens.render(name: string)
     elseif name=="settings" then
         heading.Text,header.BackgroundColor3="Settings",C.purple
         -- BD-263 Settings v2: tabs Sound / Look / Controls / Help are drawn by SettingsMenu; Help (guides, auto-open) stays here. Body is 824 x 402.
-        local tab=require(script.Parent.SettingsMenu).build(body,{label=label,button=button,open=open,notify=notify,cameraReset=function() player.CameraMaxZoomDistance=Config.CameraMaxZoom end})
+        local tab=require(script.Parent.SettingsMenu).build(body,{label=label,button=button,open=open,notify=notify,close=close,cameraReset=function() player.CameraMaxZoomDistance=Config.CameraMaxZoom end})
         if tab=="help" then
         local body=require(script.Parent.SettingsMenu).helpHost(body) -- BD-1205: Toybox look = inside the cream panel (the body itself with the flag off)
         button(body,"How to play",0,70,400,76,if Config.MenusCohesionEnabled==true then C.card else C.gold,function() open("tutorial") end).TextSize=26 -- BD-1237 (R3): grey beside the one green FOOD GUIDE

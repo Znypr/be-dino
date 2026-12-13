@@ -186,10 +186,16 @@ def r2_zones(s: Screen):
     out = []
     midx, midy = s.W / 2, s.top + (s.H - s.top) / 2
     jump = s.zones.get("jump")
+    # (BD-1486, LEAD 2026-12-13 "the counters on phone sit mid-left above the thumbstick; fine for now": on a phone the counters' stack may
+    # stand right on top of the thumbstick zone, its lowest piece within one stack gap of it)
+    thumb = s.zones.get("thumbstick")
+    counters = [q["rect"] for q in s.pieces if q["role"] in ("stat", "plus")]
+    on_thumb = bool(s.touch and thumb and counters
+                    and 0 <= thumb[1] - max(c[1] + c[3] for c in counters) <= s.gap)
     for p in s.pieces:
         r, role = p["rect"], p["role"]
         cx, cy = r[0] + r[2] / 2, r[1] + r[3] / 2
-        if role in ("stat", "plus") and not (cx < midx and cy > midy):
+        if role in ("stat", "plus") and not (cx < midx and (cy > midy or on_thumb)):
             out.append(("R2", p, "counters belong in the bottom-left quadrant"))
         elif role == "gear" and s.near_right(r) and any(q["role"] in RIGHT_COLUMN for q in s.pieces):
             pass  # in a run the gear is the last square of the right column (HUD v2 run column)
@@ -219,7 +225,9 @@ def r2_zones(s: Screen):
 def _row_reaches_side(s: Screen, p):
     # (BD-1486: a short phone's Shop starts at the very top-left; the test chip then sits right after it, so a Shop / Index piece in the
     # top band on the left edge also anchors the row)
-    row = [q for q in s.pieces if (q["role"] in CORNER_CHIPS or (q["role"] in ("shop", "index") and s.near_left(q["rect"])))
+    # (and a short phone's gear in the top-right corner, topping EGG / PAW, anchors it on the right)
+    row = [q for q in s.pieces if (q["role"] in CORNER_CHIPS or (q["role"] in ("shop", "index") and s.near_left(q["rect"]))
+                                   or (q["role"] == "gear" and s.near_right(q["rect"])))
            and s.near_top(q["rect"])]
     row.sort(key=lambda q: q["rect"][0])
     # walk outwards from p through chips with gaps <= s.gap
@@ -533,11 +541,21 @@ def selftest():
         "shrunk button": ("R5", set_rect("Paw", [623, 150, 36, 36])),
         "wide left column": ("R6", lambda d: [set_rect(n, [8, piece(d, n)["rect"][1], 160, 44])(d) for n in ("Shop", "Index", "MusicToggle")]),
         "unknown piece": ("R7", lambda d: d["pieces"].append({"name": "Frame", "rect": [615, 100, 44, 44], "button": True})),
+        # BD-1486: counters above the middle that do NOT stand on the thumbstick still fail
+        "counters mid-left, off the thumbstick": ("R2", lambda d: (d["zones"].__setitem__("thumbstick", [140, 300, 50, 50]),
+                                                                   set_rect("SizeCounter", [8, 150, 76, 24])(d), set_rect("PlusSize", [88, 140, 44, 44])(d),
+                                                                   set_rect("Crystals", [8, 196, 76, 24])(d), set_rect("PlusCrystals", [88, 186, 44, 44])(d))),
     }
     # good variants: the '+' as a badge on its counter's icon (BD-1486), a gear topping the right column
     for name, fn in {"'+' badge on its counter": set_rect("PlusSize", [10, 250, 44, 44]),
                      "gear tops EGG / PAW": lambda d: (set_rect("Egg", [615, 130, 44, 44])(d), set_rect("Paw", [615, 178, 44, 44])(d),
-                                                       d["pieces"].append({"name": "Gear", "role": "gear", "rect": [615, 82, 44, 44], "button": True}))}.items():
+                                                       d["pieces"].append({"name": "Gear", "role": "gear", "rect": [615, 82, 44, 44], "button": True})),
+                     # BD-1486: a short phone's counters stand right on the thumbstick (LEAD "fine for now")
+                     "counters on the thumbstick": lambda d: (d["pieces"].remove(piece(d, "MusicToggle")),
+                                                              d["zones"].__setitem__("thumbstick", [8, 248, 88, 88]),
+                                                              set_rect("Shop", [8, 58, 120, 44])(d), set_rect("Index", [8, 104, 120, 44])(d),
+                                                              set_rect("SizeCounter", [8, 160, 76, 24])(d), set_rect("PlusSize", [88, 150, 44, 44])(d),
+                                                              set_rect("Crystals", [8, 206, 76, 24])(d), set_rect("PlusCrystals", [88, 196, 44, 44])(d))}.items():
         fails = check(mutate(fn), allow=ALLOW_ALL)[1]
         if fails:
             print("SELFTEST: the good variant '%s' fails:\n  %s" % (name, "\n  ".join(line(f) for f in fails)))

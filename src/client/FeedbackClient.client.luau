@@ -160,9 +160,13 @@ do
         local okJson, decoded = pcall(function() return game:GetService("HttpService"):JSONDecode(PrivateState.str("CollectionJson", "{}")) end)
         local found = Ftue.hasFoundEgg({activeEggs = PrivateState.get("ActiveChestCount"), waitingEggs = PrivateState.get("QueuedEggsWaiting"),
             lastRunEggs = PrivateState.get("LastRunEggCount"), copies = Ftue.collectionCopies(if okJson then decoded else {})})
-        open.Visible = Rules.showButton({sawRunEnd = sawRunEnd, foundEgg = found, runActive = active, menuOpen = menuOpen(), compact = compactCanvas(), fusionOpen = fusionOpen()})
+        local shown = Rules.showButton({sawRunEnd = sawRunEnd, foundEgg = found, runActive = active, menuOpen = menuOpen(), compact = compactCanvas(), fusionOpen = fusionOpen()})
             and not (active and (Config :: any).RunHudV3Enabled == true) -- BD-1467: in a run the dino card owns the top-left corner; Tell us waits for home
-        if not open.Visible then panel.Visible = false end
+        -- BD-1486 (LEAD gate on #833): with HUD v3 "Tell us!" is a row in Settings (docs/267 s12), not a HUD chip
+        local inSettings = uiRoot ~= nil and (uiRoot :: any):GetAttribute("HudChipsInSettings") == true
+        player:SetAttribute("FeedbackAvailable", Rules.showButton({sawRunEnd = sawRunEnd, foundEgg = found, runActive = active, menuOpen = false, compact = false, fusionOpen = false}))
+        open.Visible = shown and not inSettings
+        if not shown and not inSettings then panel.Visible = false end
     end
     local function watch(c: Model)
         c:GetAttributeChangedSignal("RunState"):Connect(refresh)
@@ -178,9 +182,12 @@ do
         if not ui then return end
         local root: any = ui
         root:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
+        root:GetAttributeChangedSignal("HudChipsInSettings"):Connect(refresh)
         refresh()
     end)
 end
+-- BD-1486: Settings' "Tell us!" row asks for the panel (SettingsMenu sets OpenFeedbackAt after closing itself)
+player:GetAttributeChangedSignal("OpenFeedbackAt"):Connect(function() status.Text = "" panel.Visible = true end)
 
 require(Shared:WaitForChild("UiKit")).popOnShow(panel) -- BD-1517: the kit pop + open sound (MotionPresetsEnabled)
 open.Activated:Connect(function() status.Text = "" panel.Visible = not panel.Visible end)

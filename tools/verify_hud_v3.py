@@ -99,15 +99,20 @@ for _, c in Canvases do
                             check(r.x <= W * 0.25 or r.x + r.w >= W * 0.75 or r.y <= H * 0.15 or r.y + r.h >= H * 0.85, tag .. ": " .. item.name .. " floats mid-screen")
                         end
                     end
-                    local codes = lay.chips.codes
-                    check(codes.y <= H * 0.1 and codes.x + codes.w >= W - 8 * lay.unit, tag .. ": Codes in the top-right corner")
+                    -- BD-1486 (OWNER 2026-12-14 "codes and tell us should be hidden inside the settings menu"): no Codes / Tell us! on the HUD
+                    check(h3.chipsInSettings == true and lay.chips.codes.x + lay.chips.codes.w <= 0 and lay.chips.tellUs.x + lay.chips.tellUs.w <= 0,
+                        tag .. ": Codes / Tell us! are Settings rows, off the HUD")
+                    for _, it in R.pieces(lay) do
+                        check(it.name ~= "codes" and it.name ~= "tellUs", tag .. ": " .. it.name .. " is not a HUD piece any more")
+                    end
                     -- BD-1489 gate: the gear is the last piece of the left stack (Music's left edge, the stack's gap) or tops EGG / PAW
                     local gr = h3.gear
                     if h3.gearRight then
                         local t1 = lay.tiles[1]
                         local t2 = lay.tiles[2] or t1
-                        check(t1 ~= nil and gr.x + gr.w == t1.x + t1.w and gr.y + gr.h < t1.y and math.abs(t1.y - (gr.y + gr.h) - math.max(0, t2.y - (t1.y + t1.h))) <= 1 and gr.y >= h3.chipBottom,
-                            tag .. ": the gear tops the EGG / PAW column, same edge and gap, under the chips")
+                        check(t1 ~= nil and gr.x + gr.w == t1.x + t1.w and gr.y + gr.h < t1.y and math.abs(t1.y - (gr.y + gr.h) - math.max(0, t2.y - (t1.y + t1.h))) <= 1
+                            and gr.y <= H * 0.05,
+                            tag .. ": the gear tops the EGG / PAW column from the top-right corner, same edge and gap")
                     elseif h3.gearBelow then
                         check(gr.x == h3.toggle.x and gr.y - (h3.toggle.y + h3.toggle.h) == index.y - (shop.y + shop.h) and gr.y + gr.h <= h3.stackTop,
                             tag .. ": the gear sits under the Music row on the stack's edge and gap")
@@ -132,7 +137,6 @@ for _, c in Canvases do
                     check(shop.w > shop.h * 1.6, tag .. ": Shop is a wide labelled button")
                     check(index.y >= shop.y and (index.y > shop.y or index.x > shop.x + shop.w), tag .. ": Index after Shop")
                     if touch then check(string.sub(h3.mode, 1, 7) == "stacked", tag .. ": a phone stacks Shop over Index left-middle (" .. h3.mode .. ")") end
-                    if touch then check(lay.chips.tellUs.x > W / 2, tag .. ": the chips sit in the top-right corner") end
                     if not touch then check(h3.mode == "stacked",tag .. ": a desktop stacks Shop over Index over the switch (" .. h3.mode .. ")") end
                     check(h3.toggle.y >= index.y or (h3.mode == "stacked2" and h3.toggle.x >= shop.x + shop.w)
                         or (h3.mode == "stackedChips" and h3.toggle.x + h3.toggle.w < 0), tag .. ": the Music switch follows Index (a short phone: in Settings)")
@@ -173,8 +177,11 @@ for _, c in Canvases do
                             local content = R.pillContent(Obj.textWidth(name, size), has)
                             local pill = R.tasksPill(tr, content)
                             check(R.pillFits(pill, content), tag .. ": the goals pill cuts '" .. name .. "'")
-                            local pillEdge = if h3.gearRight then h3.gear.x - R.Spec.tasks.gap - 1 else W - 8 * lay.unit -- (the gear tops EGG / PAW: left of it)
-                            check(pill.x + pill.w >= pillEdge and pill.y >= h3.chipBottom and pill.y + pill.h <= lay.tiles[1].y, tag .. ": the goals pill on the right edge, under the chips, over EGG / PAW")
+                            -- (a short phone: EGG / PAW start right under the chip row; the pill sits left of them, under the chips)
+                            local col = lay.tiles[1]
+                            local pillEdge = if h3.gearRight then col.x - R.Spec.tasks.gap - 1 else W - 8 * lay.unit
+                            local clear = if h3.gearRight then pill.x + pill.w <= col.x else pill.y + pill.h <= col.y
+                            check(pill.x + pill.w >= pillEdge and pill.y >= h3.chipBottom and clear, tag .. ": the goals pill on the right edge, under the chips, over EGG / PAW")
                             local hl = Obj.headerLayout(pill.w, {chevron = has.chevron, arrow = has.arrow, star = has.star, chip = has.chip, open = false})
                             check(Obj.fitWords(name, hl.titleW, size) == name, tag .. ": '" .. name .. "' would end in ... (title " .. math.floor(hl.titleW) .. " px)")
                             local sheet = R.tasksSheet(h3.sheetRoom, pill)
@@ -341,10 +348,11 @@ MUTANTS = {
     'hotbar ignores favourites': ('if a.favorited ~= b.favorited then return a.favorited end', ''),
     'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
     'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
-    'chips back on the stack': ('local cx, cy = W - mr, top0', 'local cx, cy = 300, top0'),
+    'chips not in settings': ('        h3.chipsInSettings = true\n', ''),
     'phone pair over the counters': ('limit = if inRun then thumb.y - u else stackTop - gap', 'limit = if inRun then thumb.y - u else H'),
-    'small phone plus': ('plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'plus = math.floor(row * S.plus.share + 0.5)'),
-    'tight plus rows': ('local pitch = math.max(row, plus) + gapR', 'local pitch = row + gapR'),
+    # (BD-1486: a phone run uses the hub's plates, so these two mutate that path)
+    'small phone plus': ('local tap = math.max(target, visual)', 'local tap = visual'),
+    'tight plus rows': ('if touch then pitch = math.max(rowH, tap) + 2 end', 'if touch then pitch = rowH + 2 end'),
     'music row in the middle': ('        if y0 + four <= limit then', '        if true then'),
     # BD-1486 (OWNER 2026-12-13)
     'counters back up top': ('local bottom = H - math.max(6, math.floor(H * C.bottom + 0.5))', 'local bottom = H * 0.45'),
@@ -356,13 +364,15 @@ MUTANTS = {
     'hotbar centred on a desktop': ('else math.min(left + 2 * u, math.max(left, right - total))', 'else math.clamp((W - total) / 2, left, math.max(left, right - total))'),
     'counters away from the edge': ('local cm = if touch then P.margin else math.max(6, math.floor(W * C.edge + 0.5))', 'local cm = if touch then P.margin else 60'),
     'hub timers left of the jump': ('tx, ty = W - mr - timersW, jump.y - tgap - timersH', 'tx, ty = jump.x - u - timersW, H - S.timers.bottom * u - timersH'),
-    'tiles never move up': ('                if up > 0 then shift(-up) end\n', ''),
+    'tiles never move up': ('                for _, r in tiles do r.y += dy end\n', ''),
     'pill left of the egg column': ('h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)', 'h3.tasksRoom = rect(left, top, math.max(0, colLeft - left), TS.h)'),
-    'codes not in the corner': ('        chipAt(lay.chips.codes, CS.codes)\n        chipAt(lay.chips.tellUs, CS.tellUs)\n', '        chipAt(lay.chips.tellUs, CS.tellUs)\n        chipAt(lay.chips.codes, CS.codes)\n'),
+    'codes back on the HUD': ('        lay.chips.codes = rect(-2000, -2000, 0, 0)\n', '        lay.chips.codes = rect(W - mr - 68, top0, 68, chipH)\n'),
+    'tell us back on the HUD': ('lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0',
+                                'lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = W - mr - 160, top0, 88, chipH'),
     'test chip mid-screen': ('chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0', 'chip.x, chip.y = W / 2 - chip.w, H / 2'),
     'test chip over shop': ('y0 = if phoneHub then top0 + lay.testChip.h + 4 else top0', 'y0 = top0'),
     'panel over the chip row': ('        if under and under.h >= low and under.w >= 330 then return under end', ''),
-    'gear floats left of the egg column': ('h3.gear = rect(t1.x, t1.y - tg - t1.w, t1.w, t1.w)', 'h3.gear = rect(t1.x - 80, t1.y - tg - t1.w, t1.w, t1.w)'),
+    'gear floats left of the egg column': ('            h3.gear = rect(W - mr - gearSide, top0, gearSide, gearSide)\n', '            h3.gear = rect(W - mr - gearSide - 80, top0, gearSide, gearSide)\n'),
     'gear beside the music row': ('h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)', 'h3.gear = if h3.gearBelow then rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide)'),
     # BD-1486
     'wide phone column': ('if touch then rowW = math.min(rowW, math.floor(W * P.share) - cm - gp - tap)', 'if touch then rowW = math.floor(W * 0.3)'),
@@ -376,8 +386,9 @@ MUTANTS = {
     'tasks sheet on the egg column': ('        for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end\n', ''),
     'small phone buttons': ('if touch then bh = target end', 'if touch then bh = 36 end'),
     'potion timers stay': ('            pt.y = top - u - pt.h\n', '            break\n'),
-    'phone timers on the jump': ('        tx = jump.x - u - timersW\n', '        tx = W - mr - timersW\n'),
-    'run timers on the row': ('        ty = action.y - u - timersH\n', '        ty = H - S.timers.bottom * u - timersH\n'),
+    'phone timers on the jump': ('        tx, ty = W - mr - timersW, jump.y - tgap - timersH\n        local tiles = lay.tiles',
+                                 '        tx, ty = W - mr - timersW, jump.y\n        local tiles = lay.tiles'),
+    'run timers on the row': ('                for _, r in tiles do r.y -= over end\n', '                tx, ty = W - mr - timersW - 2 * u, action.y\n'),
     'tooltip leaves the panel': ('x = math.clamp(x, 4, math.max(4, panelW - 4 - tipW))', 'x = x'),
     'tabs inside the panel': ('out.tabs[i] = rect(px + pw + tabGap,', 'out.tabs[i] = rect(px + pw - tabsW,'),
     'small phone close': ('local closeS = math.max(math.floor(hh * T.Header.closeShare + 0.5), if touch then L.MinTarget else 0)', 'local closeS = math.floor(hh * 0.5 + 0.5)'),

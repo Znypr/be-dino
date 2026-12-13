@@ -757,6 +757,7 @@ local function layout()
         gui:SetAttribute(name, Rect.new(r.x, r.y, r.x + r.w, r.y + r.h))
     end
     -- GiftsPanel's Codes button: in the chip row when it fits, else nil (GiftsPanel then keeps its CodesButtonSpot rule)
+    gui:SetAttribute("HudChipsInSettings", lay.hud3 ~= nil and lay.hud3.chipsInSettings == true or nil) -- BD-1486 (OWNER 2026-12-14): Codes / Tell us! are Settings rows
     local codes = lay.chips.codes
     gui:SetAttribute("PhoneHudCodesSpot", if codes then Rect.new(codes.x, codes.y, codes.x + codes.w, codes.y + codes.h) else nil)
     for _, item in L.persistent(lay) do

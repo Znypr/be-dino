@@ -149,9 +149,18 @@ local function refresh()
     local character = player.Character
     local running = character ~= nil and character:GetAttribute("RunState") == "Active"
     local allowed = (screen == nil or screen == "") and not running
-    if not allowed then panel.Visible = false end
-    open.Visible = allowed and (Manager == nil or Manager.giftsState(true, panel.Visible).button) -- BD-1458: hidden with the HUD while the panel is open
+    -- BD-1486 (LEAD gate on #833): with HUD v3 Codes is a row in Settings (docs/267 s12), not a HUD chip; the panel itself is unchanged
+    local inSettings = u ~= nil and u:GetAttribute("HudChipsInSettings") == true
+    player:SetAttribute("CodesAvailable", not running)
+    if not allowed and not inSettings then panel.Visible = false end
+    open.Visible = allowed and (Manager == nil or Manager.giftsState(true, panel.Visible).button) and not inSettings -- BD-1458: hidden with the HUD while the panel is open
 end
+-- BD-1486: Settings' "Codes" row asks for the panel (SettingsMenu sets OpenCodesAt after closing itself)
+player:GetAttributeChangedSignal("OpenCodesAt"):Connect(function()
+    panel.Visible = true
+    answer.Text = ""
+    loadInfo()
+end)
 -- BD-1458 (Config.MenuManagerEnabled): the panel is a menu like the others: the cover behind it closes it on a tap, the HUD veil is held
 -- while it is open (MenuManager.acquire, shared with the other menus) and the Codes button hides. Flag off: no cover, no veil (the old panel).
 if Manager and cover then
@@ -183,7 +192,10 @@ player.CharacterAdded:Connect(watchCharacter)
 task.spawn(function()
     ui = player:WaitForChild("PlayerGui"):WaitForChild("BeDinoUI", 60)
     local u = ui
-    if u then u:GetAttributeChangedSignal("Screen"):Connect(refresh) end
+    if u then
+        u:GetAttributeChangedSignal("Screen"):Connect(refresh)
+        u:GetAttributeChangedSignal("HudChipsInSettings"):Connect(refresh)
+    end
     refresh()
     -- BD-1241 (docs/240 R8): with MenusCohesionEnabled the button keeps clear of the HUD pieces BeDinoUI publishes (the weather chip moves up on
     -- short canvases and sat under Codes at 1274 x 481). Flag off: the old fixed spot.
