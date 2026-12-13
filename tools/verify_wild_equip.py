@@ -316,7 +316,7 @@ COLLECTION_MUTANTS = [
     ('word trusted from the client', 'if not identityAvailable(identity) or not wild().ownsCaughtWord(identity.instances, speciesId, sizeTag) then return false, "not_owned" end', ''),
     ('word never stored', 'profileValue.equippedSizeTag = sizeTag --', 'profileValue.equippedSizeTag = nil --'),
     ('word kept by other equips', 'profileValue.equippedSizeTag = sizeTag --', 'profileValue.equippedSizeTag = sizeTag or profileValue.equippedSizeTag --'),
-    ('word blocks already equipped', 'and equippedPlain(cached) == plain and equippedSizeTag(cached) == sizeTag then', 'and equippedPlain(cached) == plain then'),
+    ('word blocks already equipped', 'and equippedPlain(cached) == plain and equippedSizeTag(cached) == sizeTag and', 'and equippedPlain(cached) == plain and'),
 ]
 
 
@@ -390,9 +390,9 @@ def static_checks():
         'src/server/CollectionService.luau': [
             'equipSpecies.OnServerEvent:Connect(function(player: Player, speciesId, requestToken, variantKey, sizeTag, ...)',
             'if sizeTag ~= nil and ((Config :: any).%s ~= true or typeof(sizeTag) ~= "string" or #sizeTag > 12) then' % FLAG,
-            'profileRepository.equipSpecies(player, speciesId, variantKey, inRun, sizeTag)',
-            '{speciesId = speciesId, variantKey = variantKey, sizeTag = sizeTag}',
-            'repository.equipSpecies(player, pick.speciesId, pick.variantKey, nil, pick.sizeTag)'],
+            'profileRepository.equipSpecies(player, speciesId, variantKey, inRun, sizeTag, instanceId)',  # BD-1476 adds the caught instance id
+            '{speciesId = speciesId, variantKey = variantKey, sizeTag = sizeTag, instanceId = instanceId}',
+            'repository.equipSpecies(player, pick.speciesId, pick.variantKey, nil, pick.sizeTag, pick.instanceId)'],
         # BD-1465: a caught Gold / Emerald / Diamond copy (slice 5a) lists no word: only a plain copy is equippable by its word
         'src/server/ProfileFusion.luau': ['sizeTag = if ' + gate + ' and type(d.sizeTag) == "string" and (d.stage == nil or d.stage == "base") then d.sizeTag else nil'],
         'src/shared/PrivateStateCore.luau': ['EquippedSizeTag = "render",'],

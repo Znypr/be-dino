@@ -3134,6 +3134,26 @@
   {"name": "wa1_meadow_bush_e", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_bush_e", "group": "Assets.wa1_meadow_bush_e", "pending": "BD-1512 meadow kit swap (step 2)"},
   {"name": "wa1_meadow_rock_j", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_rock_j", "group": "Assets.wa1_meadow_rock_j", "pending": "BD-1512 meadow kit swap (step 2)"},
   {"name": "wa1_tundra_pine", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_tundra_pine", "group": "Assets.wa1_tundra_pine", "pending": "BD-1512 tundra kit swap (step 2)"},
-  {"name": "wa1_tundra_rock_o", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_tundra_rock_o", "group": "Assets.wa1_tundra_rock_o", "pending": "BD-1512 tundra kit swap (step 2)"}
+  {"name": "wa1_tundra_rock_o", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_tundra_rock_o", "group": "Assets.wa1_tundra_rock_o", "pending": "BD-1512 tundra kit swap (step 2)"},
+  {
+   "name": "hud_egg",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "hud_egg",
+   "group": "Images.hud_egg",
+   "table": "Images",
+   "pending": "UI session: HudV3 EGG square swaps to Images.hud_egg (docs/267 s2 one outline)"
+  },
+  {
+   "name": "hud_paw",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "hud_paw",
+   "group": "Images.hud_paw",
+   "table": "Images",
+   "pending": "UI session: HudV3 PAW square + Dinos panel header swap to Images.hud_paw (BD-1484)"
+  }
  ]
 }

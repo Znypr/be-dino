@@ -15,6 +15,8 @@ build/*-all-on-no-combat.manifest.json
 build/release/
 # tools/menu_spec_check.py reports and crops (BD-1300/1301), local only; step evidence goes to docs/evidence.
 build/menu-check/
+# tools/context_shots.py packs (QA, docs/160 s6): context pictures and contact sheets, local only.
+build/context-shots/
 
 # Current generated build (BD-419): produced by tools/build.py and the CI artifact, never committed.
 # Older Build016-019 files stay tracked as history; new ones are ignored.
@@ -74,3 +76,6 @@ build/sky/
 build/world-art-lab/
 # World Art v1 slice: downloaded source meshes/textures (owner's own assets) and Blender work files
 build/world-art-v1/
+
+# docs/270 mutation variant pilot: position maps, variant textures, lab shots, local reference sheets
+build/variant-bake/

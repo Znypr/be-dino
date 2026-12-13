@@ -416,6 +416,60 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
 - Card pills: `MyDinos.pillsThatFit` keeps only the pills that fit the card (Studio QA: SHINY + "Tiny 20" ran past a Toybox card); the
   size word stays in the "Size" facts row.
 
+**Slice 5c: caught-mutation perks, SPEC ([BD-1476](kanban/rows/BD-1476.md), 2026-12-13).** LEAD approved 2026-12-13 (docs/115); built, see
+"Built (BD-1476)" below.
+- **Today:** a caught copy's event mutation is stored in `wildTraits.mutationId` (5a) and shows as a chip (BD-1471), but gives nothing in a
+  run. A HATCHED mutated dino does: `syncAttributes` sets `EquippedEventMutation` from the equipped variant (`EggTraits.selected`) or, for
+  the plain copy, from `ProgressionRules.eventMutation(entry)`; `ProgressionService` turns it into `ProgressionRules.multipliers(..., mutation)`
+  (growth and speed, each still under `GrowthCap` / `SpeedCap`). A caught copy is equipped as the PLAIN copy + its size word
+  (`equipSpecies(species, "plain", _, _, sizeTag)`, slice 3), so the server never knows WHICH caught copy is meant.
+- **Rule (one sentence):** the equipped caught copy plays its own event mutation's EXISTING perk, the same numbers a hatched dino of that
+  mutation gets (`ProgressionConfig.EventMutations`: e.g. Ember growth 1.18 / speed 1.04, Charged speed 1.10). No new numbers, no stacking:
+  one dino, one mutation, the same caps. Gold / Emerald / Diamond catches never carry a mutation (5a), so they gain nothing here.
+- **Which copy:** a new ADDITIVE profile field `equippedWildInstance` (the identity instance id, e.g. `<owner>/d:42`). The equip remote gets an
+  optional instance id next to the size word. The server accepts it only when that instance exists in `dinosaurIdentity.instances`, is a
+  catch (`origin.kind == "catch"`), is a plain `base` stage of that species, and its `sizeTag` equals the sent word (one pure check,
+  `WildCatchRules.ownsCaughtInstance`). Any other equip clears the field. Old profiles have no field = today. The id is never trusted alone:
+  `syncAttributes` re-checks it every time (a copy fused away or let go takes its perk with it, like the size word in slice 3).
+- **Reaching the run:** `syncAttributes`, flag on, equipped plain copy with a valid `equippedWildInstance` whose `wildTraits.mutationId` is a
+  known `EventMutations` id: `EquippedEventMutation` = that id (it wins over the species' hatched event-only fallback, which only applies
+  when no caught copy is chosen). Everything after that is today's path (ProgressionService multipliers, `EventMutationId` on the
+  character, the mutation look). Nothing on the client decides a perk.
+- **Shiny:** no perk (it is a look, as for hatched dinos). **Genes:** a caught copy's `wildTraits.genes` stay cosmetic here; the gene boost
+  (`GeneBoostEnabled`) keeps reading the record's own genes. A follow-up may let caught genes boost too; out of scope.
+- **Flag:** `WildCatchMutationPerksEnabled`, off by default, ON in the playtest profile (needs the shared flag lists: coordinate with the
+  lead before editing Config / release_profiles / test_release). Flag off = the instance id is refused on the remote and ignored if stored.
+- **Balance note:** catch mutation odds are the weather's own `chance` (2-8 %) plus 3 % biome mutations, per spawn; a mutated catch is only
+  playable if it is smaller than you when caught. That is roughly the hatch-side rarity, so the existing perk numbers stay (PROVISIONAL like
+  all of `EventMutations`). If playtest shows mutated catches too easy, lower the biome 3 % first, never the perk.
+- **UI request (for the UI session, not built here):** the inventory's Ride on a caught copy sends its instance id; the tooltip shows the
+  perk line ("Ember: grow faster") when the copy has a mutation. Row added with the build.
+- **Checks (with the build):** `verify_wild_traits.py` (or a new `verify_wild_perks.py`): a valid caught mutated copy sets the perk; a
+  forged / foreign / fused-away / wrong-word / Gold instance id is refused; flag off = byte-for-byte today; the stored field is additive
+  (`verify_rollback`, `verify_profile_golden`); `PrivateStateCore` unchanged (no new player attribute). Mutants for each refusal.
+- **Done when:** in Studio a caught Ember Compy, equipped from the inventory, grows at x1.18 and moves at x1.04 (the `GrowthMultiplier` /
+  `SpeedMultiplier` attributes), a plain catch of the same species does not, and a rejoin keeps it.
+
+**Built (BD-1476, 2026-12-13), flag `WildCatchMutationPerksEnabled`** (off by default, ON in the playtest profile and the all-on rehearsal;
+needs `WildCatchEquipSizeEnabled` + `WildCatchTraitsEnabled`):
+- `WildCatchRules.ownsCaughtInstance(instances, speciesId, word, instanceId)`: the id names a record in the identity sidecar with
+  `origin.kind == "catch"`, stage nil / `base`, the same species and `sizeTag == word`. `equipInstanceShape`: nil or a 1-80 character string.
+- Equip remote (`CollectionService`): one optional argument after the size word. Flag off = any extra argument is dropped as before; flag on =
+  shape-checked (string, 1-80, with a size word and the `plain` key) before any profile read, else `LastEquipStatus = "invalid_instance"`.
+  A run-time pick keeps the id for the next spawn (BD-613).
+- `ProfileRepository.equipSpecies(..., sizeTag, wildInstance)` (`ProfileCollection`): refused with the flag off or without the word
+  (`invalid_instance`), refused when the sidecar does not hold that caught copy (`not_owned`), checked again inside the transaction; stored as
+  the ADDITIVE field `equippedWildInstance`; every other equip (another word, the word alone, plain, a variant, another species) clears it.
+- `syncAttributes`: flag on + a valid caught word + the re-checked `equippedWildInstance` whose `wildTraits.mutationId` is a known
+  `EventMutations` id = `EquippedEventMutation` is that id (it wins over the species' hatched event-only fallback); otherwise today exactly.
+  Everything after is today's `ProgressionService` path: no new number, same caps, no new player attribute.
+- Shiny / Gold / Emerald / Diamond stay **look only**: no perk line and no perk (a Gold+ copy is never accepted); caught genes stay cosmetic.
+  Any perk for them waits for the owner.
+- Check: `tools/verify_wild_perks.py` (rules, the real profile path, mutants: forged / foreign / stale (fused-away) / wrong-word / Gold /
+  no-word ids refused, cleared by any other equip, flag off refused and a stored id ignored, rejoin keeps it, caught perk beats the fallback).
+- UI request for the UI session: [BD-1487](kanban/rows/BD-1487.md) (inventory Ride on a caught copy sends its instance id; a kid-words perk line).
+- NOT verified: Studio (the QA steps are in the BD-1476 row), phone, the UI sending the id (BD-1487).
+
 **Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
 **Pounce** (LEAP back as a catch lunge, gap 3): HOLD, parked with 5b (LEAD 2026-12-11: simplify and polish first; a new button breaks
 "each UI one job" while catching is plain touch-to-catch; CoreFocus hid LEAP on purpose, BD-1389).

@@ -21,6 +21,21 @@ Bright, flat, toy-like: **thick near-black outlines on everything**, a **vertica
 
 **Rule:** if it is a button, a panel, a header or an icon, it has a dark outline. Ours today often has none or a thin light one: that is the main "cheap" tell.
 
+### HUD icons: one outline
+**OWNER 2026-12-13** (the right column): "eggs outline is differnt from dino outline. really incohesive. bad". Measured before: the egg (`egg-green-v1`) had a thin dark edge of **1.0-1.4 %** of its canvas with a light rim inside, the dino (`dinos.png`) a thick dark edge of **1.4-2.2 %** (it also filled 98 % of its canvas against the egg's 88 %). Every HUD icon now comes out of ONE Blender scene, `tools/blender/build_hud_icons.py` (scene `tools/blender/hud_icons.blend`), with these numbers:
+
+| | Rule |
+|---|---|
+| Canvas | **512 x 512 px** RGBA, transparent; orthographic camera, scale 2.6 world units |
+| Outline | ONE flat unlit plate behind the silhouette, colour **`#10100B`** (`UiTokens.Outline.icon`), **30 px at 512 = 5.9 % of the canvas** (about 2 px at phone size), round joins, never scaled with the symbol |
+| Inner edge | none: no light rim, no second line |
+| Padding | the outlined silhouette's longer side = **88 %** of the canvas, centred (6 % free on each side) |
+| Light | one rig for all: crisp warm key 3.0 from the **top-left** (tight specular highlight there), cool fill 0.4, strong warm rim 2.4 from behind **lower-right**, low ambient 0.28 so the lower-right side is in real shade |
+| Shading | real 3D volume (round parts are ellipsoids, spots are low domes), glossy coated plastic, colour darkened toward the silhouette (painted edge shade), ambient occlusion where parts meet. Never flat: the flat v1 was rejected by the lead review on 2026-12-13 ("reads as clipart"). The richness bar is the old painted DINOS icon |
+| On the button | the icon at **76 %** of the square (`HudV3.placePaw`) |
+
+Set today (shaded v2): `hud-egg-v2.png` (the green-spotted egg, bigger spots than the shop egg so it holds at 36 px) and `hud-paw-v2.png` (BD-1484: our own three-toed dino paw, green with cream claws; a cream variant was rejected because claws and toes merged on the orange square). New HUD icons are added as one more builder in that script, never as a separate render. Gate: `python tools/hud_icon_gate.py --out <png> [--row EGG,PAW ...] [--ref <local SaE frame>]` prints each icon's measured dark edge and fill and draws the rows (old painted first) on the kit egg/paw squares at phone size and 4x; `--ref` pastes a local-only reference crop beside it (never commit that picture). Evidence: `docs/evidence/2026-12-13-hud-icons/gate-v2-64px.png` (old / flat v1 / shaded v2).
+
 ## 3. Colours (measured)
 **Panel**
 - Body background `#2d2d36` to `#25263a` (dark slate, a touch of blue), **fully opaque**, with a faint grid/checker texture about 6 % lighter (`#3f4054`), squares about 1/12 of the panel width.
@@ -80,3 +95,28 @@ Bright, flat, toy-like: **thick near-black outlines on everything**, a **vertica
 
 ## 10. How these numbers were taken
 A small pixel sampler scanned rows and columns through each crop and logged every colour change (edges = outline widths, flat runs = fills, top-to-bottom runs = gradients). Re-run it on our own screenshots to compare: the same scan on both is the gate.
+
+## 11. HUD layout gate (BD-1489, QA, owner 2026-12-13)
+Owner 2026-12-13 about the phone HUD (Music + gear top-middle, a floating Codes chip, the goal pill mid-screen, counters top-left): "in the future bad huds like this should fail, because it should be obvious that this is a no go in a relaseased game." The rules live in `tools/verify_hud_layout.py`, not in a builder's judgment.
+
+| Rule | A HUD fails when |
+|---|---|
+| R1 no floating | a piece is not within the edge margin (3 % of the width + 16 px phone / 8 px desktop safe area) of a side edge, not in a corner, and not part of a stack that grows from one (a side stack grows vertically on the same edge, a corner row horizontally, a "+" sits beside its counter). Only the hotbar (bottom centre), the banner (top centre), toasts and open modals may be in the middle. |
+| R2 zones | counters (stats and their "+") are not bottom-left; Shop / Index / Music / gear are not one left-edge stack (in a run the gear may close the right column); egg / paw / run squares are not a right-edge column; timers are not at the right edge, bottom (phone: directly above the jump button); Codes / Tell us / the test chip are not in a top corner; the goal pill is not at the right edge. |
+| R3 no overlap | two pieces overlap, or a piece covers Roblox's top-left buttons, the thumbstick zone or the jump button. |
+| R4 alignment | the pieces of one stack do not share their left (right) edge within 2 px, or their gaps differ by more than 2 px. |
+| R5 tap size | a phone button's tap area is under 44 x 44 px. |
+| R6 left column | on a phone the left column reaches past 1/5 of the width. |
+| R7 visibility | a piece is visible that is not ALWAYS ON in the "HUD element purposes" table (a CONTEXTUAL piece only with its trigger, `--context`), or has no role. |
+
+**Roles.** A piece's role is its `HudRole` attribute, else its PhoneHud `Destination`, else its name (map in the tool). A visible piece without a role fails R7: new HUD pieces set `HudRole`. R7 reads the "HUD element purposes" table in this doc (columns `Role` with the role id in backticks and `Shown` starting with ALWAYS ON or CONTEXTUAL: trigger); until that table exists every live run reports R7.
+
+**How to run it (every UI / HUD PR, both sizes, docs/254 s4).**
+1. Build the playtest place, open it in your own hidden Studio (`tools/monitor4.py launch studio <file> --hidden`).
+2. Device Simulator by API (Edit datamodel): `StudioDeviceSimulatorService:CreateDeviceAsync({Name = "QA Phone 667", Width = 667, Height = 375, PixelDensity = 326})` and `{Name = "QA Desktop 1280", Width = 1280, Height = 720, PixelDensity = 96, DeviceForm = Enum.DeviceForm.Desktop}`, then `SetDeviceAsync(name)` and `SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.ActualResolution)`.
+3. Play, reach the idle hub and a run, and paste `tools/studio/dump_hud_layout.luau` into `execute_luau` (Client). Save each JSON string as `build/qa-<date>/hud-<w>x<h>-<state>.json`.
+4. `python tools/verify_hud_layout.py <dumps...> [--context goal]`: it must print PASS for the hub and the run at 667x375 and 1280x720. Paste the output in the PR.
+
+**Offline twin (CI).** `python tools/verify_hud_layout.py --offline --runner <luau> --baseline tools/hud_layout_baseline.json` checks R1-R6 on HudV3Rules' own rects (phone 667 and desktop 1280, hub and run). The baseline holds the failures of the HUD on 2026-12-13; any NEW failure fails CI. A UI fix that clears a failure removes its line from the baseline. The twin only knows the pieces HudV3Rules places (not Codes from GiftsPanel, the goal pill, banners or real visibility), so the live run stays required.
+
+`python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 16 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.

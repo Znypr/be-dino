@@ -109,6 +109,34 @@ Measured in Studio on the playtest build (docs/evidence/2026-12-11-pens-on): a b
 - **Slice 1b, the reference look (room A picked, s4; rows in order: [BD-1438](kanban/rows/BD-1438.md) Blender kit, BD-1437 the room in the cave lighting zone, BD-1442 income by itself, BD-1443 dino animations and label fade):** one big fenced pen per player at the picked place, dinos roam inside, labels over each dino, income credited by itself with "+N" pops (no pad, no heaps), pen sign, "Your pen is full!". Blender pen kit (BD-1438). **Done when:** Studio pictures side by side with the reference frames; phone camera check; verify_pens still proves exactly-once.
 - **Slice 1, pens earn (the core, built first as PR #756; its pad and heaps are replaced by slice 1b):** home plot with 4 pens, auto-fill best dinos, income formula s5.1-5.3, crystal heap per pen, one collect pad, fly-to-counter juice. Same flag: run, streak, map and overflow crystals off (s3). Run Complete card shows eggs and catches only. New `src/shared/PenRules.luau`, `src/server/PenService.luau`, additive profile fields `pens` (list of dino identity ids) and `penClaimAt`. **Done when:** a verifier proves income = the table, exactly-once credit across reconnects, flag off = old settlement byte-identical; Studio pictures of a plot with 4 dinos, the heap and a collect; old profiles load.
 - **Slice 2, choose:** Put in pen / Take out in My Dinos, income "+5 / min" on each sign and in My Dinos. **Done when:** Studio pictures; phone layout check.
+  - **SPEC for review ([BD-1431](kanban/rows/BD-1431.md), gameplay session 2026-12-13; nothing built before the lead's OK).** Today the pens
+    always hold the best earners (`PenRules.best`, re-picked by every pen transaction), so a hand pick would be undone a minute later.
+  - **Rule (kid version): auto-fill stays, your choice wins.** A dino you **put in** stays in, even if it earns less. A dino you **take out**
+    stays out until you put it back. Every other spot keeps auto-filling with your best earners, so a new catch still starts earning by itself
+    and a player who never presses anything sees exactly today.
+  - **Stored (ADDITIVE, both lazy, nil = today):** `penPicks` (ids the player put in, in order, at most MaxPens) and `penOut` (ids the player
+    took out, at most 200, oldest dropped first). Ids are the same ids `pens` already holds (identity id, or the grouped `c:` id without the
+    sidecar). A stale id (dino fused away, let go) is ignored when read and dropped by the next pen write.
+  - **Fill rule (pure `PenRules.fill(owned, spots, picks, out)`):** the pens = the picks that still exist (first `spots` of them), then the
+    best earners among the rest that are not in `penOut`, until the spots are full. Same ordering as `best` (income, then id) for the rest.
+    `penTransaction` and `buyPenSpot` call `fill` instead of `best`; everything else stays (rebase keeps the grown heap, exactly-once clock).
+  - **Put in (`ProfileRepository.setPenDino(player, id, true)`):** one lease-checked UpdateAsync on the STORED profile; refused unless the id
+    is an owned dino (`not_owned`); removes it from `penOut`, adds it to `penPicks`. When every spot is already a pick: `pen_full` (the UI
+    says "Take one out first"; no silent swap of another pick). Otherwise it takes the lowest-earning auto spot.
+  - **Take out (`setPenDino(player, id, false)`):** removes it from `penPicks`, adds it to `penOut`; the spot refills with the next best
+    (not out). Taking out the last dino is allowed (an empty pen earns 0).
+  - **Both:** rebase the heap like a fill (`PenRules.rebase`, no crystals lost or doubled), `admit(player, "penPick")` rate limit (a player
+    press), the same flag `CrystalPensEnabled` (no new flag: slice 2 of an already-on system; off = refused, fields ignored). A remote
+    `SetPenDino(id: string, inPen: boolean)` shape-checks first (string 1-120, boolean) before any profile read.
+  - **Data for the UI (server side here):** `listDinosaurs` rows get `inPen` (true / nil) and `penIncome` (the dino's `PenRules.income`,
+    per minute) while the flag is on, so My Dinos can show "In pen" and "+5 / min" without its own maths.
+  - **UI request row (UI session, with the build):** My Dinos card button "Put in pen" / "Take out", the "+5 / min" line, the "Take one out
+    first" toast for `pen_full`; kid words, no numbers like "x1.5".
+  - **Checks (with the build):** `verify_pens.py` grows: fill rule (picks kept even when weaker, out never auto-filled, stale ids ignored,
+    no picks = `best` byte for byte), put / take exactly-once (replay, double press, second server), `pen_full`, `not_owned`, flag off, the
+    heap is kept across a change; mutants for each; `verify_rollback` / `verify_profile_golden` for the two additive fields.
+  - **Open for the lead:** (a) `pen_full` refuses rather than swapping out the weakest pick (kids may expect a swap; refusing is safer and
+    one line of UI); (b) 200 cap for `penOut` (enough for any real collection; oldest dropped = that dino may auto-fill again).
 - **Slice 3, more pens:** buy pen spots 5-12 (s6), a "Buy pen" sign on the next empty spot. **Done when:** purchase is exactly-once and refuses without crystals; picture.
 - **Slice 4, offline + welcome back:** 4 h cap, the "Your dinos earned N" moment on join. **Done when:** verifier for the cap and clock tricks; picture.
 - **Slice 5, balance:** telemetry crystals / min, time to first buy, prices tuned to s5.6. **Done when:** a playtest table meets s5.6 or the gaps become rows.

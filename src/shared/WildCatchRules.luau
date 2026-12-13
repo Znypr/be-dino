@@ -145,6 +145,21 @@ function R.ownsCaughtWord(instances: any, speciesId: any, word: any): boolean
     return false
 end
 
+-- BD-1476 (docs/261 slice 5c, Config.WildCatchMutationPerksEnabled): the server's check of ONE named caught copy before it stores or
+-- plays its perk. instances = the identity sidecar's `instances` (keyed by instance id); true only when that id still names a CAUGHT
+-- plain base copy of speciesId with exactly that size word (a forged, foreign, fused-away or Gold / Emerald / Diamond copy never counts).
+function R.ownsCaughtInstance(instances: any, speciesId: any, word: any, instanceId: any): boolean
+    if typeof(instances) ~= "table" or typeof(speciesId) ~= "string" or typeof(instanceId) ~= "string" or not R.validWord(word) then return false end
+    local d = instances[instanceId]
+    return typeof(d) == "table" and d.speciesId == speciesId and d.sizeTag == word and (d.stage == "base" or d.stage == nil)
+        and typeof(d.origin) == "table" and d.origin.kind == "catch"
+end
+
+-- BD-1476: the shape check of the optional instance id on the equip remote (before any profile read). nil = an ordinary equip.
+function R.equipInstanceShape(instanceId: any): boolean
+    return instanceId == nil or (typeof(instanceId) == "string" and #instanceId >= 1 and #instanceId <= 80)
+end
+
 -- BD-1448: the shape check of the optional size word on the equip remote (before any profile read). nil = an ordinary equip.
 function R.equipWordShape(word: any): boolean
     return word == nil or (typeof(word) == "string" and #word <= 12 and R.validWord(word))

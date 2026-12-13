@@ -322,12 +322,26 @@ end
 -- BD-1448 (docs/261 slice 3, Config.WildCatchEquipSizeEnabled): the caught size word the equipped dino plays, or nil. The additive field
 -- `profile.equippedSizeTag` counts only with the flag on, for the plain copy of the equipped species, while the identity sidecar still
 -- holds a caught copy of that species with that word; anything else (old profiles have no field) = nil = today's Normal / Big.
+local function wildRules(): any return require(ReplicatedStorage.Shared.WildCatchRules) end -- the one require here (verify harnesses swap it)
 local function equippedSizeTag(profile: any): string?
     if (Config :: any).WildCatchEquipSizeEnabled ~= true or profile.equippedSizeTag == nil or not equippedPlain(profile) then return nil end
-    local Wild = require(ReplicatedStorage.Shared.WildCatchRules)
+    local Wild = wildRules()
     local identity = profile.dinosaurIdentity
     if not identityAvailable(identity) or not Wild.ownsCaughtWord(identity.instances, profile.equippedSpeciesId, profile.equippedSizeTag) then return nil end
     return profile.equippedSizeTag
+end
+-- BD-1476 (docs/261 slice 5c, Config.WildCatchMutationPerksEnabled): the event mutation row of the equipped CAUGHT copy, or nil. The additive
+-- field `profile.equippedWildInstance` counts only with the flag on, on top of a valid caught size word (equippedSizeTag above), while the
+-- identity sidecar still names that exact caught plain copy (re-checked on every sync: a copy fused away or let go takes its perk with it);
+-- its wildTraits.mutationId must be a known EventMutations id. Shiny / Gold / Emerald / Diamond never reach here (look only). nil = today.
+local function equippedWildMutation(profile: any): any
+    if (Config :: any).WildCatchMutationPerksEnabled ~= true or type(profile.equippedWildInstance) ~= "string" then return nil end
+    local word = equippedSizeTag(profile)
+    if word == nil then return nil end
+    local instances = profile.dinosaurIdentity.instances
+    if not wildRules().ownsCaughtInstance(instances, profile.equippedSpeciesId, word, profile.equippedWildInstance) then return nil end
+    local wildTraits = instances[profile.equippedWildInstance].wildTraits
+    return if type(wildTraits) == "table" then ProgressionRules.item(ProgressionConfig.EventMutations, wildTraits.mutationId) else nil
 end
 
 -- BD-044: metrics.rarest and revealSkip were saved on the old three-tier species scale
@@ -612,7 +626,8 @@ local function syncAttributes(player: Player, profile: any)
     if (Config :: any).CatchLoopSlice6Enabled == true and (Config :: any).WildCatchEnabled == true then -- BD-1477: the catch boards' values (catchBoard) + leaderstats
         pcall(function() require(script.Parent.Leaderboards).catchBoard(player, profile.catchBoard) end)
     end
-    local eventMutation=if traits then ProgressionRules.item(ProgressionConfig.EventMutations,traits.mutationId) else ProgressionRules.eventMutation(collection[equippedId])
+    -- BD-1476: an equipped caught mutated copy (flag on, re-checked) wins over the species' hatched event-only fallback; otherwise today
+    local eventMutation=if traits then ProgressionRules.item(ProgressionConfig.EventMutations,traits.mutationId) else (equippedWildMutation(profile) or ProgressionRules.eventMutation(collection[equippedId]))
     player:SetAttribute("EquippedEventMutation",if eventMutation then eventMutation.id else "")
     PrivateState.set(player, "ActiveChestCount", #profile.eggs)
     local chestSummary = {}
