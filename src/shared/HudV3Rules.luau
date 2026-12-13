@@ -276,8 +276,10 @@ function R.layout(lay: any, p: any): any
         local admin = lay.chips.admin
         admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
         h3.chipBottom = chipTop + chipH -- (the goals pill and EGG / PAW start under it)
-        h3.chipsInSettings = true
     end
+    -- BD-1521: the Settings row for Codes / Tell us! is there in a run too (OWNER 2026-12-14 "hidden inside the settings menu", not
+    -- "only at home"); each button still shows only when its panel can open (CodesAvailable: between runs; FeedbackAvailable)
+    h3.chipsInSettings = true
     lay.left = {
         if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
         if index then {x = index.x, y = index.y, w = index.w, h = index.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
