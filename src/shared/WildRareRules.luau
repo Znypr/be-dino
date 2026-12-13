@@ -228,11 +228,16 @@ R.ChatColours = {
 local function paint(hex: string, text: string): string
     return '<font color="' .. hex .. '">' .. text .. "</font>"
 end
+-- Owner 2026-12-13 ("doesnt show different colors, or weight" / "name of dinos also weight"): the rarity word, the Mythic colour
+-- word and the species are bold; the rest of the line stays regular so the bold words stand out.
+local function bold(hex: string, text: string): string
+    return "<b>" .. paint(hex, text) .. "</b>"
+end
 local function richTitle(rarity: string, colour: any, species: string): string
     local cc = R.ChatColours
-    local out = paint(cc[rarity] or cc.rest, R.Names[rarity] or "Rare")
-    if rarity == "mythic" and typeof(colour) == "string" and cc[colour] then out ..= " " .. paint(cc[colour], colour) end
-    return out .. " " .. paint(cc.species, species)
+    local out = bold(cc[rarity] or cc.rest, R.Names[rarity] or "Rare")
+    if rarity == "mythic" and typeof(colour) == "string" and cc[colour] then out ..= " " .. bold(cc[colour], colour) end
+    return out .. " " .. bold(cc.species, species)
 end
 -- The same line as lineFromPayload, as rich text. nil whenever lineFromPayload is nil; plain-text length rules stay there.
 function R.richLineFromPayload(data: any): string?
