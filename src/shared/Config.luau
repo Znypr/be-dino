@@ -189,6 +189,10 @@ return table.freeze({
     -- state at once. Client presentation only: nothing is stored, sent or decided. false = every window and button moves exactly as before
     -- and src/client/MotionFx.luau is never required. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     MotionPresetsEnabled = false,
+    -- BD-1516 (docs/271 s3): true = the UiKit text (today's HUD v3 and kit menus) takes the one text style of Shared/UiText: LuckiestGuy for
+    -- numbers, timers and titles, FredokaOne for the rest. Client presentation only; false = the fonts stay exactly as before. Pinned off in
+    -- the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    KitTextEnabled = false,
     -- BD-1177 (docs/228 board 1, docs/230): true = the "Toybox" UI skin of Shared/ToyboxSkin: the menu windows get a stud body in a dark frame,
     -- a glossy striped header in the colour of the place (amber shop, green potions, blue dinos, purple fusion, cream eggs, dark settings) and a
     -- red gloss X; every button becomes a two-tone gloss button; outlined text is 3..4 px thick. The pictures are Blender renders bound in

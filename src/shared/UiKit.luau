@@ -27,10 +27,32 @@ local function stroke(parent: Instance, colour: string, px: number, mode: Enum.A
     s.Parent = parent
     return s
 end
+-- BD-1516 (docs/271 s3): with Config.KitTextEnabled (off by default, on in the playtest profile) the kit's text takes the one text style of
+-- Shared/UiText: LuckiestGuy for numbers, timers and titles, FredokaOne for the rest (the stroke was already UiText's: dark, Contextual,
+-- round joins, ~10 % of the size). Lazy, pcall-guarded, so offline bundles of this file need neither module.
+local kitText: boolean? = nil
+local function textOn(): boolean
+    if kitText == nil then
+        local ok, on = pcall(function() return (require(script.Parent:WaitForChild("Config")) :: any).KitTextEnabled == true end)
+        kitText = ok and on == true
+    end
+    return kitText == true
+end
+function K.textFace(kind: string?): Font
+    if textOn() then
+        local ok, face = pcall(function()
+            local U = require(script.Parent:WaitForChild("UiText")) :: any
+            local style = if kind == "number" or kind == "timer" then "number" elseif kind == "title" then "title" else "body"
+            return Font.new(U.face(style), Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+        end)
+        if ok and face then return face end
+    end
+    return if kind == "number" or kind == "timer" then FONT_I else FONT
+end
 function K.Text(parent: Instance, name: string, text: string, size: number, kind: string?, z: number?): TextLabel
     local t = Instance.new("TextLabel")
     t.Name, t.BackgroundTransparency, t.Text, t.TextWrapped, t.TextScaled = name, 1, text, false, false
-    t.FontFace = if kind == "number" or kind == "timer" then FONT_I else FONT
+    t.FontFace = K.textFace(kind)
     t.TextColor3 = if kind == "income" then c3(T.Income.text) elseif kind == "hint" then c3(T.Roles.neutral.top)
         elseif kind == "shiny" then c3(T.Shiny) else K.White
     t.ZIndex = z or (if parent:IsA("GuiObject") then parent.ZIndex + 1 else 1)
@@ -111,6 +133,24 @@ function K.recolour(o: GuiObject, role: string)
 end
 
 -- ---------------------------------------------------------------- buttons
+-- BD-1517: kit buttons press to 0.92 and spring back, with the kit click (Shared/KitMotion), behind Config.MotionPresetsEnabled (off by
+-- default, on in the playtest profile). Required lazily so offline bundles of this file need neither module.
+function K.motion(b: GuiButton)
+    pcall(function()
+        local Config = require(script.Parent:WaitForChild("Config")) :: any
+        if Config.MotionPresetsEnabled == true then require(script.Parent:WaitForChild("KitMotion")).bind(b) end
+    end)
+end
+-- A panel that is shown by setting Visible (not through Bootstrap's window, which has its own open motion) pops 0.8 to 1 with the kit
+-- open sound each time it appears; same flag.
+function K.popOnShow(panel: GuiObject)
+    pcall(function()
+        local Config = require(script.Parent:WaitForChild("Config")) :: any
+        if Config.MotionPresetsEnabled ~= true then return end
+        local Motion = require(script.Parent:WaitForChild("KitMotion"))
+        panel:GetPropertyChangedSignal("Visible"):Connect(function() if panel.Visible then Motion.pop(panel) end end)
+    end)
+end
 -- A button with an optional word (child "Word") and icon (child "Icon"). The tap target is the button itself.
 function K.Button(parent: Instance, name: string, role: string, text: string?, size: number?): TextButton
     local b = Instance.new("TextButton")
@@ -121,6 +161,7 @@ function K.Button(parent: Instance, name: string, role: string, text: string?, s
         local w = K.Text(b, "Word", text, size or 18, "body", b.ZIndex + 2)
         w.Size, w.TextXAlignment = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
     end
+    K.motion(b)
     b.Parent = parent
     return b
 end
@@ -139,6 +180,7 @@ function K.HitButton(parent: Instance, name: string, role: string, text: string?
         w.Size, w.TextXAlignment = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
     end
     face.Parent = b
+    K.motion(b)
     b.Parent = parent
     return b
 end
@@ -376,7 +418,7 @@ end
 
 -- BD-1486 (d): an older label (the goals pill) in the kit's text look: FredokaOne, white, the dark ~10 % stroke; its old engine stroke off.
 function K.restyle(t: TextLabel | TextButton, size: number, kind: string?)
-    t.FontFace = if kind == "number" or kind == "timer" then FONT_I else FONT
+    t.FontFace = K.textFace(kind)
     t.TextColor3 = if kind == "income" then c3(T.Income.text) elseif kind == "shiny" then c3(T.Shiny) else K.White
     t.TextStrokeTransparency = 1
     local s = t:FindFirstChildOfClass("UIStroke") or stroke(t, T.Outline.text, T.textStroke(size), Enum.ApplyStrokeMode.Contextual)

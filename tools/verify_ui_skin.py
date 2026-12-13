@@ -30,30 +30,39 @@ local S, U, M = MOD_UiSkin, MOD_UiText, MOD_KitMotion
 local fails = {}
 local function check(ok, what) if not ok then table.insert(fails, what) end end
 
--- a good fake manifest: two sheets, one uploaded
-local good = {version = 1, paintedSide = 256,
-    sheets = {kit1 = {id = "rbxassetid://123", w = 1024, h = 1024}, kit2 = {id = "", w = 1024, h = 1024}},
+-- a good fake manifest in Art's format (kit-v2.json, 2026-12-14): two sheets, one uploaded
+local good = {version = 1, outlinePx = 6,
+    sheets = {["1"] = {file = "kit-v2-sheet-1.png", size = {1024, 1024}, assetId = "rbxassetid://123"},
+        ["2"] = {file = "kit-v2-sheet-2.png", size = {1024, 1024}}},
     pieces = {
-        Button_green = {sheet = "kit1", rect = {0, 0, 256, 112}, center = {40, 36, 176, 40}},
-        Tile_red = {sheet = "kit2", rect = {256, 0, 200, 200}, center = {50, 50, 100, 100}},
-        Panel = {sheet = "kit1", rect = {0, 112, 256, 256}, center = {48, 48, 160, 160}},
-        Slot_selected = {sheet = "kit1", rect = {256, 112, 128, 128}, center = {30, 30, 68, 68}},
+        Button_green = {sheet = "1", offset = {0, 0}, size = {256, 96}, sliceCenter = {40, 36, 216, 60}, sliceScale = 0.5, stretch = "both"},
+        Tile_red = {sheet = "2", offset = {256, 0}, size = {256, 256}, sliceCenter = {50, 50, 206, 206}, sliceScale = 0.5},
+        Panel = {sheet = "1", offset = {0, 96}, size = {256, 256}, sliceCenter = {48, 48, 208, 208}, sliceScale = 0.5},
+        Slot_selected = {sheet = "1", offset = {256, 96}, size = {128, 128}, sliceCenter = {30, 30, 98, 98}, sliceScale = 0.5},
+        Slot = {sheet = "1", offset = {384, 96}, size = {128, 128}, sliceCenter = {30, 30, 98, 98}, sliceScale = 0.5},
+        Toggle_on = {sheet = "1", offset = {512, 0}, size = {192, 80}, sliceScale = 0.5, stretch = "none"},
     }}
 check(#S.check(good) == 0, "a good manifest passes: " .. table.concat(S.check(good), "; "))
 
--- resolve: the uploaded sheet resolves, the empty one does not, unknown pieces do not
+-- resolve: the uploaded sheet resolves, the empty one does not, unknown pieces do not; assetId forms
 local e = S.resolve(good, "Button", "green")
-check(e ~= nil and e.id == "rbxassetid://123" and e.sheet == "kit1", "an uploaded piece resolves")
-check(S.resolve(good, "Tile", "red") == nil, "a piece on a sheet with no id falls back")
+check(e ~= nil and e.id == "rbxassetid://123" and e.sheet == "1", "an uploaded piece resolves")
+check(S.resolve(good, "Tile", "red") == nil, "a piece on a sheet with no assetId falls back")
 check(S.resolve(good, "Button", "blue") == nil, "a piece not in the manifest falls back")
+check(S.resolve(good, "Slot") ~= nil and S.key("Slot", nil) == "Slot" and S.key("Slot", "") == "Slot" and S.key("Slot", "selected") == "Slot_selected", "Slot / Slot_selected names")
+check(S.imageId(456) == "rbxassetid://456" and S.imageId("789") == "rbxassetid://789", "a plain number becomes an asset id")
+check(S.imageId(nil) == nil and S.imageId("") == nil and S.imageId(0) == nil and S.imageId("rbxassetid://0") == nil, "no id = not uploaded")
 
--- slice maths: centre in region pixels -> Rect(x0, y0, x1, y1); SliceScale = drawn short side / painted short side, clamped
-local p = S.sliceProps(e :: any, 300, 56)
-check(p.offset[1] == 0 and p.offset[2] == 0 and p.size[1] == 256 and p.size[2] == 112, "the rect is the ImageRect")
-check(p.center[1] == 40 and p.center[2] == 36 and p.center[3] == 216 and p.center[4] == 76, "the centre becomes x0, y0, x1, y1")
-check(math.abs(p.sliceScale - 0.5) < 1e-9, "56 px tall from a 112 px painting = SliceScale 0.5")
-check(S.sliceScale({0, 0, 256, 112}, 4000, 4000) == S.MaxSliceScale, "SliceScale has a ceiling")
-check(S.sliceScale({0, 0, 256, 112}, 2, 2) == S.MinSliceScale, "SliceScale has a floor")
+-- slice maths: sliceCenter is the Rect; SliceScale = Art's sliceScale (720 px screen) x the device factor, clamped
+local p = S.sliceProps(e :: any, 720)
+check(p.offset[1] == 0 and p.offset[2] == 0 and p.size[1] == 256 and p.size[2] == 96, "offset / size are the ImageRect")
+check(p.center[1] == 40 and p.center[2] == 36 and p.center[3] == 216 and p.center[4] == 60 and p.scaleType == "Slice", "sliceCenter is the Rect")
+check(math.abs(p.sliceScale - 0.5) < 1e-9, "on a 720 px screen SliceScale = Art's 0.5")
+check(math.abs(S.sliceProps(e :: any, 1080).sliceScale - 0.75) < 1e-9, "a 1080 px screen draws it 1.5x")
+check(math.abs(S.sliceProps(e :: any, 355).sliceScale - 0.375) < 1e-9, "a phone keeps the 0.75 device floor")
+check(S.deviceFactor(5000) == S.MaxDevice and S.deviceFactor(100) == S.MinDevice, "the device factor has limits")
+local t = S.sliceProps(S.resolve(good, "Toggle", "on") :: any, 720)
+check(t.scaleType == "Fit" and t.center == nil, "stretch none (toggles) is not sliced")
 
 -- batching: one sheet's pieces one after another, stable, unknown pieces last
 local list = {{part = "Tile", variant = "red"}, {part = "Button", variant = "green"}, {part = "Button", variant = "blue"}, {part = "Panel"}, {part = "Slot", variant = "selected"}}
@@ -64,32 +73,36 @@ check(table.concat(names, ",") == "Button_green,Panel,Slot_selected,Tile_red,But
 
 -- bad manifests are caught
 local function bad(key, entry, what)
-    local m = {version = 1, paintedSide = 256, sheets = good.sheets, pieces = {[key] = entry}}
+    local m = {version = 1, sheets = good.sheets, pieces = {[key] = entry}}
     check(#S.check(m) > 0, "caught: " .. what)
 end
-bad("Buton_green", {sheet = "kit1", rect = {0, 0, 100, 50}, center = {10, 10, 80, 30}}, "an unknown piece")
-bad("Button_pink", {sheet = "kit1", rect = {0, 0, 100, 50}, center = {10, 10, 80, 30}}, "an unknown colour")
-bad("Panel_green", {sheet = "kit1", rect = {0, 0, 100, 50}, center = {10, 10, 80, 30}}, "a variant on a piece without variants")
-bad("Button_green", {sheet = "kit9", rect = {0, 0, 100, 50}, center = {10, 10, 80, 30}}, "a missing sheet")
-bad("Button_green", {sheet = "kit1", rect = {900, 0, 200, 50}, center = {10, 10, 80, 30}}, "a rect off its sheet")
-bad("Button_green", {sheet = "kit1", rect = {0, 0, 100, 50}, center = {0, 10, 80, 30}}, "a centre touching the left edge")
-bad("Button_green", {sheet = "kit1", rect = {0, 0, 100, 50}, center = {10, 10, 90, 30}}, "a centre touching the right edge")
-bad("Button_green", {sheet = "kit1", rect = {0, 0, 300, 50}, center = {10, 10, 80, 30}}, "a piece bigger than the painted side")
+local function piece(over)
+    local base = {sheet = "1", offset = {0, 0}, size = {100, 50}, sliceCenter = {10, 10, 80, 40}, sliceScale = 0.5, stretch = "both"}
+    for k, v in over do base[k] = v end
+    return base
+end
+bad("Buton_green", piece({}), "an unknown piece")
+bad("Button_pink", piece({}), "an unknown colour")
+bad("Panel_green", piece({}), "a variant on a piece without variants")
+bad("Button", piece({}), "a Button without its colour")
+bad("Button_green", piece({sheet = "9"}), "a missing sheet")
+bad("Button_green", piece({offset = {900, 0}, size = {200, 50}}), "a piece off its sheet")
+bad("Button_green", piece({sliceCenter = {0, 10, 80, 40}}), "a sliceCenter touching the left edge")
+bad("Button_green", piece({sliceCenter = {10, 10, 100, 40}}), "a sliceCenter touching the right edge")
+bad("Button_green", piece({sliceCenter = {10, 10, 10, 40}}), "a sliceCenter with no stretch")
+bad("Button_green", piece({stretch = "y"}), "an unknown stretch")
+bad("Button_green", piece({sliceScale = 0}), "a zero sliceScale")
 
--- the shipped manifest: valid, and (until the upload) nothing resolves, so every piece falls back
+-- the shipped manifest: valid, and (until the upload) every piece without an id falls back to a UiKit role
 check(#S.check(S.Manifest) == 0, "the shipped manifest passes: " .. table.concat(S.check(S.Manifest), "; "))
 for part, spec in S.Parts do
-    for _, v in (spec.variants or {false}) do
-        local variant = if v == false then nil else v
-        if S.resolve(S.Manifest, part, variant) == nil then
-            -- a fallback needs a UiKit role
-            local role = spec.role
-            local r = if type(role) == "table" then role[variant or ""] else role
-            check(type(r) == "string" and #r > 0, part .. " " .. tostring(variant) .. " has a fallback role")
-        end
+    for _, variant in (spec.variants or {""}) do
+        local role = spec.role
+        local r = if type(role) == "table" then role[variant] else role
+        check(type(r) == "string" and #r > 0, part .. " " .. variant .. " has a fallback role")
     end
 end
-for _, part in {"Button", "Tile", "CounterPlate", "PlusButton", "TimerPill", "Slot", "Panel", "TitleStrip", "CloseButton", "Card", "Toggle", "SettingsRow"} do
+for _, part in {"Button", "Tile", "CounterPlate", "PlusButton", "TimerPill", "Slot", "Panel", "TitleStrip", "CloseButton", "Card", "Toggle", "SettingsRow", "IconCircle"} do
     check(S.Parts[part] ~= nil and type(S[part]) == "function", "component " .. part)
 end
 
@@ -122,21 +135,30 @@ SOURCE_CHECKS = [
     ("src/shared/UiSkin.luau", "Enum.ScaleType.Slice", "pieces are 9-sliced"),
     ("src/shared/UiSkin.luau", "ImageRectOffset", "pieces are regions of a sheet"),
     ("src/shared/UiSkin.luau", "SliceCenter = Rect.new", "the centre is set from the manifest"),
+    ("src/shared/UiSkin.luau", "Enum.ScaleType.Fit", "stretch-none pieces are not sliced"),
+    ("src/shared/UiSkinManifest.luau", "GENERATED by tools/kit_v2_manifest.py", "the manifest is generated from Art's JSON"),
     ("src/shared/UiSkin.luau", "Motion.bind(", "tappable pieces bind the kit motion"),
     ("src/shared/UiSkin.luau", "Text.apply(", "words use the kit text style"),
     ("src/shared/UiText.luau", "Enum.ApplyStrokeMode.Contextual", "the stroke is Contextual"),
     ("src/shared/UiText.luau", "Enum.LineJoinMode.Round", "round stroke joins"),
     ("src/shared/UiText.luau", "StrokeSizingMode.ScaledSize", "the stroke scales with the text where supported"),
     ("src/shared/KitMotion.luau", "ReduceMotion", "Reduce Motion skips the tweens"),
+    ("src/shared/UiKit.luau", 'Config.MotionPresetsEnabled == true then require(script.Parent:WaitForChild("KitMotion")).bind(b)', "kit buttons press (flagged)"),
+    ("src/shared/UiKit.luau", ".KitTextEnabled == true", "kit text follows UiText behind its flag"),
+    ("src/shared/UiKit.luau", "t.FontFace = K.textFace(kind)", "kit labels take their face from K.textFace (not K.face: that sizes a button face)"),
+    ("src/client/GiftsPanel.client.luau", "UiKit\")).popOnShow(panel)", "the Codes panel pops when shown"),
+    ("src/client/FeedbackClient.client.luau", "UiKit\")).popOnShow(panel)", "the Tell us! panel pops when shown"),
 ]
 FORBIDDEN = [
     ("src/shared/UiSkin.luau", "UIGradient", "no code-drawn gradient in the skin layer (the UiKit fallback owns those)"),
     ("src/shared/UiSkin.luau", "UICorner", "no code-drawn corner in the skin layer"),
 ]
 MUTANTS = {
-    "slice scale not clamped": ("src/shared/UiSkin.luau", "return math.clamp(math.min(w, h) / painted, S.MinSliceScale, S.MaxSliceScale)", "return math.min(w, h) / painted"),
-    "empty id resolves": ("src/shared/UiSkin.luau", 'return id ~= nil and id ~= "" and id ~= "rbxassetid://0"', "return id ~= nil"),
-    "centre as w / h": ("src/shared/UiSkin.luau", "center = {c[1], c[2], c[1] + c[3], c[2] + c[4]}", "center = {c[1], c[2], c[3], c[4]}"),
+    "device factor not clamped": ("src/shared/UiSkin.luau", "return math.clamp(shortSide / S.ReferenceHeight, S.MinDevice, S.MaxDevice)", "return shortSide / S.ReferenceHeight"),
+    "device factor ignored": ("src/shared/UiSkin.luau", "e.sliceScale * S.deviceFactor(shortSide)", "e.sliceScale"),
+    "empty id resolves": ("src/shared/UiSkin.luau", 'if type(assetId) ~= "string" or assetId == "" or assetId == "rbxassetid://0" then', 'if type(assetId) ~= "string" then'),
+    "toggles sliced": ("src/shared/UiSkin.luau", 'local sliced = e.stretch ~= "none"', "local sliced = true"),
+    "slot name": ("src/shared/UiSkin.luau", 'if variant and variant ~= "" then', "if variant then"),
     "order not by sheet": ("src/shared/UiSkin.luau", "if a.sheet ~= b.sheet then return a.sheet < b.sheet end ", ""),
     "no edge check": ("src/shared/UiSkin.luau", "if c[1] <= 0 or c[2] <= 0 or", "if false and"),
     "phone floor gone": ("src/shared/UiText.luau", "if touch then U.PhoneFloor else U.DesktopFloor", "U.DesktopFloor"),

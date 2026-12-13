@@ -43,6 +43,11 @@ local ORANGE = Color3.fromRGB(255, 150, 46) -- docs/244 s2.14 s7: DINOS is orang
 local DARK = rgb(A.dark)
 local UPRIGHT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 local ITALIC = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+-- BD-1516 (Config.KitTextEnabled, docs/271 s3): the HUD numbers and timers (the only users of these two) take the kit number face
+if (Config :: any).KitTextEnabled == true then
+    UPRIGHT = require(Shared:WaitForChild("UiKit")).textFace("number")
+    ITALIC = UPRIGHT
+end
 
 -- The layer under the menus (the scrim is ZIndex 20) and the parking frame for the old pieces.
 local root = Instance.new("Frame")
