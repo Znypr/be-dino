@@ -3123,6 +3123,26 @@
     "src/shared/ShopKit2.luau",
     "\"shopkit2_"
    ]
+  },
+  {
+   "name": "hud_egg",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "hud_egg",
+   "group": "Images.hud_egg",
+   "table": "Images",
+   "pending": "UI session: HudV3 EGG square swaps to Images.hud_egg (docs/267 s2 one outline)"
+  },
+  {
+   "name": "hud_paw",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "hud_paw",
+   "group": "Images.hud_paw",
+   "table": "Images",
+   "pending": "UI session: HudV3 PAW square + Dinos panel header swap to Images.hud_paw (BD-1484)"
   }
  ]
 }

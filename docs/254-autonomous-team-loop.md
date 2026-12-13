@@ -48,6 +48,7 @@ One wave = up to 3 helpers at once (owner 2026-11-20 cap, non-overlapping files)
 
 - Approved references win: a look that has a reference (storyboard, kit, approved sheet) is matched by side-by-side, not by eye from memory (owner 2026-12-03: outline lesson, compare at the size the owner sees).
 - Every "done" names its evidence and what is NOT verified (Studio, phone, sound).
+- **UI PR gate (LEAD 2026-12-13, BD-1489):** every UI / HUD PR attaches a passing `python tools/verify_hud_layout.py` run on live Studio dumps of the idle hub and a run at 667x375 and 1280x720 ([267](267-hud-ui-style-sheet.md) s11). The lead rejects a UI / HUD PR without it. The rules live in the tool, not in the builder's judgment.
 - Feature flags off by default; paid and debug lines always off; profiles additive only.
 - Changes that alter the default / Build 020 line are release decisions (owner), not cleanup (2026-12-03: FoodLayer flag retirement stopped for this reason).
 

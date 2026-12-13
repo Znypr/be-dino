@@ -249,6 +249,12 @@ local long = table.clone(g) long.patternId = string.rep("x", 60)
 assert(R.cleanTraits({genes = long}, Genetics.valid).genes == nil, "an over-long gene string drops the genes")
 assert(R.cleanTraits({genes = setmetatable({}, {__index = function() error("boom") end})}, Genetics.valid).genes == nil, "a hostile genes table is dropped")
 assert(R.cleanTraits({mutationId = "frost"}, nil).mutationId == "frost" and R.cleanTraits("x", nil).stage == nil, "plain shapes")
+-- OWNER 2026-12-13 (docs/115): a mutation ADDS, it never removes. A mutated copy keeps its Shiny and its gene colours / pattern.
+local stacked = R.cleanTraits({shiny = true, mutationId = "frost", genes = g}, Genetics.valid)
+assert(stacked.mutationId == "frost" and stacked.shiny == true and stacked.genes ~= nil, "a mutation keeps Shiny and the genes")
+for k, v in g do assert(stacked.genes[k] == v, "a mutation keeps gene " .. k) end
+local rolled = R.rollTraits({stage = 0.9, shiny = 0, weather = 0, biome = 0}, {row = "volcanic", weatherMutation = "ember", weatherChance = 1})
+assert(rolled.mutationId == "ember" and rolled.shiny == true, "a rolled mutation keeps the rolled Shiny")
 -- 7. BD-1471: the special catch toast (Gold / Emerald / Diamond / Shiny only, highest first, <= 30 characters, kid words)
 assert(R.CatchToastMax == 30, "toast length cap")
 assert(R.catchTrait({stage = "diamond", shiny = true}) == "diamond" and R.catchTrait({stage = "emerald", shiny = true}) == "emerald", "Diamond, Emerald first")
@@ -607,6 +613,9 @@ MUTANTS = [
     ('toast Shiny beats Gold', 'function R.catchTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if validStage(traits.stage) then return traits.stage end\n    if traits.shiny == true then return "shiny" end',
      'function R.catchTrait(traits: any): string?\n    if typeof(traits) ~= "table" then return nil end\n    if traits.shiny == true then return "shiny" end\n    if validStage(traits.stage) then return traits.stage end'),
     ('toast for a mutation catch', 'if traits.shiny == true then return "shiny" end\n    return nil\nend\nfunction R.traitCaughtText', 'if traits.shiny == true then return "shiny" end\n    return traits.mutationId\nend\nfunction R.traitCaughtText'),
+    ('a mutation clears Shiny', 'if c.shiny == true then out.shiny = true end', 'if c.shiny == true and not validMutation(c.mutationId) then out.shiny = true end'),
+    ('a mutation clears the genes', 'if valid and ok then out.genes = copy end', 'if valid and ok and out.mutationId == nil then out.genes = copy end'),
+    ('a rolled mutation clears Shiny', 'return {stage = stage, shiny = shiny, mutationId = mutation}', 'return {stage = stage, shiny = shiny and mutation == nil, mutationId = mutation}'),
     ('traits leak with the flag off','if typeof(traits) == "table" then\n                local t = R.cleanTraits', 'if true then\n                local t = R.cleanTraits'),
 ]
 

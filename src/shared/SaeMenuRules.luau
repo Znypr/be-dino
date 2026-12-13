@@ -40,6 +40,13 @@ M.PotionColour, M.IndexColour = "green", "cyan" -- the shop green header; the In
 M.KindWords = {speed = "Run faster!", growth = "Grow faster!", loot = "More luck!"}
 -- BD-1298: a Legendary potion says it is stronger, still without a number
 M.SuperWords = {speed = "Run super fast!", growth = "Grow super fast!", loot = "Super lucky!"}
+-- BD-1509 (QA 2026-12-13): every rarity says how strong it is, so two speed potions never share a line (Swift "Run faster!" vs Trail
+-- "Run even faster!"); still no numbers. Common keeps KindWords, Legendary keeps SuperWords.
+M.TierWords = {
+    Uncommon = {speed = "Run even faster!", growth = "Grow even faster!", loot = "Even more luck!"},
+    Rare = {speed = "Run really fast!", growth = "Grow really fast!", loot = "Lots of luck!"},
+    Epic = {speed = "Run mega fast!", growth = "Grow mega fast!", loot = "Mega lucky!"},
+}
 -- lead polish 2026-11-23: the page button pages potions ("Next >", "< Back"), the empty strip says "No potions yet!"
 M.SoldOut, M.MoreWord, M.BackWord = "Sold out", "Next >", "< Back" -- kidtext-ok: the page arrow on the button (lead polish 2026-11-23: "Next" with an arrow)
 M.YoursWord, M.NoneWord = "Yours", "No potions yet!"
@@ -72,6 +79,8 @@ function M.lasts(seconds: number): string
 end
 function M.kindWord(kind: string, rarity: string?): string
     if rarity == "Legendary" and M.SuperWords[kind] then return M.SuperWords[kind] end
+    local tier = if rarity then M.TierWords[rarity] else nil
+    if tier and tier[kind] then return tier[kind] end
     return M.KindWords[kind] or "Feel great!"
 end
 -- BD-1298: the card name, the first word of a catalog name ("Swift Sip" -> "Swift", one word stays)

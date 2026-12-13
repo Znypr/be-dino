@@ -258,9 +258,11 @@ GameConfig.WildCatchEnabled = true
 GameConfig.CatchLoopSlice6Enabled = false
 local a = user(97001)
 assert(Repository.load(a))
+local rarestBefore = P(a).metrics.rarest
 local okA, outA = settle(a, "s6-off", bag)
 assert(okA and outA.wildCatches == 3, "flag off: the catches are banked as before")
 assert(P(a).catchBoard == nil, "flag off: no catchBoard field")
+assert(P(a).metrics.rarest == rarestBefore, "flag off: RAREST DINOS untouched by catches (BD-1494)")
 -- flag on
 GameConfig.CatchLoopSlice6Enabled = true
 local u = user(97002)
@@ -270,6 +272,10 @@ local ok, out, status = settle(u, "s6-1", W.settlementList(bag, "ManualExit", ni
 assert(ok and status == "committed" and out.wildCatches == 3, "committed (" .. tostring(status) .. ")")
 local b = P(u).catchBoard
 assert(b and b.day == today and b.best == 96 and b.rare == 1, "catchBoard {day, best 96, rare 1}")
+-- BD-1494: a kept catch raises RAREST DINOS to its species tier, like a hatch
+local tierRaptor, tierCompy = GameConfig.SpeciesRarities.raptor or 0, GameConfig.SpeciesRarities.compy or 0
+assert(math.max(tierRaptor, tierCompy) > 0, "harness: the caught species carry a tier")
+assert(P(u).metrics.rarest == math.max(tierRaptor, tierCompy), "RAREST DINOS = the best caught tier (" .. tostring(P(u).metrics.rarest) .. ")")
 local ok2, _, status2 = settle(u, "s6-1", W.settlementList(bag, "ManualExit", nil, true))
 assert(ok2 and status2 == "duplicate" and P(u).catchBoard.rare == 1 and P(u).catchBoard.best == 96, "HOME twice: exactly once")
 assert(Repository.load(u))
@@ -277,6 +283,13 @@ local ok3, _, status3 = settle(u, "s6-1", bag)
 assert(ok3 and status3 == "duplicate" and P(u).catchBoard.rare == 1, "after a reload: still exactly once")
 assert(settle(u, "s6-2", {{speciesId = "compy", sizeTag = "small", n = 1, number = 50, rare = true}, {speciesId = "compy", sizeTag = "small", n = 2, number = "999", rare = "yes"}}))
 assert(P(u).catchBoard.best == 96 and P(u).catchBoard.rare == 2, "a lower catch keeps the best; forged fields add nothing")
+-- BD-1494: a Rare-tier catch raises RAREST DINOS; a later Common catch never lowers it
+local tierTrike = GameConfig.SpeciesRarities.triceratops
+assert(tierTrike and tierTrike > math.max(tierRaptor, tierCompy), "harness: triceratops is a higher tier")
+assert(settle(u, "s6-3", {{speciesId = "triceratops", sizeTag = "tiny", n = 1, number = 20}}))
+assert(P(u).metrics.rarest == tierTrike, "a Rare catch raises RAREST DINOS (" .. tostring(P(u).metrics.rarest) .. ")")
+assert(settle(u, "s6-4", {{speciesId = "compy", sizeTag = "tiny", n = 1, number = 20}}))
+assert(P(u).metrics.rarest == tierTrike, "a later Common catch keeps RAREST DINOS")
 GameConfig.CatchLoopSlice6Enabled = false
 GameConfig.WildCatchEnabled = false
 print("slice6 settlement ok")
@@ -346,6 +359,10 @@ CONFIG_MUTANTS = [
 E2E_MUTANTS = [
     ('board credited with the flag off', 'local slice6On = (Config :: any).CatchLoopSlice6Enabled == true\n    local creditBoard', 'local slice6On = true\n    local creditBoard'),
     ('board not credited', 'if creditBoard and credited > 0 then profileValue.catchBoard = creditBoard(profileValue.catchBoard) end', ''),
+    ('catches never raise RAREST DINOS', 'if slice6On then profileValue.metrics.rarest = math.max(', 'if false then profileValue.metrics.rarest = math.max('),
+    ('RAREST raised with the flag off', 'if slice6On then profileValue.metrics.rarest = math.max(', 'if true then profileValue.metrics.rarest = math.max('),
+    ('RAREST takes the last catch', 'profileValue.metrics.rarest = math.max(profileValue.metrics.rarest, Config.SpeciesRarities[c.speciesId] or 0)',
+     'profileValue.metrics.rarest = Config.SpeciesRarities[c.speciesId] or 0'),
     ('board fields not kept', 'if traitsOn then {genesValid = EggGenetics.valid} else nil, if slice6On then true else nil)', 'if traitsOn then {genesValid = EggGenetics.valid} else nil, nil)'),
 ]
 
