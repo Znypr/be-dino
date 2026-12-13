@@ -106,6 +106,7 @@ end
 local function lineH(size: number): number return math.ceil(size * 1.15) end
 
 local fillGrid: () -> ()
+local draw: () -> ()
 local function hideTip()
     st.tip = nil
     local tip = parts.tip :: Frame?
@@ -229,16 +230,35 @@ fillGrid = function()
     grid.CanvasSize = UDim2.fromOffset(0, bottom)
 end
 
-local function draw()
+-- BD-1486 (LEAD 2026-12-11, Ride a Dino 01): the room HudV3 leaves for the panel (HudV3Rules.panelRoom: right of the left column, left of
+-- EGG / PAW, above the hotbar and the timers). The HUD outside the panel stays in sight and usable (MenuManager keeps what it does not cover).
+local room: any = nil
+function M.setRoom(r: any)
+    room = r
+    -- deferred: HudV3 calls this in the middle of PhoneHud's layout, which shows its pieces again after it; the veil goes on after that
+    if st.open then task.defer(function() if st.open then draw() end end) end
+end
+local function veil()
+    local p = parts.layout
+    if not (beDino and p) then return end
+    local old = release
+    release = MenuManager.acquire(beDino, "dinos", {p.panel, p.tabs[1], p.tabs[2]})
+    if old then old() end
+end
+
+draw = function()
     local g = gui
     if g == nil then return end
     for _, child in g:GetChildren() do child:Destroy() end
     parts = {}
     local size = g.AbsoluteSize
     if size.X <= 0 or size.Y <= 0 then return end
-    local p = Rules.panel(size.X, size.Y, touchMode())
+    local p = Rules.panel(size.X, size.Y, touchMode(), room)
     parts.layout = p
-    local cover = K.Cover(g, "DinosCover")
+    -- the backdrop: with a HUD room it covers only that room, clear (a tap there closes; the HUD around it keeps its taps), else the dim
+    -- full-screen cover as before
+    local cover = K.Cover(g, "DinosCover", room ~= nil)
+    if room then place(cover, room) end
     cover.Activated:Connect(function() M.close() end)
     local panel = K.Panel(g, "DinosPanel")
     panel.ZIndex = 2
@@ -250,6 +270,7 @@ local function draw()
     local title = K.Text(header, "Title", Rules.Title, p.text.title, "title", header.ZIndex + 2)
     place(title, p.title)
     title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Visible = p.title.w > 0 -- BD-1486: a narrow phone panel shows "Dinos: 12" alone
     local count = K.Text(header, "Count", Rules.countText(entries), p.text.count, "body", header.ZIndex + 2)
     place(count, p.count)
     count.TextXAlignment = Enum.TextXAlignment.Left
@@ -332,6 +353,7 @@ local function draw()
         if pic then pic.Position, pic.Size = UDim2.fromOffset(math.floor((r.w - side) / 2), wordH), UDim2.fromOffset(side, side) end
     end
     fillGrid()
+    if st.open then veil() end -- the HUD it covers hides (again, at the new size)
 end
 
 local function ensureGui(): ScreenGui?
@@ -362,8 +384,8 @@ function M.open(search: string?)
     if MenuManager.screen() ~= "" then require(script.Parent:WaitForChild("ShopScreens")).closeScreen() end
     st.open, st.search, st.tip = true, if typeof(search) == "string" then search else "", nil
     g.Enabled = true
-    if release == nil and beDino then release = MenuManager.acquire(beDino) end
-    draw()
+    draw() -- holds the HUD veil (MenuManager.acquire with the panel's boxes)
+    if release == nil and beDino then release = MenuManager.acquire(beDino) end -- no layout yet (a zero-size canvas): the whole HUD hides
     M.refresh()
 end
 function M.close()

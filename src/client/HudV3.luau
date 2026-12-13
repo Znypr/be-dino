@@ -24,6 +24,7 @@ local Preview = require(Shared:WaitForChild("DinosaurPreview"))
 local Biome = require(Shared:WaitForChild("BiomeRotation"))
 local RunRules = require(Shared:WaitForChild("RunHudRules"))
 local Icons = require(Shared:WaitForChild("UIIconAssets"))
+local Slots = require(Shared:WaitForChild("AssetSlots"))
 local Inventory = require(script.Parent:WaitForChild("DinosInventory"))
 local Shop = require(script.Parent:WaitForChild("ShopScreens"))
 
@@ -45,6 +46,10 @@ local OFF = {x = -2000, y = -2000, w = 1, h = 1}
 function M.skin(face: GuiObject, role: string)
     K.reskin(face, role)
 end
+-- BD-1486: PhoneHud's hub counter numbers in Steal an Egg's look (UiKit.counterLook: white, the money row green, the dark stroke)
+function M.counterLook(number: TextLabel, money: boolean)
+    K.counterLook(number, money)
+end
 
 -- ================================================================ the "+" routes
 local function plus(stat: string)
@@ -64,6 +69,29 @@ end
 local function toggleMusic()
     Model.set("music", Rules.musicToggle(Model.get().music, lastMusic))
     paintMusic()
+end
+
+-- ================================================================ the timers' icon (BD-1486)
+-- The words are right-aligned in their row; the icon sits just left of where they start (TextBounds), so a short "in 40 s" keeps its icon close.
+-- BD-1486 (OWNER 2026-12-13, Ride a Dino 09): each timer sits on the counters' dark plate, as wide as its icon + words, right-aligned to the
+-- timers' box (the plate's right edge on the box's right edge).
+local function alignTimer(frame: Frame, text: TextLabel)
+    local tr = lay and lay.hud3 and lay.hud3.timers
+    local icon = frame:FindFirstChild("Icon") :: ImageLabel?
+    if not (tr and icon) then return end
+    local pad, ig = tr.pad or 4, tr.iconGap or 6
+    local words = math.min(math.ceil(text.TextBounds.X), tr.w - tr.icon - ig - 2 * pad)
+    local w = pad + tr.icon + ig + words + pad
+    local y = frame:GetAttribute("RowY")
+    frame.Position = UDim2.fromOffset(tr.x + tr.w - w, if typeof(y) == "number" then y else frame.Position.Y.Offset)
+    frame.Size = UDim2.fromOffset(w, tr.row)
+    icon.Position = UDim2.fromOffset(pad, math.floor((tr.row - tr.icon) / 2))
+    text.TextXAlignment = Enum.TextXAlignment.Left
+    text.Position, text.Size = UDim2.fromOffset(pad + tr.icon + ig, 0), UDim2.fromOffset(words + 2, tr.row)
+end
+local function plateLook(frame: Frame)
+    local plate = K.StatPlate(frame, "Plate") -- the HUD's dark see-through plate, under the icon and the words
+    plate.ZIndex, plate.Size = frame.ZIndex, UDim2.fromScale(1, 1)
 end
 
 -- ================================================================ the hub hotbar
@@ -94,7 +122,7 @@ local function refreshHotbar()
     for i = 1, #Rules.Keys do drawSlot(i) end
 end
 local function rideSlot(i: number)
-    if inRun or Inventory.isOpen() then return end
+    if inRun then return end -- BD-1486: the hotbar stays in sight and usable while the Dinos panel is open (Ride a Dino 01)
     local e = picks[i]
     if e and e.key ~= ui.equipped then Inventory.ride(e) end
 end
@@ -115,7 +143,8 @@ local function build(root: GuiObject)
     -- the PAW square: the Dinos panel
     local paw = K.Button(root, "PawButton", "paw")
     ui.paw = paw
-    ui.pawIcon = K.Icon(paw, "Icon", Icons.dinos) -- the paw icon is not drawn yet (art task): the uploaded DINOS icon stands in
+    -- BD-1486 / BD-1484: the one-outline paw (same outline as the EGG square's hud_egg) once the owner uploads it; until then the DINOS icon
+    ui.pawIcon = K.Icon(paw, "Icon", Slots.image("hud_paw") or Icons.dinos)
     paw.Activated:Connect(function() Inventory.toggle() end)
     -- the hub hotbar
     ui.slots = {}
@@ -131,10 +160,15 @@ local function build(root: GuiObject)
         b.Activated:Connect(function() rideSlot(i) end)
         table.insert(ui.slots, {button = b, holder = holder, name = name, hint = hint, key = ""})
     end
-    ui.pawHint = K.KeyHint(paw, Rules.InventoryKey, 14)
+    -- BD-1486 (OWNER 2026-12-13 "remove the q, not needed here"): no key hint on PAW (nor EGG); the Q key still opens the Dinos panel
     -- the biome / weather timers (no plate)
     ui.biome, ui.biomeText = K.Timer(root, "BiomeTimer", Icons.weather, 20)
     ui.weather, ui.weatherText = K.Timer(root, "WeatherTimer", Icons.weather, 20)
+    for _, item in {{ui.biome, ui.biomeText}, {ui.weather, ui.weatherText}} do
+        local frame, text = item[1] :: Frame, item[2] :: TextLabel
+        plateLook(frame)
+        text:GetPropertyChangedSignal("TextBounds"):Connect(function() alignTimer(frame, text) end)
+    end
 end
 
 -- the red "!" on Index mirrors the Index's own dot (IndexTabs.attachDot, a child of the same button); the old dot is not drawn
@@ -190,20 +224,35 @@ function M.layout(newLay: any, running: boolean)
     local touch = lay.touch
     place(ui.plusSize, h3.plusSize)
     place(ui.plusCrystals, h3.plusCrystals)
-    for _, b in {ui.plusSize, ui.plusCrystals} do
-        K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+    for i, b in {ui.plusSize, ui.plusCrystals} do
+        local badge = if i == 1 then h3.badgeSize else h3.badgeCrystals
+        local tap = if i == 1 then h3.plusSize else h3.plusCrystals
         local w = b:FindFirstChild("Word", true) :: TextLabel?
-        if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
+        if badge then -- BD-1486 the hub: Steal an Egg's small green "+" badge on the counter icon's corner; the tap area stays the 44 px rect
+            K.faceAt(b, badge.x - tap.x, badge.y - tap.y, badge.w)
+            if w then K.size(w, math.floor(badge.w * 1.3)) end
+        else
+            K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+            if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
+        end
     end
     -- hub only: the Music switch, the hotbar; the PAW square is placed by PhoneHud as a right tile (M.placePaw)
     place(ui.music, if inRun then OFF else h3.toggle)
     local sw = h3.switch
     local r = h3.toggle
     ui.switch.Size = UDim2.fromOffset(sw.w, sw.h)
-    ui.switch.Position = UDim2.fromOffset(r.w - sw.w - 6, math.floor((r.h - sw.h) / 2))
     local knob = ui.switch:FindFirstChild("Knob") :: Frame?
     if knob then knob.Size = UDim2.fromOffset(sw.h - 6, sw.h - 6) end
-    ui.musicWord.Position, ui.musicWord.Size = UDim2.fromOffset(8, 0), UDim2.fromOffset(r.w - sw.w - 18, r.h)
+    if h3.toggleLabelAbove then -- BD-1486 a phone hub: Steal an Egg's "Slow Mode" (the word over a small switch, one narrow box)
+        local wordH = math.ceil(t.toggle * 1.15)
+        ui.musicWord.TextXAlignment = Enum.TextXAlignment.Center
+        ui.musicWord.Position, ui.musicWord.Size = UDim2.fromOffset(2, 1), UDim2.fromOffset(r.w - 4, wordH)
+        ui.switch.Position = UDim2.fromOffset(math.floor((r.w - sw.w) / 2), math.min(r.h - sw.h - 3, wordH + 2))
+    else
+        ui.musicWord.TextXAlignment = Enum.TextXAlignment.Left
+        ui.switch.Position = UDim2.fromOffset(r.w - sw.w - 6, math.floor((r.h - sw.h) / 2))
+        ui.musicWord.Position, ui.musicWord.Size = UDim2.fromOffset(8, 0), UDim2.fromOffset(r.w - sw.w - 18, r.h)
+    end
     K.size(ui.musicWord, t.toggle)
     paintMusic()
     for i, s in ui.slots do
@@ -217,31 +266,35 @@ function M.layout(newLay: any, running: boolean)
         s.key = "" -- redraw at the new size
         drawSlot(i)
     end
-    ui.pawHint.Visible = not touch
-    local pk = ui.pawHint:FindFirstChild("Key") :: TextLabel?
-    if pk then K.size(pk, t.hotKey) end
-    ui.pawHint.Size = UDim2.fromOffset(t.hotKey + 8, t.hotKey + 8)
     if ui.badge then
         local side = math.max(20, math.floor(lay.left[2].h * 0.42))
         ui.badge.Size = UDim2.fromOffset(side, side)
         local mark = ui.badge:FindFirstChild("Mark") :: TextLabel?
         if mark then K.size(mark, math.max(14, math.floor(side * 0.8))) end
     end
-    -- the timers: two rows, icon + words
+    -- the timers: two rows, each on a dark plate (icon + words) right-aligned to the box (BD-1486, Ride a Dino 09 "in 4m 31s")
     local tr = h3.timers
     for i, item in {{ui.biome, ui.biomeText}, {ui.weather, ui.weatherText}} do
         local frame, text = item[1] :: Frame, item[2] :: TextLabel
         place(frame, {x = tr.x, y = tr.y + (i - 1) * (tr.row + tr.gap), w = tr.w, h = tr.row})
+        frame:SetAttribute("RowY", tr.y + (i - 1) * (tr.row + tr.gap))
         local icon = frame:FindFirstChild("Icon") :: ImageLabel?
-        if icon then icon.Position, icon.Size = UDim2.fromOffset(0, math.floor((tr.row - tr.icon) / 2)), UDim2.fromOffset(tr.icon, tr.icon) end
-        text.Position, text.Size = UDim2.fromOffset(tr.icon + 6, 0), UDim2.fromOffset(tr.w - tr.icon - 6, tr.row)
+        if icon then icon.Size = UDim2.fromOffset(tr.icon, tr.icon) end
+        text.Size = UDim2.fromOffset(tr.w - tr.icon - 6, tr.row)
         K.size(text, t.eventTimer)
+        alignTimer(frame, text)
     end
     -- the rects (Studio captures and checks read them)
     for _, item in Rules.pieces(lay) do
         local p = item.rect
         ctx.gui:SetAttribute("PhoneHud_hud3_" .. item.name, Rect.new(p.x, p.y, p.x + p.w, p.y + p.h))
     end
+    -- BD-1486 (c, d): the goals pill's room and its open sheet's room (client/ObjectivesPanel places the ONE kit pill there); nil in a run
+    local function asRect(b: any): Rect? return if b then Rect.new(b.x, b.y, b.x + b.w, b.y + b.h) else nil end
+    ctx.gui:SetAttribute("HudV3TasksRoom", asRect(h3.tasksRoom))
+    ctx.gui:SetAttribute("HudV3SheetRoom", asRect(h3.sheetRoom))
+    -- BD-1486 (b): the Dinos panel opens in the room the HUD leaves (the stat rows, the hotbar and the timers stay in sight)
+    Inventory.setRoom(Rules.panelRoom(lay))
     M.tick()
     return lay
 end

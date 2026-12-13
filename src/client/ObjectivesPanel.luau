@@ -24,6 +24,16 @@ local PhoneScale = require(Shared:WaitForChild("PhoneScale"))
 local Stack = require(Shared:WaitForChild("HudPanelStack")) -- BD-1095: one of Goals / Tasks open at a time, the other hides if it is in the way
 -- BD-1453 (Config.MenuManagerEnabled only; nil = flag off, the pill sits exactly where TouchLayout puts it)
 local ManagerRules = if (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true then require(Shared:WaitForChild("MenuManagerRules")) else nil
+-- BD-1486 (d, LEAD 2026-12-11): with HUD v3 (HudV3Rules.on) the folded line is the ONE goals pill in the kit look (UiKit: outline + 2-tone
+-- gradient, white stroked words), as wide as the WHOLE task name needs, in the room HudV3 publishes (HudV3TasksRoom: under the chip row, left
+-- of EGG / PAW); the open sheet stops above the hotbar and the timers (HudV3SheetRoom, c). nil = flag off: everything below as before.
+local Hud3: any = (function()
+    local cfg = require(Shared:WaitForChild("Config")) :: any
+    if cfg.HudV3InventoryEnabled ~= true then return nil end
+    local rules = require(Shared:WaitForChild("HudV3Rules"))
+    return if rules.on(cfg) then rules else nil
+end)()
+local Kit: any = if Hud3 then require(Shared:WaitForChild("UiKit")) else nil
 
 -- BD-1453 (Studio QA 2026-12-11): MenuManager moves the Goals header left of the right tiles (goalsShift), onto the spot TouchLayout gave this
 -- pill, so "GOALS (tap)" lay under "Finish a run  Done!" at every window size. The pill (folded and open) follows: it ends a gap left of the
@@ -179,6 +189,23 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
             arrow = makeIcon(row, "arrow", P.arrow), star = makeIcon(row, "star", P.row), gem = makeIcon(row, "crystal", P.row)}
     end
 
+    -- BD-1486 (d): the kit look on the pill (the surface, the chip, the header words); the rows keep their look
+    local function touchMode(): boolean
+        if RunService:IsStudio() and gui:GetAttribute("PhoneHudTouchTest") == true then return true end
+        local ok, preferred = pcall(function() return (game:GetService("UserInputService") :: any).PreferredInput end)
+        if ok and preferred ~= nil then return preferred == (Enum :: any).PreferredInput.Touch end
+        local input = game:GetService("UserInputService")
+        return input.TouchEnabled and not input.KeyboardEnabled
+    end
+    local foldSize = TEXT -- the folded name's TextSize (the kit pill: the phone floor 19, 17 on a desktop)
+    if Kit then
+        Kit.reskin(root, "dark")
+        Kit.reskin(chip, "neutral")
+        Kit.restyle(title, 17)
+        Kit.restyle(chipText, 16)
+        Kit.restyle(wait, PhoneScale.MinText)
+    end
+
     local open = false
     local busy: {[string]: boolean} = {}
     local tokens: {[string]: string} = {}
@@ -221,7 +248,7 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
             title.Text = Rules.Title
             -- The claim answer takes the wide right-hand label for 2.5 s (the 38% title slot cut "+10 crystals" to "+10 crys..." in Studio).
             wait.Text = if showMessage then message elseif left ~= nil then Rules.resetText(left) elseif folded.empty then Rules.resetText(0) else ""
-            wait.TextColor3 = if showMessage then C.accent else C.gold
+            if not Kit then wait.TextColor3 = if showMessage then C.accent else C.gold end
             wait.Visible, chip.Visible = true, false
             wait.AnchorPoint, wait.Position, wait.Size = Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, 0), UDim2.new(0.62, -10, 1, 0)
             title.Size = UDim2.new(0.38, -42, 1, 0)
@@ -229,11 +256,11 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
             title.Text = folded.text
             chipText.Text = folded.chip
             wait.Visible, chip.Visible = false, folded.chip ~= ""
-            chip.BackgroundColor3 = if folded.claimable then C.accent else C.card
+            if Kit then Kit.recolour(chip, if folded.claimable then "primary" else "neutral") else chip.BackgroundColor3 = if folded.claimable then C.accent else C.card end
             title.Size = UDim2.new(1, -42 - (if folded.chip ~= "" then 68 else 8), 1, 0)
         end
-        title.TextSize = if open then 17 else TEXT
-        title.TextColor3 = if folded.claimable and not open then C.accent else C.gold
+        if Kit then Kit.size(title, if open then 17 else foldSize) else title.TextSize = if open then 17 else TEXT end
+        if not Kit then title.TextColor3 = if folded.claimable and not open then C.accent else C.gold end
         if anyArt then -- BD-561: re-place the header pieces around the icons that exist; icons that do not exist change nothing
             local lay = Rules.headerLayout(panelWidth, {
                 chevron = chevronIcon ~= nil, arrow = arrowIcon ~= nil and folded.tutorial == true, star = starIcon ~= nil and folded.claimable,
@@ -259,7 +286,7 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
                 title.Text = Rules.fitWords(title.Text, lay.titleW, 17) or title.Text
             else
                 title.Position, title.Size = UDim2.fromOffset(lay.titleX, 0), UDim2.new(0, lay.titleW, 1, 0)
-                title.Text = Rules.fitWords(title.Text, lay.titleW, TEXT) or "Task"
+                title.Text = Rules.fitWords(title.Text, lay.titleW, foldSize) or "Task"
                 if lay.chipX then chip.Position = UDim2.fromOffset(lay.chipX, 8) end
             end
             if gemIcon then gemIcon.Visible = gemShown end
@@ -418,6 +445,18 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
         local folded = gui:GetAttribute("ObjectivesRect")
         local openRect = gui:GetAttribute("ObjectivesOpenRect")
         if ManagerRules and typeof(folded) == "Rect" then folded, openRect = besideGoals(gui, folded, openRect) end -- BD-1453
+        -- BD-1486 (c, d): HUD v3 places the ONE goals pill (as wide as the whole name needs) and its open sheet (above the hotbar / timers)
+        local roomBox = if Hud3 then Stack.fromRect(gui:GetAttribute("HudV3TasksRoom")) else nil
+        if roomBox then
+            foldSize = if touchMode() then Hud3.PillText.touch else Hud3.PillText.desktop
+            local top = Rules.folded(Rules.select(state.view, {playGoalActive = state.playActive}))
+            local content = Hud3.pillContent(Rules.textWidth(top.text, foldSize), {chip = top.chip ~= "", chevron = chevronIcon ~= nil,
+                arrow = arrowIcon ~= nil and top.tutorial == true, star = starIcon ~= nil and top.claimable})
+            local pill = Hud3.tasksPill(roomBox, content)
+            local sheet = Hud3.tasksSheet(Stack.fromRect(gui:GetAttribute("HudV3SheetRoom")) or roomBox, pill)
+            folded = Rect.new(pill.x, pill.y, pill.x + pill.w, pill.y + pill.h)
+            openRect = Rect.new(sheet.x, sheet.y, sheet.x + sheet.w, sheet.y + sheet.h)
+        end
         local hub = not inRun and anchor.Visible
         -- A view that cannot be fetched (server flag off, not loaded yet) keeps the panel hidden until the first answer.
         -- BD-1095: hidden while the Goals panel is open over this spot (the Goals panel publishes its folded rect; its open rect follows from it).
@@ -437,8 +476,8 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
         if not visible then return end
         local rect: Rect = if open and typeof(openRect) == "Rect" then openRect else folded
         -- BD-1108: an open sheet keeps off the HUD rail too (it opens under it when it would cover it; the touch layout already starts it under the rail)
-        local railDy = if open then Stack.clearRail(Stack.fromRect(rect) :: Stack.R, Stack.fromRect(gui:GetAttribute("RailRect")), gui.AbsoluteSize.Y) else 0
-        local key = tostring(rect) .. tostring(open) .. tostring(railDy)
+        local railDy = if open and not roomBox then Stack.clearRail(Stack.fromRect(rect) :: Stack.R, Stack.fromRect(gui:GetAttribute("RailRect")), gui.AbsoluteSize.Y) else 0
+        local key = tostring(rect) .. tostring(open) .. tostring(railDy) .. tostring(foldSize)
         if key ~= lastRects then
             lastRects = key
             local height = if open then rect.Height else HEADER_H

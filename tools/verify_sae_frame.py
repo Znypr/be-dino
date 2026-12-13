@@ -427,6 +427,17 @@ check(M.PotionTitle == "Potions" and M.YoursTitle == "My Potions" and M.DrinkWor
 check(M.PotionRail[1] == "featured" and M.PotionRail[2] == "potions" and M.PotionRail[3] == "trails" and M.PotionRail[4] == "auras" and M.PotionRail[5] == "eggs", "rail Featured, Potions, Trails, Auras, Eggs (the picture)")
 check(M.kindWord("growth") == "Grow faster!" and M.kindWord("speed") == "Run faster!" and M.kindWord("growth", "Legendary") == "Grow super fast!", "Grow faster! / Run faster! / Grow super fast!")
 for kind, word in M.SuperWords do check(not string.find(word, "[%d%%]"), "super kid line without numbers: " .. kind) end
+-- BD-1509: two potions of one kind never share a line (Swift Common vs Trail Uncommon both said "Run faster!")
+for _, kind in {"speed", "growth", "loot"} do
+    local seen = {}
+    for _, rarity in {"Common", "Uncommon", "Rare", "Epic", "Legendary"} do
+        local word = M.kindWord(kind, rarity)
+        check(not seen[word], "one line per strength: " .. kind .. " " .. rarity .. " repeats " .. word)
+        check(not string.find(word, "[%d%%]"), "tier kid line without numbers: " .. kind .. " " .. rarity)
+        seen[word] = true
+    end
+end
+check(M.kindWord("speed", "Common") == "Run faster!" and M.kindWord("speed", "Uncommon") == "Run even faster!", "Swift: Run faster! / Trail: Run even faster!")
 check(M.count(3) == "x3" and M.shortName("Swift Sip") == "Swift" and M.shortName("Titan") == "Titan" and M.lasts(300) == "Lasts 5 min", "x3, short names, Lasts 5 min")
 check(M.TimerColour[1] >= 240 and M.TimerColour[2] >= 200 and M.TimerColour[3] < 120, "the timer yellow (the picture)")
 -- every size: floors, everything fits, inside the window and the screen
@@ -569,6 +580,8 @@ LUAU_MUTANTS = {
     'the long name': ('function M.shortName(name: string): string return string.match(name, "^(%S+)") or name end', 'function M.shortName(name: string): string return name end'),
     'Legendary growth with a number': ('growth = "Grow super fast!"', 'growth = "x2 Growth"'),
     'kid line with a number': ('growth = "Grow faster!"', 'growth = "+40% growth"'),
+    'BD-1509: Trail says Run faster! again': ('speed = "Run even faster!"', 'speed = "Run faster!"'),
+    'BD-1509: tier words ignored': ('    if tier and tier[kind] then return tier[kind] end\n', ''),
     'the Index panel at 40 %': ('panel = 0.28,', 'panel = 0.40,'),
     'the rail inside the window': ('local x = win.x + win.w + math.max(6, round(w * 0.0125))', 'local x = win.x + win.w - 40'),
     'text under 19 px on a phone': ('local function text(capPct: number, fh: number): number return math.max(M.MinText,', 'local function text(capPct: number, fh: number): number return math.max(12,'),

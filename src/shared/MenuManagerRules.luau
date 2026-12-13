@@ -80,6 +80,34 @@ function R.isHudPiece(name: string): boolean
     return not R.Keep[name]
 end
 
+-- BD-1486 (LEAD 2026-12-11, Ride a Dino frame 01): a menu may keep the HUD behind it. The Dinos panel (HUD v3) keeps every piece of the phone
+-- HUD layer (R.HudRoot: the stat rows and their "+", Shop / Index, the hotbar, the timers, EGG / PAW ...) that it does not cover; only
+-- the covered pieces hide. Every other menu hides the whole HUD exactly as before (R.KeepBehind has only "dinos").
+R.KeepBehind = {dinos = true}
+R.HudRoot = "PhoneHud"
+-- menu = the menu holding the veil (nil = a plain menu); rect = a HUD piece ({x, y, w, h}); covers = the menu's own boxes (panel, tabs);
+-- canvas = the screen box (optional): a piece parked off the screen hides too, so it cannot come back on the screen under the panel
+-- (Studio gate: the gear was parked while it was hidden, kept, then put back on its spot under the panel).
+function R.keepBehind(menu: string?, rect: any, covers: {any}, canvas: any?): boolean
+    if menu == nil or R.KeepBehind[menu] ~= true then return false end
+    if typeof(rect) ~= "table" or rect.w <= 0 or rect.h <= 0 then return false end
+    if canvas and not R.overlaps(rect, canvas) then return false end
+    for _, c in covers do
+        if R.overlaps(rect, c) then return false end
+    end
+    return true
+end
+-- Several menus at once (the veil is ref-counted): the HUD stays only while EVERY holder keeps it; one plain menu hides it all.
+-- holders = the menu name of each holder (false = a plain menu). Returns the keeping menu's name, or nil = hide everything.
+function R.keepingMenu(holders: {any}): string?
+    local name: string? = nil
+    for _, h in holders do
+        if typeof(h) ~= "string" or R.KeepBehind[h] ~= true then return nil end
+        name = h
+    end
+    return name
+end
+
 -- BD-1458 (Studio QA 2026-12-11, lead: the Gifts / Codes panel joins the manager): its own ScreenGui (GiftsGui), so the shared ModalScrim never
 -- saw it: a tap outside did nothing and the HUD stayed around it. With the flag, while the panel is open: a cover behind it whose tap closes it,
 -- the HUD veil held (acquire), its own Codes button hidden. Flag off or panel shut: none of that (the old panel). X still closes it.
