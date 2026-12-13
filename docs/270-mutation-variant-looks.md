@@ -40,3 +40,73 @@ Own check:
 1. Studio lab row: the Compy per variant with in-game FX (MeshPart halo with a gradient texture, a ground light as a disc plus a PointLight, sparse glints), using the runtime recolour (no upload needed).
 2. Port the region palette pass into `LowPolyRecolor` / `LowPolyTexture` behind a flag, plus a verifier against `tools/variant_bake.py` (same maths).
 3. Pick the palettes with the owner (Gold vs Charged, and whether Shadow and Void become mutations).
+
+## 6. Round 2: a signature effect per mutation, built from Roblox pieces (2026-12-13)
+OWNER (on repaint vs tint): "Try more effects like the void one". So the effect matters more than the recolour. Colours stay as in round 1; how far to recolour is still open (s4).
+
+**Rule of this round: the preview may only show what Roblox can build.** `tools/variant_fx_recipes.json` holds every look as Roblox pieces with Roblox property names:
+- ParticleEmitter: flipbook texture, Rate, Lifetime, Size, Transparency, Color, Speed, EmissionDirection, SpreadAngle, Acceleration, Drag, Rotation, RotSpeed, LightEmission, Orientation, LockedToPart, Bursts;
+- Beam: CurveSize, FaceCamera, Width0/1, texture stretched along it;
+- Trail;
+- at most one MeshPart;
+- one PointLight.
+
+`tools/blender/compy_fx_clips.py` plays those recipes the way the engine does, unlit and on EEVEE:
+- camera-facing or flat sprites with the flipbook cells;
+- strips along a Bezier for Beams and along the attachment's path for Trails;
+- the Blender-only volumetric smoke of round 1 is gone.
+
+Every texture is one we **already uploaded** (EffectAssets keys, files in `resources/effects/`), except one new 4x4 bubble sheet for Dewdrop. The preview stands in for it with the ring row of `sparkSheet`.
+
+**Clips** (2.5 s seamless loops, three-quarter side view so the back, tail and the space behind the dino show):
+- `docs/evidence/2026-12-13-mutation-variants/round2/fx-sheet.mp4`: all 10 in sync;
+- `fx-sheet.gif`: the same as a GIF;
+- `fx-sheet.png`: one frame;
+- `round2/clips/<variant>.mp4`: one clip per variant.
+
+| Mutation | Signature effect (Roblox recipe) |
+|---|---|
+| Void (the bar) | dark purple smokeSoft aura rising off the body, a flat looping swirl on the ground (VelocityPerpendicular), lilac motes |
+| Ember | heat shimmer (smokeWispy, additive, fast rise), ember motes (motifEmbers), low dark smoke from the feet; flickering orange light |
+| Frost | flat ground fog rolling out (smokeSoft lying on the floor, growing), small cold puffs, falling snow glints; **one MeshPart of 5 ice crystals on the back** (Glass) |
+| Charged | 3 lightning Beams (lightningBolt; hand-hand, hand-foot, hand-tail); a script re-rolls CurveSize and TextureOffset every 0.08-0.12 s; claw sparks; a blue glow pulse; strong light flicker |
+| Dewdrop | rising bubbles (needs the new bubble sheet), falling drips (motifDroplets), flat dew fog; wet sheen = the dino's MeshParts get Reflectance 0.25 |
+| Seismic | dust kicked up in two thumps a loop (dustSand bursts), a flat dust shock ring, pebbles orbiting the feet (motifPebbles, LockedToPart on a spun helper attachment); a light pulse per thump |
+| Aurora | 2 Trails on attachments spun on a wavy orbit (ribbonSoft, teal to violet), looping auroraCurtain sprites behind, motes |
+| Blood Moon | a moon disc behind the dino (one FaceCamera Beam with bloodMoonDisc), red ground fog, red wisps, crimson motes |
+| Gold | a gold ribbon Trail circling the body that sheds sparkle dust (an emitter on the same spun attachment), glitter falling off the body |
+| Shadow (idea) | a dark copy of the dino just behind it (one merged MeshPart, ForceField material scrolling shellEdge), smoke drifting back off the body, red sparks |
+
+**Cost per dino** (`python tools/variant_fx.py --costs`; the selftest fails any recipe over budget):
+- Budget = the game's own per-dino device budget (`FxRecipes.R.Devices`): phone 3 emitters, 3 beams, 2 trails, 1 part, 1 light, 18 particles alive after rateScale 0.5.
+- Recipes are written at desktop rates, at most 36 alive (desktop budget 45).
+
+| Variant | Emitters | Beams | Trails | Part | Light | Alive desktop | Alive phone |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Void | 3 | 0 | 0 | 0 | 1 | 28.8 | 14.4 |
+| Ember | 3 | 0 | 0 | 0 | 1 | 34.3 | 17.1 |
+| Frost | 3 | 0 | 0 | 1 | 1 | 22.5 | 11.2 |
+| Charged | 2 | 3 | 0 | 0 | 1 | 8.6 | 4.3 |
+| Dewdrop | 3 | 0 | 0 | 0 | 1 | 24.3 | 12.2 |
+| Seismic | 3 | 0 | 0 | 0 | 1 | 18.6 | 9.3 |
+| Aurora | 2 | 0 | 2 | 0 | 1 | 12.5 | 6.2 |
+| Blood Moon | 3 | 1 | 0 | 0 | 1 | 24.5 | 12.2 |
+| Gold | 2 | 0 | 1 | 0 | 1 | 28.7 | 14.4 |
+| Shadow | 2 | 0 | 0 | 1 | 1 | 19.7 | 9.9 |
+| Budget | 3 | 3 | 2 | 1 | 1 | 36 (of 45) | 18 |
+
+Every look fits the phone per-dino budget. Scene-wide caps (`EffectsLod.Live`, docs/126) still decide how many dinos show the full look.
+
+**Uploads this needs:**
+- 1 bubble sheet (Dewdrop);
+- Frost crystals: 1 mesh per body shape;
+- Shadow double: 1 merged mesh per species (31). It is an idea, not a mutation today.
+
+Everything else uses textures that are already live.
+
+**Honest limits of the preview:**
+- Roblox has no heat-haze distortion, so "shimmer" is soft additive wisps.
+- Sprites do not fade where they meet the ground (no soft particles). That is why ground fog lies flat and upright puffs start 0.35 stud up.
+- The point light is approximate.
+- Sizes assume a Compy 2.6 studs tall.
+- NOT verified in Studio or on a phone. Next is a Studio lab row that builds these recipes from the JSON, plus a phone frame-time check.
