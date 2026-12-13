@@ -95,6 +95,15 @@ def overlaps(a, b, slack=0.5):
     return ax0 < bx1 - slack and bx0 < ax1 - slack and ay0 < by1 - slack and by0 < ay1 - slack
 
 
+def is_badge(plus, stat):
+    """A '+' badge ON its counter (OWNER 2026-12-13, Steal an Egg: a small '+' on the icon's corner): its centre inside the stat's rect."""
+    if plus["role"] != "plus" or stat["role"] != "stat":
+        return False
+    x, y, w, h = plus["rect"]
+    sx0, sy0, sx1, sy1 = box(stat["rect"])
+    return sx0 <= x + w / 2 <= sx1 and sy0 <= y + h / 2 <= sy1
+
+
 def label(p):
     t = (" '" + p["text"][:20] + "'") if p.get("text") else ""
     return "%s [%s%s] at %d,%d %dx%d" % (p["role"], p["name"], t, *[round(v) for v in p["rect"]])
@@ -157,7 +166,7 @@ def r1_floating(s: Screen):
                     anchored[i] = "left"
                 elif kind == "right" and abs(x1 - qx1) <= 8 and 0 <= vgap <= s.gap:
                     anchored[i] = "right"
-                elif p["role"] == "plus" and s.pieces[j]["role"] == "stat" and yover > 0 and 0 <= hgap <= s.gap:
+                elif p["role"] == "plus" and s.pieces[j]["role"] == "stat" and ((yover > 0 and 0 <= hgap <= s.gap) or is_badge(p, s.pieces[j])):
                     anchored[i] = "attached"
                 elif in_corner(q) and yover > 0.5 * min(r[3], q[3]) and 0 <= hgap <= s.gap and (s.near_top(r) or s.near_bottom(r)):
                     anchored[i] = "corner"   # a corner row (chips) along the top / bottom edge
@@ -208,7 +217,10 @@ def r2_zones(s: Screen):
 
 
 def _row_reaches_side(s: Screen, p):
-    row = [q for q in s.pieces if q["role"] in CORNER_CHIPS and s.near_top(q["rect"])]
+    # (BD-1486: a short phone's Shop starts at the very top-left; the test chip then sits right after it, so a Shop / Index piece in the
+    # top band on the left edge also anchors the row)
+    row = [q for q in s.pieces if (q["role"] in CORNER_CHIPS or (q["role"] in ("shop", "index") and s.near_left(q["rect"])))
+           and s.near_top(q["rect"])]
     row.sort(key=lambda q: q["rect"][0])
     # walk outwards from p through chips with gaps <= s.gap
     idx = row.index(p) if p in row else -1
@@ -235,7 +247,7 @@ def r3_overlap(s: Screen):
     items = [p for p in s.pieces if p["role"] not in NO_OVERLAP_SKIP]
     for i, a in enumerate(items):
         for b in items[i + 1:]:
-            if overlaps(a["rect"], b["rect"]):
+            if overlaps(a["rect"], b["rect"]) and not (is_badge(a, b) or is_badge(b, a)):
                 out.append(("R3", a, "overlaps " + label(b)))
         for zname in ("robloxTopLeft", "jump", "thumbstick"):
             z = s.zones.get(zname)
@@ -295,7 +307,8 @@ def r6_left_column(s: Screen):
     out = []
     if not s.touch:
         return out
-    col = [p for p in s.pieces if p["role"] in LEFT_STACK + ("stat", "plus")]
+    col = [p for p in s.pieces if p["role"] in LEFT_STACK + ("stat", "plus")
+           and not (p["role"] == "gear" and s.near_right(p["rect"]))]  # (a gear topping the right column: R2 / R4 check it there)
     if not col:
         return out
     right = max(p["rect"][0] + p["rect"][2] for p in col)
@@ -513,6 +526,7 @@ def selftest():
         "timers not above jump": ("R2", set_rect("BiomeTimer", [470, 300, 70, 18])),
         "test chip mid-top": ("R2", set_rect("TestChip", [276, 60, 112, 18])),
         "two pieces overlap": ("R3", set_rect("Paw", [615, 120, 44, 44])),
+        "a '+' half on its counter (not a badge)": ("R3", set_rect("PlusSize", [70, 255, 44, 44])),
         "piece on the jump button": ("R3", set_rect("WeatherTimer", [580, 270, 70, 18])),
         "Index 6 px off the stack edge": ("R4", set_rect("Index", [14, 150, 120, 44])),
         "uneven stack gaps": ("R4", set_rect("MusicToggle", [8, 196, 120, 44])),
@@ -520,6 +534,14 @@ def selftest():
         "wide left column": ("R6", lambda d: [set_rect(n, [8, piece(d, n)["rect"][1], 160, 44])(d) for n in ("Shop", "Index", "MusicToggle")]),
         "unknown piece": ("R7", lambda d: d["pieces"].append({"name": "Frame", "rect": [615, 100, 44, 44], "button": True})),
     }
+    # good variants: the '+' as a badge on its counter's icon (BD-1486), a gear topping the right column
+    for name, fn in {"'+' badge on its counter": set_rect("PlusSize", [10, 250, 44, 44]),
+                     "gear tops EGG / PAW": lambda d: (set_rect("Egg", [615, 130, 44, 44])(d), set_rect("Paw", [615, 178, 44, 44])(d),
+                                                       d["pieces"].append({"name": "Gear", "role": "gear", "rect": [615, 82, 44, 44], "button": True}))}.items():
+        fails = check(mutate(fn), allow=ALLOW_ALL)[1]
+        if fails:
+            print("SELFTEST: the good variant '%s' fails:\n  %s" % (name, "\n  ".join(line(f) for f in fails)))
+            return 1
     caught = 0
     missed = []
     for name, (rule, fn) in mutants.items():

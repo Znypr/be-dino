@@ -76,10 +76,25 @@ local function hold(object: Instance, prop: string)
         if (object :: any)[prop] == true and holders > 0 then wanted[object] = true (object :: any)[prop] = false end
     end))
 end
-local function hideAll(gui: ScreenGui)
+-- BD-1486: keepMenu (Rules.keepingMenu) = a menu that keeps the phone HUD layer behind it, covers = its boxes in BeDinoUI offset space; nil =
+-- the whole HUD hides (every menu but the Dinos panel, exactly as before).
+local function hideAll(gui: ScreenGui, keepMenu: string?, covers: {any})
     -- every top-level BeDinoUI piece that is HUD (visible or not: a piece a script shows meanwhile is remembered, not shown)
     for _, child in gui:GetChildren() do
-        if child:IsA("GuiObject") and Rules.isHudPiece(child.Name) then hold(child, "Visible") end
+        if child:IsA("GuiObject") and Rules.isHudPiece(child.Name) then
+            if keepMenu and child.Name == Rules.HudRoot then -- only the pieces the menu covers hide
+                local origin = gui.AbsolutePosition
+                local canvas = {x = 0, y = 0, w = gui.AbsoluteSize.X, h = gui.AbsoluteSize.Y}
+                for _, piece in child:GetChildren() do
+                    if piece:IsA("GuiObject") then
+                        local at, size = piece.AbsolutePosition - origin, piece.AbsoluteSize
+                        if not Rules.keepBehind(keepMenu, {x = at.X, y = at.Y, w = size.X, h = size.Y}, covers, canvas) then hold(piece, "Visible") end
+                    end
+                end
+            else
+                hold(child, "Visible")
+            end
+        end
     end
     -- other ScreenGuis drawn at or under BeDinoUI that are not a menu or the hatch stage, and the HUD guis above it (Rules.AboveHudGuis)
     local playerGui = gui.Parent
@@ -100,15 +115,30 @@ local function showAll()
     end
     table.clear(wanted)
 end
-function M.acquire(gui: ScreenGui): () -> ()
+-- menu / covers (BD-1486, optional): a menu that keeps the HUD it does not cover (Rules.KeepBehind) and its boxes; nil = hide the whole HUD.
+local open: {[any]: {menu: string?, covers: {any}}} = {}
+local function apply(gui: ScreenGui)
+    showAll()
+    if holders == 0 then return end
+    local names, covers = {}, {}
+    for _, h in open do
+        table.insert(names, h.menu or false)
+        for _, c in h.covers do table.insert(covers, c) end
+    end
+    hideAll(gui, Rules.keepingMenu(names), covers)
+end
+function M.acquire(gui: ScreenGui, menu: string?, covers: {any}?): () -> ()
     holders += 1
-    if holders == 1 then hideAll(gui) end
+    local token = {}
+    open[token] = {menu = menu, covers = covers or {}}
+    if holders == 1 and menu == nil then hideAll(gui, nil, {}) else apply(gui) end
     local done = false
     return function()
         if done then return end
         done = true
         holders -= 1
-        if holders == 0 then showAll() end
+        open[token] = nil
+        if holders == 0 then showAll() else apply(gui) end
     end
 end
 

@@ -15,8 +15,15 @@ local Stack = require(Shared:WaitForChild("HudPanelStack")) -- BD-1095: one of G
 -- BD-1394: the screen manager (nil while Config.MenuManagerEnabled is off: the panel is placed exactly as before)
 local Manager = if (require(Shared:WaitForChild("Config")) :: any).MenuManagerEnabled == true then require(script.Parent:WaitForChild("MenuManager")) else nil
 
+-- BD-1486 (d, LEAD 2026-12-11): with HUD v3 (HudV3Rules.on) the goals block is ONE compact pill (client/ObjectivesPanel, the Tasks line in the
+-- kit look); this "GOALS (tap)" header stays hidden and publishes no rects, so nothing can sit on it (BD-1483). Flag off: as before.
+local hud3Pill = (function()
+    local cfg = require(Shared:WaitForChild("Config")) :: any
+    return cfg.HudV3InventoryEnabled == true and require(Shared:WaitForChild("HudV3Rules")).on(cfg)
+end)()
+
 local Panel = {}
-local state = {dinos = nil :: any, species = {found = 0, owned = 0, total = 0} :: any, dirty = true, width = 260}
+local state ={dinos = nil :: any, species = {found = 0, owned = 0, total = 0} :: any, dirty = true, width = 260}
 
 -- Bootstrap feeds data through these two calls (no new top-level locals there).
 function Panel.setDinos(dinos: any) state.dinos, state.dirty = dinos, true end
@@ -96,6 +103,12 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject, opts: any)
         elapsed = 0
         local character = Players.LocalPlayer.Character
         local inRun = character ~= nil and character:GetAttribute("RunState") == "Active"
+        if hud3Pill then -- BD-1486: the goals pill (ObjectivesPanel) is the one goals block
+            root.Visible = false
+            if gui:GetAttribute("GoalsFoldedRect") ~= nil then gui:SetAttribute("GoalsFoldedRect", nil) end
+            if gui:GetAttribute("GoalsOpenRect") ~= nil then gui:SetAttribute("GoalsOpenRect", nil) end
+            return
+        end
         if inRun or not anchor.Visible then root.Visible = false return end
         -- sit just under the goal line, right edges aligned. BD-507: the goal line is scaled down on phones (0.6), and GoalsPanel is not part
         -- of the ModalCompact floor pass, so the header would render 44 x 0.6 = 26 px; the panel takes the smallest scale at which the header

@@ -32,12 +32,44 @@ R.Spec = {
     plus = {share = 0.8, gap = 0.8, cap = 3.4},
     timers = {icon = 6, cap = 3.4, chars = 8, rows = 2, bottom = 3.3},
     hotbar = {key = 2.6},
+    -- BD-1486 (LEAD 2026-12-11, Steal an Egg frame 20): a phone hub's left column takes at most a fifth of the screen width. Shop / Index
+    -- drawn about half their BD-1479 size (30 px faces in a 44 px tap row), the stat plates cut to the room left by the 44 px "+", the Music
+    -- switch with its word ABOVE the switch (SaE's "Slow Mode") and the gear beside it; when that row does not fit above the thumbstick it
+    -- joins the top-right chip row.
+    phone = {share = 0.2, margin = 6, gap = 2, face = 30, icon = 0.72},
+    -- BD-1486 (d): the ONE goals pill (the Tasks line, kit look) under the chip row, left of the EGG / PAW column; its open sheet stops above
+    -- the hotbar and the timers (c). sheetW: the open sheet's width (the Tasks rows need it).
+    tasks = {gap = 6, h = 44, sheetW = 300, minSheet = 44 + 64},
+    -- BD-1486 (OWNER 2026-12-13: counters bottom-left; "use the other game for hud reference not steal an egg"): the hub counters are Ride
+    -- a Dino's (01 / 09): a dark rounded plate per row, icon + a white number, a green square "+" right of the plate. size = the TextSize as a
+    -- share of the canvas height; plateH / plateW = the plate (desktop); icon / pad / plus / plusGap / rowGap = shares of the plate height;
+    -- edge / bottom = the margins; chars = the number room (a phone: what fits a fifth of the width with its 44 px "+").
+    counter = {size = 0.031, plateH = 0.062, plateW = 0.12, icon = 0.72, pad = 0.2, plus = 0.74, plusGap = 0.15, rowGap = 0.18, edge = 0.01,
+        bottom = 0.027, chars = 6, charsPhone = 4.5}, -- Ride a Dino 01 / 09 (BD-1486)
+    -- the hub chips in the top-right corner: Codes in the corner (OWNER 2026-12-13 "Codes becomes a small top-right corner chip")
+    chips = {codes = 68, tellUs = 88, admin = 80},
 }
 R.LeftWords = {"Shop", "Index"}
 R.Keys = {"1", "2", "3", "4", "5"}
 R.InventoryKey = "Q" -- desktop: Q opens / closes the Dinos panel (its hint sits on the PAW button)
 
 local function rect(x: number, y: number, w: number, h: number): any return {x = x, y = y, w = w, h = h} end
+-- BD-1486: shrink `box` until no blocker touches it: each blocker cuts the bottom (the box keeps at least minH) or the right side (the box
+-- ends left of it), whichever keeps more room. Blockers left of the box's left edge are never inside it (the left column limits the left).
+local function fitRoom(box: any, blockers: {any}, minH: number, gap: number): any
+    for _ = 1, 8 do
+        local moved = false
+        for _, b in blockers do
+            if b and b.w > 0 and b.h > 0 and L.overlaps(box, b) then
+                local h1, w1 = b.y - gap - box.y, b.x - gap - box.x
+                if w1 <= 0 or (h1 >= minH and h1 * box.w >= w1 * box.h) then box.h = math.max(0, h1) else box.w = math.max(0, w1) end
+                moved = true
+            end
+        end
+        if not moved then break end
+    end
+    return box
+end
 local function lineH(size: number): number return math.ceil(size * 1.15) end
 
 -- lay = PhoneHudLayout.compute(...) with p.runHud = true (the HUD v2 stat stack, hotbar and small right squares, in the hub too);
@@ -48,7 +80,9 @@ function R.layout(lay: any, p: any): any
     local Hs = H + inset
     local S = R.Spec
     local inRun = p.inRun == true
-    local m = L.Spec.margin * u
+    local phoneHub = touch and not inRun -- BD-1486: the Steal an Egg sized left column
+    local P = S.phone
+    local m = if phoneHub then P.margin else L.Spec.margin * u
     local mr = L.Spec.marginR * u
     local floor = if touch then L.PhoneFloor else L.MinText
     local target = if touch then L.MinTarget else 0
@@ -56,52 +90,68 @@ function R.layout(lay: any, p: any): any
     lay.hud3 = h3
     local t = lay.text
 
-    -- the hub's chips (Tell us!, Codes, Admin, the Studio test chip): small kit chips in one row in the top-right corner (LEAD review of #813)
-    if not inRun then
-        local ch = if touch then L.MinTarget else 30
-        local cg = math.max(4, math.floor(u + 0.5))
-        local cx, cy = W - mr, math.max(2, math.floor(u * 0.5))
-        local function chipAt(r: any, w: number)
-            cx -= w
-            r.x, r.y, r.w, r.h = cx, cy, w, ch
-            cx -= cg
-        end
-        chipAt(lay.chips.tellUs, 88)
-        lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
-        chipAt(lay.chips.codes, 76)
-        chipAt(lay.chips.admin, 80)
-        local chip = lay.testChip
-        chip.x, chip.y = cx - chip.w, cy
-        h3.chipBottom = cy + ch
-    end
-    -- a phone hub: the stat rows at the reference's proportion (Ride a Dino: about 6.5 % of the screen height), the "+" keeps its 44 px tap
-    if touch and not inRun then
-        for _, r in {lay.sizeCounter, lay.crystals, lay.eggs} do
-            r.h, r.w, r.icon = math.floor(r.h * 0.8 + 0.5), math.floor(r.w * 0.8 + 0.5), math.floor(r.icon * 0.8 + 0.5)
-            r.pad = math.max(2, math.floor((r.pad or 4) * 0.8 + 0.5))
-        end
-        t.counter = math.max(floor, math.floor(t.counter * 0.8 + 0.5))
-    end
-    -- the stat stack: HUD v2's plates; each row's "+" square on its right (44 px on touch, so the rows open up to the "+" pitch)
-    local row = lay.crystals.h
-    local plus = math.max(math.floor(row * S.plus.share + 0.5), target)
-    local gapR = if touch and not inRun then 2 else math.max(2, math.floor(1.2 * u + 0.5)) -- a phone hub: tight rows, Shop / Index fit stacked
-    local pitch = math.max(row, plus) + gapR
-    local overhang = math.max(0, math.ceil((plus - row) / 2)) -- a 44 px "+" reaches above / below its row
+    local thumb = nil
     if touch then
-        local y0 = lay.sizeCounter.y + overhang
-        if not inRun then y0 = math.max(2, math.floor(u * 0.5)) + overhang end -- the chips moved to the top-right corner: the stack starts at the top
-        lay.sizeCounter.y, lay.crystals.y = y0, y0 + pitch
-        lay.eggs.y = lay.crystals.y + row + overhang + gapR -- EGGS has no "+": it sits right under the crystals "+"
-    else
-        lay.sizeCounter.y, lay.eggs.y = lay.crystals.y - pitch, lay.crystals.y - 2 * pitch
+        thumb = lay.thumbZone or (function() local g = L.thumbGuess(W, H) return rect(g.x - 2 * u, g.y - 2 * u, g.w + 4 * u, g.h + 4 * u) end)()
+        h3.thumbZone = thumb
     end
-    local gp = math.max(3, math.floor(S.plus.gap * u + 0.5))
-    local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - plus) / 2), plus, plus) end
-    h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
-    h3.plusVisual = if touch then math.min(plus, math.max(row, 24)) else plus -- the drawn square; the tap area stays the 44 px "+" rect
+    local plus
+    if inRun then
+        -- a run: HUD v2's stat stack (Ride a Dino's plates); each row's "+" square on its right (44 px on touch, the rows open up to its pitch)
+        local row = lay.crystals.h
+        plus = math.max(math.floor(row * S.plus.share + 0.5), target)
+        local gapR = math.max(2, math.floor(1.2 * u + 0.5))
+        local gp = math.max(3, math.floor(S.plus.gap * u + 0.5))
+        local pitch = math.max(row, plus) + gapR
+        local overhang = math.max(0, math.ceil((plus - row) / 2)) -- a 44 px "+" reaches above / below its row
+        if touch then
+            local y0 = lay.sizeCounter.y + overhang
+            lay.sizeCounter.y, lay.crystals.y = y0, y0 + pitch
+            lay.eggs.y = lay.crystals.y + row + overhang + gapR -- EGGS has no "+": it sits right under the crystals "+"
+        else
+            lay.sizeCounter.y, lay.eggs.y = lay.crystals.y - pitch, lay.crystals.y - 2 * pitch
+        end
+        local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - plus) / 2), plus, plus) end
+        h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
+        h3.plusVisual = if touch then math.min(plus, math.max(row, 24)) else plus -- the drawn square; the tap area stays the 44 px "+" rect
+    else
+        -- BD-1486 (OWNER 2026-12-13 "use the other game for hud reference": Ride a Dino 01 / 09): the hub counters bottom-left (a phone:
+        -- right above the thumbstick), each on a small dark rounded plate (RunHud.Plate, the run's plate): icon + a white number, and a small
+        -- green square "+" to the RIGHT of the plate. RaD at 1033 x 581: plate 134 x 38 (13 % x 6.5 %), number ~3.1 % of the height,
+        -- "+" 28 px (0.74 of the plate) 6 px right of it, rows 7 px apart, the lower plate 2.7 % above the bottom.
+        local C = S.counter
+        local size = if touch then floor else math.max(floor, math.floor(H * C.size + 0.5))
+        t.counter, t.counterMoney = size, size
+        local rowH = if touch then lineH(size) + 8 else math.max(lineH(size) + 8, math.floor(H * C.plateH + 0.5))
+        local icon = math.floor(rowH * C.icon + 0.5)
+        local pad = if touch then 3 else math.max(3, math.floor(rowH * C.pad + 0.5))
+        local cm = if touch then P.margin else math.max(6, math.floor(W * C.edge + 0.5))
+        local gp = math.max(4, math.floor(rowH * C.plusGap + 0.5))
+        local visual = math.floor(rowH * C.plus + 0.5) -- the drawn "+" square
+        local tap = math.max(target, visual) -- its tap area (44 px on a phone, the drawn square centred in it)
+        local rowW = pad + icon + math.ceil(0.8 * u) + math.ceil((if touch then C.charsPhone else C.chars) * 0.6 * size) + pad
+        if touch then rowW = math.min(rowW, math.floor(W * P.share) - cm - gp - tap) -- R6: the plate, its gap and the 44 px "+" in 1/5 of the width
+        else rowW = math.max(rowW, math.floor(W * C.plateW + 0.5)) end
+        local pitch = math.max(rowH, tap) + math.max(2, math.floor(rowH * C.rowGap + 0.5))
+        if touch then pitch = math.max(rowH, tap) + 2 end
+        local bottom = H - math.max(6, math.floor(H * C.bottom + 0.5))
+        if touch then -- a phone: right above the thumbstick; a thumbstick further right leaves them the bottom corner (narrower)
+            local room = thumb.x - u - cm - gp - tap
+            if room >= pad + icon + math.ceil(0.8 * u) + math.ceil(2 * 0.6 * size) + pad then rowW = math.min(rowW, room) else bottom = math.min(bottom, thumb.y - u) end
+        end
+        local slot = bottom - math.max(rowH, tap) -- the money row is the lowest (RaD: cash under the stamina row)
+        for i, r in {lay.crystals, lay.sizeCounter} do
+            r.x, r.y, r.w, r.h, r.icon, r.pad, r.textX = cm, slot - (i - 1) * pitch + math.floor((math.max(rowH, tap) - rowH) / 2), rowW, rowH, icon, pad, nil
+        end
+        local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - tap) / 2), tap, tap) end
+        h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
+        h3.plusVisual = visual
+        h3.plateCounters = true -- PhoneHud: the run's dark plate behind each hub row, a white upright number
+        plus = tap
+        m = cm
+    end
     t.plus = math.max(floor, L.textSize(S.plus.cap, H, touch))
-    local stackRight = h3.plusSize.x + plus
+    local stackRight = math.max(h3.plusSize.x + h3.plusSize.w, lay.crystals.x + lay.crystals.w, lay.sizeCounter.x + lay.sizeCounter.w)
     local rowsShown = if inRun then {lay.sizeCounter, lay.crystals, lay.eggs} else {lay.sizeCounter, lay.crystals}
     local stackTop, stackBottom = math.huge, -math.huge
     for _, r in rowsShown do stackTop, stackBottom = math.min(stackTop, r.y), math.max(stackBottom, r.y + r.h) end
@@ -113,31 +163,75 @@ function R.layout(lay: any, p: any): any
     t.leftWord = if touch then floor else math.max(floor, L.textSize(S.left.cap, H, touch))
     local bh = math.max(math.ceil(S.left.h * u), target, 40)
     if touch then bh = target end
-    local icon = math.floor(bh * S.left.icon + 0.5)
-    local bw = if touch then math.ceil(icon + 5 * 0.6 * t.leftWord + 0.6 * bh)
+    -- BD-1486: a phone hub draws a smaller face (P.face) centred in the 44 px tap row; face = the drawn height (nil = the whole rect)
+    local face = if phoneHub then P.face else bh
+    local icon = math.floor(face * (if phoneHub then P.icon else S.left.icon) + 0.5)
+    local bw = if phoneHub then math.ceil(icon + 5 * 0.58 * t.leftWord + 0.6 * face)
+        elseif touch then math.ceil(icon + 5 * 0.6 * t.leftWord + 0.6 * bh)
         else math.max(math.ceil(S.left.w * u), math.ceil(icon + 5 * 0.6 * t.leftWord + 0.75 * bh))
-    local gap = if touch then 6 else math.max(4, math.floor(bh / 3))
+    local gap = if phoneHub then P.gap elseif touch then 6 else math.max(4, math.floor(bh / 3))
     t.toggle = math.max(floor, L.textSize(S.toggle.cap, H, touch))
     local th = math.max(math.ceil(bh * S.toggle.share), S.toggle.minH, target)
     local sh = math.max(math.min(th, math.ceil(bh * 0.45)), 18) -- the visible switch; the row keeps the 44 px tap height on touch
     local tw = math.ceil(sh * S.toggle.sw + 0.4 * sh + 5 * 0.58 * t.toggle + 4)
+    if phoneHub then -- Steal an Egg's "Slow Mode": the word above a small switch, one narrow 44 px tap box
+        sh = math.max(12, th - math.ceil(t.toggle * 1.15) - 6)
+        tw = math.max(math.ceil(5 * 0.58 * t.toggle) + 8, math.ceil(sh * S.toggle.sw) + 8)
+    end
     h3.switch = {w = math.ceil(sh * S.toggle.sw), h = sh}
+    h3.toggleLabelAbove = phoneHub
     local y0, limit
+    local top0 = math.max(2, math.floor(u * 0.5))
+    local chipH = if touch then L.MinTarget else 30
     if touch then
-        y0 = stackBottom + gap
-        local th0 = lay.thumbZone or (function() local g = L.thumbGuess(W, H) return rect(g.x - 2 * u, g.y - 2 * u, g.w + 4 * u, g.h + 4 * u) end)()
-        h3.thumbZone = th0
+        y0 = if phoneHub then top0 + lay.testChip.h + 4 else top0 -- (a phone hub: under the test chip, top-left as on a desktop)
         -- (the toast lane is narrowed below to start right of the whole left group, so it never limits the column)
-        limit = th0.y - u
+        limit = if inRun then thumb.y - u else stackTop - gap -- the hub: Shop / Index / Music above the counters, which sit above the thumbstick
     else
-        y0 = math.max(S.left.top * Hs - inset, lay.chips.tellUs.y + lay.chips.tellUs.h + u)
+        y0 = math.floor(math.max(S.left.top * Hs - inset, top0 + chipH + u))
         limit = stackTop - u
     end
     local shop, index, toggle
     local mode
+    local gearGap = if phoneHub then 4 else math.max(4, math.floor(gap / 2))
     if inRun then -- Shop and Index are hidden in a run (RailRun); the Music switch waits for home and the gear is a right square again
         toggle = rect(-2000, -2000, tw, th)
         mode = "run"
+    elseif phoneHub then
+        -- BD-1486 (OWNER 2026-12-13 "nothing floats mid-screen"; BD-1489 gate: Shop / Index / Music / gear form ONE left-edge stack):
+        -- Shop over Index over the Music row (Steal an Egg's Slow Mode) over the gear, centred in the room above the counters. Less room:
+        -- the gear tops the EGG / PAW column (the gate's run-column rule); a phone too short for the Music row too: the switch folds into
+        -- Settings (its Music row, BD-1391) and the gear still tops EGG / PAW.
+        local four, three = 3 * bh + th + 3 * gap, 3 * bh + 2 * gap
+        if y0 + four <= limit then
+            y0 += math.floor((limit - y0 - four) / 2)
+            shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
+            toggle = rect(m, index.y + bh + gap, tw, th)
+            mode = "stacked"
+            h3.gearBelow = true
+        elseif y0 + three <= limit then
+            y0 += math.floor((limit - y0 - three) / 2)
+            shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
+            toggle = rect(m, index.y + bh + gap, tw, th)
+            mode = "stacked"
+            h3.gearRight = true
+        else
+            if y0 + 2 * bh + gap > limit then -- (Studio's 297 px phone: no room under the test chip, which then sits right after Shop)
+                y0 = top0
+                h3.chipBeside = true
+            end
+            y0 = math.max(y0, y0 + math.floor((limit - y0 - (2 * bh + gap)) / 2))
+            shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
+            toggle = rect(-2000, -2000, tw, th) -- in Settings
+            mode = "stackedChips"
+            h3.gearRight = true
+        end
+    elseif not touch and y0 + 2 * (bh + gap) + 2 * th + gap <= limit then
+        -- BD-1486 (BD-1489 gate): the gear right under the Music row, the same left edge and gaps as the stack
+        shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
+        toggle = rect(m, index.y + bh + gap, tw, th)
+        mode = "stacked"
+        h3.gearBelow = true
     elseif y0 + 2 * (bh + gap) + th <= limit then
         shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
         toggle = rect(m, index.y + bh + gap, tw, th)
@@ -160,31 +254,94 @@ function R.layout(lay: any, p: any): any
     h3.mode = mode
     h3.toggle = toggle
     local gearSide = th
-    h3.gear = rect(toggle.x + toggle.w + math.max(4, math.floor(gap / 2)), toggle.y, gearSide, gearSide)
+    h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
+        else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
+    -- BD-1486 (OWNER 2026-12-13 "keep this hud, also for mobile"): Codes, Tell us! and Admin (admins only: the hidden one at the far end
+    -- leaves no hole) in ONE small row packed from the top-right corner; the test chip top-left on both sizes (a 297 px Studio phone: right
+    -- after Shop, which must start at the top there).
+    if not inRun then
+        local CS = S.chips
+        local cg = math.max(4, math.floor(u + 0.5))
+        local cx, cy = W - mr, top0
+        local function chipAt(r: any, w: number)
+            cx -= w
+            r.x, r.y = cx, cy
+            if r ~= lay.testChip then r.w, r.h = w, chipH end -- (the test chip keeps its own short size)
+            cx -= cg
+        end
+        lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
+        chipAt(lay.chips.codes, CS.codes)
+        chipAt(lay.chips.tellUs, CS.tellUs)
+        local chip = lay.testChip
+        chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
+        chipAt(lay.chips.admin, CS.admin)
+        h3.chipBottom = cy + chipH
+    end
     lay.left = {
-        if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon},
-        if index then {x = index.x, y = index.y, w = index.w, h = index.h, icon = icon} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon},
+        if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
+        if index then {x = index.x, y = index.y, w = index.w, h = index.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
     }
+    -- BD-1486: the right edge of the left column (the stat rows with their "+", Shop / Index, the Music row when it is there)
+    local colRight = stackRight
+    local inColumn = {lay.left[1], lay.left[2], h3.toggle}
+    if not h3.gearRight then table.insert(inColumn, h3.gear) end
+    for _, r in inColumn do
+        if r.x >= 0 then colRight = math.max(colRight, r.x + r.w) end
+    end
+    h3.columnRight = colRight
     lay.leftWords = R.LeftWords
 
-    -- bottom right: the next biome and the next weather, no plate (docs/267 s8)
+    -- bottom right: the next biome and the next weather, each on a dark plate (Ride a Dino 09)
     t.eventTimer = math.max(floor, L.textSize(S.timers.cap, H, touch))
     local ticon = math.floor(S.timers.icon * u + 0.5)
-    local trow = math.max(ticon, lineH(t.eventTimer))
+    if phoneHub then ticon = math.min(ticon, lineH(t.eventTimer)) end -- a phone hub: rows as tall as the words (they stack over the jump button)
+    -- (BD-1486, Ride a Dino 09: each timer on the counters' dark plate: the row a little taller than its words, a pad either side)
+    local trow = math.max(ticon, lineH(t.eventTimer) + (if touch then 0 else 6)) -- (a phone: no taller, they share the edge with EGG / PAW)
     local tgap = math.max(2, math.floor(0.6 * u + 0.5))
-    local timersW = math.ceil(ticon + u + S.timers.chars * 0.5 * t.eventTimer)
+    local tpad, tigap = if touch then 2 else math.max(4, math.floor(trow * 0.2)), if touch then 3 else 6 -- (a phone: tight, the Dinos panel needs the room)
+    local timersW = math.ceil(ticon + tigap + S.timers.chars * 0.5 * t.eventTimer) + 2 * tpad
     local timersH = S.timers.rows * trow + (S.timers.rows - 1) * tgap
     local jump = lay.jump
     local tx, ty
     local action = lay.action
-    if touch then
+    if touch and inRun then
         tx = jump.x - u - timersW
-        ty = if inRun then action.y - u - timersH else H - S.timers.bottom * u - timersH
+        ty = action.y - u - timersH
+    elseif touch then
+        -- BD-1486 (OWNER 2026-12-13 "the weather events should be further right"; SaE's "in 1m 59s" sits in the corner): right-aligned to the
+        -- screen edge, right above the jump button; EGG / PAW move up to make room (never above the goals pill under the chips). A phone too
+        -- short for both: the timers right-aligned against the EGG / PAW column instead.
+        tx, ty = W - mr - timersW, jump.y - tgap - timersH
+        local tiles = table.clone(lay.tiles)
+        if #tiles > 0 then
+            -- the gear tops the column when the left stack has no room for it (the goals pill then sits left of it, under the chips)
+            local need = h3.chipBottom + (if h3.gearRight then 2 else S.tasks.gap + S.tasks.h + S.tasks.gap) -- (the gear hugs the chips)
+            if h3.gearRight then
+                local t1 = tiles[1]
+                local tg = if #tiles > 1 then tiles[2].y - (t1.y + t1.h) else gap
+                h3.gear = rect(t1.x, t1.y - tg - t1.w, t1.w, t1.w)
+                table.insert(tiles, 1, h3.gear)
+            end
+            local first, last = tiles[1], tiles[#tiles]
+            local function shift(dy: number) for _, r in tiles do r.y += dy end end
+            if first.y < need then shift(need - first.y) end
+            local over = (last.y + last.h) - (ty - tgap)
+            if over > 0 then
+                local up = math.min(over, math.max(0, first.y - need))
+                if up > 0 then shift(-up) end
+                if last.y + last.h > ty - tgap then
+                    tx = first.x - u - timersW
+                    h3.timersSqueezed = true -- (the Dinos panel may cover them here: a squeezed phone has no room for both)
+                end
+            end
+        elseif h3.gearRight then
+            h3.gear = rect(W - mr - gearSide, h3.chipBottom + S.tasks.gap, gearSide, gearSide)
+        end
     else
         tx = W - mr - timersW
         ty = H - S.timers.bottom * u - timersH
     end
-    h3.timers = {x = tx, y = ty, w = timersW, h = timersH, row = trow, icon = ticon, gap = tgap}
+    h3.timers = {x = tx, y = ty, w = timersW, h = timersH, row = trow, icon = ticon, gap = tgap, pad = tpad, iconGap = tigap}
 
     -- the hub hotbar: five of your dinos, same squares as the catch slots, between the stack / thumbstick and the timers
     local slot = lay.hotbar[1].w
@@ -197,7 +354,9 @@ function R.layout(lay: any, p: any): any
         slot -= 1
         total = n * slot + (n - 1) * sg
     end
-    local hx = math.clamp((W - total) / 2, left, math.max(left, right - total))
+    -- (BD-1486, Ride a Dino 01 / 09: a desktop hub's hotbar starts right after the counters' "+" column; a phone keeps it centred between
+    -- the thumbstick and the jump button)
+    local hx = if touch or inRun then math.clamp((W - total) / 2, left, math.max(left, right - total)) else math.min(left + 2 * u, math.max(left, right - total))
     local hy = H - L.Spec.run.bottom * u - slot
     h3.hotbar = {}
     for i = 1, n do table.insert(h3.hotbar, rect(hx + (i - 1) * (slot + sg), hy, slot, slot)) end
@@ -208,7 +367,9 @@ function R.layout(lay: any, p: any): any
     local rowRect = if inRun then action else h3.hotbarRow
     local pt = lay.timers
     if pt.h > 0 then
-        if touch then -- a phone: right over the biome / weather timers (the left half holds Shop, Index and the switch)
+        if touch and not inRun then -- BD-1486 a phone hub: left of the biome / weather timers, bottom-aligned with them (EGG / PAW sit over them)
+            pt.x, pt.y = tx - u - pt.w, ty + timersH - pt.h
+        elseif touch then -- a phone run: right over the biome / weather timers
             pt.x, pt.y = tx + timersW - pt.w, math.min(pt.y, ty - u - pt.h)
         else
             pt.x = math.min(pt.x, tx - u - pt.w)
@@ -223,11 +384,26 @@ function R.layout(lay: any, p: any): any
         end
     end
 
+    -- BD-1486 (c, d; OWNER 2026-12-13 "in the middle of the screen is floating ... catch a dino"): the goals pill sits on the right edge right
+    -- under the chip row, above EGG / PAW (tasksRoom = that one strip); its open Tasks sheet drops from there, left of EGG / PAW, above the
+    -- hotbar, the biome / weather timers and the potion timers. nil in a run (the panel hides there).
+    if not inRun then
+        local TS = S.tasks
+        local edge = if h3.gearRight then h3.gear.x - TS.gap else W - mr
+        local colLeft = W - mr
+        for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end
+        local left = h3.columnRight + TS.gap
+        local top = h3.chipBottom + TS.gap
+        h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)
+        local box = rect(left, top, math.max(0, colLeft - left), math.max(0, H - TS.gap - top))
+        h3.sheetRoom = fitRoom(box, {h3.hotbarRow, h3.timers, if pt.h > 0 then pt else nil, if touch then lay.jump else nil}, TS.minSheet, TS.gap)
+    end
+
     -- the toast lane above the row, as wide as the room between the stack and the timers
     local rightEdge = math.min(tx, if pt.h > 0 then pt.x else tx)
     local leftEdge = stackRight
     if not inRun then
-        for _, r in {lay.left[1], lay.left[2], h3.toggle, h3.gear} do
+        for _, r in inColumn do
             if r.x >= 0 and r.y + r.h > rowRect.y - L.Spec.toast.gap * u - lay.lane.h then leftEdge = math.max(leftEdge, r.x + r.w) end
         end
     end
@@ -268,7 +444,7 @@ function R.pieces(lay: any): {{name: string, rect: any}}
         for i, r in lay.hotbar do table.insert(list, {name = "slot" .. i, rect = r}) end
         for i, r in lay.squares do table.insert(list, {name = "square" .. i, rect = r}) end
     else
-        table.insert(list, {name = "toggle", rect = h3.toggle})
+        if h3.toggle.x + h3.toggle.w > 0 then table.insert(list, {name = "toggle", rect = h3.toggle}) end -- (a short phone: in Settings)
         table.insert(list, {name = "gear", rect = h3.gear})
         table.insert(list, {name = "shop", rect = lay.left[1]})
         table.insert(list, {name = "index", rect = lay.left[2]})
@@ -280,6 +456,7 @@ function R.pieces(lay: any): {{name: string, rect: any}}
     return list
 end
 
+local Badged = {plusSize = "sizeCounter", plusCrystals = "crystals"}
 -- Problems of a HUD v3 layout (empty = fine): two pieces touch (Roblox's jump button and thumbstick may sit anywhere apart from each other),
 -- one is off the canvas, the toast lane covers one, a tap target is under 44 px on touch, a text is under the floor, a run message covers one.
 function R.problems(lay: any): {string}
@@ -294,7 +471,8 @@ function R.problems(lay: any): {string}
         if not roblox[a.name] and (r.x < -0.5 or r.y < -0.5 or r.x + r.w > W + 0.5 or r.y + r.h > H + 0.5) then table.insert(out, a.name .. " is off the canvas") end
         for j = i + 1, #items do
             local b = items[j]
-            if not (roblox[a.name] and roblox[b.name]) and L.overlaps(r, b.rect) then table.insert(out, a.name .. " overlaps " .. b.name) end
+            local own = h3.bareCounters and (Badged[a.name] == b.name or Badged[b.name] == a.name) -- a hub "+" badge sits on its own row's icon (SaE)
+            if not (roblox[a.name] and roblox[b.name]) and not own and L.overlaps(r, b.rect) then table.insert(out, a.name .. " overlaps " .. b.name) end
         end
         if not roblox[a.name] and L.overlaps(r, lay.lane) then table.insert(out, "the toast lane covers " .. a.name) end
         if h3.inRun and not roblox[a.name] and a.name ~= "testChip" then
@@ -318,6 +496,73 @@ function R.problems(lay: any): {string}
     end
     return out
 end
+
+-- ================================================================ BD-1486 (c, d): the goals pill and the open Tasks sheet
+-- The ONE goals pill (Steal an Egg's top-right info line, kit look): as wide as its words need (`content` px: trophy, the WHOLE task name, the
+-- progress chip; client/ObjectivesPanel measures it), never wider than the room, right-aligned in it, at its top. nil without a room.
+function R.tasksPill(room: any, content: number): any?
+    if typeof(room) ~= "table" or room.w <= 0 then return nil end
+    local w = math.min(math.ceil(content), room.w)
+    return rect(room.x + room.w - w, room.y, w, R.Spec.tasks.h)
+end
+-- The open sheet (room = lay.hud3.sheetRoom): from the pill's top down to the room's bottom (it scrolls), as wide as the rows need, right
+-- edges aligned with the pill (or with the room when the potion timers / the jump button narrowed it). It never reaches the hotbar, the biome /
+-- weather timers, the potion timers or the jump button (the room stops above or left of them).
+function R.tasksSheet(room: any, pill: any): any?
+    if typeof(room) ~= "table" or typeof(pill) ~= "table" then return nil end
+    local right = math.min(pill.x + pill.w, room.x + room.w)
+    local w = math.min(math.max(pill.w, R.Spec.tasks.sheetW), right - room.x)
+    return rect(right - w, pill.y, math.max(0, w), math.max(0, room.y + room.h - pill.y))
+end
+-- The pill's fixed parts (ObjectivePanelRules.headerLayout: the trophy column 42 px, the 56 px chip, the chevron, the tutorial arrow, the
+-- Done star, IconGap 4, 8 px right pad) and the name's TextSize (a phone keeps the 19 px floor, BD-1259).
+R.PillParts = {titleX = 42, chip = 56 + 4, chevron = 24 + 4, arrow = 28 + 4, star = 24 + 4, right = 8}
+R.PillText = {touch = 19, desktop = 17}
+-- has = {chevron, arrow, star, chip}: the pieces drawn now; nameW = the measured name. The width the whole line needs.
+function R.pillContent(nameW: number, has: any): number
+    local P = R.PillParts
+    local w = P.titleX + nameW + P.right
+    if has.chip then w += P.chip end
+    if has.chevron then w += P.chevron end
+    if has.arrow then w += P.arrow elseif has.star and has.chip then w += P.star end
+    return math.ceil(w)
+end
+-- The pill's words fit whole: content = the fixed parts + the measured name; true when nothing is cut ("Catch a dino", never "Catch...").
+function R.pillFits(pill: any, content: number): boolean
+    return typeof(pill) == "table" and pill.w + 0.5 >= content
+end
+
+-- ================================================================ BD-1486 (b): the Dinos panel over a HUD that stays
+-- The room the Dinos panel may use so the stat rows (with their "+"), the left column, the hotbar and the timers stay in sight behind it
+-- (Ride a Dino 01): right of the left column, left of the EGG / PAW column, above the hotbar and the timers. nil = the whole canvas.
+function R.panelRoom(lay: any): any?
+    local h3 = lay and lay.hud3
+    if not h3 or h3.inRun then return nil end
+    local gap = 6
+    local left = h3.columnRight + gap
+    local right = lay.W - gap
+    for _, r in lay.tiles do right = math.min(right, r.x - gap) end
+    local top = gap
+    if not lay.touch then -- a desktop: the stat stack sits bottom-left; the column right of it is free from the top
+        left = gap
+        for _, r in {lay.left[1], lay.left[2], h3.toggle, if h3.gearRight then lay.left[1] else h3.gear} do if r.x >= 0 then left = math.max(left, r.x + r.w + gap) end end
+    end
+    -- the potion timers are not kept: the panel may cover them (they hide while it is open, like every covered piece)
+    local minH = if lay.touch then R.PanelMinH.touch else R.PanelMinH.desktop
+    local stack = rect(lay.sizeCounter.x, h3.stackTop, h3.stackRight - lay.sizeCounter.x, h3.stackBottom - h3.stackTop)
+    local keep = {h3.hotbarRow, if h3.timersSqueezed then nil else h3.timers, stack, if lay.touch then lay.jump else nil}
+    -- BD-1486 (Studio 667 shot: the X sat on "Tell us!"): under the chip row when it reaches over the panel's columns
+    local chipsLeft = math.huge
+    for _, r in {lay.chips.codes, lay.chips.tellUs, lay.testChip} do if r and r.w > 0 and r.y < 2 * gap + 50 then chipsLeft = math.min(chipsLeft, r.x) end end
+    if lay.touch and h3.chipBottom and chipsLeft < right then
+        local low = R.PanelMinH.under -- a header and one card row
+        local under = fitRoom(rect(left, h3.chipBottom + gap, math.max(0, right - left), math.max(0, lay.H - 2 * gap - h3.chipBottom)), keep, low, gap)
+        if under and under.h >= low and under.w >= 330 then return under end -- (330 = R.panel's touch width floor)
+    end
+    local box = rect(left, top, math.max(0, right - left), math.max(0, lay.H - gap - top))
+    return fitRoom(box, keep, minH, gap)
+end
+R.PanelMinH = {touch = 200, desktop = 240, under = 190}
 
 -- Which adopted right tiles show (Bootstrap still hides Eggs in a run): hub = EGG + PAW, a run = Home + Potions + the gear (HUD v2's run
 -- column). Fusion lives in the Index, Potions in the Shop; in the hub Settings is the small gear after the Music switch.
@@ -519,7 +764,8 @@ end
 
 -- The Dinos panel (Steal an Egg's pets panel / Ride a Dino's Dinosaurs list, docs/267 s3-s5): W x H canvas, touch. The side tabs sit
 -- outside the panel's right edge; panel + tabs are centred together.
-function R.panel(W: number, H: number, touch: boolean): any
+-- room (BD-1486, R.panelRoom): the panel and its tabs stay inside it, so the HUD around it stays in sight; nil = the whole canvas (as before).
+function R.panel(W: number, H: number, touch: boolean, room: any?): any
     local T = Tok
     local floor = if touch then L.PhoneFloor else L.MinText
     -- desktop: about 40 % of the screen wide and 55 % high (Ride a Dino 01, LEAD review of #813), small side tabs
@@ -527,10 +773,15 @@ function R.panel(W: number, H: number, touch: boolean): any
         else math.max(math.floor(math.min(W, H * 1.8) * 0.055 + 0.5), 60)
     local tabGap = 6
     local pw = if touch then math.min(W - 16 - tabsW - tabGap, 720) else math.min(math.floor(W * 0.40 + 0.5), 640)
-    pw = math.max(pw, 360)
     local ph = if touch then H - 12 else math.max(math.min(math.floor(H * 0.55 + 0.5), 440), 280)
-    local px = math.floor((W - (pw + tabGap + tabsW)) / 2 + 0.5)
-    local py = math.floor((H - ph) / 2 + 0.5)
+    local box = if typeof(room) == "table" then room else {x = 0, y = 0, w = W, h = H}
+    if typeof(room) == "table" then
+        pw = math.min(pw, room.w - tabsW - tabGap)
+        ph = math.min(ph, room.h)
+    end
+    pw = math.max(pw, if touch then 330 else 360) -- BD-1486: a phone panel between the left column and the timers (two card columns of 80+ px)
+    local px = box.x + math.floor((box.w - (pw + tabGap + tabsW)) / 2 + 0.5)
+    local py = box.y + math.floor((box.h - ph) / 2 + 0.5)
     local out: any = {panel = rect(px, py, pw, ph), touch = touch}
     local hh = math.max(math.floor(ph * T.Header.share + 0.5), if touch then L.MinTarget else 36)
     out.header = rect(0, 0, pw, hh)
@@ -543,10 +794,14 @@ function R.panel(W: number, H: number, touch: boolean): any
     local closeS = math.max(math.floor(hh * T.Header.closeShare + 0.5), if touch then L.MinTarget else 0)
     closeS = math.min(closeS, hh)
     out.close = rect(pw - closeS - math.floor((hh - closeS) / 2) - 2, math.floor((hh - closeS) / 2), closeS, closeS)
-    local countW = math.ceil(9 * 0.55 * out.text.count)
+    local countW = math.ceil(9 * 0.5 * out.text.count) -- "Dinos: 12" (FredokaOne digits ~0.5 em)
     out.count = rect(out.title.x + out.title.w + 8, 0, countW, hh)
+    if out.close.x - 8 - (out.count.x + countW + 8) < 72 then -- BD-1486 a narrow phone panel: "Dinos: 12" alone (the title word would repeat it)
+        out.title.w = 0
+        out.count.x = out.title.x
+    end
     local searchH = math.max(math.floor(hh * 0.62 + 0.5), if touch then L.MinTarget - 6 else 28)
-    local searchW = math.max(math.min(math.floor(pw * 0.3 + 0.5), out.close.x - 8 - (out.count.x + countW + 8)), 80)
+    local searchW = math.max(math.min(math.floor(pw * 0.3 + 0.5), out.close.x - 8 - (out.count.x + countW + 8)), 72) -- BD-1486: a phone panel in its HUD room is narrower
     out.search = rect(out.close.x - 8 - searchW, math.floor((hh - searchH) / 2), searchW, searchH)
     -- the body: the sort column at the left, the card grid
     local by = hh + pad
@@ -565,6 +820,7 @@ function R.panel(W: number, H: number, touch: boolean): any
     out.sizeButton = rect(pad, y + sbGap, sortW, sbH)
     if out.sizeButton.y + sbH > ph - pad then -- a short phone: ONE sort button that cycles Rarity / Size / Newest, then the Size filter
         out.sortCycle = true
+        sbGap = math.max(3, math.min(sbGap, math.floor((ph - pad - by - out.sortLabel.h - 2 * sbH) / 3))) -- BD-1486: a panel under the chips
         out.sort = {rect(pad, by + out.sortLabel.h + sbGap, sortW, sbH)}
         out.sizeButton = rect(pad, out.sort[1].y + sbH + 2 * sbGap, sortW, sbH)
     end
