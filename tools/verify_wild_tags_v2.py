@@ -74,6 +74,10 @@ def wiring():
         errors.append('flag off must keep today\'s tag text (Rules.tagText)')
     if 'Theme.RarityGradients[word]' not in client or 'rarity == "secret"' not in client:
         errors.append('v2 must fill the rarity word from Theme.RarityGradients and draw Secret black with a white outline')
+    if 'AssetSlots.Images :: any).hud_growth' not in client:
+        errors.append('the Required line must show the growth icon (AssetSlots.Images.hud_growth)')
+    if not re.search(r'hud_growth = "rbxassetid://\d+"', read('src/shared/AssetSlots.luau')):
+        errors.append('AssetSlots.Images.hud_growth must hold the uploaded growth icon')
     if 'Rules.tagMods(' not in client:
         errors.append('v2 must take the CAPS row from WildCatchRules.tagMods')
     for name in ('Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'):

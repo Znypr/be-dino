@@ -164,6 +164,7 @@ local tags: {[Model]: Tag} = {}
 -- Secret = black word, white outline; only with WildRareSpawnsEnabled), every modifier word in CAPS in its own colour (WildCatchRules.tagMods).
 -- Fixed-pixel BillboardGui (text never under 14 px), black outlines, no panel. Off = today's tag, untouched.
 local v2On = (Config :: any).WildTagsV2Enabled == true
+local AssetSlots: any = if v2On then require(Shared:WaitForChild("AssetSlots")) else nil
 local HEAVY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 local HEAVY_ITALIC = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
 local MOD_STOPS: {[string]: {Color3}} = { -- bright top -> deep bottom; mutations take MutationLook's badge colour (below)
@@ -239,7 +240,13 @@ local function tagV2(model: Model, root: BasePart, height: number): Tag
     local reqList = req:FindFirstChildOfClass("UIListLayout")
     if reqList then reqList.Padding = UDim.new(0, 5) end
     v2Word(req, Rules.RequiredWord, 16, 1, nil, HEAVY_ITALIC)
-    local number = v2Word(req, "", 21, 2)
+    local growthIcon = (AssetSlots.Images :: any).hud_growth -- the green growth arrows (owner 2026-12-13 "missing the growth icon")
+    if typeof(growthIcon) == "string" and string.match(growthIcon, "^rbxassetid://%d+$") then
+        local icon = Instance.new("ImageLabel")
+        icon.Name, icon.BackgroundTransparency, icon.Size, icon.Image = "GrowthIcon", 1, UDim2.fromOffset(24, 24), growthIcon
+        icon.ScaleType, icon.LayoutOrder, icon.Parent = Enum.ScaleType.Fit, 2, req
+    end
+    local number = v2Word(req, "", 21, 3)
     number.Name = "Number"
     board.Parent = gui
     return {board = board, label = number, rarity = rarityLabel}

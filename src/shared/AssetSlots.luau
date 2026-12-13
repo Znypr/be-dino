@@ -60,6 +60,7 @@ Slots.Images = {
     station_settings = "rbxassetid://81039286167549",
     fame_plaque = "rbxassetid://89091330276848",
     golden_drumstick_icon = "rbxassetid://128830053810901",
+    hud_growth = "rbxassetid://136266700391864", -- BD-1413: the green growth arrows (HUD growth stat look), before the wild tag's Required number
     potion_icon_speed_common = "rbxassetid://82050795396595",
     potion_icon_growth_common = "rbxassetid://128211480010242",
     potion_icon_loot_common = "rbxassetid://83330672989081",
