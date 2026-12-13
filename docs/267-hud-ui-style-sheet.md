@@ -122,14 +122,14 @@ Owner 2026-12-13 about the phone HUD (Music + gear top-middle, a floating Codes 
 **Offline twin (CI).** `python tools/verify_hud_layout.py --offline --runner <luau> --baseline tools/hud_layout_baseline.json` checks R1-R6 on HudV3Rules' own rects (phone 667 and desktop 1280, hub and run). The baseline holds the failures of the HUD on 2026-12-13; any NEW failure fails CI. A UI fix that clears a failure removes its line from the baseline. The twin only knows the pieces HudV3Rules places (not Codes from GiftsPanel, the goal pill, banners or real visibility), so the live run stays required.
 
 ## 12. HUD element purposes
-One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces may show without their trigger; a CONTEXTUAL piece shows only while its trigger is on (`--context <word>`); anything else lives in a menu, not on the HUD. Owner 2026-12-13 ("keep this hud, also for mobile", on the 1280 hub picture of #833): the phone has the desktop's layout scaled down, only shrunk for 44 px taps; Codes and Tell us! stay as small top-right chips on both sizes (the LEAD's "move them into Settings" ask was dropped). Owner 2026-12-13 on the PAW button: "remove the q, not needed here": no key hint on EGG or PAW (the Q key still works).
+One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces may show without their trigger; a CONTEXTUAL piece shows only while its trigger is on (`--context <word>`); anything else lives in a menu, not on the HUD. Owner 2026-12-13 ("keep this hud, also for mobile", on the 1280 hub picture of #833): the phone has the desktop's layout scaled down, only shrunk for 44 px taps. Owner 2026-12-14: "codes and tell us should be hidden inside the settings menu or so, not on the main screen": they are Settings rows on both sizes, and the top-right holds only Roblox's buttons (and a short phone's gear). The same day the owner approved the ChatGPT "UI Mock Sheet" (panels A-F) as the look target for the HUD and the menus. Owner 2026-12-13 on the PAW button: "remove the q, not needed here": no key hint on EGG or PAW (the Q key still works).
 
 | Role | Purpose | Shown |
 |---|---|---|
 | `shop` | open the shop (the main spend loop) | ALWAYS ON (the hub, left edge at mid-height; RaD's short wide button, icon + word) |
 | `index` | open the Dinos / Index menu (collection, the red "!" for new finds) | ALWAYS ON (the hub, under Shop) |
 | `music` | Music on / off (a small switch under Index) | ALWAYS ON (the hub; a phone too short for the row: the Music row in Settings, BD-1391) |
-| `gear` | open Settings (sound, look, controls, help) | ALWAYS ON (under Music; a short phone: the corner square of the top-right chip row, right on top of EGG / PAW, so the timers fit above the jump button) |
+| `gear` | open Settings (sound, look, controls, help) | ALWAYS ON (under Music; a short phone: alone in the top-right corner, right on top of EGG / PAW, so the timers fit above the jump button) |
 | `stat` | size and crystals, the two numbers a player chases | ALWAYS ON (bottom-left, each on a dark plate, Ride a Dino; a phone: the same plates right on top of the thumbstick, in a run too, the carried-eggs row on top) |
 | `plus` | the green square "+" right of its plate: get more of it | ALWAYS ON (with its counter) |
 | `egg` | open the eggs to hatch | ALWAYS ON (the right column; no key hint) |
@@ -142,8 +142,8 @@ One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces
 | `home` | end the run and go home | CONTEXTUAL: run |
 | `fusion` | the fusion station's open button | CONTEXTUAL: fusion (near the station) |
 | `testChip` | "Test game: not saved", so a playtester knows progress is not kept | ALWAYS ON (test builds only; top-left on both sizes, right after Shop only on Studio's 297 px phone canvas, where Shop must start at the top) |
-| `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, the far end of the top-right chip row) |
-| `codes` | redeem a code, the group chest | ALWAYS ON (the hub, a small chip in the top-right corner; owner 2026-12-13 keeps it; a phone: 44 px tall, narrower) |
-| `tellUs` | send playtest feedback | ALWAYS ON (the hub once the first run ended, a small chip left of Codes) |
+| `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, test builds; right of the test chip, top-left) |
+| `codes` | redeem a code, the group chest | hidden in the hub (Settings: the Codes row; owner 2026-12-14) |
+| `tellUs` | send playtest feedback | hidden in the hub (Settings: the Tell us! row once the first run ended; owner 2026-12-14) |
 
-`python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 16 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.
+`python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 18 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.

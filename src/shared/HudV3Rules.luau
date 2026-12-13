@@ -47,7 +47,7 @@ R.Spec = {
     counter = {size = 0.031, plateH = 0.062, plateW = 0.12, icon = 0.72, pad = 0.2, plus = 0.74, plusGap = 0.15, rowGap = 0.18, edge = 0.01,
         bottom = 0.027, chars = 6, charsPhone = 4.5}, -- Ride a Dino 01 / 09 (BD-1486)
     -- the hub chips in the top-right corner: Codes in the corner (OWNER 2026-12-13 "Codes becomes a small top-right corner chip")
-    chips = {codes = 68, tellUs = 88, admin = 80, codesPhone = 60, tellUsPhone = 80, adminPhone = 72}, -- (a phone: 44 px tall, so narrower: LEAD 2026-12-13 "heavier than the desktop ones")
+    chips = {admin = 80}, -- (BD-1486, OWNER 2026-12-14: Codes / Tell us! are Settings rows; only the test-build Admin chip is left)
 }
 R.LeftWords = {"Shop", "Index"}
 R.Keys = {"1", "2", "3", "4", "5"}
@@ -257,33 +257,26 @@ function R.layout(lay: any, p: any): any
     local gearSide = th
     h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
         else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
-    -- BD-1486 (OWNER 2026-12-13 "keep this hud, also for mobile"): Codes, Tell us! and Admin (admins only: the hidden one at the far end
-    -- leaves no hole) in ONE small row packed from the top-right corner; the test chip top-left on both sizes (a 297 px Studio phone: right
-    -- after Shop, which must start at the top there).
+    -- BD-1486 (OWNER 2026-12-14 "codes and tell us should be hidden inside the settings menu or so, not on the main screen"): Codes and
+    -- Tell us! are rows in Settings (docs/267 s12), never HUD chips. The test chip top-left (a 297 px Studio phone: right after Shop), the
+    -- Admin chip (admins only, a test-build tool) right of it. The top-right corner holds only a short phone's gear, right above EGG / PAW.
     if not inRun then
         local CS = S.chips
         local cg = math.max(4, math.floor(u + 0.5))
-        local cx, cy = W - mr, top0
-        local function chipAt(r: any, w: number)
-            cx -= w
-            r.x, r.y = cx, cy
-            if r ~= lay.testChip then r.w, r.h = w, chipH end -- (the test chip keeps its own short size)
-            cx -= cg
-        end
+        local chipTop = top0
         if h3.gearRight then
-            -- BD-1486 (BD-1489 gate R2: phone timers right above the jump button): a short phone's gear is the corner square of the chip row,
-            -- still right above EGG / PAW; the column then has room for the timers over the jump button
-            cx -= gearSide
-            h3.gear = rect(cx, cy, gearSide, gearSide)
-            cx -= cg
+            -- (BD-1489 gate R2: phone timers right above the jump button: the gear tops EGG / PAW from the very corner)
+            h3.gear = rect(W - mr - gearSide, top0, gearSide, gearSide)
+            chipTop = top0 + gearSide - chipH
         end
-        lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
-        chipAt(lay.chips.codes, if touch then CS.codesPhone else CS.codes)
-        chipAt(lay.chips.tellUs, if touch then CS.tellUsPhone else CS.tellUs)
+        lay.chips.codes = rect(-2000, -2000, 0, 0)
+        lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0
         local chip = lay.testChip
         chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
-        chipAt(lay.chips.admin, if touch then CS.adminPhone else CS.admin)
-        h3.chipBottom = cy + chipH
+        local admin = lay.chips.admin
+        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
+        h3.chipBottom = chipTop + chipH -- (the goals pill and EGG / PAW start under it)
+        h3.chipsInSettings = true
     end
     lay.left = {
         if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
@@ -475,9 +468,10 @@ function R.pieces(lay: any): {{name: string, rect: any}}
         table.insert(list, {name = "shop", rect = lay.left[1]})
         table.insert(list, {name = "index", rect = lay.left[2]})
         for i, r in h3.hotbar do table.insert(list, {name = "hot" .. i, rect = r}) end
-        table.insert(list, {name = "tellUs", rect = lay.chips.tellUs})
-        table.insert(list, {name = "admin", rect = lay.chips.admin})
-        if lay.chips.codes then table.insert(list, {name = "codes", rect = lay.chips.codes}) end
+        for _, name in {"tellUs", "admin", "codes"} do -- (Codes / Tell us! live in Settings: off the canvas, not HUD pieces)
+            local r = lay.chips[name]
+            if r and r.x + r.w > 0 then table.insert(list, {name = name, rect = r}) end
+        end
     end
     return list
 end
