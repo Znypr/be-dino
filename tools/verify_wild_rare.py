@@ -186,6 +186,11 @@ assert(string.gsub(richM, "<[^>]+>", "") == "The Mythic Red Spinosaurus ran away
 assert(string.find(richL, '<b><font color="#FFB800">Legendary</font></b>', 1, true) and string.find(richL, '<b><font color="#FFFFFF">T-Rex</font></b>', 1, true), "legendary word and species are bold")
 assert(string.find(richM, '<b><font color="#FF6A5C">Red</font></b>', 1, true), "mythic colour word is bold")
 assert(not string.find(richM, "<b><font color=\"#D9DCE4\">", 1, true), "the rest of the line is regular")
+-- owner 2026-12-14 "secret color is sometimes pink": Secret = black letters, white outline (the tag look), never pink
+local richS = R.richLineFromPayload({k = "spawn", kind = "spawn", rarity = "secret", species = "Dodo"}) :: string
+assert(string.find(richS, '<stroke color="#FFFFFF" thickness="1"><b><font color="#000000">Secret</font></b></stroke>', 1, true), "secret word is black with a white outline")
+assert(not string.find(string.upper(richS), "FF5EC8", 1, true), "secret is never pink")
+assert(string.gsub(richS, "<[^>]+>", "") == "Secret Dodo has spawned!", "rich secret line reads the same as the plain line")
 for _, id in R.Rarities do
     if R.isAnnounced(id) then
         for _, name in NAMES do
