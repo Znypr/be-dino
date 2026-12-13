@@ -182,6 +182,7 @@ do
     end)
 end
 
+require(Shared:WaitForChild("UiKit")).popOnShow(panel) -- BD-1517: the kit pop + open sound (MotionPresetsEnabled)
 open.Activated:Connect(function() status.Text = "" panel.Visible = not panel.Visible end)
 close.Activated:Connect(function() panel.Visible = false end)
 send.Activated:Connect(function()

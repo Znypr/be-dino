@@ -111,6 +111,24 @@ function K.recolour(o: GuiObject, role: string)
 end
 
 -- ---------------------------------------------------------------- buttons
+-- BD-1517: kit buttons press to 0.92 and spring back, with the kit click (Shared/KitMotion), behind Config.MotionPresetsEnabled (off by
+-- default, on in the playtest profile). Required lazily so offline bundles of this file need neither module.
+function K.motion(b: GuiButton)
+    pcall(function()
+        local Config = require(script.Parent:WaitForChild("Config")) :: any
+        if Config.MotionPresetsEnabled == true then require(script.Parent:WaitForChild("KitMotion")).bind(b) end
+    end)
+end
+-- A panel that is shown by setting Visible (not through Bootstrap's window, which has its own open motion) pops 0.8 to 1 with the kit
+-- open sound each time it appears; same flag.
+function K.popOnShow(panel: GuiObject)
+    pcall(function()
+        local Config = require(script.Parent:WaitForChild("Config")) :: any
+        if Config.MotionPresetsEnabled ~= true then return end
+        local Motion = require(script.Parent:WaitForChild("KitMotion"))
+        panel:GetPropertyChangedSignal("Visible"):Connect(function() if panel.Visible then Motion.pop(panel) end end)
+    end)
+end
 -- A button with an optional word (child "Word") and icon (child "Icon"). The tap target is the button itself.
 function K.Button(parent: Instance, name: string, role: string, text: string?, size: number?): TextButton
     local b = Instance.new("TextButton")
@@ -121,6 +139,7 @@ function K.Button(parent: Instance, name: string, role: string, text: string?, s
         local w = K.Text(b, "Word", text, size or 18, "body", b.ZIndex + 2)
         w.Size, w.TextXAlignment = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
     end
+    K.motion(b)
     b.Parent = parent
     return b
 end
@@ -139,6 +158,7 @@ function K.HitButton(parent: Instance, name: string, role: string, text: string?
         w.Size, w.TextXAlignment = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
     end
     face.Parent = b
+    K.motion(b)
     b.Parent = parent
     return b
 end

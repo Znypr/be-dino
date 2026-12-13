@@ -143,6 +143,9 @@ SOURCE_CHECKS = [
     ("src/shared/UiText.luau", "Enum.LineJoinMode.Round", "round stroke joins"),
     ("src/shared/UiText.luau", "StrokeSizingMode.ScaledSize", "the stroke scales with the text where supported"),
     ("src/shared/KitMotion.luau", "ReduceMotion", "Reduce Motion skips the tweens"),
+    ("src/shared/UiKit.luau", 'Config.MotionPresetsEnabled == true then require(script.Parent:WaitForChild("KitMotion")).bind(b)', "kit buttons press (flagged)"),
+    ("src/client/GiftsPanel.client.luau", "UiKit\")).popOnShow(panel)", "the Codes panel pops when shown"),
+    ("src/client/FeedbackClient.client.luau", "UiKit\")).popOnShow(panel)", "the Tell us! panel pops when shown"),
 ]
 FORBIDDEN = [
     ("src/shared/UiSkin.luau", "UIGradient", "no code-drawn gradient in the skin layer (the UiKit fallback owns those)"),
