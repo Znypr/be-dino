@@ -221,7 +221,7 @@ end
 -- word wears its rarity colour (UITheme.RarityColors: Legendary gold, Mythic red; Secret pink, PROVISIONAL), a Mythic colour word
 -- wears that colour, the species is white, the rest a soft grey so the coloured words stand out. Built only from checked fields.
 R.ChatColours = {
-    legendary = "#FFD22B", mythic = "#F73930", secret = "#FF5EC8", -- PROVISIONAL secret
+    legendary = "#FFB800", mythic = "#FF2A2A", secret = "#FF5EC8", -- = UITheme.RarityColors (OWNER 2026-12-13 Roblox palette); PROVISIONAL secret (black would vanish on the dark chat)
     Red = "#FF6A5C", Black = "#A59BC8", -- Mythic colour words; Black in a light violet-grey so it reads on the dark chat
     species = "#FFFFFF", rest = "#D9DCE4", name = "#FFFFFF",
 }

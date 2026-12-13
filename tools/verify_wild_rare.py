@@ -178,12 +178,12 @@ for _, bad in {
 } do assert(R.lineFromPayload(bad) == nil and R.richLineFromPayload(bad) == nil, "a bad payload posts nothing") end
 -- owner 2026-12-13: the rarity word wears its rarity colour, a Mythic colour word its own colour, not one flat line
 local richL = R.richLineFromPayload({k = "spawn", kind = "spawn", rarity = "legendary", species = "T-Rex"}) :: string
-assert(string.find(richL, '<font color="#FFD22B">Legendary</font>', 1, true) and string.find(richL, ">T-Rex</font>", 1, true), "legendary word is gold")
+assert(string.find(richL, '<font color="#FFB800">Legendary</font>', 1, true) and string.find(richL, ">T-Rex</font>", 1, true), "legendary word is gold")
 local richM = R.richLineFromPayload({k = "spawn", kind = "gone", rarity = "mythic", species = "Spinosaurus", colour = "Red"}) :: string
-assert(string.find(richM, '<font color="#F73930">Mythic</font>', 1, true) and string.find(richM, ">Red</font>", 1, true), "mythic red + its colour word")
+assert(string.find(richM, '<font color="#FF2A2A">Mythic</font>', 1, true) and string.find(richM, ">Red</font>", 1, true), "mythic red + its colour word")
 assert(string.gsub(richM, "<[^>]+>", "") == "The Mythic Red Spinosaurus ran away!", "rich line reads the same as the plain line")
 -- owner 2026-12-13 "or weight" / "name of dinos also weight": rarity word, Mythic colour word and species are bold, the rest is not
-assert(string.find(richL, '<b><font color="#FFD22B">Legendary</font></b>', 1, true) and string.find(richL, '<b><font color="#FFFFFF">T-Rex</font></b>', 1, true), "legendary word and species are bold")
+assert(string.find(richL, '<b><font color="#FFB800">Legendary</font></b>', 1, true) and string.find(richL, '<b><font color="#FFFFFF">T-Rex</font></b>', 1, true), "legendary word and species are bold")
 assert(string.find(richM, '<b><font color="#FF6A5C">Red</font></b>', 1, true), "mythic colour word is bold")
 assert(not string.find(richM, "<b><font color=\"#D9DCE4\">", 1, true), "the rest of the line is regular")
 for _, id in R.Rarities do

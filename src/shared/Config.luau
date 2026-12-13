@@ -509,6 +509,13 @@ return table.freeze({
     -- the OrderedDataStore writes go through the BD-362 LeaderboardWrites gate. Shared/WildCatchRules, tools/verify_catch_slice6.py.
     -- false = exactly slice 5a. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     CatchLoopSlice6Enabled = false,
+    -- BD-1413 wild tag v2 (docs/264, OWNER 2026-12-13 "similar to what ride a dino does", picture build/rad-mockups wild-tags-v2-mock-d; needs
+    -- WildCatchEnabled): true = the tag over a wild dino is a stack like Ride a Dino's: every modifier word in CAPS in its own colour
+    -- (stage, SHINY, mutation, size word; WildCatchRules.tagMods), the rarity word big with the two-tone Theme.RarityGradients fill (Secret =
+    -- black word, white outline), the species name in white, and "Required: 27" with the number in the catch colour (green / white / red).
+    -- Client presentation only (WildTagClient); same show rules as today. false = exactly today's tag. Pinned off in the default profile,
+    -- ON in the playtest profile (docs/157). Free, no Robux.
+    WildTagsV2Enabled = false,
     -- BD-1473 run HUD v2 (OWNER 2026-12-11 rejected the BD-1467 card HUD and asked to copy the layout of the top dino/egg games; needs
     -- PhoneHudZonesEnabled): true = in a run a stat stack (size number from WildCatchRules.playerNumber with a "+N" pop, crystals, eggs
     -- only while carried) on dark see-through plates bottom-left (top-left on a phone), a 5-slot catch hotbar bottom centre (portrait,

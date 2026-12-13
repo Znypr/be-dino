@@ -34,10 +34,19 @@ function Theme.animate(target: Instance, seconds: number, goals: any, style: Enu
     tween:Play()
 end
 Theme.Colors = {panel=Color3.fromRGB(42,40,53),card=Color3.fromRGB(61,58,73),outline=Color3.fromRGB(13,15,20),text=Color3.new(1,1,1),accent=Color3.fromRGB(93,237,31),gold=Color3.fromRGB(255,210,43),blue=Color3.fromRGB(46,206,255),purple=Color3.fromRGB(194,86,255),red=Color3.fromRGB(247,57,48)}
--- One colour per rarity everywhere (species, potions): grey, green, blue, purple, gold. Index = rarity
--- rank 1..5 (Config.SpeciesRarityNames); keyed by name too for potion rarity strings.
-Theme.RarityColors = {Color3.fromRGB(128,142,158),Theme.Colors.accent,Theme.Colors.blue,Theme.Colors.purple,Theme.Colors.gold,Theme.Colors.red}
+-- One colour per rarity everywhere (species, potions): grey, green, blue, purple, gold, red. Index = rarity
+-- rank 1..6 (Config.SpeciesRarityNames); keyed by name too for potion rarity strings.
+-- OWNER 2026-12-13 ("check out common colors for rarities in roblox and use them" / "more vibrant"): the usual Roblox order, saturated:
+-- Uncommon green, Rare a true blue (was cyan), Epic purple, Legendary orange-gold, Mythic red. Common keeps its grey.
+Theme.RarityColors = {Color3.fromRGB(128,142,158),Color3.fromRGB(63,214,25),Color3.fromRGB(31,139,255),Color3.fromRGB(166,59,255),Color3.fromRGB(255,184,0),Color3.fromRGB(255,42,42)}
 for index, name in {"Common","Uncommon","Rare","Epic","Legendary","Mythic"} do Theme.RarityColors[name] = Theme.RarityColors[index] end
+-- BD-1413: the two-tone fill of a rarity WORD on a tag (UIGradient, bright top -> deep bottom; same hue as RarityColors). Secret has no
+-- colour fill: black letters with a white outline (the usual Roblox "Secret" look).
+Theme.RarityGradients = {
+    Common = {Color3.fromRGB(230,232,236), Color3.fromRGB(158,164,174)}, Uncommon = {Color3.fromRGB(125,255,58), Color3.fromRGB(31,194,10)},
+    Rare = {Color3.fromRGB(63,184,255), Color3.fromRGB(10,92,255)}, Epic = {Color3.fromRGB(210,102,255), Color3.fromRGB(138,18,255)},
+    Legendary = {Color3.fromRGB(255,232,26), Color3.fromRGB(255,154,0)}, Mythic = {Color3.fromRGB(255,74,58), Color3.fromRGB(224,0,0)},
+}
 Theme.ImageIds = table.clone(require(script.Parent.UIIconAssets))
 -- Pending owner icons (docs/120): AssetSlots.Images, "" until bound with tools/bind_assets.py. Empty ids are skipped, so every reader keeps its native fallback.
 for name, id in require(script.Parent.AssetSlots).Images do if id ~= "" and Theme.ImageIds[name] == nil then Theme.ImageIds[name] = id end end
