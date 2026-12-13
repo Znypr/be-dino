@@ -24,6 +24,7 @@ local Preview = require(Shared:WaitForChild("DinosaurPreview"))
 local Biome = require(Shared:WaitForChild("BiomeRotation"))
 local RunRules = require(Shared:WaitForChild("RunHudRules"))
 local Icons = require(Shared:WaitForChild("UIIconAssets"))
+local Slots = require(Shared:WaitForChild("AssetSlots"))
 local Inventory = require(script.Parent:WaitForChild("DinosInventory"))
 local Shop = require(script.Parent:WaitForChild("ShopScreens"))
 
@@ -129,7 +130,8 @@ local function build(root: GuiObject)
     -- the PAW square: the Dinos panel
     local paw = K.Button(root, "PawButton", "paw")
     ui.paw = paw
-    ui.pawIcon = K.Icon(paw, "Icon", Icons.dinos) -- the paw icon is not drawn yet (art task): the uploaded DINOS icon stands in
+    -- BD-1486 / BD-1484: the one-outline paw (same outline as the EGG square's hud_egg) once the owner uploads it; until then the DINOS icon
+    ui.pawIcon = K.Icon(paw, "Icon", Slots.image("hud_paw") or Icons.dinos)
     paw.Activated:Connect(function() Inventory.toggle() end)
     -- the hub hotbar
     ui.slots = {}

@@ -454,7 +454,7 @@ local dinos = adopt(pieces.dinos, "word", MOCK.orange, Nav.collection, nil, "DIN
 local home = adopt(pieces.home, "tile", MOCK.green, Nav.home, nil, "")
 local tileList: {Owned} = {
     home,
-    adopt(pieces.eggs, "tile", MOCK.gold, Nav.eggs),
+    adopt(pieces.eggs, "tile", MOCK.gold, Nav.eggs, (Slots :: any).image("hud_egg")), -- BD-1486: the one-outline egg once uploaded (docs/120)
     adopt(pieces.fusion, "tile", MOCK.cyan, Nav.fusion),
     adopt(pieces.potions, "tile", MOCK.purple, Nav.potions),
     adopt(pieces.settings, "tile", MOCK.grey, Nav.settings),
