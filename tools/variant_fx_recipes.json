@@ -1,0 +1,158 @@
+{
+  "_doc": "Mutation variant FX, round 2 (OWNER 2026-12-13 'Try more effects like the void one'; lead brief). Every look is written ONLY in Roblox pieces and Roblox property names, so the Blender preview (tools/blender/compy_fx_clips.py) can show nothing the game cannot build: ParticleEmitter (flipbook textures we already uploaded, EffectAssets keys), Beam, Trail, one extra MeshPart, one PointLight. Units: studs for a Compy 2.6 studs tall (the port multiplies sizes, speeds and offsets by the dino's scale). Sequences are [[time 0..1, value], ...] like NumberSequence / ColorSequence. Acceleration is [x, y-up, z] like Roblox. Anchors (Attachments on the dino): body, feet (0.35 stud above the ground under the body), ground (just above it, for flat fog), back (top of the spine), head, lhand, rhand, lfoot, rfoot, tail (tip), behind (behind the dino, away from the camera); 'hands' = either hand. An 'orbit' anchor is an Attachment on an invisible, non-rendering helper spun by RunService (CFrame only, no physics). Orientation VelocityPerpendicular with EmissionDirection Top = a sprite lying flat on the ground (ground fog that does not cut the floor). Budget per dino (src/shared/FxRecipes.luau R.Devices): at most 3 emitters, 3 beams, 2 trails, 1 part, 1 light; particles alive = Rate x mean Lifetime (+ bursts) at most 36 here (desktop budget 45; phone runs Rate x 0.5 = at most 18, its budget).",
+  "_textures_new": {"bubbleSheet": "NOT uploaded yet: 4x4 soap bubbles, white on alpha, made in Blender (1 owner upload). The preview fakes it with sparkSheet cells 9-12 (the ring row)."},
+  "void": {
+    "name": "Void (idea, the bar)",
+    "light": {"color": [150, 90, 255], "brightness": 1.3, "range": 8, "flicker": 0.15},
+    "layers": [
+      {"type": "ParticleEmitter", "name": "dark aura", "Texture": "smokeSoft", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.4, 1.2, 2.2],
+       "Rate": 8, "Lifetime": [1.8, 2.4], "Speed": [0.3, 0.6], "EmissionDirection": "Top", "Acceleration": [0, 0.4, 0], "Drag": 0.5,
+       "Size": [[0, 0.9], [1, 2.4]], "Transparency": [[0, 1], [0.3, 0.2], [1, 1]], "Color": [[0, [120, 70, 220]], [1, [40, 20, 80]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [-30, 30]},
+      {"type": "ParticleEmitter", "name": "under swirl", "Texture": "swirl", "FlipbookMode": "Loop", "anchor": "ground", "Shape": "Point", "Orientation": "VelocityPerpendicular",
+       "Rate": 1.2, "Lifetime": [2.5, 2.5], "Speed": [0, 0], "Size": [[0, 3.2], [1, 3.6]], "Transparency": [[0, 1], [0.3, 0.35], [0.7, 0.35], [1, 1]], "Color": [[0, [170, 110, 255]], [1, [120, 60, 230]]], "LightEmission": 1, "Rotation": [0, 360], "RotSpeed": [40, 60]},
+      {"type": "ParticleEmitter", "name": "motes", "Texture": "sparkSheet", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.8, 1.6, 2.6],
+       "Rate": 6, "Lifetime": [1.2, 1.8], "Speed": [0.2, 0.5], "EmissionDirection": "Top", "Acceleration": [0, 0.3, 0],
+       "Size": [[0, 0.3], [1, 0.15]], "Transparency": [[0, 1], [0.2, 0], [1, 1]], "Color": [[0, [210, 180, 255]], [1, [150, 100, 255]]], "LightEmission": 1}
+    ]
+  },
+  "ember": {
+    "name": "Ember",
+    "light": {"color": [255, 130, 50], "brightness": 1.8, "range": 8, "flicker": 0.35},
+    "layers": [
+      {"type": "ParticleEmitter", "name": "heat shimmer", "Texture": "smokeWispy", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.2, 1.0, 2.0],
+       "Rate": 5, "Lifetime": [1.0, 1.5], "Speed": [1.4, 1.8], "EmissionDirection": "Top", "Size": [[0, 1.0], [1, 2.0]], "Transparency": [[0, 1], [0.3, 0.55], [1, 1]],
+       "Color": [[0, [255, 200, 120]], [1, [255, 120, 40]]], "LightEmission": 1, "Rotation": [-15, 15], "RotSpeed": [-20, 20]},
+      {"type": "ParticleEmitter", "name": "ember motes", "Texture": "motifEmbers", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.8, 1.4, 2.6],
+       "Rate": 14, "Lifetime": [1.2, 1.8], "Speed": [0.8, 1.4], "EmissionDirection": "Top", "SpreadAngle": [30, 30], "Acceleration": [0, 0.6, 0], "Drag": 0.5,
+       "Size": [[0, 0.8], [1, 0.55]], "Transparency": [[0, 0], [0.8, 0], [1, 1]], "Color": [[0, [255, 220, 120]], [1, [255, 90, 20]]], "LightEmission": 1},
+      {"type": "ParticleEmitter", "name": "ember smoke", "Texture": "smokeSoft", "FlipbookMode": "OneShot", "anchor": "feet", "Shape": "Ring", "Radius": 0.7,
+       "Rate": 3, "Lifetime": [2.2, 2.5], "Speed": [0.4, 0.6], "EmissionDirection": "Top", "Size": [[0, 0.8], [1, 2.4]], "Transparency": [[0, 1], [0.3, 0.45], [1, 1]],
+       "Color": [[0, [170, 70, 30]], [1, [60, 30, 26]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [-20, 20]}
+    ]
+  },
+  "frost": {
+    "name": "Frost",
+    "light": {"color": [170, 220, 255], "brightness": 1.1, "range": 7, "flicker": 0.0},
+    "part": {"kind": "ice crystals", "Material": "Glass", "Color": [190, 230, 255], "Transparency": 0.15, "note": "one MeshPart: 5 ice crystals along the spine, made in Blender (1 upload per body shape)"},
+    "layers": [
+      {"type": "ParticleEmitter", "name": "ground fog", "Texture": "smokeSoft", "FlipbookMode": "OneShot", "anchor": "ground", "Shape": "Ring", "Radius": 0.5, "Orientation": "VelocityPerpendicular",
+       "Rate": 4, "Lifetime": [2.3, 2.5], "Speed": [0.02, 0.05], "EmissionDirection": "Top",
+       "Size": [[0, 1.2], [1, 4.0]], "Transparency": [[0, 1], [0.3, 0.15], [1, 1]], "Color": [[0, [240, 248, 255]], [1, [205, 230, 255]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [-15, 15]},
+      {"type": "ParticleEmitter", "name": "cold puffs", "Texture": "smokeSoft", "FlipbookMode": "OneShot", "anchor": "feet", "Shape": "Ring", "Radius": 0.5,
+       "Rate": 3, "Lifetime": [1.6, 2.0], "Speed": [0.25, 0.45], "EmissionDirection": "Radial", "Drag": 0.6,
+       "Size": [[0, 0.6], [1, 1.4]], "Transparency": [[0, 1], [0.3, 0.35], [1, 1]], "Color": [[0, [240, 248, 255]], [1, [200, 228, 255]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [-15, 15]},
+      {"type": "ParticleEmitter", "name": "snow glints", "Texture": "snowFlakeSheet", "FlipbookMode": "Random", "anchor": "body", "Shape": "Box", "Area": [1.8, 1.6, 2.6],
+       "Rate": 5, "Lifetime": [1.2, 1.8], "Speed": [0.1, 0.3], "EmissionDirection": "Bottom", "Acceleration": [0, -0.3, 0],
+       "Size": [[0, 0.3], [1, 0.2]], "Transparency": [[0, 1], [0.2, 0], [1, 1]], "Color": [[0, [255, 255, 255]], [1, [180, 225, 255]]], "LightEmission": 1, "Rotation": [0, 360], "RotSpeed": [-60, 60]}
+    ]
+  },
+  "charged": {
+    "name": "Charged",
+    "light": {"color": [130, 200, 255], "brightness": 2.0, "range": 8, "flicker": 0.6},
+    "layers": [
+      {"type": "Beam", "name": "arc hands", "Texture": "lightningBolt", "from": "lhand", "to": "rhand", "Width0": 1.2, "Width1": 1.2, "FaceCamera": true, "Segments": 12,
+       "CurveSize": [0.9, 1.6], "Reroll": 0.1, "Color": [[0, [190, 230, 255]], [1, [255, 250, 210]]], "Transparency": [[0, 0], [1, 0]], "LightEmission": 1},
+      {"type": "Beam", "name": "arc left", "Texture": "lightningBolt", "from": "lhand", "to": "lfoot", "Width0": 1.0, "Width1": 1.0, "FaceCamera": true, "Segments": 12,
+       "CurveSize": [0.7, 1.3], "Reroll": 0.12, "Color": [[0, [190, 230, 255]], [1, [110, 180, 255]]], "Transparency": [[0, 0], [1, 0]], "LightEmission": 1},
+      {"type": "Beam", "name": "arc tail", "Texture": "lightningBolt", "from": "rhand", "to": "tail", "Width0": 1.0, "Width1": 0.7, "FaceCamera": true, "Segments": 14,
+       "CurveSize": [0.8, 1.5], "Reroll": 0.08, "Color": [[0, [190, 230, 255]], [1, [110, 180, 255]]], "Transparency": [[0, 0], [1, 0.1]], "LightEmission": 1},
+      {"type": "ParticleEmitter", "name": "claw sparks", "Texture": "emberSpark", "FlipbookMode": "Random", "anchor": "hands", "Shape": "Point",
+       "Rate": 16, "Lifetime": [0.25, 0.45], "Speed": [2.0, 3.5], "EmissionDirection": "Sphere", "Acceleration": [0, -4, 0],
+       "Size": [[0, 0.45], [1, 0.15]], "Transparency": [[0, 0], [1, 1]], "Color": [[0, [230, 245, 255]], [1, [120, 190, 255]]], "LightEmission": 1},
+      {"type": "ParticleEmitter", "name": "static glow", "Texture": "smokeSheet", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.0, 0.8, 1.6],
+       "Rate": 3, "Lifetime": [0.9, 1.1], "Speed": [0, 0.1], "EmissionDirection": "Top", "Size": [[0, 2.2], [1, 2.8]], "Transparency": [[0, 1], [0.3, 0.65], [1, 1]],
+       "Color": [[0, [110, 180, 255]], [1, [70, 140, 255]]], "LightEmission": 1}
+    ]
+  },
+  "dewdrop": {
+    "name": "Dewdrop",
+    "light": {"color": [150, 255, 230], "brightness": 1.0, "range": 7, "flicker": 0.0},
+    "sheen": {"Reflectance": 0.25, "note": "wet sheen: the dino's MeshParts get Reflectance 0.25 (no SurfaceAppearance on our dinos, so it is runtime-changeable)"},
+    "layers": [
+      {"type": "ParticleEmitter", "name": "bubbles", "Texture": "bubbleSheet", "Preview": {"Texture": "sparkSheet", "Cells": [9, 12]}, "FlipbookMode": "Random", "anchor": "body", "Shape": "Box", "Area": [2.0, 1.6, 2.8],
+       "Rate": 7, "Lifetime": [1.8, 2.4], "Speed": [0.3, 0.6], "EmissionDirection": "Top", "Drag": 0.8, "Acceleration": [0, 0.2, 0],
+       "Size": [[0, 0.25], [0.2, 0.55], [1, 0.6]], "Transparency": [[0, 1], [0.15, 0.05], [0.9, 0.15], [1, 1]], "Color": [[0, [220, 255, 250]], [1, [180, 250, 240]]], "LightEmission": 0.6},
+      {"type": "ParticleEmitter", "name": "drips", "Texture": "motifDroplets", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.2, 0.4, 2.0],
+       "Rate": 5, "Lifetime": [0.7, 0.9], "Speed": [0, 0.1], "EmissionDirection": "Bottom", "Acceleration": [0, -6, 0],
+       "Size": [[0, 0.45], [1, 0.5]], "Transparency": [[0, 0.05], [1, 0.35]], "Color": [[0, [200, 255, 245]], [1, [160, 240, 230]]], "LightEmission": 0.4},
+      {"type": "ParticleEmitter", "name": "dew fog", "Texture": "smokeWispy", "FlipbookMode": "OneShot", "anchor": "ground", "Shape": "Ring", "Radius": 0.6, "Orientation": "VelocityPerpendicular",
+       "Rate": 2.4, "Lifetime": [2.2, 2.5], "Speed": [0.02, 0.04], "EmissionDirection": "Top", "Size": [[0, 1.6], [1, 3.2]], "Transparency": [[0, 1], [0.3, 0.35], [1, 1]],
+       "Color": [[0, [210, 255, 245]], [1, [160, 240, 225]]], "LightEmission": 0.3, "Rotation": [0, 360], "RotSpeed": [-10, 10]}
+    ]
+  },
+  "seismic": {
+    "name": "Seismic",
+    "light": {"color": [255, 170, 80], "brightness": 1.0, "range": 6, "flicker": 0.0, "pulse": [0, 1.25]},
+    "layers": [
+      {"type": "ParticleEmitter", "name": "kicked dust", "Texture": "dustSand", "FlipbookMode": "OneShot", "anchor": "feet", "Shape": "Ring", "Radius": 0.5,
+       "Rate": 3, "Bursts": [[0.0, 7], [1.25, 7]], "Lifetime": [1.0, 1.4], "Speed": [1.2, 1.8], "EmissionDirection": "Radial", "SpreadAngle": [0, 30], "Acceleration": [0, -1.2, 0], "Drag": 1.2,
+       "Size": [[0, 0.9], [1, 2.2]], "Transparency": [[0, 0.1], [0.5, 0.3], [1, 1]], "Color": [[0, [215, 185, 140]], [1, [170, 140, 110]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [-30, 30]},
+      {"type": "ParticleEmitter", "name": "dust ring", "Texture": "dustSand", "FlipbookMode": "OneShot", "anchor": "ground", "Shape": "Point", "Orientation": "VelocityPerpendicular",
+       "Rate": 0, "Bursts": [[0.0, 1], [1.25, 1]], "Lifetime": [0.8, 0.8], "Speed": [0.02, 0.02], "EmissionDirection": "Top",
+       "Size": [[0, 1.4], [1, 4.6]], "Transparency": [[0, 0.1], [1, 1]], "Color": [[0, [225, 195, 150]], [1, [190, 160, 120]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [0, 0]},
+      {"type": "ParticleEmitter", "name": "orbit pebbles", "Texture": "motifPebbles", "FlipbookMode": "Random", "anchor": {"orbit": "feet", "radius": 1.0, "height": 0.25, "period": 2.5}, "LockedToPart": true,
+       "Shape": "Ring", "Radius": 1.0, "Rate": 2.8, "Lifetime": [2.5, 2.5], "Speed": [0.0, 0.05], "EmissionDirection": "Top", "Bob": 0.15,
+       "Size": [[0, 1.0], [1, 1.0]], "Transparency": [[0, 1], [0.15, 0], [0.85, 0], [1, 1]], "Color": [[0, [200, 180, 160]], [1, [200, 180, 160]]], "LightEmission": 0}
+    ]
+  },
+  "aurora": {
+    "name": "Aurora",
+    "light": {"color": [130, 255, 220], "brightness": 1.2, "range": 8, "flicker": 0.0},
+    "layers": [
+      {"type": "Trail", "name": "ribbon A", "Texture": "ribbonSoft", "anchor": {"orbit": "body", "radius": 1.05, "height": -0.4, "rise": 1.3, "period": 2.5, "phase": 0},
+       "Lifetime": 1.0, "Width0": 0.8, "Width1": 0.15, "FaceCamera": true, "Color": [[0, [140, 255, 220]], [1, [170, 110, 255]]], "Transparency": [[0, 0], [1, 1]], "LightEmission": 1},
+      {"type": "Trail", "name": "ribbon B", "Texture": "ribbonSoft", "anchor": {"orbit": "body", "radius": 1.05, "height": -0.4, "rise": 1.3, "period": 2.5, "phase": 0.5},
+       "Lifetime": 1.0, "Width0": 0.8, "Width1": 0.15, "FaceCamera": true, "Color": [[0, [180, 130, 255]], [1, [120, 255, 215]]], "Transparency": [[0, 0], [1, 1]], "LightEmission": 1},
+      {"type": "ParticleEmitter", "name": "curtains", "Texture": "auroraCurtain", "FlipbookMode": "Loop", "anchor": "behind", "Shape": "Box", "Area": [2.4, 0.6, 0.4],
+       "Rate": 1.4, "Lifetime": [2.5, 2.5], "Speed": [0, 0.05], "EmissionDirection": "Top", "Size": [[0, 3.0], [1, 3.4]], "Transparency": [[0, 1], [0.3, 0.4], [0.7, 0.4], [1, 1]],
+       "Color": [[0, [120, 255, 215]], [1, [170, 110, 255]]], "LightEmission": 1},
+      {"type": "ParticleEmitter", "name": "motes", "Texture": "sparkSheet", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.8, 1.6, 2.6],
+       "Rate": 6, "Lifetime": [1.2, 1.8], "Speed": [0.2, 0.4], "EmissionDirection": "Top", "Size": [[0, 0.3], [1, 0.15]], "Transparency": [[0, 1], [0.2, 0], [1, 1]],
+       "Color": [[0, [190, 255, 236]], [1, [200, 160, 255]]], "LightEmission": 1}
+    ]
+  },
+  "bloodmoon": {
+    "name": "Blood Moon",
+    "light": {"color": [255, 60, 90], "brightness": 1.3, "range": 8, "flicker": 0.1},
+    "layers": [
+      {"type": "Beam", "name": "moon disc", "Texture": "bloodMoonDisc", "from": "behind", "to": "behind", "Disc": 2.2, "FaceCamera": true, "Segments": 1,
+       "Color": [[0, [215, 45, 60]], [1, [215, 45, 60]]], "Transparency": [[0, 0.05], [1, 0.05]], "LightEmission": 0.15},
+      {"type": "ParticleEmitter", "name": "red fog", "Texture": "smokeSoft", "FlipbookMode": "OneShot", "anchor": "ground", "Shape": "Ring", "Radius": 0.5, "Orientation": "VelocityPerpendicular",
+       "Rate": 4, "Lifetime": [2.3, 2.5], "Speed": [0.02, 0.05], "EmissionDirection": "Top",
+       "Size": [[0, 1.2], [1, 4.0]], "Transparency": [[0, 1], [0.3, 0.2], [1, 1]], "Color": [[0, [210, 30, 60]], [1, [110, 10, 35]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [-15, 15]},
+      {"type": "ParticleEmitter", "name": "red wisps", "Texture": "smokeWispy", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.6, 1.0, 2.4],
+       "Rate": 3, "Lifetime": [1.6, 2.0], "Speed": [0.5, 0.8], "EmissionDirection": "Top", "Size": [[0, 1.0], [1, 2.0]], "Transparency": [[0, 1], [0.3, 0.4], [1, 1]],
+       "Color": [[0, [230, 50, 80]], [1, [120, 10, 40]]], "LightEmission": 0.3},
+      {"type": "ParticleEmitter", "name": "crimson motes", "Texture": "bloodMoonMotes", "FlipbookMode": "Random", "anchor": "body", "Shape": "Box", "Area": [1.8, 1.4, 2.6],
+       "Rate": 5, "Lifetime": [1.6, 2.2], "Speed": [0.3, 0.6], "EmissionDirection": "Top", "Size": [[0, 0.4], [1, 0.25]], "Transparency": [[0, 1], [0.2, 0], [1, 1]],
+       "Color": [[0, [255, 120, 140]], [1, [255, 40, 80]]], "LightEmission": 1}
+    ]
+  },
+  "gold": {
+    "name": "Gold",
+    "light": {"color": [255, 210, 110], "brightness": 1.3, "range": 8, "flicker": 0.0},
+    "layers": [
+      {"type": "Trail", "name": "gold ribbon", "Texture": "ribbonSoft", "anchor": {"orbit": "body", "radius": 1.0, "height": -0.2, "rise": 0.8, "period": 2.5, "phase": 0.15},
+       "Lifetime": 0.8, "Width0": 0.9, "Width1": 0.1, "FaceCamera": true, "Color": [[0, [255, 245, 180]], [1, [255, 180, 60]]], "Transparency": [[0, 0], [1, 1]], "LightEmission": 1},
+      {"type": "ParticleEmitter", "name": "dust trail", "Texture": "sparkSheet", "FlipbookMode": "OneShot", "anchor": {"orbit": "body", "radius": 1.0, "height": -0.2, "rise": 0.8, "period": 2.5, "phase": 0.15},
+       "Shape": "Point", "Rate": 14, "Lifetime": [0.7, 1.0], "Speed": [0.1, 0.3], "EmissionDirection": "Sphere", "Acceleration": [0, -0.6, 0],
+       "Size": [[0, 0.3], [1, 0.1]], "Transparency": [[0, 0], [1, 1]], "Color": [[0, [255, 245, 190]], [1, [255, 190, 70]]], "LightEmission": 1},
+      {"type": "ParticleEmitter", "name": "glitter shed", "Texture": "sparkSheet", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.6, 1.2, 2.4],
+       "Rate": 14, "Lifetime": [1.0, 1.4], "Speed": [0.1, 0.2], "EmissionDirection": "Bottom", "Acceleration": [0, -0.5, 0],
+       "Size": [[0, 0.3], [1, 0.12]], "Transparency": [[0, 1], [0.15, 0], [1, 1]], "Color": [[0, [255, 250, 210]], [1, [255, 200, 80]]], "LightEmission": 1}
+    ]
+  },
+  "shadow": {
+    "name": "Shadow (idea)",
+    "light": {"color": [255, 60, 110], "brightness": 0.7, "range": 6, "flicker": 0.1},
+    "part": {"kind": "shadow double", "Material": "ForceField", "Color": [60, 30, 80], "Offset": [0, 0.1, -0.45], "Lag": 0.12, "note": "one merged MeshPart of the dino (31 species = 31 uploads, made in Blender), ForceField material scrolls its texture"},
+    "layers": [
+      {"type": "ParticleEmitter", "name": "shadow smoke", "Texture": "smokeDense", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.4, 1.2, 2.4],
+       "Rate": 7, "Lifetime": [1.6, 2.2], "Speed": [0.3, 0.6], "EmissionDirection": "Back", "Acceleration": [0, 0.35, 0], "Drag": 0.5,
+       "Size": [[0, 0.8], [1, 2.2]], "Transparency": [[0, 1], [0.25, 0.3], [1, 1]], "Color": [[0, [50, 36, 64]], [1, [20, 16, 28]]], "LightEmission": 0, "Rotation": [0, 360], "RotSpeed": [-25, 25]},
+      {"type": "ParticleEmitter", "name": "red sparks", "Texture": "motifCrimson", "FlipbookMode": "OneShot", "anchor": "body", "Shape": "Box", "Area": [1.6, 1.2, 2.4],
+       "Rate": 4, "Lifetime": [1.4, 1.8], "Speed": [0.2, 0.4], "EmissionDirection": "Top", "Size": [[0, 0.5], [1, 0.4]], "Transparency": [[0, 1], [0.2, 0], [1, 1]],
+       "Color": [[0, [255, 90, 130]], [1, [255, 40, 90]]], "LightEmission": 1}
+    ]
+  }
+}
