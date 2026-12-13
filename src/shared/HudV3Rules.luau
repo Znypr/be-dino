@@ -47,7 +47,7 @@ R.Spec = {
     counter = {size = 0.031, plateH = 0.062, plateW = 0.12, icon = 0.72, pad = 0.2, plus = 0.74, plusGap = 0.15, rowGap = 0.18, edge = 0.01,
         bottom = 0.027, chars = 6, charsPhone = 4.5}, -- Ride a Dino 01 / 09 (BD-1486)
     -- the hub chips in the top-right corner: Codes in the corner (OWNER 2026-12-13 "Codes becomes a small top-right corner chip")
-    chips = {codes = 68, tellUs = 88, admin = 80},
+    chips = {admin = 80}, -- (BD-1486, OWNER 2026-12-14: Codes / Tell us! are Settings rows; only the test-build Admin chip is left)
 }
 R.LeftWords = {"Shop", "Index"}
 R.Keys = {"1", "2", "3", "4", "5"}
@@ -96,8 +96,8 @@ function R.layout(lay: any, p: any): any
         h3.thumbZone = thumb
     end
     local plus
-    if inRun then
-        -- a run: HUD v2's stat stack (Ride a Dino's plates); each row's "+" square on its right (44 px on touch, the rows open up to its pitch)
+    if inRun and not touch then
+        -- a desktop run: HUD v2's stat stack (Ride a Dino's plates) bottom-left; each row's "+" square on its right
         local row = lay.crystals.h
         plus = math.max(math.floor(row * S.plus.share + 0.5), target)
         local gapR = math.max(2, math.floor(1.2 * u + 0.5))
@@ -140,7 +140,8 @@ function R.layout(lay: any, p: any): any
             if room >= pad + icon + math.ceil(0.8 * u) + math.ceil(2 * 0.6 * size) + pad then rowW = math.min(rowW, room) else bottom = math.min(bottom, thumb.y - u) end
         end
         local slot = bottom - math.max(rowH, tap) -- the money row is the lowest (RaD: cash under the stamina row)
-        for i, r in {lay.crystals, lay.sizeCounter} do
+        -- (BD-1486 BD-1489 gate: a phone run uses the same plates above the thumbstick; EGGS, carried eggs, the third row on top, no "+")
+        for i, r in (if inRun then {lay.crystals, lay.sizeCounter, lay.eggs} else {lay.crystals, lay.sizeCounter}) do
             r.x, r.y, r.w, r.h, r.icon, r.pad, r.textX = cm, slot - (i - 1) * pitch + math.floor((math.max(rowH, tap) - rowH) / 2), rowW, rowH, icon, pad, nil
         end
         local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - tap) / 2), tap, tap) end
@@ -256,26 +257,26 @@ function R.layout(lay: any, p: any): any
     local gearSide = th
     h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
         else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
-    -- BD-1486 (OWNER 2026-12-13 "keep this hud, also for mobile"): Codes, Tell us! and Admin (admins only: the hidden one at the far end
-    -- leaves no hole) in ONE small row packed from the top-right corner; the test chip top-left on both sizes (a 297 px Studio phone: right
-    -- after Shop, which must start at the top there).
+    -- BD-1486 (OWNER 2026-12-14 "codes and tell us should be hidden inside the settings menu or so, not on the main screen"): Codes and
+    -- Tell us! are rows in Settings (docs/267 s12), never HUD chips. The test chip top-left (a 297 px Studio phone: right after Shop), the
+    -- Admin chip (admins only, a test-build tool) right of it. The top-right corner holds only a short phone's gear, right above EGG / PAW.
     if not inRun then
         local CS = S.chips
         local cg = math.max(4, math.floor(u + 0.5))
-        local cx, cy = W - mr, top0
-        local function chipAt(r: any, w: number)
-            cx -= w
-            r.x, r.y = cx, cy
-            if r ~= lay.testChip then r.w, r.h = w, chipH end -- (the test chip keeps its own short size)
-            cx -= cg
+        local chipTop = top0
+        if h3.gearRight then
+            -- (BD-1489 gate R2: phone timers right above the jump button: the gear tops EGG / PAW from the very corner)
+            h3.gear = rect(W - mr - gearSide, top0, gearSide, gearSide)
+            chipTop = top0 + gearSide - chipH
         end
-        lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
-        chipAt(lay.chips.codes, CS.codes)
-        chipAt(lay.chips.tellUs, CS.tellUs)
+        lay.chips.codes = rect(-2000, -2000, 0, 0)
+        lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0
         local chip = lay.testChip
         chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
-        chipAt(lay.chips.admin, CS.admin)
-        h3.chipBottom = cy + chipH
+        local admin = lay.chips.admin
+        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
+        h3.chipBottom = chipTop + chipH -- (the goals pill and EGG / PAW start under it)
+        h3.chipsInSettings = true
     end
     lay.left = {
         if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
@@ -305,8 +306,27 @@ function R.layout(lay: any, p: any): any
     local tx, ty
     local action = lay.action
     if touch and inRun then
-        tx = jump.x - u - timersW
-        ty = action.y - u - timersH
+        -- BD-1486 (BD-1489 gate R2: phone timers sit directly above the jump button): right-aligned above it, the run column (Home /
+        -- Potions / the gear) moves up to make room; a phone too short for both keeps the timers left of the jump button
+        tx, ty = W - mr - timersW, jump.y - tgap - timersH
+        local tiles = lay.tiles
+        local placed = false
+        if #tiles > 0 then
+            local first, last = tiles[1], tiles[#tiles]
+            local over = (last.y + last.h) - (ty - tgap)
+            local top = math.max(2, math.floor(u * 0.5))
+            if over <= 0 then placed = true
+            elseif first.y - over >= top then
+                for _, r in tiles do r.y -= over end
+                placed = true
+            end
+        else
+            placed = true
+        end
+        if not placed then
+            tx = jump.x - u - timersW
+            ty = action.y - u - timersH
+        end
     elseif touch then
         -- BD-1486 (OWNER 2026-12-13 "the weather events should be further right"; SaE's "in 1m 59s" sits in the corner): right-aligned to the
         -- screen edge, right above the jump button; EGG / PAW move up to make room (never above the goals pill under the chips). A phone too
@@ -314,13 +334,13 @@ function R.layout(lay: any, p: any): any
         tx, ty = W - mr - timersW, jump.y - tgap - timersH
         local tiles = table.clone(lay.tiles)
         if #tiles > 0 then
-            -- the gear tops the column when the left stack has no room for it (the goals pill then sits left of it, under the chips)
-            local need = h3.chipBottom + (if h3.gearRight then 2 else S.tasks.gap + S.tasks.h + S.tasks.gap) -- (the gear hugs the chips)
+            -- a short phone (gear in the chip row): EGG / PAW right under the gear at the column's gap; else under the goals pill
+            local need = h3.chipBottom + S.tasks.gap + S.tasks.h + S.tasks.gap
             if h3.gearRight then
                 local t1 = tiles[1]
-                local tg = if #tiles > 1 then tiles[2].y - (t1.y + t1.h) else gap
-                h3.gear = rect(t1.x, t1.y - tg - t1.w, t1.w, t1.w)
-                table.insert(tiles, 1, h3.gear)
+                need = h3.gear.y + h3.gear.h + (if #tiles > 1 then tiles[2].y - (t1.y + t1.h) else gap)
+                local dy = need - t1.y
+                for _, r in tiles do r.y += dy end
             end
             local first, last = tiles[1], tiles[#tiles]
             local function shift(dy: number) for _, r in tiles do r.y += dy end end
@@ -334,8 +354,6 @@ function R.layout(lay: any, p: any): any
                     h3.timersSqueezed = true -- (the Dinos panel may cover them here: a squeezed phone has no room for both)
                 end
             end
-        elseif h3.gearRight then
-            h3.gear = rect(W - mr - gearSide, h3.chipBottom + S.tasks.gap, gearSide, gearSide)
         end
     else
         tx = W - mr - timersW
@@ -367,7 +385,8 @@ function R.layout(lay: any, p: any): any
     local rowRect = if inRun then action else h3.hotbarRow
     local pt = lay.timers
     if pt.h > 0 then
-        if touch and not inRun then -- BD-1486 a phone hub: left of the biome / weather timers, bottom-aligned with them (EGG / PAW sit over them)
+        if touch and (not inRun or h3.timers.x + h3.timers.w >= W - mr - 1) then
+            -- BD-1486 a phone: left of the biome / weather timers, bottom-aligned with them (EGG / PAW, a run's column, sit over them)
             pt.x, pt.y = tx - u - pt.w, ty + timersH - pt.h
         elseif touch then -- a phone run: right over the biome / weather timers
             pt.x, pt.y = tx + timersW - pt.w, math.min(pt.y, ty - u - pt.h)
@@ -389,9 +408,9 @@ function R.layout(lay: any, p: any): any
     -- hotbar, the biome / weather timers and the potion timers. nil in a run (the panel hides there).
     if not inRun then
         local TS = S.tasks
-        local edge = if h3.gearRight then h3.gear.x - TS.gap else W - mr
         local colLeft = W - mr
         for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end
+        local edge = if h3.gearRight then colLeft else W - mr -- (a short phone: EGG / PAW start right under the chips; the pill ends left of them)
         local left = h3.columnRight + TS.gap
         local top = h3.chipBottom + TS.gap
         h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)
@@ -449,9 +468,10 @@ function R.pieces(lay: any): {{name: string, rect: any}}
         table.insert(list, {name = "shop", rect = lay.left[1]})
         table.insert(list, {name = "index", rect = lay.left[2]})
         for i, r in h3.hotbar do table.insert(list, {name = "hot" .. i, rect = r}) end
-        table.insert(list, {name = "tellUs", rect = lay.chips.tellUs})
-        table.insert(list, {name = "admin", rect = lay.chips.admin})
-        if lay.chips.codes then table.insert(list, {name = "codes", rect = lay.chips.codes}) end
+        for _, name in {"tellUs", "admin", "codes"} do -- (Codes / Tell us! live in Settings: off the canvas, not HUD pieces)
+            local r = lay.chips[name]
+            if r and r.x + r.w > 0 then table.insert(list, {name = name, rect = r}) end
+        end
     end
     return list
 end
