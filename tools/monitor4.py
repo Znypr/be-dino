@@ -70,6 +70,14 @@ def is_splash(title: str) -> bool:
     return title.strip().lower() == "robloxstudio"
 
 
+def is_launched_window(title: str, only: str | None) -> bool:
+    """Pure, tested. `launch` passes only=<file name stem>: it then touches just the window it started (plus the Studio splash,
+    which has no file name yet). 2026-12-14: launch maximised the owner's own review Studio (shop-test) onto monitor 4."""
+    if not only:
+        return True
+    return is_splash(title) or only.lower() in title.lower()
+
+
 def may_maximize(kind: str | None, title: str) -> bool:
     """Pure, tested: only studio/blender windows, never the owner's Place1."""
     return kind in MAXIMIZE_KINDS and not is_protected(title)
@@ -195,7 +203,10 @@ def place(args) -> int:
     moved = 0
     maximised = 0
     want_max = getattr(args, "maximize", False) and not virt.get("offscreen")
+    only = getattr(args, "only", None)
     for w in top_windows(args.edge_title):
+        if not is_launched_window(w["title"], only):
+            continue
         splash = is_splash(w["title"])  # owner 2026-11-16: the splash is moved too (it showed on the owner's screen); never maximised
         cx, cy = (w["rect"][0] + w["rect"][2]) // 2, (w["rect"][1] + w["rect"][3]) // 2
         on_virtual = contains(virt["rect"], cx, cy)
@@ -283,6 +294,8 @@ def launch(args) -> int:
     subprocess.Popen(cmd, startupinfo=si)
     if args.what == "edge":
         args.edge_title = "*"  # a window we start ourselves is ours
+    if args.file and args.what in ("studio", "blender"):
+        args.only = os.path.splitext(os.path.basename(args.file))[0]  # touch only the window we started, never other Studio windows
     want_max = not getattr(args, "no_maximize", False) and args.what == "studio"
     # owner 2026-11-16 "stop putting them in my face": move the window the moment it appears (every 0.5 s, quietly), not after it loaded
     quiet = argparse.Namespace(**{**vars(args), "maximize": False})

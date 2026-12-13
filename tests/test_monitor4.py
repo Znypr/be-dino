@@ -47,6 +47,13 @@ class Monitor4Tests(unittest.TestCase):
         self.assertTrue(m.is_splash("RobloxStudio"))
         self.assertFalse(m.is_splash("x.rbxlx - Roblox Studio"))
 
+    def test_launch_touches_only_its_own_window(self):
+        # 2026-12-14: launching live1520b maximised the owner's shop-test review window onto monitor 4
+        self.assertTrue(m.is_launched_window("live1520b.rbxlx - Roblox Studio", "live1520b"))
+        self.assertFalse(m.is_launched_window("shop-test.rbxlx - Roblox Studio", "live1520b"))
+        self.assertTrue(m.is_launched_window("RobloxStudio", "live1520b"))  # the splash has no file name yet
+        self.assertTrue(m.is_launched_window("shop-test.rbxlx - Roblox Studio", None))  # plain `place` keeps old behaviour
+
     def test_is_maximised_on(self):
         mon = (3840, 0, 5120, 720)
         self.assertTrue(m.is_maximised_on(mon, (3832, -8, 5128, 712)))
