@@ -140,7 +140,7 @@ function S.make(parent: Instance, name: string, part: string, variant: string?):
     assert(spec, "UiSkin: unknown piece " .. part)
     assert(table.find(spec.variants or {""}, variant or ""), "UiSkin: " .. part .. " has no variant " .. tostring(variant))
     local e = S.resolve(Manifest, part, variant)
-    local o: GuiObject
+    local piece: GuiObject
     if e then
         local img: any = Instance.new(if spec.tap then "ImageButton" else "ImageLabel")
         img.BackgroundTransparency, img.BorderSizePixel = 1, 0
@@ -155,20 +155,20 @@ function S.make(parent: Instance, name: string, part: string, variant: string?):
             img.ScaleType = Enum.ScaleType.Fit
         end
         if spec.tap then img.AutoButtonColor = false end
-        o = img
+        piece = img
     else
         local Kit = require(script.Parent.UiKit) :: any -- (lazy: only a fallback needs today's kit)
         local box: any = Instance.new(if spec.tap then "TextButton" else "Frame")
         if spec.tap then box.Text, box.AutoButtonColor = "", false end
         Kit.surface(box, roleOf(part, variant))
-        o = box
+        piece = box
     end
-    o.Name = name
-    o:SetAttribute("UiSkinPart", S.key(part, variant))
-    o:SetAttribute("UiSkinned", e ~= nil)
-    if spec.tap then Motion.bind(o :: any) end
-    o.Parent = parent
-    return o
+    piece.Name = name
+    piece:SetAttribute("UiSkinPart", S.key(part, variant))
+    piece:SetAttribute("UiSkinned", e ~= nil)
+    if spec.tap then Motion.bind(piece :: any) end
+    piece.Parent = parent
+    return piece
 end
 
 -- A word on a piece (centred, the kit text style).
