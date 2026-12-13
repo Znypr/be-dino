@@ -36,7 +36,7 @@ R.Spec = {
     -- drawn about half their BD-1479 size (30 px faces in a 44 px tap row), the stat plates cut to the room left by the 44 px "+", the Music
     -- switch with its word ABOVE the switch (SaE's "Slow Mode") and the gear beside it; when that row does not fit above the thumbstick it
     -- joins the top-right chip row.
-    phone = {share = 0.2, margin = 6, gap = 2, face = 30, icon = 0.72},
+    phone = {share = 0.2, margin = 6, gap = 2, face = 30, icon = 0.72, stackIcon = 20},
     -- BD-1486 (d): the ONE goals pill (the Tasks line, kit look) under the chip row, left of the EGG / PAW column; its open sheet stops above
     -- the hotbar and the timers (c). sheetW: the open sheet's width (the Tasks rows need it).
     tasks = {gap = 6, h = 44, sheetW = 300, minSheet = 44 + 64},
@@ -175,6 +175,14 @@ function R.layout(lay: any, p: any): any
     local bw = if phoneHub then math.ceil(icon + 5 * 0.58 * t.leftWord + 0.6 * face)
         elseif touch then math.ceil(icon + 5 * 0.6 * t.leftWord + 0.6 * bh)
         else math.max(math.ceil(S.left.w * u), math.ceil(icon + 5 * 0.6 * t.leftWord + 0.75 * bh))
+    if phoneHub then
+        -- BD-1486 LEAD gate on #833 ("Shop ~100 px wide vs ~50 in the ref"): a phone hub's Shop / Index = the icon over its word, as narrow
+        -- as the word at the text floor and as tall as the 44 px tap minimum (Steal an Egg 20 proportions)
+        icon = P.stackIcon
+        bh = math.max(target, icon + lineH(t.leftWord) + 2)
+        face = bh
+        bw = math.max(target, math.ceil(5 * 0.58 * t.leftWord) + 6)
+    end
     local gap = if phoneHub then P.gap elseif touch then 6 else math.max(4, math.floor(bh / 3))
     t.toggle = math.max(floor, L.textSize(S.toggle.cap, H, touch))
     local th = math.max(math.ceil(bh * S.toggle.share), S.toggle.minH, target)
@@ -190,7 +198,7 @@ function R.layout(lay: any, p: any): any
     local top0 = math.max(2, math.floor(u * 0.5))
     local chipH = if touch then L.MinTarget else 30
     if touch then
-        y0 = top0
+        y0 = if phoneHub then top0 + lay.testChip.h + 4 else top0 -- (a phone hub: under the test chip, pinned top-left)
         -- (the toast lane is narrowed below to start right of the whole left group, so it never limits the column)
         limit = if inRun then thumb.y - u else stackTop - gap -- the hub: Shop / Index / Music above the counters, which sit above the thumbstick
     else
@@ -222,6 +230,10 @@ function R.layout(lay: any, p: any): any
             mode = "stacked"
             h3.gearRight = true
         else
+            if y0 + 2 * bh + gap > limit then -- (Studio's 297 px phone: no room under the test chip, which then sits right of Shop)
+                y0 = top0
+                h3.chipBeside = true
+            end
             y0 = math.max(y0, y0 + math.floor((limit - y0 - (2 * bh + gap)) / 2))
             shop, index = rect(m, y0, bw, bh), rect(m, y0 + bh + gap, bw, bh)
             toggle = rect(-2000, -2000, tw, th) -- in Settings
@@ -258,30 +270,24 @@ function R.layout(lay: any, p: any): any
     local gearSide = th
     h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
         else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
-    -- BD-1486 (OWNER 2026-12-13): the hub chips in ONE row packed from the top-right corner: Codes, Tell us!, on a phone the test chip
-    -- (BD-1489 gate: chips in a top corner), then Admin (admins only: the hidden one at the far end leaves no hole). A desktop's test chip
-    -- takes the top-left corner (Shop / Index sit lower).
+    -- BD-1486 (LEAD gate on #833, OWNER "does a player need to see codes the entire time?"): Codes and Tell us! are rows in Settings
+    -- (docs/267 s12), never HUD chips. The test chip is pinned top-left under Roblox's buttons on both sizes (Shop / Index sit under it), the
+    -- Admin chip (admins only) right of it. The top-right corner stays free: the gear / goals pill start there.
     if not inRun then
         local CS = S.chips
         local cg = math.max(4, math.floor(u + 0.5))
-        local cx, cy = W - mr, top0
-        local function chipAt(r: any, w: number)
-            cx -= w
-            r.x, r.y = cx, cy
-            if r ~= lay.testChip then r.w, r.h = w, chipH end -- (the test chip keeps its own short size)
-            cx -= cg
-        end
-        lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
-        chipAt(lay.chips.codes, CS.codes)
-        chipAt(lay.chips.tellUs, CS.tellUs)
+        lay.chips.codes = rect(-2000, -2000, 0, 0)
+        lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0
         local chip = lay.testChip
-        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end
-        chipAt(lay.chips.admin, CS.admin)
-        h3.chipBottom = cy + chipH
+        chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
+        local admin = lay.chips.admin
+        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
+        h3.chipBottom = top0 + chip.h
+        h3.chipsInSettings = true
     end
     lay.left = {
-        if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
-        if index then {x = index.x, y = index.y, w = index.w, h = index.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
+        if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face, stacked = phoneHub} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
+        if index then {x = index.x, y = index.y, w = index.w, h = index.h, icon = icon, face = face, stacked = phoneHub} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
     }
     -- BD-1486: the right edge of the left column (the stat rows with their "+", Shop / Index, the Music row when it is there)
     local colRight = stackRight
@@ -392,6 +398,8 @@ function R.layout(lay: any, p: any): any
         for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end
         local left = h3.columnRight + TS.gap
         local top = h3.chipBottom + TS.gap
+        -- (BD-1486: a test / Admin chip in the pill's strip comes first; the pill starts right of it)
+        for _, r in {lay.testChip, lay.chips.admin} do if r.x >= 0 and r.y + r.h > top and r.y < top + TS.h then left = math.max(left, r.x + r.w + TS.gap) end end
         h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)
         local box = rect(left, top, math.max(0, colLeft - left), math.max(0, H - TS.gap - top))
         h3.sheetRoom = fitRoom(box, {h3.hotbarRow, h3.timers, if pt.h > 0 then pt else nil, if touch then lay.jump else nil}, TS.minSheet, TS.gap)
@@ -447,9 +455,10 @@ function R.pieces(lay: any): {{name: string, rect: any}}
         table.insert(list, {name = "shop", rect = lay.left[1]})
         table.insert(list, {name = "index", rect = lay.left[2]})
         for i, r in h3.hotbar do table.insert(list, {name = "hot" .. i, rect = r}) end
-        table.insert(list, {name = "tellUs", rect = lay.chips.tellUs})
-        table.insert(list, {name = "admin", rect = lay.chips.admin})
-        if lay.chips.codes then table.insert(list, {name = "codes", rect = lay.chips.codes}) end
+        for _, name in {"tellUs", "admin", "codes"} do -- (Codes / Tell us! live in Settings: off the canvas, not HUD pieces)
+            local r = lay.chips[name]
+            if r and r.x + r.w > 0 then table.insert(list, {name = name, rect = r}) end
+        end
     end
     return list
 end

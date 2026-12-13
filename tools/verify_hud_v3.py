@@ -95,8 +95,9 @@ for _, c in Canvases do
                             check(r.x <= W * 0.25 or r.x + r.w >= W * 0.75 or r.y <= H * 0.15 or r.y + r.h >= H * 0.85, tag .. ": " .. item.name .. " floats mid-screen")
                         end
                     end
-                    local codes = lay.chips.codes
-                    check(codes.y <= H * 0.1 and codes.x + codes.w >= W - 8 * lay.unit, tag .. ": Codes in the top-right corner")
+                    -- BD-1486 (LEAD gate on #833): Codes / Tell us! are Settings rows (docs/267 s12), never HUD chips
+                    check(h3.chipsInSettings == true and lay.chips.codes.x + lay.chips.codes.w <= 0 and lay.chips.tellUs.x + lay.chips.tellUs.w <= 0,
+                        tag .. ": Codes / Tell us! live in Settings, off the HUD")
                     -- BD-1489 gate: the gear is the last piece of the left stack (Music's left edge, the stack's gap) or tops EGG / PAW
                     local gr = h3.gear
                     if h3.gearRight then
@@ -110,8 +111,12 @@ for _, c in Canvases do
                     end
                     if touch then check(h3.gearRight or h3.gearBelow, tag .. ": a phone's gear is in the left stack or the EGG / PAW column") end
                     local chip = lay.testChip
-                    check((chip.x <= W * 0.05 or chip.x + chip.w >= W * 0.95 or (touch and chip.y == codes.y and chip.x + chip.w <= lay.chips.tellUs.x and lay.chips.tellUs.x - (chip.x + chip.w) <= 8 and lay.chips.admin.x + lay.chips.admin.w <= chip.x)) and chip.y <= H * 0.05,
-                        tag .. ": the test chip sits in a top corner (a phone: the end of the chip row)")
+                    -- the test chip: ONE fixed spot top-left on both sizes (beside Shop only where Shop must start at the top), Admin right of it
+                    check(chip.y <= H * 0.05 and (chip.x <= W * 0.02 or (h3.chipBeside and chip.x - (shop.x + shop.w) <= 8 and chip.x > shop.x + shop.w)),
+                        tag .. ": the test chip sits top-left")
+                    check(chip.y + chip.h <= shop.y or chip.x >= shop.x + shop.w, tag .. ": the test chip clears Shop")
+                    local admin = lay.chips.admin
+                    check(admin.y == chip.y and admin.x > chip.x + chip.w and admin.x - (chip.x + chip.w) <= 8, tag .. ": Admin sits right after the test chip")
                     -- the timers: right-aligned to the edge (a squeezed phone: to the EGG / PAW column), right above the jump button on a phone
                     local tm = h3.timers
                     if touch then
@@ -123,10 +128,10 @@ for _, c in Canvases do
                         end
                         if H >= 330 then check(not h3.timersSqueezed, tag .. ": a real phone has room for the timers at the edge") end
                     end
-                    check(shop.w > shop.h * 1.6, tag .. ": Shop is a wide labelled button")
+                    if shop.stacked then check(shop.w < shop.h * 1.5, tag .. ": a phone hub's Shop is the icon over its word")
+                    else check(shop.w > shop.h * 1.6, tag .. ": Shop is a wide labelled button") end
                     check(index.y >= shop.y and (index.y > shop.y or index.x > shop.x + shop.w), tag .. ": Index after Shop")
                     if touch then check(string.sub(h3.mode, 1, 7) == "stacked", tag .. ": a phone stacks Shop over Index left-middle (" .. h3.mode .. ")") end
-                    if touch then check(lay.chips.tellUs.x > W / 2, tag .. ": the chips sit in the top-right corner") end
                     if not touch then check(h3.mode == "stacked",tag .. ": a desktop stacks Shop over Index over the switch (" .. h3.mode .. ")") end
                     check(h3.toggle.y >= index.y or (h3.mode == "stacked2" and h3.toggle.x >= shop.x + shop.w)
                         or (h3.mode == "stackedChips" and h3.toggle.x + h3.toggle.w < 0), tag .. ": the Music switch follows Index (a short phone: in Settings)")
@@ -138,7 +143,8 @@ for _, c in Canvases do
                             check(r.x + r.w <= W * 0.2 + 0.5, tag .. ": a left-column piece reaches past 1/5 of the width")
                         end
                         if h3.mode == "stacked" then check(h3.toggle.x + h3.toggle.w <= W * 0.2 + 0.5 and (h3.gearRight or h3.gear.x + h3.gear.w <= W * 0.2 + 0.5), tag .. ": the Music row reaches past 1/5 of the width") end
-                        check(shop.face ~= nil and shop.face <= 32 and shop.w <= 100 and shop.w * shop.face <= 3000, tag .. ": Shop / Index drawn about half their BD-1479 size (" .. shop.w .. " x " .. tostring(shop.face) .. ")")
+                        -- (LEAD gate on #833: "Shop ~100 px wide vs ~50 in the ref": the 44 px tap minimum + its label)
+                        check(shop.stacked == true and shop.w <= 64 and shop.h <= 50 and index.w == shop.w, tag .. ": Shop / Index are the 44 px tap minimum + label (" .. shop.w .. " x " .. shop.h .. ")")
                         check(shop.h >= 44 and index.h >= 44 and h3.toggle.h >= 44 and h3.gear.h >= 44, tag .. ": the left column taps stay 44 px")
                         check(h3.toggleLabelAbove and h3.switch.h + math.ceil(lay.text.toggle * 1.15) + 4 <= h3.toggle.h, tag .. ": the Music word sits above its switch")
                     end
@@ -335,7 +341,6 @@ MUTANTS = {
     'hotbar ignores favourites': ('if a.favorited ~= b.favorited then return a.favorited end', ''),
     'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
     'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
-    'chips back on the stack': ('local cx, cy = W - mr, top0', 'local cx, cy = 300, top0'),
     'phone pair over the counters': ('limit = if inRun then thumb.y - u else stackTop - gap', 'limit = if inRun then thumb.y - u else H'),
     'small phone plus': ('plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'plus = math.floor(row * S.plus.share + 0.5)'),
     'tight plus rows': ('local pitch = math.max(row, plus) + gapR', 'local pitch = row + gapR'),
@@ -351,17 +356,16 @@ MUTANTS = {
     'hub timers left of the jump': ('tx, ty = W - mr - timersW, jump.y - tgap - timersH', 'tx, ty = jump.x - u - timersW, H - S.timers.bottom * u - timersH'),
     'tiles never move up': ('                if up > 0 then shift(-up) end\n', ''),
     'pill left of the egg column': ('h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)', 'h3.tasksRoom = rect(left, top, math.max(0, colLeft - left), TS.h)'),
-    'codes not in the corner': ('        chipAt(lay.chips.codes, CS.codes)\n        chipAt(lay.chips.tellUs, CS.tellUs)\n', '        chipAt(lay.chips.tellUs, CS.tellUs)\n        chipAt(lay.chips.codes, CS.codes)\n'),
-    'test chip mid-screen': ('if touch then chipAt(chip, chip.w) else', 'if touch then chip.x, chip.y = W / 2 - chip.w, H / 2 else'),
-    'panel over the chip row': ('        if under and under.h >= low and under.w >= 330 then return under end', ''),
-    'test chip after admin (a hole)': ('        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end\n        chipAt(lay.chips.admin, CS.admin)\n',
-                                       '        chipAt(lay.chips.admin, CS.admin)\n        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end\n'),
-    'desktop test chip mid-top': ('else chip.x, chip.y = m, top0 end', 'else chip.x, chip.y = W / 2, top0 end'),
+    'codes back on the HUD': ('lay.chips.codes = rect(-2000, -2000, 0, 0)', 'lay.chips.codes = rect(W - mr - CS.codes, top0, CS.codes, chipH)'),
+    'tell us back on the HUD': ('lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0', 'lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = W - mr - 200, top0, CS.tellUs, chipH'),
+    'test chip mid-top': ('chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0', 'chip.x, chip.y = W / 2 - chip.w, top0'),
+    'test chip over shop': ('y0 = if phoneHub then top0 + lay.testChip.h + 4 else top0', 'y0 = top0'),
+    'admin far from the test chip': ('admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0', 'admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + 60, top0'),
+    'wide phone shop': ('        bw = math.max(target, math.ceil(5 * 0.58 * t.leftWord) + 6)\n', '        bw = 100\n'),
     'gear floats left of the egg column': ('h3.gear = rect(t1.x, t1.y - tg - t1.w, t1.w, t1.w)', 'h3.gear = rect(t1.x - 80, t1.y - tg - t1.w, t1.w, t1.w)'),
     'gear beside the music row': ('h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)', 'h3.gear = if h3.gearBelow then rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide)'),
     # BD-1486
     'wide phone column': ('if touch then rowW = math.min(rowW, math.floor(W * P.share) - cm) end', 'if touch then rowW = math.floor(W * 0.3) end'),
-    'full-size phone faces': ('local face = if phoneHub then P.face else bh', 'local face = bh'),
     'music word beside the switch': ('    if phoneHub then -- Steal an Egg\'s "Slow Mode"', '    if false then -- '),
     'panel ignores the HUD room': ('    if typeof(room) == "table" then\n        pw = math.min', '    if false then\n        pw = math.min'),
     'goals pill cut short': ('local w = math.min(math.ceil(content), room.w)', 'local w = math.min(math.ceil(content) - 40, room.w)'),
@@ -369,7 +373,7 @@ MUTANTS = {
     'tasks sheet over the potion timers': ('if pt.h > 0 then pt else nil, if touch then lay.jump else nil}, TS.minSheet', 'nil, if touch then lay.jump else nil}, TS.minSheet'),
     'goals pill on the chips': ('local top = h3.chipBottom + TS.gap', 'local top = TS.gap'),
     'tasks sheet on the egg column': ('        for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end\n', ''),
-    'small phone buttons': ('if touch then bh = target end', 'if touch then bh = 36 end'),
+    'small phone buttons': ('bh = math.max(target, icon + lineH(t.leftWord) + 2)', 'bh = 36'),
     'potion timers stay': ('            pt.y = top - u - pt.h\n', '            break\n'),
     'phone timers on the jump': ('        tx = jump.x - u - timersW\n', '        tx = W - mr - timersW\n'),
     'run timers on the row': ('        ty = action.y - u - timersH\n', '        ty = H - S.timers.bottom * u - timersH\n'),

@@ -20,7 +20,17 @@ export type Context = {
     open: (string) -> (),
     notify: (string, Color3?) -> (),
     cameraReset: () -> (),
+    close: (() -> ())?,
 }
+
+-- BD-1486 (LEAD gate on #833, OWNER "does a player need to see codes the entire time?"): with HUD v3 Codes and Tell us! are not HUD chips
+-- but one Settings row (docs/267 s12); a tap closes Settings and asks GiftsPanel / FeedbackClient for their own panel.
+local function extrasShown(): (boolean, boolean, boolean)
+    local player = game:GetService("Players").LocalPlayer
+    local ui = player and player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("BeDinoUI")
+    local on = ui ~= nil and ui:GetAttribute("HudChipsInSettings") == true
+    return on, on and player:GetAttribute("CodesAvailable") == true, on and player:GetAttribute("FeedbackAvailable") == true
+end
 
 local ROW = 56 -- row pitch; every control is BTN design px high (48 on a desktop window: above the 44 px touch minimum)
 local TOP = 64 -- first row under the tab bar
@@ -165,6 +175,22 @@ local function drawControls(body: Instance, ctx: Context)
     local Config = require(Shared:WaitForChild("Config"))
     local used = 2 + (if Config.CaveHub then 1 else 0)
     if Config.GiftClaimEnabled == true and drawGifts(body, ctx, used) then used += 1 end -- BD-570: flag off = nothing drawn, nothing required, no remote call
+    local _, codes, tell = extrasShown()
+    if codes or tell then
+        rowLabel(body, ctx, used, "More", 250)
+        local player = game:GetService("Players").LocalPlayer
+        local x = if T then T.controlX else 270
+        local function ask(attribute: string)
+            if ctx.close then ctx.close() end
+            player:SetAttribute(attribute, os.clock())
+        end
+        if codes then
+            ctx.button(body, "CODES", x, rowY(used), 168, BTN, C.card, function() ask("OpenCodesAt") end).Name = "Button_Codes"
+            x += 168 + (if T then Kit.Gutter else 12)
+        end
+        if tell then ctx.button(body, "TELL US!", x, rowY(used), 168, BTN, C.card, function() ask("OpenFeedbackAt") end).Name = "Button_TellUs" end
+        used += 1
+    end
     local lines = require(Shared:WaitForChild("FtueP1")).controlsLines(game:GetService("UserInputService").TouchEnabled, Config.CombatEnabled == true)
     for i, line in lines do
         local row = if T then ctx.label(body, line, Kit.PanelPad, rowY(used) + 2 + (i - 1) * 26, T.width - 2 * Kit.PanelPad, 26, Kit.Type.body) else ctx.label(body, line, 0, TOP + used * ROW + 2 + (i - 1) * 26, 824, 26, 19, C.text)
@@ -183,7 +209,7 @@ function Menu.build(body: Instance, ctx: Context): string
         Layout = require(Shared:WaitForChild("ToyboxLayout"))
         Kit = Layout.Kit
         local compact = require(script.Parent:WaitForChild("ModalCompact"))
-        local rows = if currentTab == "sound" then (if soundLabAllowed() then 5 else 4) + #soundKeys() - #Mixer.Order elseif currentTab == "look" then 5 elseif currentTab == "controls" then 6 else 1
+        local rows = if currentTab == "sound" then (if soundLabAllowed() then 5 else 4) + #soundKeys() - #Mixer.Order elseif currentTab == "look" then 5 elseif currentTab == "controls" then 6 + (if select(1, extrasShown()) then 1 else 0) else 1
         local bodyW = if (require(Shared:WaitForChild("Config")) :: any).MenusCohesionEnabled == true then compact.usableWidth() else compact.bodyWidth() -- BD-1241: clear of the scroll bar on a compact canvas
         T = Kit.settingsLayout(compact.bodyScale(), bodyW, compact.bodyHeight(), rows)
         BTN = T.big

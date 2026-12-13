@@ -625,7 +625,7 @@ local function layout()
         local r = lay.left[1]
         local fh = math.min(r.face or r.h, r.h) -- BD-1486: the drawn face of a phone hub's Shop / Index
         local pad = if fh < r.h then math.floor(fh * 0.2) else L.Spec.left.pad * u
-        local room = r.w - r.icon - pad * 2 - u
+        local room = if r.stacked then r.w - 4 else r.w - r.icon - pad * 2 - u -- (BD-1486: a phone hub's word sits under its icon)
         local size = T.leftWord
         local floor = if lay.touch then L.PhoneFloor else L.MinText
         while size > floor do
@@ -647,10 +647,17 @@ local function layout()
         local fh = math.min(r.face or r.h, r.h)
         o.face.Position, o.face.Size = UDim2.fromOffset(0, math.floor((r.h - fh) / 2)), UDim2.new(1, 0, 0, fh)
         local pad = if fh < r.h then math.floor(fh * 0.2) else L.Spec.left.pad * u
-        inner(o.holder :: Frame, {x = pad, y = (fh - r.icon) / 2, w = r.icon, h = r.icon})
         local w = o.word :: TextLabel
-        inner(w, {x = pad + r.icon + u, y = -fh * 0.05, w = r.w - r.icon - pad * 2 - u, h = fh}) -- right after the icon, a hair high (the lip)
-        w.TextSize, w.TextXAlignment = T.leftWord, Enum.TextXAlignment.Left
+        if r.stacked then -- BD-1486 (LEAD gate on #833): a phone hub's narrow tile, the icon on top and its word under it (Steal an Egg 20)
+            local wordH = math.ceil(T.leftWord * 1.15)
+            inner(o.holder :: Frame, {x = (r.w - r.icon) / 2, y = 1, w = r.icon, h = r.icon})
+            inner(w, {x = 2, y = fh - wordH - 1, w = r.w - 4, h = wordH})
+            w.TextSize, w.TextXAlignment = T.leftWord, Enum.TextXAlignment.Center
+        else
+            inner(o.holder :: Frame, {x = pad, y = (fh - r.icon) / 2, w = r.icon, h = r.icon})
+            inner(w, {x = pad + r.icon + u, y = -fh * 0.05, w = r.w - r.icon - pad * 2 - u, h = fh}) -- right after the icon, a hair high (the lip)
+            w.TextSize, w.TextXAlignment = T.leftWord, Enum.TextXAlignment.Left
+        end
     end
     -- right tiles (hidden ones keep their last spot: they are not shown)
     for i, o in visibleTiles do
@@ -754,6 +761,7 @@ local function layout()
         gui:SetAttribute(name, Rect.new(r.x, r.y, r.x + r.w, r.y + r.h))
     end
     -- GiftsPanel's Codes button: in the chip row when it fits, else nil (GiftsPanel then keeps its CodesButtonSpot rule)
+    gui:SetAttribute("HudChipsInSettings", lay.hud3 ~= nil and lay.hud3.chipsInSettings == true or nil) -- BD-1486: Codes / Tell us! are Settings rows
     local codes = lay.chips.codes
     gui:SetAttribute("PhoneHudCodesSpot", if codes then Rect.new(codes.x, codes.y, codes.x + codes.w, codes.y + codes.h) else nil)
     for _, item in L.persistent(lay) do

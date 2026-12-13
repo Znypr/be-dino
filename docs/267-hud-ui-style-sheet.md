@@ -119,4 +119,29 @@ Owner 2026-12-13 about the phone HUD (Music + gear top-middle, a floating Codes 
 
 **Offline twin (CI).** `python tools/verify_hud_layout.py --offline --runner <luau> --baseline tools/hud_layout_baseline.json` checks R1-R6 on HudV3Rules' own rects (phone 667 and desktop 1280, hub and run). The baseline holds the failures of the HUD on 2026-12-13; any NEW failure fails CI. A UI fix that clears a failure removes its line from the baseline. The twin only knows the pieces HudV3Rules places (not Codes from GiftsPanel, the goal pill, banners or real visibility), so the live run stays required.
 
+## 12. HUD element purposes
+One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces may show without their trigger; a CONTEXTUAL piece shows only while its trigger is on (`--context <word>`); anything else lives in a menu, not on the HUD. Owner 2026-12-13 about Codes: "does a player need to see codes the entire time?" No: Codes and Tell us! are rows in Settings (LEAD gate on #833, BD-1486).
+
+| Role | Purpose | Shown |
+|---|---|---|
+| `shop` | open the shop (the main spend loop) | ALWAYS ON (the hub; a phone: the icon over its word, the 44 px tap minimum) |
+| `index` | open the Dinos / Index menu (collection, the red "!" for new finds) | ALWAYS ON (the hub) |
+| `music` | Music on / off (Steal an Egg's "Slow Mode" switch) | ALWAYS ON (the hub; a phone too short for the row: the Music row in Settings, BD-1391) |
+| `gear` | open Settings (sound, look, controls, Codes, Tell us!, help) | ALWAYS ON |
+| `stat` | size and crystals, the two numbers a player chases | ALWAYS ON (bottom-left) |
+| `plus` | the "+" badge on its counter: buy more of it | ALWAYS ON (with its counter) |
+| `egg` | open the eggs to hatch | ALWAYS ON (the right column) |
+| `paw` | open your dinos (Q on a desktop, a key badge on the tile's corner) | ALWAYS ON (the right column) |
+| `hotbar` | ride one of your top five dinos (1-5) | ALWAYS ON (the hub, bottom centre) |
+| `timers` | the biome / weather change countdown | ALWAYS ON (bottom right, above the jump button on a phone) |
+| `goalPill` | the next goal and its reward | CONTEXTUAL: goal (an active goal) |
+| `banner` | an event announcement | CONTEXTUAL: event |
+| `potions` | the running potion timers | CONTEXTUAL: potion (a potion is running) |
+| `home` | end the run and go home | CONTEXTUAL: run |
+| `fusion` | the fusion station's open button | CONTEXTUAL: fusion (near the station) |
+| `testChip` | "Test game: not saved", so a playtester knows progress is not kept | ALWAYS ON (test builds only; one fixed spot top-left, right of Shop only on a phone too short to fit it above) |
+| `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, right of the test chip) |
+| `codes` | redeem a code, the group chest | a row in Settings > Controls ("More: CODES"), not on the HUD |
+| `tellUs` | send playtest feedback | a row in Settings > Controls ("More: TELL US!"), not on the HUD; shows once the first run ended |
+
 `python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 16 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.

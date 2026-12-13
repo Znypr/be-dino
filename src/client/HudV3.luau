@@ -252,10 +252,14 @@ function M.layout(newLay: any, running: boolean)
         s.key = "" -- redraw at the new size
         drawSlot(i)
     end
+    -- BD-1486 (LEAD gate on #833: "the Q key hint covers the paw icon"): a small key badge sitting ON the tile's top-left corner (half
+    -- outside it, like a notification dot), so the paw stays whole; its letter at the text floor
     ui.pawHint.Visible = not touch
     local pk = ui.pawHint:FindFirstChild("Key") :: TextLabel?
-    if pk then K.size(pk, t.hotKey) end
-    ui.pawHint.Size = UDim2.fromOffset(t.hotKey + 8, t.hotKey + 8)
+    local keySide = math.max(16, math.min(t.hotKey + 4, 20))
+    if pk then K.size(pk, keySide - 4) end
+    ui.pawHint.AnchorPoint, ui.pawHint.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(2, 2)
+    ui.pawHint.Size = UDim2.fromOffset(keySide, keySide)
     if ui.badge then
         local side = math.max(20, math.floor(lay.left[2].h * 0.42))
         ui.badge.Size = UDim2.fromOffset(side, side)
