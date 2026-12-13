@@ -334,6 +334,23 @@ local function validStage(stage: any): boolean
 end
 R.validStage = validStage
 
+-- BD-1413 wild tag v2 (OWNER 2026-12-13, "similar to what ride a dino does": every modifier and the dino label shown). The tag's top row:
+-- every modifier word in CAPS (docs/264 s3.3), rarest first like the chips (docs/264 s3.1): stage, Shiny, mutation, then the size word
+-- ("Normal" is never written). Each entry: key = the colour key for the client (a stage / "shiny" / a mutation id / "size"), text = the word.
+function R.tagMods(stage: any, shiny: any, mutation: any, word: any): {{key: string, text: string}}
+    local out = {}
+    if validStage(stage) and R.TraitNames[stage] then table.insert(out, {key = stage, text = string.upper(R.TraitNames[stage])}) end
+    if shiny == true then table.insert(out, {key = "shiny", text = string.upper(R.TraitNames.shiny)}) end
+    if validMutation(mutation) then table.insert(out, {key = mutation, text = string.upper(R.TraitNames[mutation] or mutation)}) end
+    if typeof(word) == "string" and word ~= "normal" and R.WordNames[word] then table.insert(out, {key = "size", text = string.upper(R.WordNames[word])}) end
+    return out
+end
+-- The bottom line: "Required:" + the shown number (green = you can catch it, red = bigger than you, white = the same; R.tagColour).
+R.RequiredWord = "Required:"
+function R.requiredNumber(number: any): string
+    return tostring(R.display(number))
+end
+
 -- The word row a spawn uses: the start meadow is always "meadow"; with rotation on (rotationBiome = the CurrentBiome attribute) the mapped row;
 -- else the BiomeMap region (slice 1).
 function R.wordBiome(region: any, rotationBiome: any, inSafe: any): string

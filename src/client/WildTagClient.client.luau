@@ -159,6 +159,99 @@ local epicBeams: {[Model]: BeamRig} = {}
 type Tag = {board: BillboardGui, label: TextLabel, rarity: TextLabel?}
 local tags: {[Model]: Tag} = {}
 
+-- BD-1413 wild tag v2 (Config.WildTagsV2Enabled, docs/264, OWNER 2026-12-13 "similar to what ride a dino does"): a stack of text rows,
+-- bottom up: "Required: 27" (number in the catch colour), the species name (white), the rarity word (big, two-tone Theme.RarityGradients;
+-- Secret = black word, white outline; only with WildRareSpawnsEnabled), every modifier word in CAPS in its own colour (WildCatchRules.tagMods).
+-- Fixed-pixel BillboardGui (text never under 14 px), black outlines, no panel. Off = today's tag, untouched.
+local v2On = (Config :: any).WildTagsV2Enabled == true
+local AssetSlots: any = if v2On then require(Shared:WaitForChild("AssetSlots")) else nil
+local HEAVY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+local HEAVY_ITALIC = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+local MOD_STOPS: {[string]: {Color3}} = { -- bright top -> deep bottom; mutations take MutationLook's badge colour (below)
+    gold = {Color3.fromRGB(255, 232, 26), Color3.fromRGB(255, 154, 0)}, emerald = {Color3.fromRGB(120, 255, 170), Color3.fromRGB(20, 190, 90)},
+    diamond = {Color3.fromRGB(127, 232, 255), Color3.fromRGB(24, 168, 255)}, shiny = {Color3.new(1, 1, 1), Color3.fromRGB(255, 227, 107)},
+    size = {Color3.new(1, 1, 1), Color3.fromRGB(225, 225, 225)},
+}
+local function modStops(key: string): {Color3}
+    local stops = MOD_STOPS[key]
+    if stops then return stops end
+    local m = if MutLook then MutLook.get(key) else nil
+    local c = if m then MutLook.color(m.badge) else Color3.new(1, 1, 1)
+    return {c:Lerp(Color3.new(1, 1, 1), 0.35), c}
+end
+local function v2Word(parent: Instance, text: string, px: number, order: number, stops: {Color3}?, font: Font?): TextLabel
+    local l = Instance.new("TextLabel")
+    l.BackgroundTransparency, l.FontFace, l.TextSize, l.Text, l.LayoutOrder = 1, font or HEAVY, px, text, order
+    l.TextColor3, l.AutomaticSize, l.Size = Color3.new(1, 1, 1), Enum.AutomaticSize.XY, UDim2.new()
+    local s = Instance.new("UIStroke")
+    s.Thickness, s.Color, s.LineJoinMode = if px >= 24 then 3 else 2, Color3.new(0, 0, 0), Enum.LineJoinMode.Round
+    s.Parent = l
+    if stops then
+        local g = Instance.new("UIGradient")
+        g.Color, g.Rotation = ColorSequence.new(stops[1], stops[2]), 90
+        g.Parent = l
+    end
+    l.Parent = parent
+    return l
+end
+local function v2Row(parent: Instance, order: number, h: number): Frame
+    local r = Instance.new("Frame")
+    r.Name, r.BackgroundTransparency, r.Size, r.LayoutOrder = "Row" .. order, 1, UDim2.new(1, 0, 0, h), order
+    local l = Instance.new("UIListLayout")
+    l.FillDirection, l.HorizontalAlignment, l.VerticalAlignment = Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
+    l.SortOrder, l.Padding, l.Parent = Enum.SortOrder.LayoutOrder, UDim.new(0, 6), r
+    r.Parent = parent
+    return r
+end
+local function tagV2(model: Model, root: BasePart, height: number): Tag
+    local board = Instance.new("BillboardGui")
+    board.Name, board.Adornee, board.AlwaysOnTop, board.LightInfluence = "WildTag", root, true, 0
+    board.Size, board.StudsOffsetWorldSpace, board.MaxDistance = UDim2.fromOffset(300, 120), Vector3.new(0, height + 1.2, 0), W.FinderRange
+    board.ResetOnSpawn, board.Enabled = false, false
+    local stack = Instance.new("Frame")
+    stack.Name, stack.BackgroundTransparency, stack.Size = "Stack", 1, UDim2.fromScale(1, 1)
+    local list = Instance.new("UIListLayout")
+    list.VerticalAlignment, list.HorizontalAlignment, list.SortOrder = Enum.VerticalAlignment.Bottom, Enum.HorizontalAlignment.Center, Enum.SortOrder.LayoutOrder
+    list.Parent = stack
+    stack.Parent = board
+    -- traits off: the server sets no stage / shiny / mutation attributes, so only the size word shows
+    local mods = Rules.tagMods(model:GetAttribute("WildStage"), model:GetAttribute("WildShiny"), model:GetAttribute("WildMutation"), model:GetAttribute("WildWord"))
+    if #mods > 0 then
+        local row = v2Row(stack, 1, 22)
+        for i, m in mods do v2Word(row, m.text, 17, i, modStops(m.key)) end
+    end
+    local rarityLabel: TextLabel? = nil
+    local rarity = if rareOn then model:GetAttribute("WildRarity") else nil
+    local word = if typeof(rarity) == "string" then RareRules.Names[rarity] else nil
+    if typeof(word) == "string" then
+        local row = v2Row(stack, 2, 34)
+        local secret = rarity == "secret"
+        local stops = if secret then nil else Theme.RarityGradients[word]
+        local l = v2Word(row, word, 30, 1, if stops then {stops[1], stops[2]} else nil)
+        if secret then
+            l.TextColor3 = Color3.fromRGB(17, 17, 17)
+            local s = l:FindFirstChildOfClass("UIStroke") :: UIStroke
+            s.Color, s.Thickness = Color3.new(1, 1, 1), 2.5
+        end
+        rarityLabel = l
+    end
+    v2Word(v2Row(stack, 3, 26), Rules.speciesName(model:GetAttribute("WildSpecies"), Config.SpeciesDisplayNames), 21, 1)
+    local req = v2Row(stack, 4, 26)
+    local reqList = req:FindFirstChildOfClass("UIListLayout")
+    if reqList then reqList.Padding = UDim.new(0, 5) end
+    v2Word(req, Rules.RequiredWord, 16, 1, nil, HEAVY_ITALIC)
+    local growthIcon = (AssetSlots.Images :: any).hud_growth -- the green growth arrows (owner 2026-12-13 "missing the growth icon")
+    if typeof(growthIcon) == "string" and string.match(growthIcon, "^rbxassetid://%d+$") then
+        local icon = Instance.new("ImageLabel")
+        icon.Name, icon.BackgroundTransparency, icon.Size, icon.Image = "GrowthIcon", 1, UDim2.fromOffset(24, 24), growthIcon
+        icon.ScaleType, icon.LayoutOrder, icon.Parent = Enum.ScaleType.Fit, 2, req
+    end
+    local number = v2Word(req, "", 21, 3)
+    number.Name = "Number"
+    board.Parent = gui
+    return {board = board, label = number, rarity = rarityLabel}
+end
+
 local function tagFor(model: Model): Tag?
     local existing = tags[model]
     if existing then return existing end
@@ -167,6 +260,17 @@ local function tagFor(model: Model): Tag?
     local height = 3
     local ok, size = pcall(function() return model:GetExtentsSize() end)
     if ok and typeof(size) == "Vector3" then height = math.max(2.5, size.Y - 1.5) end
+    if v2On then
+        local tag = tagV2(model, root, height)
+        tags[model] = tag
+        model.Destroying:Once(function()
+            tags[model] = nil
+            tag.board:Destroy()
+            local rig = epicBeams[model]
+            if rig then epicBeams[model] = nil rig.part:Destroy() end
+        end)
+        return tag
+    end
     local board = Instance.new("BillboardGui")
     board.Name, board.Adornee, board.AlwaysOnTop, board.LightInfluence = "WildTag", root, true, 0
     board.Size, board.StudsOffsetWorldSpace, board.MaxDistance = UDim2.fromOffset(150, 40), Vector3.new(0, height, 0), W.FinderRange
@@ -328,7 +432,8 @@ local function step()
                 local show = Rules.tagVisible(d, colour)
                 tag.board.Enabled = show
                 if show then
-                    tag.label.Text = Rules.tagText(model:GetAttribute("WildWord"), theirs)
+                    -- BD-1413 v2: the bottom line holds only the number (the size word sits in the CAPS row)
+                    tag.label.Text = if v2On then Rules.requiredNumber(theirs) else Rules.tagText(model:GetAttribute("WildWord"), theirs)
                     tag.label.TextColor3 = COLOURS[colour] or C.text
                 end
             end
