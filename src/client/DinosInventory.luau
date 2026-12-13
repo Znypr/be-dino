@@ -235,7 +235,8 @@ end
 local room: any = nil
 function M.setRoom(r: any)
     room = r
-    if st.open then draw() end
+    -- deferred: HudV3 calls this in the middle of PhoneHud's layout, which shows its pieces again after it; the veil goes on after that
+    if st.open then task.defer(function() if st.open then draw() end end) end
 end
 local function veil()
     local p = parts.layout

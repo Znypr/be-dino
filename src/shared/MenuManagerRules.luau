@@ -85,10 +85,13 @@ end
 -- the covered pieces hide. Every other menu hides the whole HUD exactly as before (R.KeepBehind has only "dinos").
 R.KeepBehind = {dinos = true}
 R.HudRoot = "PhoneHud"
--- menu = the menu holding the veil (nil = a plain menu); rect = a HUD piece ({x, y, w, h}); covers = the menu's own boxes (panel, tabs).
-function R.keepBehind(menu: string?, rect: any, covers: {any}): boolean
+-- menu = the menu holding the veil (nil = a plain menu); rect = a HUD piece ({x, y, w, h}); covers = the menu's own boxes (panel, tabs);
+-- canvas = the screen box (optional): a piece parked off the screen hides too, so it cannot come back on the screen under the panel
+-- (Studio gate: the gear was parked while it was hidden, kept, then put back on its spot under the panel).
+function R.keepBehind(menu: string?, rect: any, covers: {any}, canvas: any?): boolean
     if menu == nil or R.KeepBehind[menu] ~= true then return false end
     if typeof(rect) ~= "table" or rect.w <= 0 or rect.h <= 0 then return false end
+    if canvas and not R.overlaps(rect, canvas) then return false end
     for _, c in covers do
         if R.overlaps(rect, c) then return false end
     end

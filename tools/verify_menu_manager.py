@@ -228,6 +228,9 @@ do
     check(not R.keepBehind("dinos", chips, covers), "a piece the panel covers hides")
     check(not R.keepBehind("dinos", {x = 600, y = 60, w = 20, h = 20}, {tabs, {x = 590, y = 55, w = 40, h = 40}}), "a piece under a tab hides")
     check(not R.keepBehind("dinos", {x = 0, y = 0, w = 0, h = 0}, covers), "an empty piece is not kept")
+    local canvas = {x = 0, y = 0, w = 667, h = 297}
+    check(R.keepBehind("dinos", stats, covers, canvas), "a piece on the screen stays")
+    check(not R.keepBehind("dinos", {x = -2000, y = -2000, w = 44, h = 44}, covers, canvas), "a piece parked off the screen hides (it cannot come back under the panel)")
     check(R.keepingMenu({"dinos"}) == "dinos" and R.keepingMenu({"dinos", "dinos"}) == "dinos", "the Dinos panel alone keeps the HUD")
     check(R.keepingMenu({"dinos", false}) == nil and R.keepingMenu({false}) == nil and R.keepingMenu({"shop"}) == nil, "one plain menu hides it all")
     check(R.HudRoot == "PhoneHud", "the kept layer is the phone HUD")
@@ -290,7 +293,8 @@ MUTANTS = {
     'every menu keeps the HUD': ('    if menu == nil or R.KeepBehind[menu] ~= true then return false end\n', '    if menu == nil then return false end\n'),
     'the Dinos panel hides the HUD': ('R.KeepBehind = {dinos = true}', 'R.KeepBehind = {}'),
     'the panel keeps what it covers': ('        if R.overlaps(rect, c) then return false end\n', ''),
-    'a plain menu keeps the HUD too': ('        if typeof(h) ~= "string" or R.KeepBehind[h] ~= true then return nil end\n', ''),
+    'a parked piece is kept': ('    if canvas and not R.overlaps(rect, canvas) then return false end\n', ''),
+    'a plain menu keeps the HUD too':('        if typeof(h) ~= "string" or R.KeepBehind[h] ~= true then return nil end\n', ''),
 }
 LAYOUT_MUTANTS = {
     'minTile is ignored': ('local specTile = math.max(S.tile.side * u, if touch then 0 else (p.minTile or 0))', 'local specTile = S.tile.side * u'),

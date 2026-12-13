@@ -84,10 +84,11 @@ local function hideAll(gui: ScreenGui, keepMenu: string?, covers: {any})
         if child:IsA("GuiObject") and Rules.isHudPiece(child.Name) then
             if keepMenu and child.Name == Rules.HudRoot then -- only the pieces the menu covers hide
                 local origin = gui.AbsolutePosition
+                local canvas = {x = 0, y = 0, w = gui.AbsoluteSize.X, h = gui.AbsoluteSize.Y}
                 for _, piece in child:GetChildren() do
                     if piece:IsA("GuiObject") then
                         local at, size = piece.AbsolutePosition - origin, piece.AbsoluteSize
-                        if not Rules.keepBehind(keepMenu, {x = at.X, y = at.Y, w = size.X, h = size.Y}, covers) then hold(piece, "Visible") end
+                        if not Rules.keepBehind(keepMenu, {x = at.X, y = at.Y, w = size.X, h = size.Y}, covers, canvas) then hold(piece, "Visible") end
                     end
                 end
             else

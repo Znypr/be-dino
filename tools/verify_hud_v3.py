@@ -391,7 +391,7 @@ SOURCE_GUARDS += [
     ('src/client/DinosInventory.luau', 'Rules.panel(size.X, size.Y, touchMode(), room)', 'the panel stays in its HUD room'),
     ('src/client/DinosInventory.luau', 'MenuManager.acquire(beDino, "dinos", {p.panel, p.tabs[1], p.tabs[2]})', 'only the HUD the panel covers hides'),
     ('src/client/DinosInventory.luau', 'K.Cover(g, "DinosCover", room ~= nil)', 'a clear backdrop only over the room (the HUD keeps its taps)'),
-    ('src/client/MenuManager.luau', 'if not Rules.keepBehind(keepMenu, {x = at.X, y = at.Y, w = size.X, h = size.Y}, covers) then hold(piece, "Visible") end', 'the veil keeps what the Dinos panel does not cover'),
+    ('src/client/MenuManager.luau', 'if not Rules.keepBehind(keepMenu, {x = at.X, y = at.Y, w = size.X, h = size.Y}, covers, canvas) then hold(piece, "Visible") end', 'the veil keeps what the Dinos panel does not cover'),
     ('src/client/MenuManager.luau', 'hideAll(gui, Rules.keepingMenu(names), covers)', 'one plain menu still hides the whole HUD'),
     ('src/client/ObjectivesPanel.luau', 'local pill = Hud3.tasksPill(roomBox, content)', 'the goals pill is placed by HudV3Rules'),
     ('src/client/ObjectivesPanel.luau', 'local sheet = Hud3.tasksSheet(Stack.fromRect(gui:GetAttribute("HudV3SheetRoom")) or roomBox, pill)', 'the open sheet stays above the hotbar / timers'),
