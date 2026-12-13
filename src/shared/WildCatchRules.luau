@@ -213,11 +213,11 @@ function R.tagText(word: any, number: any): string
     return (R.WordNames[word] or "Normal") .. " " .. tostring(R.display(number))
 end
 
--- Tags only within TagRange, or for a green dino up to FinderRange (gap 12: HUD noise).
+-- Tags only within TagRange (gap 12: HUD noise). BD-1523 (owner 2026-12-13 "remove wildtags of dinos too far away"): green dinos no longer
+-- keep their tag out to FinderRange; the finder arrow still looks that far. colour is kept for the callers.
 function R.tagVisible(distance: any, colour: any): boolean
     if not finite(distance) then return false end
-    local d = distance :: number
-    return d <= C.TagRange or (colour == "green" and d <= C.FinderRange)
+    return (distance :: number) <= C.TagRange
 end
 
 -- ---------------------------------------------------------------- the bump (server catch step)

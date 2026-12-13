@@ -104,9 +104,14 @@ type Baby = {home: Vector3, species: string, scale: number, pool: string, zone: 
     pos: Vector3, yaw: number, phase: number, speed: number, clip: string?, clipAt: number, shyAt: number, nextGround: number, failedAt: number, acc: number}
 local babies: {Baby} = {}
 local herd: {any} = {}
-for _, spot in Life.spawnSpots(WorldV3) do table.insert(herd, spot) end
-for _, zoneId in Life.Zones do
-    for _, spot in Life.herdSpots(WorldV3, zoneId, caps.babiesPerZone) do spot.zone = zoneId table.insert(herd, spot) end
+-- BD-1523 (owner 2026-12-13 "remove those passive dinos since we dont need them anymore, only have dinos with wild tags"): with the catch
+-- loop on (Config.WildCatchEnabled) the only dinos in the world are the tagged wild ones, so the grazing babies are not made; butterflies,
+-- dragonflies and gulls stay.
+if Config.WildCatchEnabled ~= true then
+    for _, spot in Life.spawnSpots(WorldV3) do table.insert(herd, spot) end
+    for _, zoneId in Life.Zones do
+        for _, spot in Life.herdSpots(WorldV3, zoneId, caps.babiesPerZone) do spot.zone = zoneId table.insert(herd, spot) end
+    end
 end
 do
     for _, spot in herd do

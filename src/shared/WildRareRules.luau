@@ -269,6 +269,25 @@ function R.starterSpots(x: number, z: number, count: number, angleU: any, radii:
     return out
 end
 
+-- BD-1523 (owner 2026-12-13 "add like some tiny compies, or big ones next to spawn, so the player learns fast the concept of not big
+-- enough, or big enough to eat, 2 options and choosing the better one"; Config.WildSpawnLessonEnabled): the starter herd becomes a fixed
+-- lesson of three Compies: Tiny and Small (both green for the starter Normal Compy, the Small one is the better catch) and Big (red, "Too
+-- big! Grow first"). Starter Normal Compy 65 x spawn scale vs Tiny 0.5 / Small 0.7 / Big 1.2 of the same base: green, green, red at any scale.
+R.LessonSpecies = "compy"
+R.LessonWords = table.freeze({"tiny", "small", "big"})
+-- The starter herd's {species?, word} list: the lesson set with the flag on (species fixed), else count x StarterWord (species = the
+-- caller's tier pick, nil here).
+function R.starterPlan(lessonOn: any, count: any): {{species: string?, word: string}}
+    local out = {}
+    if lessonOn == true then
+        for _, word in R.LessonWords do table.insert(out, {species = R.LessonSpecies, word = word}) end
+        return out
+    end
+    local n = if finite(count) then math.clamp(math.floor(count :: number), 0, C.StarterMax) else C.StarterMin
+    for _ = 1, n do table.insert(out, {species = nil, word = C.StarterWord}) end
+    return out
+end
+
 -- In the starter run the finder arrow turns HOME after the first catch (gap 8: "first catch inside 20 s, then the arrow points home").
 function R.starterGoHome(starter: any, carried: any): boolean
     return starter == true and finite(carried) and (carried :: number) >= 1
