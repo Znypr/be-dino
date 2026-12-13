@@ -217,8 +217,8 @@ def r2_zones(s: Screen):
 
 
 def _row_reaches_side(s: Screen, p):
-    # (BD-1486, LEAD gate on #833: a short phone's Shop starts at the very top-left; the test chip then sits right after it, so a
-    # Shop / Index piece touching the top band also anchors the row to the left edge)
+    # (BD-1486: a short phone's Shop starts at the very top-left; the test chip then sits right after it, so a Shop / Index piece in the
+    # top band on the left edge also anchors the row)
     row = [q for q in s.pieces if (q["role"] in CORNER_CHIPS or (q["role"] in ("shop", "index") and s.near_left(q["rect"])))
            and s.near_top(q["rect"])]
     row.sort(key=lambda q: q["rect"][0])

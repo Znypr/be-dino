@@ -36,16 +36,16 @@ R.Spec = {
     -- drawn about half their BD-1479 size (30 px faces in a 44 px tap row), the stat plates cut to the room left by the 44 px "+", the Music
     -- switch with its word ABOVE the switch (SaE's "Slow Mode") and the gear beside it; when that row does not fit above the thumbstick it
     -- joins the top-right chip row.
-    phone = {share = 0.2, margin = 6, gap = 2, face = 30, icon = 0.72, stackIcon = 20},
+    phone = {share = 0.2, margin = 6, gap = 2, face = 30, icon = 0.72},
     -- BD-1486 (d): the ONE goals pill (the Tasks line, kit look) under the chip row, left of the EGG / PAW column; its open sheet stops above
     -- the hotbar and the timers (c). sheetW: the open sheet's width (the Tasks rows need it).
     tasks = {gap = 6, h = 44, sheetW = 300, minSheet = 44 + 64},
-    -- BD-1486 (OWNER 2026-12-13 "you moved the counters from bottom left up fo rno reason, i liked it bottom left. but the counter and their
-    -- plus sign do not look close enough to steal an egg"): the hub counters are Steal an Egg's (frame 20, pixel scan docs/267 s10): no plate,
-    -- the icon, a big bold italic number with a dark outline (the money row green and about 1.2x), the "+" a small green badge on the icon's
-    -- bottom-right corner. size = the TextSize as a share of the canvas height (SaE digits 4.0-4.7 % of the view = TextSize ~6 %); icon = of
-    -- the money TextSize; badge = of the icon (SaE 11-12 px on a 18-20 px icon); edge / bottom = the margins (SaE 0.4 % / 2 %).
-    counter = {size = 0.058, money = 1.2, icon = 0.95, badge = 0.6, edge = 0.01, bottom = 0.02, chars = 6},
+    -- BD-1486 (OWNER 2026-12-13: counters bottom-left; "use the other game for hud reference not steal an egg"): the hub counters are Ride
+    -- a Dino's (01 / 09): a dark rounded plate per row, icon + a white number, a green square "+" right of the plate. size = the TextSize as a
+    -- share of the canvas height; plateH / plateW = the plate (desktop); icon / pad / plus / plusGap / rowGap = shares of the plate height;
+    -- edge / bottom = the margins; chars = the number room (a phone: what fits a fifth of the width with its 44 px "+").
+    counter = {size = 0.031, plateH = 0.062, plateW = 0.12, icon = 0.72, pad = 0.2, plus = 0.74, plusGap = 0.15, rowGap = 0.18, edge = 0.01,
+        bottom = 0.027, chars = 6, charsPhone = 4.5}, -- Ride a Dino 01 / 09 (BD-1486)
     -- the hub chips in the top-right corner: Codes in the corner (OWNER 2026-12-13 "Codes becomes a small top-right corner chip")
     chips = {codes = 68, tellUs = 88, admin = 80},
 }
@@ -115,45 +115,39 @@ function R.layout(lay: any, p: any): any
         h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
         h3.plusVisual = if touch then math.min(plus, math.max(row, 24)) else plus -- the drawn square; the tap area stays the 44 px "+" rect
     else
-        -- BD-1486 (OWNER 2026-12-13): the hub counters bottom-left again (a phone: right above the thumbstick), Steal an Egg's look (Spec.counter)
+        -- BD-1486 (OWNER 2026-12-13 "use the other game for hud reference": Ride a Dino 01 / 09): the hub counters bottom-left (a phone:
+        -- right above the thumbstick), each on a small dark rounded plate (RunHud.Plate, the run's plate): icon + a white number, and a small
+        -- green square "+" to the RIGHT of the plate. RaD at 1033 x 581: plate 134 x 38 (13 % x 6.5 %), number ~3.1 % of the height,
+        -- "+" 28 px (0.74 of the plate) 6 px right of it, rows 7 px apart, the lower plate 2.7 % above the bottom.
         local C = S.counter
-        local size = math.max(floor, math.floor(H * C.size + 0.5))
-        local money = math.max(floor, math.floor(size * C.money + 0.5))
-        t.counter, t.counterMoney = size, money
-        local icon = math.floor(money * C.icon + 0.5)
-        local badge = math.max(if touch then 16 else 14, math.floor(icon * C.badge + 0.5))
-        local rowH = math.max(icon, lineH(money))
-        local textX = icon + math.floor(badge * 0.75) + 2 -- the number starts after the badge (SaE: "7.7B" right of the "+")
-        local rowW = textX + math.ceil(C.chars * 0.6 * money)
+        local size = if touch then floor else math.max(floor, math.floor(H * C.size + 0.5))
+        t.counter, t.counterMoney = size, size
+        local rowH = if touch then lineH(size) + 8 else math.max(lineH(size) + 8, math.floor(H * C.plateH + 0.5))
+        local icon = math.floor(rowH * C.icon + 0.5)
+        local pad = if touch then 3 else math.max(3, math.floor(rowH * C.pad + 0.5))
         local cm = if touch then P.margin else math.max(6, math.floor(W * C.edge + 0.5))
-        if touch then rowW = math.min(rowW, math.floor(W * P.share) - cm) end
-        local pitch = if touch then math.max(rowH, target) else rowH + math.max(2, math.floor(0.6 * u + 0.5))
+        local gp = math.max(4, math.floor(rowH * C.plusGap + 0.5))
+        local visual = math.floor(rowH * C.plus + 0.5) -- the drawn "+" square
+        local tap = math.max(target, visual) -- its tap area (44 px on a phone, the drawn square centred in it)
+        local rowW = pad + icon + math.ceil(0.8 * u) + math.ceil((if touch then C.charsPhone else C.chars) * 0.6 * size) + pad
+        if touch then rowW = math.min(rowW, math.floor(W * P.share) - cm - gp - tap) -- R6: the plate, its gap and the 44 px "+" in 1/5 of the width
+        else rowW = math.max(rowW, math.floor(W * C.plateW + 0.5)) end
+        local pitch = math.max(rowH, tap) + math.max(2, math.floor(rowH * C.rowGap + 0.5))
+        if touch then pitch = math.max(rowH, tap) + 2 end
         local bottom = H - math.max(6, math.floor(H * C.bottom + 0.5))
         if touch then -- a phone: right above the thumbstick; a thumbstick further right leaves them the bottom corner (narrower)
-            if thumb.x - u - cm >= textX + math.ceil(4 * 0.6 * money) then rowW = math.min(rowW, thumb.x - u - cm) else bottom = math.min(bottom, thumb.y - u) end
+            local room = thumb.x - u - cm - gp - tap
+            if room >= pad + icon + math.ceil(0.8 * u) + math.ceil(2 * 0.6 * size) + pad then rowW = math.min(rowW, room) else bottom = math.min(bottom, thumb.y - u) end
         end
-        local slot = bottom - pitch -- the money row is the lowest (SaE: "$8.2T" under the "7.7B" row)
+        local slot = bottom - math.max(rowH, tap) -- the money row is the lowest (RaD: cash under the stamina row)
         for i, r in {lay.crystals, lay.sizeCounter} do
-            r.x, r.y, r.w, r.h, r.icon, r.pad, r.textX = cm, slot - (i - 1) * pitch + math.floor((pitch - rowH) / 2), rowW, rowH, icon, 0, textX
+            r.x, r.y, r.w, r.h, r.icon, r.pad, r.textX = cm, slot - (i - 1) * pitch + math.floor((math.max(rowH, tap) - rowH) / 2), rowW, rowH, icon, pad, nil
         end
-        -- the "+" badge: on the icon's bottom-right corner; the tap area a 44 px square around it on a phone (its row's slot), the badge on a desktop
-        local function badgeFor(r: any): any
-            local iconBottom = r.y + math.floor((r.h + icon) / 2)
-            return rect(r.x + icon - math.floor(badge * 0.25), iconBottom - badge, badge, badge)
-        end
-        local function tapFor(r: any, b: any): any
-            if not touch then
-                local s = math.max(badge, 22)
-                return rect(b.x - math.floor((s - badge) / 2), b.y - math.floor((s - badge) / 2), s, s)
-            end
-            local s = math.max(target, badge)
-            return rect(math.max(0, b.x + math.floor(badge / 2) - math.floor(s / 2)), r.y + math.floor((r.h - s) / 2), s, s)
-        end
-        h3.badgeSize, h3.badgeCrystals = badgeFor(lay.sizeCounter), badgeFor(lay.crystals)
-        h3.plusSize, h3.plusCrystals = tapFor(lay.sizeCounter, h3.badgeSize), tapFor(lay.crystals, h3.badgeCrystals)
-        h3.plusVisual = badge
-        h3.bareCounters = true -- PhoneHud: no plate, italic, the money number green
-        plus = badge
+        local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - tap) / 2), tap, tap) end
+        h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
+        h3.plusVisual = visual
+        h3.plateCounters = true -- PhoneHud: the run's dark plate behind each hub row, a white upright number
+        plus = tap
         m = cm
     end
     t.plus = math.max(floor, L.textSize(S.plus.cap, H, touch))
@@ -175,14 +169,6 @@ function R.layout(lay: any, p: any): any
     local bw = if phoneHub then math.ceil(icon + 5 * 0.58 * t.leftWord + 0.6 * face)
         elseif touch then math.ceil(icon + 5 * 0.6 * t.leftWord + 0.6 * bh)
         else math.max(math.ceil(S.left.w * u), math.ceil(icon + 5 * 0.6 * t.leftWord + 0.75 * bh))
-    if phoneHub then
-        -- BD-1486 LEAD gate on #833 ("Shop ~100 px wide vs ~50 in the ref"): a phone hub's Shop / Index = the icon over its word, as narrow
-        -- as the word at the text floor and as tall as the 44 px tap minimum (Steal an Egg 20 proportions)
-        icon = P.stackIcon
-        bh = math.max(target, icon + lineH(t.leftWord) + 2)
-        face = bh
-        bw = math.max(target, math.ceil(5 * 0.58 * t.leftWord) + 6)
-    end
     local gap = if phoneHub then P.gap elseif touch then 6 else math.max(4, math.floor(bh / 3))
     t.toggle = math.max(floor, L.textSize(S.toggle.cap, H, touch))
     local th = math.max(math.ceil(bh * S.toggle.share), S.toggle.minH, target)
@@ -198,11 +184,11 @@ function R.layout(lay: any, p: any): any
     local top0 = math.max(2, math.floor(u * 0.5))
     local chipH = if touch then L.MinTarget else 30
     if touch then
-        y0 = if phoneHub then top0 + lay.testChip.h + 4 else top0 -- (a phone hub: under the test chip, pinned top-left)
+        y0 = if phoneHub then top0 + lay.testChip.h + 4 else top0 -- (a phone hub: under the test chip, top-left as on a desktop)
         -- (the toast lane is narrowed below to start right of the whole left group, so it never limits the column)
         limit = if inRun then thumb.y - u else stackTop - gap -- the hub: Shop / Index / Music above the counters, which sit above the thumbstick
     else
-        y0 = math.max(S.left.top * Hs - inset, top0 + chipH + u)
+        y0 = math.floor(math.max(S.left.top * Hs - inset, top0 + chipH + u))
         limit = stackTop - u
     end
     local shop, index, toggle
@@ -230,7 +216,7 @@ function R.layout(lay: any, p: any): any
             mode = "stacked"
             h3.gearRight = true
         else
-            if y0 + 2 * bh + gap > limit then -- (Studio's 297 px phone: no room under the test chip, which then sits right of Shop)
+            if y0 + 2 * bh + gap > limit then -- (Studio's 297 px phone: no room under the test chip, which then sits right after Shop)
                 y0 = top0
                 h3.chipBeside = true
             end
@@ -270,24 +256,30 @@ function R.layout(lay: any, p: any): any
     local gearSide = th
     h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
         else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
-    -- BD-1486 (LEAD gate on #833, OWNER "does a player need to see codes the entire time?"): Codes and Tell us! are rows in Settings
-    -- (docs/267 s12), never HUD chips. The test chip is pinned top-left under Roblox's buttons on both sizes (Shop / Index sit under it), the
-    -- Admin chip (admins only) right of it. The top-right corner stays free: the gear / goals pill start there.
+    -- BD-1486 (OWNER 2026-12-13 "keep this hud, also for mobile"): Codes, Tell us! and Admin (admins only: the hidden one at the far end
+    -- leaves no hole) in ONE small row packed from the top-right corner; the test chip top-left on both sizes (a 297 px Studio phone: right
+    -- after Shop, which must start at the top there).
     if not inRun then
         local CS = S.chips
         local cg = math.max(4, math.floor(u + 0.5))
-        lay.chips.codes = rect(-2000, -2000, 0, 0)
-        lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0
+        local cx, cy = W - mr, top0
+        local function chipAt(r: any, w: number)
+            cx -= w
+            r.x, r.y = cx, cy
+            if r ~= lay.testChip then r.w, r.h = w, chipH end -- (the test chip keeps its own short size)
+            cx -= cg
+        end
+        lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
+        chipAt(lay.chips.codes, CS.codes)
+        chipAt(lay.chips.tellUs, CS.tellUs)
         local chip = lay.testChip
         chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
-        local admin = lay.chips.admin
-        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
-        h3.chipBottom = top0 + chip.h
-        h3.chipsInSettings = true
+        chipAt(lay.chips.admin, CS.admin)
+        h3.chipBottom = cy + chipH
     end
     lay.left = {
-        if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face, stacked = phoneHub} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
-        if index then {x = index.x, y = index.y, w = index.w, h = index.h, icon = icon, face = face, stacked = phoneHub} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
+        if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
+        if index then {x = index.x, y = index.y, w = index.w, h = index.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
     }
     -- BD-1486: the right edge of the left column (the stat rows with their "+", Shop / Index, the Music row when it is there)
     local colRight = stackRight
@@ -299,13 +291,15 @@ function R.layout(lay: any, p: any): any
     h3.columnRight = colRight
     lay.leftWords = R.LeftWords
 
-    -- bottom right: the next biome and the next weather, no plate (docs/267 s8)
+    -- bottom right: the next biome and the next weather, each on a dark plate (Ride a Dino 09)
     t.eventTimer = math.max(floor, L.textSize(S.timers.cap, H, touch))
     local ticon = math.floor(S.timers.icon * u + 0.5)
     if phoneHub then ticon = math.min(ticon, lineH(t.eventTimer)) end -- a phone hub: rows as tall as the words (they stack over the jump button)
-    local trow = math.max(ticon, lineH(t.eventTimer))
+    -- (BD-1486, Ride a Dino 09: each timer on the counters' dark plate: the row a little taller than its words, a pad either side)
+    local trow = math.max(ticon, lineH(t.eventTimer) + (if touch then 0 else 6)) -- (a phone: no taller, they share the edge with EGG / PAW)
     local tgap = math.max(2, math.floor(0.6 * u + 0.5))
-    local timersW = math.ceil(ticon + u + S.timers.chars * 0.5 * t.eventTimer)
+    local tpad, tigap = if touch then 2 else math.max(4, math.floor(trow * 0.2)), if touch then 3 else 6 -- (a phone: tight, the Dinos panel needs the room)
+    local timersW = math.ceil(ticon + tigap + S.timers.chars * 0.5 * t.eventTimer) + 2 * tpad
     local timersH = S.timers.rows * trow + (S.timers.rows - 1) * tgap
     local jump = lay.jump
     local tx, ty
@@ -347,7 +341,7 @@ function R.layout(lay: any, p: any): any
         tx = W - mr - timersW
         ty = H - S.timers.bottom * u - timersH
     end
-    h3.timers = {x = tx, y = ty, w = timersW, h = timersH, row = trow, icon = ticon, gap = tgap}
+    h3.timers = {x = tx, y = ty, w = timersW, h = timersH, row = trow, icon = ticon, gap = tgap, pad = tpad, iconGap = tigap}
 
     -- the hub hotbar: five of your dinos, same squares as the catch slots, between the stack / thumbstick and the timers
     local slot = lay.hotbar[1].w
@@ -360,7 +354,9 @@ function R.layout(lay: any, p: any): any
         slot -= 1
         total = n * slot + (n - 1) * sg
     end
-    local hx = math.clamp((W - total) / 2, left, math.max(left, right - total))
+    -- (BD-1486, Ride a Dino 01 / 09: a desktop hub's hotbar starts right after the counters' "+" column; a phone keeps it centred between
+    -- the thumbstick and the jump button)
+    local hx = if touch or inRun then math.clamp((W - total) / 2, left, math.max(left, right - total)) else math.min(left + 2 * u, math.max(left, right - total))
     local hy = H - L.Spec.run.bottom * u - slot
     h3.hotbar = {}
     for i = 1, n do table.insert(h3.hotbar, rect(hx + (i - 1) * (slot + sg), hy, slot, slot)) end
@@ -398,8 +394,6 @@ function R.layout(lay: any, p: any): any
         for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end
         local left = h3.columnRight + TS.gap
         local top = h3.chipBottom + TS.gap
-        -- (BD-1486: a test / Admin chip in the pill's strip comes first; the pill starts right of it)
-        for _, r in {lay.testChip, lay.chips.admin} do if r.x >= 0 and r.y + r.h > top and r.y < top + TS.h then left = math.max(left, r.x + r.w + TS.gap) end end
         h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)
         local box = rect(left, top, math.max(0, colLeft - left), math.max(0, H - TS.gap - top))
         h3.sheetRoom = fitRoom(box, {h3.hotbarRow, h3.timers, if pt.h > 0 then pt else nil, if touch then lay.jump else nil}, TS.minSheet, TS.gap)
@@ -455,10 +449,9 @@ function R.pieces(lay: any): {{name: string, rect: any}}
         table.insert(list, {name = "shop", rect = lay.left[1]})
         table.insert(list, {name = "index", rect = lay.left[2]})
         for i, r in h3.hotbar do table.insert(list, {name = "hot" .. i, rect = r}) end
-        for _, name in {"tellUs", "admin", "codes"} do -- (Codes / Tell us! live in Settings: off the canvas, not HUD pieces)
-            local r = lay.chips[name]
-            if r and r.x + r.w > 0 then table.insert(list, {name = name, rect = r}) end
-        end
+        table.insert(list, {name = "tellUs", rect = lay.chips.tellUs})
+        table.insert(list, {name = "admin", rect = lay.chips.admin})
+        if lay.chips.codes then table.insert(list, {name = "codes", rect = lay.chips.codes}) end
     end
     return list
 end

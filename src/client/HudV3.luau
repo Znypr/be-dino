@@ -73,12 +73,25 @@ end
 
 -- ================================================================ the timers' icon (BD-1486)
 -- The words are right-aligned in their row; the icon sits just left of where they start (TextBounds), so a short "in 40 s" keeps its icon close.
+-- BD-1486 (OWNER 2026-12-13, Ride a Dino 09): each timer sits on the counters' dark plate, as wide as its icon + words, right-aligned to the
+-- timers' box (the plate's right edge on the box's right edge).
 local function alignTimer(frame: Frame, text: TextLabel)
     local tr = lay and lay.hud3 and lay.hud3.timers
     local icon = frame:FindFirstChild("Icon") :: ImageLabel?
     if not (tr and icon) then return end
-    local words = math.min(text.TextBounds.X, tr.w - tr.icon - 6)
-    icon.Position = UDim2.fromOffset(math.max(0, math.floor(tr.w - words - 6 - tr.icon)), math.floor((tr.row - tr.icon) / 2))
+    local pad, ig = tr.pad or 4, tr.iconGap or 6
+    local words = math.min(math.ceil(text.TextBounds.X), tr.w - tr.icon - ig - 2 * pad)
+    local w = pad + tr.icon + ig + words + pad
+    local y = frame:GetAttribute("RowY")
+    frame.Position = UDim2.fromOffset(tr.x + tr.w - w, if typeof(y) == "number" then y else frame.Position.Y.Offset)
+    frame.Size = UDim2.fromOffset(w, tr.row)
+    icon.Position = UDim2.fromOffset(pad, math.floor((tr.row - tr.icon) / 2))
+    text.TextXAlignment = Enum.TextXAlignment.Left
+    text.Position, text.Size = UDim2.fromOffset(pad + tr.icon + ig, 0), UDim2.fromOffset(words + 2, tr.row)
+end
+local function plateLook(frame: Frame)
+    local plate = K.StatPlate(frame, "Plate") -- the HUD's dark see-through plate, under the icon and the words
+    plate.ZIndex, plate.Size = frame.ZIndex, UDim2.fromScale(1, 1)
 end
 
 -- ================================================================ the hub hotbar
@@ -147,12 +160,13 @@ local function build(root: GuiObject)
         b.Activated:Connect(function() rideSlot(i) end)
         table.insert(ui.slots, {button = b, holder = holder, name = name, hint = hint, key = ""})
     end
-    ui.pawHint = K.KeyHint(paw, Rules.InventoryKey, 14)
+    -- BD-1486 (OWNER 2026-12-13 "remove the q, not needed here"): no key hint on PAW (nor EGG); the Q key still opens the Dinos panel
     -- the biome / weather timers (no plate)
     ui.biome, ui.biomeText = K.Timer(root, "BiomeTimer", Icons.weather, 20)
     ui.weather, ui.weatherText = K.Timer(root, "WeatherTimer", Icons.weather, 20)
     for _, item in {{ui.biome, ui.biomeText}, {ui.weather, ui.weatherText}} do
         local frame, text = item[1] :: Frame, item[2] :: TextLabel
+        plateLook(frame)
         text:GetPropertyChangedSignal("TextBounds"):Connect(function() alignTimer(frame, text) end)
     end
 end
@@ -252,29 +266,21 @@ function M.layout(newLay: any, running: boolean)
         s.key = "" -- redraw at the new size
         drawSlot(i)
     end
-    -- BD-1486 (LEAD gate on #833: "the Q key hint covers the paw icon"): a small key badge sitting ON the tile's top-left corner (half
-    -- outside it, like a notification dot), so the paw stays whole; its letter at the text floor
-    ui.pawHint.Visible = not touch
-    local pk = ui.pawHint:FindFirstChild("Key") :: TextLabel?
-    local keySide = math.max(16, math.min(t.hotKey + 4, 20))
-    if pk then K.size(pk, keySide - 4) end
-    ui.pawHint.AnchorPoint, ui.pawHint.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(2, 2)
-    ui.pawHint.Size = UDim2.fromOffset(keySide, keySide)
     if ui.badge then
         local side = math.max(20, math.floor(lay.left[2].h * 0.42))
         ui.badge.Size = UDim2.fromOffset(side, side)
         local mark = ui.badge:FindFirstChild("Mark") :: TextLabel?
         if mark then K.size(mark, math.max(14, math.floor(side * 0.8))) end
     end
-    -- the timers: two rows, icon + words, right-aligned (BD-1486, SaE's "in 1m 59s": the words end at the box's right edge, the icon follows them)
+    -- the timers: two rows, each on a dark plate (icon + words) right-aligned to the box (BD-1486, Ride a Dino 09 "in 4m 31s")
     local tr = h3.timers
     for i, item in {{ui.biome, ui.biomeText}, {ui.weather, ui.weatherText}} do
         local frame, text = item[1] :: Frame, item[2] :: TextLabel
         place(frame, {x = tr.x, y = tr.y + (i - 1) * (tr.row + tr.gap), w = tr.w, h = tr.row})
+        frame:SetAttribute("RowY", tr.y + (i - 1) * (tr.row + tr.gap))
         local icon = frame:FindFirstChild("Icon") :: ImageLabel?
         if icon then icon.Size = UDim2.fromOffset(tr.icon, tr.icon) end
-        text.TextXAlignment = Enum.TextXAlignment.Right
-        text.Position, text.Size = UDim2.fromOffset(tr.icon + 6, 0), UDim2.fromOffset(tr.w - tr.icon - 6, tr.row)
+        text.Size = UDim2.fromOffset(tr.w - tr.icon - 6, tr.row)
         K.size(text, t.eventTimer)
         alignTimer(frame, text)
     end

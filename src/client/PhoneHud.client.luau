@@ -625,7 +625,7 @@ local function layout()
         local r = lay.left[1]
         local fh = math.min(r.face or r.h, r.h) -- BD-1486: the drawn face of a phone hub's Shop / Index
         local pad = if fh < r.h then math.floor(fh * 0.2) else L.Spec.left.pad * u
-        local room = if r.stacked then r.w - 4 else r.w - r.icon - pad * 2 - u -- (BD-1486: a phone hub's word sits under its icon)
+        local room = r.w - r.icon - pad * 2 - u
         local size = T.leftWord
         local floor = if lay.touch then L.PhoneFloor else L.MinText
         while size > floor do
@@ -647,17 +647,10 @@ local function layout()
         local fh = math.min(r.face or r.h, r.h)
         o.face.Position, o.face.Size = UDim2.fromOffset(0, math.floor((r.h - fh) / 2)), UDim2.new(1, 0, 0, fh)
         local pad = if fh < r.h then math.floor(fh * 0.2) else L.Spec.left.pad * u
+        inner(o.holder :: Frame, {x = pad, y = (fh - r.icon) / 2, w = r.icon, h = r.icon})
         local w = o.word :: TextLabel
-        if r.stacked then -- BD-1486 (LEAD gate on #833): a phone hub's narrow tile, the icon on top and its word under it (Steal an Egg 20)
-            local wordH = math.ceil(T.leftWord * 1.15)
-            inner(o.holder :: Frame, {x = (r.w - r.icon) / 2, y = 1, w = r.icon, h = r.icon})
-            inner(w, {x = 2, y = fh - wordH - 1, w = r.w - 4, h = wordH})
-            w.TextSize, w.TextXAlignment = T.leftWord, Enum.TextXAlignment.Center
-        else
-            inner(o.holder :: Frame, {x = pad, y = (fh - r.icon) / 2, w = r.icon, h = r.icon})
-            inner(w, {x = pad + r.icon + u, y = -fh * 0.05, w = r.w - r.icon - pad * 2 - u, h = fh}) -- right after the icon, a hair high (the lip)
-            w.TextSize, w.TextXAlignment = T.leftWord, Enum.TextXAlignment.Left
-        end
+        inner(w, {x = pad + r.icon + u, y = -fh * 0.05, w = r.w - r.icon - pad * 2 - u, h = fh}) -- right after the icon, a hair high (the lip)
+        w.TextSize, w.TextXAlignment = T.leftWord, Enum.TextXAlignment.Left
     end
     -- right tiles (hidden ones keep their last spot: they are not shown)
     for i, o in visibleTiles do
@@ -696,21 +689,24 @@ local function layout()
     -- counters
     local rows = {{crystalsRow, crystalsText, lay.crystals}, {eggsRow, eggsText, lay.eggs}}
     if sizeRow and lay.sizeCounter then table.insert(rows, {sizeRow, sizeText, lay.sizeCounter}) end -- the size number, EGGS' look
-    -- BD-1486 (OWNER 2026-12-13): the hub counters in Steal an Egg's look (HudV3Rules: no plate, a big italic number, the money row green)
-    local bare = lay.hud3 ~= nil and lay.hud3.bareCounters == true
+    -- BD-1486 (OWNER 2026-12-13, Ride a Dino 01 / 09): the hub counters on the run's dark plate (HudV3Rules plateCounters), one white
+    -- upright number size, the "+" right of the plate
+    local plated = lay.hud3 ~= nil and lay.hud3.plateCounters == true
     for _, c in rows do
         local row, number, r = c[1] :: Frame, c[2] :: TextLabel, c[3]
         place(row, r)
         local plateFrame = row:FindFirstChild("Plate") :: Frame?
-        if plateFrame then plateFrame.Visible, plateFrame.Size = lay.run2 == true and not bare, UDim2.fromScale(1, 1) end
-        local pad = if lay.run2 and not bare then r.pad else 0 -- BD-1473: icon and number inside the plate
+        if plateFrame then plateFrame.Visible, plateFrame.Size = lay.run2 == true or plated, UDim2.fromScale(1, 1) end
+        local pad = if lay.run2 or plated then r.pad else 0 -- BD-1473: icon and number inside the plate
         inner(row:FindFirstChild("Icon") :: Frame, {x = pad, y = (r.h - r.icon) / 2, w = r.icon, h = r.icon})
-        local textX = if bare and r.textX then r.textX else pad + r.icon + 0.8 * u -- bare: the number starts after the "+" badge
-        inner(number, {x = textX, y = 0, w = r.w - textX, h = r.h})
-        if bare then
-            number.TextSize = if number == crystalsText then T.counterMoney else T.counter
-            number.FontFace = ITALIC
-            HudV3.counterLook(number, number == crystalsText)
+        local textX = pad + r.icon + 0.8 * u
+        inner(number, {x = textX, y = 0, w = r.w - textX - pad, h = r.h})
+        if plated then
+            number.TextSize = T.counter
+            number.FontFace = UPRIGHT
+            HudV3.counterLook(number, false)
+            local shine = number:FindFirstChildOfClass("UIGradient")
+            if shine then shine.Enabled = false end
         else
             -- v8: the crystal value never looks lighter than EGGS (BD-1473 run rows: one size, like Ride a Dino's stack)
             number.TextSize = if number == crystalsText and not lay.run2 then math.floor(T.counter * 1.24 + 0.5) else T.counter
@@ -724,7 +720,7 @@ local function layout()
             end
         end
         local line = number:FindFirstChildOfClass("UIStroke")
-        if line then line.Thickness = if bare then math.max(2, math.floor(number.TextSize * 0.12 + 0.5)) else math.max(3, math.floor(0.62 * u + 0.5)) end -- 4.5 px at 720 p
+        if line then line.Thickness = if plated then math.max(2, math.floor(number.TextSize * 0.1 + 0.5)) else math.max(3, math.floor(0.62 * u + 0.5)) end -- 4.5 px at 720 p
     end
     -- potion timers: rows from the bottom up, the words right-aligned against the icon
     place(timers, lay.timers)
@@ -761,7 +757,6 @@ local function layout()
         gui:SetAttribute(name, Rect.new(r.x, r.y, r.x + r.w, r.y + r.h))
     end
     -- GiftsPanel's Codes button: in the chip row when it fits, else nil (GiftsPanel then keeps its CodesButtonSpot rule)
-    gui:SetAttribute("HudChipsInSettings", lay.hud3 ~= nil and lay.hud3.chipsInSettings == true or nil) -- BD-1486: Codes / Tell us! are Settings rows
     local codes = lay.chips.codes
     gui:SetAttribute("PhoneHudCodesSpot", if codes then Rect.new(codes.x, codes.y, codes.x + codes.w, codes.y + codes.h) else nil)
     for _, item in L.persistent(lay) do

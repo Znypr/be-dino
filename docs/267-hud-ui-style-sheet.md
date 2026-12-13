@@ -1,5 +1,7 @@
 # 267 HUD and menu style sheet: measured from Steal an Egg and Ride a Dino (BD-1480)
 
+**OWNER 2026-12-13 (HUD reference = Ride a Dino):** "use the other game for hud reference not steal an egg" (pointing at the SaE counters). From then on the HUD reference is **Ride a Dino** (frames 01 and 09 of the owner's local `ride-a-dino` set and its sheet); it replaces Steal an Egg 20 in every side-by-side and in the HUD notes below. The layout stays ("keep this hud, also for mobile"); the HUD pieces take RaD's look: counters on small dark rounded plates (icon + white number) with a green square "+" right of the plate, the timers on the same plates, Shop / Index short wide buttons, the hotbar's dark slots right after the counters (desktop). SaE notes below are kept as history for the panels (s2-s8), not for the HUD.
+
 **OWNER 2026-12-11** (with crops of the Steal an Egg "Sell Pets" panel, the "in 2m 39s" timer and the egg/paw/rift button column): "our hud / ui elements should be closer to these references. disect deeply things like background, padding, outline, font, opacity, edges, shading, colors, etc."
 
 This page is the **rule** for every HUD piece and menu panel behind `RunHudV3Enabled` / `HudV3InventoryEnabled` (and every new one). Every number below was **measured** from the owner's crops (pixel scans; the reference frames are third-party and stay local only, `be-dino-reference-shots/steal-an-egg/20-24`, `ride-a-dino/01`, never committed). Sizes are given as a share of the measured element, so they scale to our canvases. Art: the **shapes are our own 9-slice kit pieces** ([230](230-toybox-ui-kit.md), [72](72-ui-copy-and-asset-standards.md)), with these colours and proportions. No logos, icons or names copied.
@@ -120,28 +122,28 @@ Owner 2026-12-13 about the phone HUD (Music + gear top-middle, a floating Codes 
 **Offline twin (CI).** `python tools/verify_hud_layout.py --offline --runner <luau> --baseline tools/hud_layout_baseline.json` checks R1-R6 on HudV3Rules' own rects (phone 667 and desktop 1280, hub and run). The baseline holds the failures of the HUD on 2026-12-13; any NEW failure fails CI. A UI fix that clears a failure removes its line from the baseline. The twin only knows the pieces HudV3Rules places (not Codes from GiftsPanel, the goal pill, banners or real visibility), so the live run stays required.
 
 ## 12. HUD element purposes
-One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces may show without their trigger; a CONTEXTUAL piece shows only while its trigger is on (`--context <word>`); anything else lives in a menu, not on the HUD. Owner 2026-12-13 about Codes: "does a player need to see codes the entire time?" No: Codes and Tell us! are rows in Settings (LEAD gate on #833, BD-1486).
+One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces may show without their trigger; a CONTEXTUAL piece shows only while its trigger is on (`--context <word>`); anything else lives in a menu, not on the HUD. Owner 2026-12-13 ("keep this hud, also for mobile", on the 1280 hub picture of #833): the phone has the desktop's layout scaled down, only shrunk for 44 px taps; Codes and Tell us! stay as small top-right chips on both sizes (the LEAD's "move them into Settings" ask was dropped). Owner 2026-12-13 on the PAW button: "remove the q, not needed here": no key hint on EGG or PAW (the Q key still works).
 
 | Role | Purpose | Shown |
 |---|---|---|
-| `shop` | open the shop (the main spend loop) | ALWAYS ON (the hub; a phone: the icon over its word, the 44 px tap minimum) |
-| `index` | open the Dinos / Index menu (collection, the red "!" for new finds) | ALWAYS ON (the hub) |
-| `music` | Music on / off (Steal an Egg's "Slow Mode" switch) | ALWAYS ON (the hub; a phone too short for the row: the Music row in Settings, BD-1391) |
-| `gear` | open Settings (sound, look, controls, Codes, Tell us!, help) | ALWAYS ON |
-| `stat` | size and crystals, the two numbers a player chases | ALWAYS ON (bottom-left) |
-| `plus` | the "+" badge on its counter: buy more of it | ALWAYS ON (with its counter) |
-| `egg` | open the eggs to hatch | ALWAYS ON (the right column) |
-| `paw` | open your dinos (Q on a desktop, a key badge on the tile's corner) | ALWAYS ON (the right column) |
-| `hotbar` | ride one of your top five dinos (1-5) | ALWAYS ON (the hub, bottom centre) |
-| `timers` | the biome / weather change countdown | ALWAYS ON (bottom right, above the jump button on a phone) |
+| `shop` | open the shop (the main spend loop) | ALWAYS ON (the hub, left edge at mid-height; RaD's short wide button, icon + word) |
+| `index` | open the Dinos / Index menu (collection, the red "!" for new finds) | ALWAYS ON (the hub, under Shop) |
+| `music` | Music on / off (a small switch under Index) | ALWAYS ON (the hub; a phone too short for the row: the Music row in Settings, BD-1391) |
+| `gear` | open Settings (sound, look, controls, help) | ALWAYS ON (under Music; a short phone: on top of EGG / PAW) |
+| `stat` | size and crystals, the two numbers a player chases | ALWAYS ON (bottom-left, each on a dark plate, Ride a Dino) |
+| `plus` | the green square "+" right of its plate: get more of it | ALWAYS ON (with its counter) |
+| `egg` | open the eggs to hatch | ALWAYS ON (the right column; no key hint) |
+| `paw` | open your dinos (Q on a desktop, no hint drawn) | ALWAYS ON (the right column; no key hint) |
+| `hotbar` | ride one of your top five dinos (1-5) | ALWAYS ON (the hub, bottom; a desktop: right after the counters) |
+| `timers` | the biome / weather change countdown | ALWAYS ON (bottom right on dark plates like the counters, above the jump button on a phone) |
 | `goalPill` | the next goal and its reward | CONTEXTUAL: goal (an active goal) |
 | `banner` | an event announcement | CONTEXTUAL: event |
 | `potions` | the running potion timers | CONTEXTUAL: potion (a potion is running) |
 | `home` | end the run and go home | CONTEXTUAL: run |
 | `fusion` | the fusion station's open button | CONTEXTUAL: fusion (near the station) |
-| `testChip` | "Test game: not saved", so a playtester knows progress is not kept | ALWAYS ON (test builds only; one fixed spot top-left, right of Shop only on a phone too short to fit it above) |
-| `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, right of the test chip) |
-| `codes` | redeem a code, the group chest | a row in Settings > Controls ("More: CODES"), not on the HUD |
-| `tellUs` | send playtest feedback | a row in Settings > Controls ("More: TELL US!"), not on the HUD; shows once the first run ended |
+| `testChip` | "Test game: not saved", so a playtester knows progress is not kept | ALWAYS ON (test builds only; top-left on both sizes, right after Shop only on Studio's 297 px phone canvas, where Shop must start at the top) |
+| `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, the far end of the top-right chip row) |
+| `codes` | redeem a code, the group chest | ALWAYS ON (the hub, a small chip in the top-right corner; owner 2026-12-13 keeps it) |
+| `tellUs` | send playtest feedback | ALWAYS ON (the hub once the first run ended, a small chip left of Codes) |
 
 `python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 16 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.
