@@ -14,6 +14,7 @@ local ColourBonus=require(ReplicatedStorage.Shared.ColourBonus)
 local GeneBoost=require(ReplicatedStorage.Shared.GeneBoost)
 local Service={}
 local PrivateState = require(script.Parent.PrivateState)
+local TestHook = require(script.Parent.MutationTestHook) -- BD-1510: look() is nil unless Studio + ArtTestHarnessEnabled
 -- BD-172: colour growth bonus from the SERVER-held equipped genes (never client data); decoded once per distinct string.
 local colourCache={json="",percent=0,multiplier=1}
 local function colourGrowth(genesJson:any): (number,number)
@@ -232,7 +233,8 @@ function Service.start(repository)
                     growth*=if GameConfig.GeneBoostEnabled==true then boostGrowth else colourMultiplier -- BD-172: applied after the GrowthCap, so it is always an extra <= +10% on gained growth
                     if GameConfig.GeneBoostEnabled==true then c:SetAttribute("GeneBoostPoints",boostPoints) end
                     c:SetAttribute("ColourGrowthPercent",colourPercent) PrivateState.set(player, "ColourGrowthPercent",colourPercent)
-                    c:SetAttribute("EventMutationId",if mutation then mutation.id else "")
+                    local testLook=TestHook.look() -- BD-1510: Studio-only QA look (nil outside Studio + ArtTestHarnessEnabled); look only, the multipliers above keep the real mutation
+                    c:SetAttribute("EventMutationId",if testLook and testLook.mutationId then testLook.mutationId elseif mutation then mutation.id else "")
                     c:SetAttribute("GrowthMultiplier",growth) c:SetAttribute("WeatherLootMultiplier",loot)
                     PrivateState.set(player, "GrowthMultiplier",growth) PrivateState.set(player, "SpeedMultiplier",speed) PrivateState.set(player, "LootMultiplier",loot)
                     local h=c:FindFirstChildOfClass("Humanoid")
@@ -244,7 +246,7 @@ function Service.start(repository)
                     end
                     c:SetAttribute("EquippedAuraId",p.equippedAura)
                     c:SetAttribute("EquippedTrailId",p.equippedTrail or "")
-                    c:SetAttribute("ShinyDinosaur",player:GetAttribute("EquippedShiny")==true)
+                    c:SetAttribute("ShinyDinosaur",(testLook~=nil and testLook.shiny==true) or player:GetAttribute("EquippedShiny")==true) -- BD-1510: a forced Shiny adds, never clears
                     c:SetAttribute("GenesJson",player:GetAttribute("EquippedGenesJson") or "null")
                 end
             end

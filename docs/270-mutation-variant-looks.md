@@ -156,3 +156,33 @@ Each sheet also has a `-phone.png` copy (a dino about 60 px tall) and a `-row-do
 - Studio and phone check.
 - Species other than Compy.
 - Gradient palettes (Aurora, Void) use the round-1 gradient for the body colour; the marks follow it.
+
+## 8. QA test hook (BD-1510)
+A Studio-only way to show any mutation on the player's dino and on wild spawns, for the owner's context pictures. Look only: nothing is saved.
+
+**Gate (both needed):**
+- `RunService:IsStudio()`, read on the server.
+- `Config.ArtTestHarnessEnabled = true`. It ships `false` and every release profile pins it off (`release_profiles.py` COMMON_RULES). Flip it only in your local test place, never commit it.
+
+**Steps for QA:**
+1. Local build with the switch on: set `ArtTestHarnessEnabled = true` in `src/shared/Config.luau` in your worktree (do not commit), `python tools/build.py`, open the place in your own Studio (never Place1). Or edit the Config ModuleScript in the opened test place before Play.
+2. Press Play. The Output shows "BD-1510 mutation test hook is ON".
+3. On the server (Command Bar in the Server view, or `workspace:SetAttribute` from the MCP), set the attributes:
+
+| Attribute (on `workspace`) | Value | Effect |
+|---|---|---|
+| `BeDinoTest_Mutation` | an `EventMutations` id: `dewdrop`, `charged`, `frost`, `seismic`, `ember`, `aurora`, `bloodmoon` | The player's dino shows that mutation: body bake, ring and FX. Full rebuild at once |
+| `BeDinoTest_Stage` | `gold`, `emerald` or `diamond` | The player's dino shows that stage |
+| `BeDinoTest_Shiny` | `true` | Adds the Shiny glints |
+| `BeDinoTest_WildMutation` | a mutation id | Every NEW wild spawn has that mutation (needs `WildCatchTraitsEnabled`, on in the playtest profile) |
+| `BeDinoTest_WildStage` | `gold`, `emerald` or `diamond` | Every new wild spawn has that stage |
+| `BeDinoTest_WildShiny` | `true` | Every new wild spawn is Shiny |
+
+4. Clear an attribute (`nil`) to get the real look back. Wild dinos already spawned keep their look until they leave.
+
+**Rules it keeps:**
+- Mutations stack (docs/115, 2026-12-13): the forced mutation is a layer on top. Genes, pattern, Shiny and stage are never cleared.
+- No save: the hook never touches the profile, DataStore or player attributes. Growth and speed bonuses keep the real mutation. A forced wild dino that you catch keeps its real rolled traits.
+- Known limit: a plain dino with no genes (the starter Compy) gets the ring and FX but no body bake. The low-poly tint needs genes. For body pictures, equip a hatched or caught copy.
+- Known limit: a Gold, Emerald or Diamond body gets no mutation body tint today (`LowPolyTexture`: fused tiers never take a mutation tint). The hook shows what the game draws; it does not change that rule.
+- Proof: `python tools/verify_mutation_test_hook.py --runner <luau>` (gate, no-save, wiring, 11 mutants).
