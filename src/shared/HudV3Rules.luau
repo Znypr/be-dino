@@ -553,13 +553,14 @@ function R.panelRoom(lay: any): any?
     local chipsLeft = math.huge
     for _, r in {lay.chips.codes, lay.chips.tellUs, lay.testChip} do if r and r.w > 0 and r.y < 2 * gap + 50 then chipsLeft = math.min(chipsLeft, r.x) end end
     if lay.touch and h3.chipBottom and chipsLeft < right then
-        local under = fitRoom(rect(left, h3.chipBottom + gap, math.max(0, right - left), math.max(0, lay.H - 2 * gap - h3.chipBottom)), keep, minH, gap)
-        if under and under.h >= minH and under.w >= 330 then return under end -- (330 = R.panel's touch width floor)
+        local low = R.PanelMinH.under -- a header and one card row
+        local under = fitRoom(rect(left, h3.chipBottom + gap, math.max(0, right - left), math.max(0, lay.H - 2 * gap - h3.chipBottom)), keep, low, gap)
+        if under and under.h >= low and under.w >= 330 then return under end -- (330 = R.panel's touch width floor)
     end
     local box = rect(left, top, math.max(0, right - left), math.max(0, lay.H - gap - top))
     return fitRoom(box, keep, minH, gap)
 end
-R.PanelMinH = {touch = 200, desktop = 240}
+R.PanelMinH = {touch = 200, desktop = 240, under = 190}
 
 -- Which adopted right tiles show (Bootstrap still hides Eggs in a run): hub = EGG + PAW, a run = Home + Potions + the gear (HUD v2's run
 -- column). Fusion lives in the Index, Potions in the Shop; in the hub Settings is the small gear after the Music switch.
@@ -817,6 +818,7 @@ function R.panel(W: number, H: number, touch: boolean, room: any?): any
     out.sizeButton = rect(pad, y + sbGap, sortW, sbH)
     if out.sizeButton.y + sbH > ph - pad then -- a short phone: ONE sort button that cycles Rarity / Size / Newest, then the Size filter
         out.sortCycle = true
+        sbGap = math.max(3, math.min(sbGap, math.floor((ph - pad - by - out.sortLabel.h - 2 * sbH) / 3))) -- BD-1486: a panel under the chips
         out.sort = {rect(pad, by + out.sortLabel.h + sbGap, sortW, sbH)}
         out.sizeButton = rect(pad, out.sort[1].y + sbH + 2 * sbGap, sortW, sbH)
     end

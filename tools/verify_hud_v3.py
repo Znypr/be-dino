@@ -30,7 +30,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 # (W, H, inset, touch): the BeDinoUI canvas in Studio (58 px top bar) for the three asked sizes, then real phones (36 px top bar), a big desktop
 CANVASES = [(1280, 662, 58, False), (848, 365, 58, False), (667, 297, 58, True),
-            (667, 339, 36, True), (873, 357, 36, True), (1029, 444, 36, True), (1920, 1022, 58, False)]
+            (667, 319, 58, True), (667, 339, 36, True), (873, 357, 36, True), (1029, 444, 36, True), (1920, 1022, 58, False)]
 
 
 def read(path):
@@ -145,7 +145,7 @@ for _, c in Canvases do
                     -- BD-1486 (b): the Dinos panel leaves the stat rows, the hotbar and the timers in sight (Ride a Dino 01)
                     local room = R.panelRoom(lay)
                     check(room ~= nil, tag .. ": a hub has a panel room")
-                    if touch and H >= 330 and room then check(room.y >= h3.chipBottom, tag .. ": the Dinos panel starts under the chip row (its X on Tell us!)") end
+                    if touch and H >= 300 and room then check(room.y >= h3.chipBottom, tag .. ": the Dinos panel starts under the chip row (its X on Tell us!)") end
                     local PR = R.panel(W, H, touch, room)
                     for _, pr in R.panelProblems(PR, W, H) do check(false, tag .. ": the panel in its room: " .. pr) end
                     local covers = {PR.panel, PR.tabs[1], PR.tabs[2]}
@@ -353,7 +353,7 @@ MUTANTS = {
     'pill left of the egg column': ('h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)', 'h3.tasksRoom = rect(left, top, math.max(0, colLeft - left), TS.h)'),
     'codes not in the corner': ('        chipAt(lay.chips.codes, CS.codes)\n        chipAt(lay.chips.tellUs, CS.tellUs)\n', '        chipAt(lay.chips.tellUs, CS.tellUs)\n        chipAt(lay.chips.codes, CS.codes)\n'),
     'test chip mid-screen': ('if touch then chipAt(chip, chip.w) else', 'if touch then chip.x, chip.y = W / 2 - chip.w, H / 2 else'),
-    'panel over the chip row': ('        if under and under.h >= minH and under.w >= 330 then return under end', ''),
+    'panel over the chip row': ('        if under and under.h >= low and under.w >= 330 then return under end', ''),
     'test chip after admin (a hole)': ('        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end\n        chipAt(lay.chips.admin, CS.admin)\n',
                                        '        chipAt(lay.chips.admin, CS.admin)\n        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end\n'),
     'desktop test chip mid-top': ('else chip.x, chip.y = m, top0 end', 'else chip.x, chip.y = W / 2, top0 end'),
