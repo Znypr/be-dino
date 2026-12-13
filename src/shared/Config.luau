@@ -494,6 +494,14 @@ return table.freeze({
     -- BiomeRotationEnabled); a weather event doubles the Rare-and-up spawn weights. Shared/WildCatchRules, tools/verify_wild_traits.py.
     -- false = exactly slice 3. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     WildCatchTraitsEnabled = false,
+    -- BD-1476 (docs/261 slice 5c; needs WildCatchEquipSizeEnabled + WildCatchTraitsEnabled): true = an equipped caught copy plays its
+    -- own event mutation's EXISTING perk (ProgressionConfig.EventMutations, e.g. Ember growth x1.18 / speed x1.04; same caps, no new
+    -- numbers). The equip remote takes an optional instance id next to the size word; the server keeps it only for a caught plain copy
+    -- of that species with that word (WildCatchRules.ownsCaughtInstance) in the additive profile field equippedWildInstance, re-checks it
+    -- in syncAttributes, and any other equip clears it. Shiny / Gold / Emerald / Diamond stay look-only (no perk); caught genes stay
+    -- cosmetic. false = exactly slice 5a (the id is refused on the remote and ignored if stored). Pinned off in the default profile,
+    -- ON in the playtest profile (docs/157). Free, no Robux. tools/verify_wild_perks.py.
+    WildCatchMutationPerksEnabled = false,
     -- BD-1477 (docs/261 slice 6; needs WildCatchEnabled): true = Run Complete says "You kept 4 dinos!" with the kept names fitted to
     -- the panel (>= 14 px), the tutorial goals start with "Catch a dino" and "Bring 3 dinos home" (ObjectiveConfig, PROVISIONAL 10 / 20
     -- crystals), and the boards "Best catch today" (highest caught number banked today) and "Rare catches" (Rare-and-up dinos banked)
