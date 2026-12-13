@@ -217,6 +217,33 @@ function R.lineFromPayload(data: any): string?
     return line
 end
 
+-- Owner 2026-12-13 ("too much of the same color... legendary would be gold"): the chat line is not one flat colour. The rarity
+-- word wears its rarity colour (UITheme.RarityColors: Legendary gold, Mythic red; Secret pink, PROVISIONAL), a Mythic colour word
+-- wears that colour, the species is white, the rest a soft grey so the coloured words stand out. Built only from checked fields.
+R.ChatColours = {
+    legendary = "#FFD22B", mythic = "#F73930", secret = "#FF5EC8", -- PROVISIONAL secret
+    Red = "#FF6A5C", Black = "#A59BC8", -- Mythic colour words; Black in a light violet-grey so it reads on the dark chat
+    species = "#FFFFFF", rest = "#D9DCE4", name = "#FFFFFF",
+}
+local function paint(hex: string, text: string): string
+    return '<font color="' .. hex .. '">' .. text .. "</font>"
+end
+local function richTitle(rarity: string, colour: any, species: string): string
+    local cc = R.ChatColours
+    local out = paint(cc[rarity] or cc.rest, R.Names[rarity] or "Rare")
+    if rarity == "mythic" and typeof(colour) == "string" and cc[colour] then out ..= " " .. paint(cc[colour], colour) end
+    return out .. " " .. paint(cc.species, species)
+end
+-- The same line as lineFromPayload, as rich text. nil whenever lineFromPayload is nil; plain-text length rules stay there.
+function R.richLineFromPayload(data: any): string?
+    if R.lineFromPayload(data) == nil then return nil end
+    local cc = R.ChatColours
+    local t = richTitle(data.rarity, data.colour, data.species)
+    if data.kind == "spawn" then return t .. paint(cc.rest, " has spawned!") end
+    if data.kind == "gone" then return paint(cc.rest, "The ") .. t .. paint(cc.rest, " ran away!") end
+    return paint(cc.name, data.name) .. paint(cc.rest, " caught the ") .. t .. paint(cc.rest, "!")
+end
+
 -- ---------------------------------------------------------------- the first 30 seconds (gap 8)
 function R.starterCount(u: any): number
     return if finite(u) and (u :: number) >= 0.5 then C.StarterMax else C.StarterMin

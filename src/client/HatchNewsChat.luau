@@ -31,12 +31,15 @@ end
 function Chat.postSpawn(data: any)
     local line = require(Shared:WaitForChild("WildRareRules")).lineFromPayload(data)
     if line == nil then return end
+    local Rules = require(Shared:WaitForChild("WildRareRules"))
+    -- owner 2026-12-13: rarity word in its rarity colour, not one flat gold line (WildRareRules.richLineFromPayload)
+    local rich = Rules.richLineFromPayload(data) or string.format('<font color="%s">%s</font>', Chat.Color, line)
     pcall(function()
         if TextChatService.ChatVersion ~= Enum.ChatVersion.TextChatService then return end
         local channels = TextChatService:FindFirstChild("TextChannels")
         local general = if channels then channels:FindFirstChild("RBXGeneral") else nil
         if general and general:IsA("TextChannel") then
-            general:DisplaySystemMessage(string.format('<font color="%s">%s</font>', Chat.Color, line))
+            general:DisplaySystemMessage(rich)
         end
     end)
 end
