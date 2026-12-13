@@ -516,6 +516,12 @@ return table.freeze({
     -- Client presentation only (WildTagClient); same show rules as today. false = exactly today's tag. Pinned off in the default profile,
     -- ON in the playtest profile (docs/157). Free, no Robux.
     WildTagsV2Enabled = false,
+    -- BD-1523 spawn lesson (OWNER 2026-12-13 "add like some tiny compies, or big ones next to spawn, so the player learns fast the concept of
+    -- not big enough, or big enough to eat, 2 options and choosing the better one"; needs WildCatchEnabled + WildRareSpawnsEnabled): true = a
+    -- brand-new save's starter herd is Tiny, Small and Big Compy within 25 studs (green, green = the better catch, red = too big;
+    -- WildRareRules.starterPlan) instead of 2-3 Small tier-1 dinos. Server spawn choice only, no save change. false = exactly today's herd.
+    -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildSpawnLessonEnabled = false,
     -- BD-1473 run HUD v2 (OWNER 2026-12-11 rejected the BD-1467 card HUD and asked to copy the layout of the top dino/egg games; needs
     -- PhoneHudZonesEnabled): true = in a run a stat stack (size number from WildCatchRules.playerNumber with a "+N" pop, crystals, eggs
     -- only while carried) on dark see-through plates bottom-left (top-left on a phone), a 5-slot catch hotbar bottom centre (portrait,
