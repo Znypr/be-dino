@@ -71,7 +71,8 @@ local function ownedDinos(profile: any): {[string]: any}
     return out
 end
 
--- The pens of a profile now: ids (stored, cleaned), the dino in each (nil when it is gone), the rate and the best ids it should hold.
+-- The pens of a profile now: ids (stored, cleaned), the dino in each (nil when it is gone), the rate and the ids it should hold (`best`:
+-- BD-1431 PenRules.fill = the player's picks first, then the best earners not taken out; no picks / nothing out = PenRules.best exactly).
 local function penState(profile: any)
     local R = rules()
     local owned = ownedDinos(profile)
@@ -81,14 +82,31 @@ local function penState(profile: any)
     local candidates = {}
     for id, d in owned do table.insert(candidates, {id = id, income = R.income(d)}) end
     local spots = R.spots(profile.penSpots)
-    local best = R.best(candidates, spots)
+    local picks, out = R.storedIds(profile.penPicks), R.storedIds(profile.penOut, R.MaxPenOut)
+    local best = R.fill(candidates, spots, picks, out)
     local bestDinos = {}
     for i, id in best do bestDinos[i] = owned[id] end
     local live = {}
     for _, d in dinos do if d then table.insert(live, d) end end
     local ownedCount = 0
     for _ in owned do ownedCount += 1 end
-    return {ids = ids, dinos = dinos, rate = R.rate(live), best = best, bestDinos = bestDinos, bestRate = R.rate(bestDinos), full = ownedCount > spots, spots = spots}
+    return {ids = ids, dinos = dinos, rate = R.rate(live), best = best, bestDinos = bestDinos, bestRate = R.rate(bestDinos), full = ownedCount > spots, spots = spots,
+        owned = owned, picks = picks, out = out}
+end
+
+-- BD-1431: a pen write drops stale ids (gone dinos) from the player's lists; a list that was never stored stays nil (lazy, additive).
+local function dropStale(profile: any, s: any)
+    local R = rules()
+    if profile.penPicks ~= nil then profile.penPicks = R.keepOwned(s.picks, s.owned) end
+    if profile.penOut ~= nil then profile.penOut = R.keepOwned(s.out, s.owned) end
+end
+
+-- PenRules.rebase, plus BD-1431: a pen emptied by the player (new rate 0) would strand the grown heap (nothing earns it back), so it is nil
+-- (the caller pays the heap first or keeps the old pens) while something whole has grown.
+local function keepHeap(claimAt: number, now: number, oldRate: number, newRate: number): number?
+    local R = rules()
+    if newRate <= 0 and R.earned(oldRate, R.elapsed(claimAt, now)) > 0 then return nil end
+    return R.rebase(claimAt, now, oldRate, newRate)
 end
 
 -- What the plot shows, from the cached profile (no store request): {ids, dinos, rate, claimAt, heap, perPen}; nil while off or not loaded.
@@ -144,8 +162,9 @@ local function penTransaction(player: Player, collect: boolean): (boolean, strin
                 end
                 if nextClaim ~= claimAt then claimAt, changed = nextClaim, true end
             end
-            if not R.sameIds(s.ids, s.best) and #s.best > 0 then
-                local rebased = R.rebase(claimAt, now, s.rate, s.bestRate)
+            -- BD-1431: an empty fill is real only when the player chose (every dino taken out); old saves keep the slice 1 rule
+            if not R.sameIds(s.ids, s.best) and (#s.best > 0 or profile.penPicks ~= nil or profile.penOut ~= nil) then
+                local rebased = keepHeap(claimAt, now, s.rate, s.bestRate)
                 if rebased ~= nil then -- nil: the heap would not fit at the new rate; the old pens stay until a collect empties it
                     claimAt = rebased
                     profile.pens = table.clone(s.best)
@@ -162,6 +181,7 @@ local function penTransaction(player: Player, collect: boolean): (boolean, strin
                 changed = true
             end
             if not changed then return nil end
+            dropStale(profile, s)
             profile.penClaimAt = claimAt
             status = "applied"
             profile.revision += 1
@@ -220,7 +240,7 @@ function ProfileRepository.buyPenSpot(player: Player, spot: number): (boolean, s
             local claimAt = if type(profile.penClaimAt) == "number" and profile.penClaimAt == profile.penClaimAt then profile.penClaimAt else now
             local after = penState(profile)
             if not R.sameIds(before.ids, after.best) and #after.best > 0 then
-                local rebased = R.rebase(claimAt, now, before.rate, after.bestRate)
+                local rebased = keepHeap(claimAt, now, before.rate, after.bestRate)
                 if rebased ~= nil then claimAt = rebased profile.pens = table.clone(after.best) end
             end
             profile.penClaimAt = claimAt
@@ -246,6 +266,97 @@ function ProfileRepository.buyPenSpot(player: Player, spot: number): (boolean, s
     return true, "bought"
 end
 
+-- BD-1431 (docs/266 s8 slice 2, LEAD 2026-12-13): the player puts a dino in the pen (inPen = true) or takes it out (false), in ONE lease-checked
+-- transaction on the STORED profile. Put in: the id must be an owned dino ("not_owned"); it leaves penOut and joins penPicks; when every spot
+-- is already a pick: "pen_full" (PenRules.PenFullText, never a silent swap). Take out: it leaves penPicks and joins penOut (newest last; over
+-- MaxPenOut the OLDEST is dropped, never an error); the spot refills with the next best not taken out; the last dino may go (0 / min).
+-- Both refill the pens with PenRules.fill keeping the grown heap (PenRules.rebase; a heap that cannot be kept, e.g. an emptied pen, is paid
+-- to the crystal counter first in the same transaction, so nothing is lost or paid twice). A replay, a double press or a second server
+-- reads the stored lists and changes nothing twice ("unchanged", no write). Returns ok, status: "applied", "unchanged", or false with
+-- "not_owned", "pen_full", "bad_request", "rate_limited", "disabled", "profile_not_loaded", "invalid_profile", "lease_lost", "save_failed".
+function ProfileRepository.setPenDino(player: Player, id: any, inPen: any): (boolean, string)
+    if Config.CrystalPensEnabled ~= true then return false, "disabled" end
+    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded" end
+    if type(id) ~= "string" or #id < 1 or #id > 120 or type(inPen) ~= "boolean" then return false, "bad_request" end
+    if not shared.admit(player, "penPick") then return false, "rate_limited" end -- a player press: the routine write budget (docs/151 s3)
+    local R = rules()
+    local now = os.time()
+    local status, leaseLost = "save_failed", false
+    local ok, updated = retry("penPick", function()
+        return store:UpdateAsync(keyFor(player), function(profile)
+            status, leaseLost = "save_failed", false
+            if not isValidProfile(profile) then status = "invalid_profile" return nil end
+            if not ownSession(profile) then leaseLost = true return nil end
+            local before = penState(profile)
+            if before.owned[id] == nil then status = "not_owned" return nil end
+            local picks, out = R.keepOwned(before.picks, before.owned), R.keepOwned(before.out, before.owned)
+            local picked, wasOut = table.find(picks, id), table.find(out, id)
+            if inPen then
+                if picked then status = "unchanged" return nil end
+                if #picks >= before.spots then status = "pen_full" return nil end
+                if wasOut then table.remove(out, wasOut) end
+                table.insert(picks, id)
+            else
+                if not picked and wasOut then status = "unchanged" return nil end
+                if picked then table.remove(picks, picked) end
+                table.insert(out, id)
+                while #out > R.MaxPenOut do table.remove(out, 1) end -- LEAD 2026-12-13: the oldest drops out of the list (auto-fillable again)
+            end
+            profile.penPicks, profile.penOut = picks, out
+            local after = penState(profile)
+            local claimAt = if type(profile.penClaimAt) == "number" and profile.penClaimAt == profile.penClaimAt then profile.penClaimAt else now
+            if not R.sameIds(before.ids, after.best) then
+                local rebased = keepHeap(claimAt, now, before.rate, after.bestRate)
+                if rebased == nil then
+                    -- the heap cannot ride on the new pens: pay it now (exactly once: the clock moves in this same write), then the new pens
+                    local paid, nextClaim = R.collect(claimAt, now, before.rate)
+                    if paid > 0 then
+                        local progress = shared.ProgressionRules.upgrade(profile)
+                        progress.crystals = math.min(shared.ProgressionConfig.MaxCrystals, progress.crystals + paid)
+                    end
+                    rebased = keepHeap(nextClaim, now, before.rate, after.bestRate) or now
+                end
+                claimAt = rebased :: number
+                profile.pens = table.clone(after.best)
+            end
+            profile.penClaimAt = claimAt
+            status = "applied"
+            profile.revision += 1
+            profile.session.expiresAt = now + Config.ProfileLeaseSeconds
+            return profile
+        end)
+    end)
+    if leaseLost then handleLeaseLost(player) return false, "lease_lost" end
+    if status ~= "applied" then
+        if not ok and status == "save_failed" then player:SetAttribute("ProfileState", "SaveFailed") end
+        return status == "unchanged", status
+    end
+    if not ok then
+        player:SetAttribute("ProfileState", "SaveFailed")
+        return false, "save_failed"
+    end
+    if updated ~= nil then
+        adopt(player, updated)
+        if profiles[player] then syncAttributes(player, profiles[player]) end
+    end
+    return true, "applied"
+end
+
+-- BD-1431 (docs/266 s8 slice 2): what My Dinos shows per dino, from the cached profile (no store request): inPen[id] = true for a dino in the
+-- stored pens, income[id] = its PenRules.income per minute. nil while off or not loaded.
+function ProfileRepository.penRows(player: Player): any?
+    if Config.CrystalPensEnabled ~= true then return nil end
+    if not ProfileRepository.isLoaded(player) then return nil end
+    local profile = profiles[player]
+    if not profile then return nil end
+    local R = rules()
+    local s = penState(profile)
+    local inPen, income = {}, {}
+    for _, penId in s.ids do if s.owned[penId] ~= nil then inPen[penId] = true end end
+    for dinoId, d in s.owned do income[dinoId] = R.income(d) end
+    return {inPen = inPen, income = income}
+end
+
 -- Returns ok, status, gift (the one-time starter gift paid in this transaction, docs/266 s6.1 A).
 function ProfileRepository.refreshPens(player: Player): (boolean, string, number)
     if Config.CrystalPensEnabled ~= true then return false, "disabled", 0 end
@@ -261,6 +372,6 @@ function ProfileRepository.pensStale(player: Player): boolean
     if type(profile.penClaimAt) ~= "number" then return true end
     if profile.penStarterPaid ~= true and #penState(profile).best > 0 then return true end -- docs/266 s6.1 A: the first dino brings the gift
     local s = penState(profile)
-    return #s.best > 0 and not rules().sameIds(s.ids, s.best)
+    return (#s.best > 0 or profile.penPicks ~= nil or profile.penOut ~= nil) and not rules().sameIds(s.ids, s.best) -- BD-1431: as penTransaction
 end
 end

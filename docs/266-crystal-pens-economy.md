@@ -137,6 +137,17 @@ Measured in Studio on the playtest build (docs/evidence/2026-12-11-pens-on): a b
     heap is kept across a change; mutants for each; `verify_rollback` / `verify_profile_golden` for the two additive fields.
   - **Open for the lead:** (a) `pen_full` refuses rather than swapping out the weakest pick (kids may expect a swap; refusing is safer and
     one line of UI); (b) 200 cap for `penOut` (enough for any real collection; oldest dropped = that dino may auto-fill again).
+  - **LEAD 2026-12-13 ([docs/115](115-decisions-log.md)):** (a) refuse with `pen_full`, kid line "Pen is full! Take one out first."
+    (`PenRules.PenFullText`), never a swap; (b) cap 200, the oldest drops, never an error.
+  - **Built (BD-1431, server side, 2026-12-13):** `PenRules.fill` / `keepOwned` / `MaxPenOut` / `PenFullText`; `ProfilePens.penState` uses
+    `fill`, so `penTransaction` and `buyPenSpot` keep the player's choices; `ProfileRepository.setPenDino(player, id, inPen)` (admit
+    `penPick`, one lease-checked UpdateAsync, `pen_full`, `not_owned`, replay = `unchanged` with no write); the RemoteFunction `SetPenDino(id,
+    inPen)` in `PenService` (shape check first, answers `{ok, status, text}`, refreshes the owner's pen at once); `listDinosaurs` rows carry
+    `inPen` / `penIncome` with the flag (`ProfileRepository.penRows`). One extra rule found while building: a change that would leave the
+    grown heap with nothing to earn it back (the pen emptied) pays that heap to the counter in the same write, once (no crystals lost).
+    Proof: `tools/verify_pens.py` (fill rule, put / take exactly once, pen_full, not_owned, flag off, out cap, heap kept; 72 mutants).
+    NOT verified: Studio, phone, the My Dinos buttons (UI request [BD-1500](kanban/rows/BD-1500.md)). QA steps in the
+    [BD-1431](kanban/rows/BD-1431.md) row.
 - **Slice 3, more pens:** buy pen spots 5-12 (s6), a "Buy pen" sign on the next empty spot. **Done when:** purchase is exactly-once and refuses without crystals; picture.
 - **Slice 4, offline + welcome back:** 4 h cap, the "Your dinos earned N" moment on join. **Done when:** verifier for the cap and clock tricks; picture.
 - **Slice 5, balance:** telemetry crystals / min, time to first buy, prices tuned to s5.6. **Done when:** a playtest table meets s5.6 or the gaps become rows.
