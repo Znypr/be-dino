@@ -72,3 +72,5 @@ build/sky/
 
 # World Art Lab (owner 2026-12-13): Studio comparison place, its shots and contact sheets
 build/world-art-lab/
+# World Art v1 slice: downloaded source meshes/textures (owner's own assets) and Blender work files
+build/world-art-v1/
