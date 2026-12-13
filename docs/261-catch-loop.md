@@ -416,7 +416,8 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
 - Card pills: `MyDinos.pillsThatFit` keeps only the pills that fit the card (Studio QA: SHINY + "Tiny 20" ran past a Toybox card); the
   size word stays in the "Size" facts row.
 
-**Slice 5c: caught-mutation perks, SPEC for review ([BD-1476](kanban/rows/BD-1476.md), 2026-12-13).** Nothing built until the lead OKs it.
+**Slice 5c: caught-mutation perks, SPEC ([BD-1476](kanban/rows/BD-1476.md), 2026-12-13).** LEAD approved 2026-12-13 (docs/115); built, see
+"Built (BD-1476)" below.
 - **Today:** a caught copy's event mutation is stored in `wildTraits.mutationId` (5a) and shows as a chip (BD-1471), but gives nothing in a
   run. A HATCHED mutated dino does: `syncAttributes` sets `EquippedEventMutation` from the equipped variant (`EggTraits.selected`) or, for
   the plain copy, from `ProgressionRules.eventMutation(entry)`; `ProgressionService` turns it into `ProgressionRules.multipliers(..., mutation)`
@@ -448,6 +449,26 @@ slice 1 settlement; Studio pictures of an Ember tag and a Gold wild dino, and th
   (`verify_rollback`, `verify_profile_golden`); `PrivateStateCore` unchanged (no new player attribute). Mutants for each refusal.
 - **Done when:** in Studio a caught Ember Compy, equipped from the inventory, grows at x1.18 and moves at x1.04 (the `GrowthMultiplier` /
   `SpeedMultiplier` attributes), a plain catch of the same species does not, and a rejoin keeps it.
+
+**Built (BD-1476, 2026-12-13), flag `WildCatchMutationPerksEnabled`** (off by default, ON in the playtest profile and the all-on rehearsal;
+needs `WildCatchEquipSizeEnabled` + `WildCatchTraitsEnabled`):
+- `WildCatchRules.ownsCaughtInstance(instances, speciesId, word, instanceId)`: the id names a record in the identity sidecar with
+  `origin.kind == "catch"`, stage nil / `base`, the same species and `sizeTag == word`. `equipInstanceShape`: nil or a 1-80 character string.
+- Equip remote (`CollectionService`): one optional argument after the size word. Flag off = any extra argument is dropped as before; flag on =
+  shape-checked (string, 1-80, with a size word and the `plain` key) before any profile read, else `LastEquipStatus = "invalid_instance"`.
+  A run-time pick keeps the id for the next spawn (BD-613).
+- `ProfileRepository.equipSpecies(..., sizeTag, wildInstance)` (`ProfileCollection`): refused with the flag off or without the word
+  (`invalid_instance`), refused when the sidecar does not hold that caught copy (`not_owned`), checked again inside the transaction; stored as
+  the ADDITIVE field `equippedWildInstance`; every other equip (another word, the word alone, plain, a variant, another species) clears it.
+- `syncAttributes`: flag on + a valid caught word + the re-checked `equippedWildInstance` whose `wildTraits.mutationId` is a known
+  `EventMutations` id = `EquippedEventMutation` is that id (it wins over the species' hatched event-only fallback); otherwise today exactly.
+  Everything after is today's `ProgressionService` path: no new number, same caps, no new player attribute.
+- Shiny / Gold / Emerald / Diamond stay **look only**: no perk line and no perk (a Gold+ copy is never accepted); caught genes stay cosmetic.
+  Any perk for them waits for the owner.
+- Check: `tools/verify_wild_perks.py` (rules, the real profile path, mutants: forged / foreign / stale (fused-away) / wrong-word / Gold /
+  no-word ids refused, cleared by any other equip, flag off refused and a stored id ignored, rejoin keeps it, caught perk beats the fallback).
+- UI request for the UI session: [BD-1487](kanban/rows/BD-1487.md) (inventory Ride on a caught copy sends its instance id; a kid-words perk line).
+- NOT verified: Studio (the QA steps are in the BD-1476 row), phone, the UI sending the id (BD-1487).
 
 **Slice 5b (waits for the owner's fighting decision):** chase and bite by number, Home blocked by a chaser, drop-and-grab (OWNER D1).
 **Pounce** (LEAP back as a catch lunge, gap 3): HOLD, parked with 5b (LEAD 2026-12-11: simplify and polish first; a new button breaks
