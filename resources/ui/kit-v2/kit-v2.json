@@ -1,0 +1,499 @@
+{
+ "version": 1,
+ "source": "owner-picked ChatGPT generation (chat \"Dino Icon Concepts\", kit pieces sheet, 2026-12-13)",
+ "sheets": {
+  "1": {
+   "file": "kit-v2-sheet-1.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "assetId": null
+  }
+ },
+ "outlinePx": 6,
+ "cornerRadiusPx": 24,
+ "outlineColor": "#0e0e2a",
+ "pieces": {
+  "Button_green": {
+   "sheet": "1",
+   "offset": [
+    4,
+    408
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Button_blue": {
+   "sheet": "1",
+   "offset": [
+    4,
+    4
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Button_red": {
+   "sheet": "1",
+   "offset": [
+    264,
+    624
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Button_orange": {
+   "sheet": "1",
+   "offset": [
+    524,
+    4
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Button_purple": {
+   "sheet": "1",
+   "offset": [
+    524,
+    204
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Button_grey": {
+   "sheet": "1",
+   "offset": [
+    4,
+    812
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Tile_red": {
+   "sheet": "1",
+   "offset": [
+    264,
+    364
+   ],
+   "size": [
+    256,
+    256
+   ],
+   "sliceCenter": [
+    62,
+    62,
+    194,
+    194
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Tile_orange": {
+   "sheet": "1",
+   "offset": [
+    264,
+    4
+   ],
+   "size": [
+    256,
+    256
+   ],
+   "sliceCenter": [
+    62,
+    62,
+    194,
+    194
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "CounterPlate": {
+   "sheet": "1",
+   "offset": [
+    4,
+    912
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    47,
+    47,
+    209,
+    49
+   ],
+   "sliceScale": 0.5,
+   "shape": "pill",
+   "stretch": "x"
+  },
+  "PlusButton": {
+   "sheet": "1",
+   "offset": [
+    784,
+    400
+   ],
+   "size": [
+    128,
+    128
+   ],
+   "sliceCenter": [
+    35,
+    35,
+    93,
+    93
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "TimerPill": {
+   "sheet": "1",
+   "offset": [
+    524,
+    104
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    47,
+    47,
+    209,
+    49
+   ],
+   "sliceScale": 0.5,
+   "shape": "pill",
+   "stretch": "x"
+  },
+  "Slot": {
+   "sheet": "1",
+   "offset": [
+    784,
+    700
+   ],
+   "size": [
+    128,
+    128
+   ],
+   "sliceCenter": [
+    35,
+    35,
+    93,
+    93
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Slot_selected": {
+   "sheet": "1",
+   "offset": [
+    784,
+    268
+   ],
+   "size": [
+    128,
+    128
+   ],
+   "sliceCenter": [
+    35,
+    35,
+    93,
+    93
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "TitleStrip": {
+   "sheet": "1",
+   "offset": [
+    524,
+    912
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "CloseButton": {
+   "sheet": "1",
+   "offset": [
+    784,
+    4
+   ],
+   "size": [
+    128,
+    128
+   ],
+   "sliceCenter": [
+    35,
+    35,
+    93,
+    93
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Panel": {
+   "sheet": "1",
+   "offset": [
+    264,
+    724
+   ],
+   "size": [
+    256,
+    256
+   ],
+   "sliceCenter": [
+    62,
+    62,
+    194,
+    194
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Card_green": {
+   "sheet": "1",
+   "offset": [
+    4,
+    508
+   ],
+   "size": [
+    256,
+    300
+   ],
+   "sliceCenter": [
+    62,
+    62,
+    194,
+    238
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Card_blue": {
+   "sheet": "1",
+   "offset": [
+    4,
+    104
+   ],
+   "size": [
+    256,
+    300
+   ],
+   "sliceCenter": [
+    62,
+    62,
+    194,
+    238
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Card_purple": {
+   "sheet": "1",
+   "offset": [
+    524,
+    608
+   ],
+   "size": [
+    256,
+    300
+   ],
+   "sliceCenter": [
+    62,
+    62,
+    194,
+    238
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Card_yellow": {
+   "sheet": "1",
+   "offset": [
+    524,
+    304
+   ],
+   "size": [
+    256,
+    300
+   ],
+   "sliceCenter": [
+    62,
+    62,
+    194,
+    238
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "Toggle_on": {
+   "sheet": "1",
+   "offset": [
+    784,
+    532
+   ],
+   "size": [
+    192,
+    80
+   ],
+   "sliceCenter": [
+    0,
+    0,
+    192,
+    80
+   ],
+   "sliceScale": 0.5,
+   "shape": "pill",
+   "stretch": "none"
+  },
+  "Toggle_off": {
+   "sheet": "1",
+   "offset": [
+    784,
+    616
+   ],
+   "size": [
+    192,
+    80
+   ],
+   "sliceCenter": [
+    0,
+    0,
+    192,
+    80
+   ],
+   "sliceScale": 0.5,
+   "shape": "pill",
+   "stretch": "none"
+  },
+  "SettingsRow": {
+   "sheet": "1",
+   "offset": [
+    264,
+    264
+   ],
+   "size": [
+    256,
+    96
+   ],
+   "sliceCenter": [
+    32,
+    32,
+    224,
+    64
+   ],
+   "sliceScale": 0.5,
+   "shape": "rrect",
+   "stretch": "both"
+  },
+  "IconCircle": {
+   "sheet": "1",
+   "offset": [
+    784,
+    136
+   ],
+   "size": [
+    128,
+    128
+   ],
+   "sliceCenter": [
+    0,
+    0,
+    128,
+    128
+   ],
+   "sliceScale": 0.5,
+   "shape": "circle",
+   "stretch": "none"
+  }
+ }
+}
