@@ -135,8 +135,8 @@ Slots.Images = {
     shopkit2_card_art_aura_tidal = "rbxassetid://117090366266514",
     shopkit2_card_art_aura_royal = "rbxassetid://105110086814760",
     shopkit2_card_art_trail_fern_drift = "rbxassetid://116725730725451",
-    hud_egg = "", -- docs/267 s2 "HUD icons: one outline": resources/ui/v2/icons/hud-egg-v1.png (owner upload pending)
-    hud_paw = "", -- BD-1484 paw for the PAW square: resources/ui/v2/icons/hud-paw-v1.png (owner upload pending)
+    hud_egg = "", -- docs/267 s2 "HUD icons: one outline": resources/ui/v2/icons/hud-egg-v2.png (owner upload pending)
+    hud_paw = "", -- BD-1484 paw for the PAW square: resources/ui/v2/icons/hud-paw-v2.png (owner upload pending)
     -- bind:end Images
 }
 Slots.Meshes = {

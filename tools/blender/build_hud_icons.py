@@ -7,15 +7,18 @@ silhouette. The symbol is scaled to fit; the outline is NOT scaled with it, so i
 Run headless (no Studio, no MCP session):
     "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe" --background --python tools/blender/build_hud_icons.py
 Optional: `-- --samples 128`, `-- --only hud_egg,hud_paw`, `-- --out <folder>` (default resources/ui/v2/icons). Outputs:
-    resources/ui/v2/icons/hud-egg-v1.png    512 x 512 RGBA, the EGG square (green-spotted egg, the same egg as BD-047)
-    resources/ui/v2/icons/hud-paw-v1.png    512 x 512 RGBA, the PAW square / Dinos inventory (BD-1484: a chunky three-toed dino paw)
+    resources/ui/v2/icons/hud-egg-v2.png    512 x 512 RGBA, the EGG square (green-spotted egg, the same egg as BD-047)
+    resources/ui/v2/icons/hud-paw-v2.png    512 x 512 RGBA, the PAW square / Dinos inventory (BD-1484: a chunky three-toed dino paw)
     tools/blender/hud_icons.blend           the scene, one collection per icon (only on a full run)
 
 The rule (numbers also in docs/267):
     canvas 512 px square, transparent; camera orthographic, scale 2.6 world units across the canvas
     outline: one flat plate, colour #10100B (UiTokens.Outline.icon), width OUT_PX = 30 px at 512 (5.9 % of the canvas), round joins
     padding: the outlined silhouette's longer side = 88 % of the canvas, centred (6 % free on each side)
-    light: key sun 2.4 from the top-left, cool fill 0.7, warm rim 0.6 (the BD-047 shop icon rig), Standard view, soft-bevel matte plastic
+    light (v2, shaded): crisp warm key sun 3.0 from the top-left (10 deg = a tight highlight), cool fill 0.4 from the right, warm rim 2.4
+          from behind lower-right, world ambient 0.28 (the lower-right side falls into real shade); Standard view
+    surface: glossy coated plastic, colour darkened toward the silhouette (painted edge shade) and multiplied by AO where parts meet;
+          round parts are ellipsoids (real volume), never flat extrusions (v1 was flat and was rejected in the lead review)
 No text is baked in. The 2D outlines are point lists; Blender models and renders everything, nothing is drawn per pixel. The helpers are
 those of build_shop_tiles.py (BD-047), copied on purpose: that script renders on import.
 """
@@ -124,15 +127,45 @@ def egg_profile(R, H, n=40):
 
 
 # ---------------------------------------------------------------- materials and meshes
-def material(name, rgb255, rough=0.45, emit=0.06):
+def shade_of(c, t):
+    """The painted shadow tone: darker and a touch more saturated / cooler, not grey."""
+    return tuple(max(0.0, c[i] * (1 - t) - (12 * t if i == 0 else 0)) for i in range(3))
+
+
+def material(name, rgb255, rough=0.32, emit=0.0, edge=0.45):
+    """Glossy toy plastic with a PAINTED edge: the colour darkens toward the silhouette (Layer Weight facing -> ramp -> mix with
+    the shadow tone), which gives the rounded, shaded depth of the owner-picked painted icons; AO darkens where parts meet."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
-    p = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    p.inputs['Base Color'].default_value = rgba(rgb255)
+    nt = mat.node_tree
+    p = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
     p.inputs['Roughness'].default_value = rough
-    for key, val in (('Specular IOR Level', 0.35), ('Emission Color', rgba(rgb255)), ('Emission Strength', emit)):
+    for key, val in (('Specular IOR Level', 0.55), ('Coat Weight', 0.25), ('Coat Roughness', 0.18)):
         if key in p.inputs:
             p.inputs[key].default_value = val
+    if emit > 0:
+        p.inputs['Emission Color'].default_value = rgba(rgb255)
+        p.inputs['Emission Strength'].default_value = emit
+    lw = nt.nodes.new('ShaderNodeLayerWeight')
+    lw.inputs['Blend'].default_value = 0.5
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = 0.2
+    ramp.color_ramp.elements[1].position = 0.92
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion')
+    ao.inputs['Distance'].default_value = 0.25
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.inputs[6].default_value = rgba(rgb255)
+    mix.inputs[7].default_value = rgba(shade_of(rgb255, edge))
+    nt.links.new(lw.outputs['Facing'], ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], mix.inputs['Factor'])
+    aomix = nt.nodes.new('ShaderNodeMix')
+    aomix.data_type = 'RGBA'
+    aomix.blend_type = 'MULTIPLY'
+    aomix.inputs['Factor'].default_value = 0.85
+    nt.links.new(mix.outputs[2], aomix.inputs[6])
+    nt.links.new(ao.outputs['AO'], aomix.inputs[7])
+    nt.links.new(aomix.outputs[2], p.inputs['Base Color'])
     return mat
 
 
@@ -248,7 +281,7 @@ def egg_spots(R, H, spots, mat, coll, loc):
         k = 1 - 0.2 * math.cos(t)
         pos = Vector((R * k * math.sin(t) * math.sin(p), H * math.cos(t), R * k * math.sin(t) * math.cos(p)))
         nrm = Vector((pos.x / (R * k) ** 2, pos.y / H ** 2, pos.z / (R * k) ** 2)).normalized()
-        d = sphere(f'egg_spot{i}', pos - nrm * rad * 0.10, (rad, rad, rad * 0.32), mat, coll, rot=nrm.to_track_quat('Z', 'Y'), seg=24)
+        d = sphere(f'egg_spot{i}', pos - nrm * rad * 0.10, (rad, rad, rad * 0.30), mat, coll, rot=nrm.to_track_quat('Z', 'Y'), seg=32)
         d.location += Vector(loc)
 
 
@@ -273,11 +306,11 @@ def build_egg(coll):
     """The green-spotted egg (the BD-047 egg: revolved cream egg, green domes), tilted 10 degrees like the shop egg."""
     R, H = 0.70, 0.93
     loc = (0.0, 0.0, R + 0.04)
-    egg_mesh('egg', R, H, material('egg_body', CREAM, rough=0.4), coll, loc)
+    egg_mesh('egg', R, H, material('egg_body', CREAM, rough=0.34, edge=0.55), coll, loc)
     # bigger spots than the BD-047 shop egg: at phone size (~36 px) small spots vanish and the egg reads as a blank pale oval
     spots = [(10, 60, 0.28), (-50, 48, 0.17), (62, 98, 0.2), (-26, 112, 0.29), (26, 146, 0.2), (-66, 140, 0.15), (56, 34, 0.14),
              (-60, 88, 0.13), (40, 120, 0.12)]
-    egg_spots(R, H, spots, material('egg_spot', EGG_GREEN, rough=0.4), coll, loc)
+    egg_spots(R, H, spots, material('egg_spot', EGG_GREEN, rough=0.28, edge=0.5), coll, loc)
     tilt = math.radians(-10)
     em = bpy.data.objects.new('tilt', None)
     coll.objects.link(em)
@@ -291,42 +324,46 @@ def build_egg(coll):
 
 def build_paw(coll, body=DINO_GREEN, pad=None):
     """BD-1484: our own chunky three-toed DINO paw (not a cat paw): a rounded palm, three fat toes fanned out, a cream claw on each toe."""
-    pad = pad or lighter(body, 0.32)
-    m_body = material('paw_body', body, rough=0.42)
-    m_pad = material('paw_pad', pad, rough=0.42, emit=0.08)
-    m_claw = material('paw_claw', CLAW, rough=0.35, emit=0.08)
+    pad = pad or lighter(body, 0.30)
+    m_body = material('paw_body', body, rough=0.3, edge=0.5)
+    m_pad = material('paw_pad', pad, rough=0.28, edge=0.35)
+    m_claw = material('paw_claw', CLAW, rough=0.2, edge=0.4)
     polys = []
-    # palm: a soft rounded heart-bottom
-    palm = chaikin([(-0.60, -0.02), (-0.22, 0.10), (0.22, 0.10), (0.60, -0.02), (0.70, -0.42), (0.36, -0.86), (0.0, -0.78),
-                    (-0.36, -0.86), (-0.70, -0.42)], 4)
-    prism('paw_palm', palm, 0.0, 0.36, m_body, coll, bevel=0.14)
-    prism('paw_palm_pad', chaikin([(-0.34, -0.16), (0.34, -0.16), (0.42, -0.46), (0.0, -0.68), (-0.42, -0.46)], 4),
-          0.3, 0.1, m_pad, coll, bevel=0.05, segments=4)
+    # palm: a fat squashed ellipsoid (round volume like the toes; a flat extrusion read as clipart in the v1 review)
+    palm = ellipse(0.0, -0.40, 0.70, 0.48, 72)
+    sphere('paw_palm', (0.0, -0.40, 0.26), (0.70, 0.48, 0.30), m_body, coll, seg=56)
+    sphere('paw_palm_pad', (0.0, -0.44, 0.50), (0.38, 0.24, 0.09), m_pad, coll, seg=40)
     polys.append(palm)
-    # three toes on an arc, each with a claw pointing outward
+    # three fat round toes on an arc (ellipsoids: real volume), a domed pad on each, a glossy cone claw pointing outward
     for k, a_deg in enumerate((-40, 0, 40)):
         a = math.radians(a_deg)
         dx, dy = math.sin(a), math.cos(a)
         cx, cy = 0.0 + dx * 0.84, -0.30 + dy * 0.84
         toe = ellipse(cx, cy, 0.23, 0.29, 56, rot=-a)
-        prism(f'paw_toe{k}', toe, 0.0, 0.34, m_body, coll, bevel=0.12)
-        prism(f'paw_toe_pad{k}', ellipse(cx - dx * 0.03, cy - dy * 0.03, 0.12, 0.15, 40, rot=-a), 0.28, 0.1, m_pad, coll, bevel=0.05, segments=4)
-        # claw: a fat rounded point out of the toe tip, slightly behind the toe so the toe overlaps its base
+        t = sphere(f'paw_toe{k}', (cx, cy, 0.22), (0.23, 0.29, 0.24), m_body, coll, seg=40)
+        t.rotation_euler.z = -a
+        tp = sphere(f'paw_toe_pad{k}', (cx - dx * 0.03, cy - dy * 0.03, 0.42), (0.12, 0.15, 0.06), m_pad, coll, seg=32)
+        tp.rotation_euler.z = -a
+        # claw: a cone lying in the picture plane, base hidden inside the toe tip, tip outward
+        bpy.ops.mesh.primitive_cone_add(vertices=40, radius1=0.16, radius2=0.0, depth=0.58,
+                                        location=(cx + dx * 0.39, cy + dy * 0.39, 0.16))
+        c = bpy.context.active_object
+        c.name = f'paw_claw{k}'
+        c.rotation_mode = 'QUATERNION'
+        c.rotation_quaternion = Vector((dx, dy, 0.0)).to_track_quat('Z', 'Y')
+        c.scale = (1.0, 0.75, 1.0)
+        link(c, coll)
+        c.data.materials.append(m_claw)
+        bpy.ops.object.shade_smooth()
         px, py = -dy, dx   # perpendicular
         base = (cx + dx * 0.10, cy + dy * 0.10)
-        tip = (cx + dx * 0.66, cy + dy * 0.66)
-        claw = chaikin([(base[0] + px * 0.16, base[1] + py * 0.16), (tip[0] + px * 0.035, tip[1] + py * 0.035),
-                        (tip[0] - px * 0.035, tip[1] - py * 0.035), (base[0] - px * 0.16, base[1] - py * 0.16)], 3)
-        prism(f'paw_claw{k}', claw, 0.02, 0.28, m_claw, coll, bevel=0.08)
+        tip = (cx + dx * 0.68, cy + dy * 0.68)
+        claw = [(base[0] + px * 0.16, base[1] + py * 0.16), (tip[0], tip[1]), (base[0] - px * 0.16, base[1] - py * 0.16)]
         polys += [toe, claw]
     return polys
 
 
-def build_paw_cream(coll):
-    return build_paw(coll, body=CREAM, pad=lighter(DINO_GREEN, 0.1))
-
-
-# ---------------------------------------------------------------- scene (the BD-047 rig)
+# ---------------------------------------------------------------- scene
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -348,28 +385,30 @@ def reset():
     world.use_nodes = True
     bg = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND')
     bg.inputs['Color'].default_value = (0.86, 0.9, 1.0, 1)
-    bg.inputs['Strength'].default_value = 0.55
+    bg.inputs['Strength'].default_value = 0.28   # low ambient: the lower-right side falls into a real shade
     scene.world = world
     return scene
 
 
 def lights(scene):
-    for name, energy, ang, col, rot in (
-            ('key', 2.4, 28, (1.0, 1.0, 1.0), (38, -12, -30)),
-            ('fill', 0.7, 60, (0.78, 0.86, 1.0), (50, 25, 140)),
-            ('rim', 0.6, 40, (1.0, 0.95, 0.9), (-55, 20, 150))):
+    """The shaded rig (v2, lead review 2026-12-13): a crisp warm key from the top-left (small angle = a tight specular highlight),
+    a weak cool fill so shadows stay coloured, and a strong rim from behind-right that rings the lower-right edge."""
+    # `src` = where the light comes FROM (x right, y up, z toward the camera); a sun shines along -src
+    for name, energy, ang, col, src in (
+            ('key', 3.0, 10, (1.0, 0.97, 0.92), (-1.0, 1.1, 1.5)),
+            ('fill', 0.4, 60, (0.72, 0.82, 1.0), (1.0, -0.2, 1.0)),
+            ('rim', 2.4, 12, (1.0, 0.96, 0.88), (1.0, -1.0, -0.35))):
         ld = bpy.data.lights.new(name, 'SUN')
         ld.energy, ld.angle, ld.color = energy, math.radians(ang), col
         lo = bpy.data.objects.new(name, ld)
-        lo.rotation_euler = tuple(math.radians(r) for r in rot)
+        lo.rotation_euler = (-Vector(src)).normalized().to_track_quat('-Z', 'Y').to_euler()
         scene.collection.objects.link(lo)
 
 
-# key -> (file name, builder). hud_paw_cream is the B variant of the visual check (not shipped unless picked).
+# key -> (file name, builder). v1 (flat, 2026-12-13) was rejected by the lead review; v2 = the shaded rig.
 ICONS = [
-    ('hud_egg', 'hud-egg-v1.png', build_egg),
-    ('hud_paw', 'hud-paw-v1.png', build_paw),
-    ('hud_paw_cream', 'hud-paw-cream-v1.png', build_paw_cream),
+    ('hud_egg', 'hud-egg-v2.png', build_egg),
+    ('hud_paw', 'hud-paw-v2.png', build_paw),
 ]
 
 
@@ -377,7 +416,7 @@ def main():
     scene = reset()
     lights(scene)
     OUT.mkdir(parents=True, exist_ok=True)
-    todo = [a for a in ICONS if (ONLY is None and a[0] != 'hud_paw_cream') or (ONLY is not None and a[0] in ONLY)]
+    todo = [a for a in ICONS if ONLY is None or a[0] in ONLY]
     cams, colls = {}, {}
     for i, (key, _fn, builder) in enumerate(todo):
         coll = bpy.data.collections.new(key)

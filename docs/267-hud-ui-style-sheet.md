@@ -30,10 +30,11 @@ Bright, flat, toy-like: **thick near-black outlines on everything**, a **vertica
 | Outline | ONE flat unlit plate behind the silhouette, colour **`#10100B`** (`UiTokens.Outline.icon`), **30 px at 512 = 5.9 % of the canvas** (about 2 px at phone size), round joins, never scaled with the symbol |
 | Inner edge | none: no light rim, no second line |
 | Padding | the outlined silhouette's longer side = **88 %** of the canvas, centred (6 % free on each side) |
-| Light | the BD-047 rig: key sun 2.4 from the top-left, cool fill 0.7, warm rim 0.6; Standard view; soft-bevel matte toy plastic |
+| Light | one rig for all: crisp warm key 3.0 from the **top-left** (tight specular highlight there), cool fill 0.4, strong warm rim 2.4 from behind **lower-right**, low ambient 0.28 so the lower-right side is in real shade |
+| Shading | real 3D volume (round parts are ellipsoids, spots are low domes), glossy coated plastic, colour darkened toward the silhouette (painted edge shade), ambient occlusion where parts meet. Never flat: the flat v1 was rejected by the lead review on 2026-12-13 ("reads as clipart"). The richness bar is the old painted DINOS icon |
 | On the button | the icon at **76 %** of the square (`HudV3.placePaw`) |
 
-Set today: `hud-egg-v1.png` (the green-spotted egg, bigger spots than the shop egg so it holds at 36 px) and `hud-paw-v1.png` (BD-1484: our own three-toed dino paw, green with cream claws; a cream variant was rejected because claws and toes merged on the orange square). New HUD icons are added as one more builder in that script, never as a separate render. Gate: `python tools/hud_icon_gate.py --out <png>` prints each icon's measured dark edge and fill and draws before/after on the kit egg/paw squares at phone size and 4x (`docs/evidence/2026-12-13-hud-icons/`).
+Set today (shaded v2): `hud-egg-v2.png` (the green-spotted egg, bigger spots than the shop egg so it holds at 36 px) and `hud-paw-v2.png` (BD-1484: our own three-toed dino paw, green with cream claws; a cream variant was rejected because claws and toes merged on the orange square). New HUD icons are added as one more builder in that script, never as a separate render. Gate: `python tools/hud_icon_gate.py --out <png> [--row EGG,PAW ...] [--ref <local SaE frame>]` prints each icon's measured dark edge and fill and draws the rows (old painted first) on the kit egg/paw squares at phone size and 4x; `--ref` pastes a local-only reference crop beside it (never commit that picture). Evidence: `docs/evidence/2026-12-13-hud-icons/gate-v2-64px.png` (old / flat v1 / shaded v2).
 
 ## 3. Colours (measured)
 **Panel**

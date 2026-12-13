@@ -104,18 +104,33 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
     ap.add_argument('--tile', type=int, default=48)
-    ap.add_argument('--icons', default=str(ICONS), help='folder with hud-egg-v1.png and hud-paw-v1.png')
-    ap.add_argument('--paw', default='hud-paw-v1.png')
+    ap.add_argument('--row', action='append', default=[], metavar='EGG.png,PAW.png',
+                    help='an extra row after "before" (repeat; default: the current hud-egg-v2 / hud-paw-v2)')
+    ap.add_argument('--ref', help='LOCAL ONLY reference frame (third-party, never committed): pasted to the right, cropped by --ref-box')
+    ap.add_argument('--ref-box', default='745,112,790,248', help='x0,y0,x1,y1 of the crop in the reference frame')
     a = ap.parse_args()
-    d = Path(a.icons)
-    before = (Image.open(ICONS / 'egg-green-v1.png').convert('RGBA'), Image.open(ICONS / 'dinos.png').convert('RGBA'))
-    after = (Image.open(d / 'hud-egg-v1.png').convert('RGBA'), Image.open(d / a.paw).convert('RGBA'))
-    for name, im in (('before egg', before[0]), ('before dinos', before[1]), ('after egg', after[0]), ('after paw', after[1])):
-        w, fill = outline_px(im)
-        print(f'{name}: {im.size[0]} px, dark edge px {w} ({[round(x / im.size[0] * 100, 1) for x in w]} % of canvas), fill {fill}')
+    rows = [(Image.open(ICONS / 'egg-green-v1.png').convert('RGBA'), Image.open(ICONS / 'dinos.png').convert('RGBA'))]
+    specs = a.row or [f'{ICONS / "hud-egg-v2.png"},{ICONS / "hud-paw-v2.png"}']
+    for spec in specs:
+        e, p = spec.split(',')
+        rows.append((Image.open(e).convert('RGBA'), Image.open(p).convert('RGBA')))
+    for r, (egg, paw) in enumerate(rows):
+        for name, im in (('egg', egg), ('paw/dino', paw)):
+            w, fill = outline_px(im)
+            print(f'row {r} {name}: {im.size[0]} px, dark edge px {w} ({[round(x / im.size[0] * 100, 1) for x in w]} % of canvas), fill {fill}')
+    img = sheet(rows, a.tile)
+    if a.ref:
+        x0, y0, x1, y1 = (int(v) for v in a.ref_box.split(','))
+        crop = Image.open(a.ref).convert('RGBA').crop((x0, y0, x1, y1))
+        k = (img.size[1] - 24) / crop.size[1]
+        crop = crop.resize((int(crop.size[0] * k), int(crop.size[1] * k)), Image.NEAREST)
+        wide = Image.new('RGBA', (img.size[0] + crop.size[0] + 12, img.size[1]), BG + (255,))
+        wide.alpha_composite(img, (0, 0))
+        wide.alpha_composite(crop, (img.size[0], 12))
+        img = wide
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    sheet([before, after], a.tile).save(out)
+    img.save(out)
     print('wrote', out)
 
 
