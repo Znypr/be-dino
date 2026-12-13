@@ -761,7 +761,7 @@ def static_checks():
                    'model:SetAttribute("WildTrait", Rules.tagTrait(traits))',
                    'Rare.roll(rng:NextNumber(), #secretReady > 0, boosted(Rare.Weights))',
                    'Rules.rollTier(rng:NextNumber(), boosted(Rules.TierWeights))',
-                   'if traitsOn and w.traits then',
+                   'if traitsOn and w.saveTraits then',  # BD-1510: the real rolled traits (the Studio-only QA hook only layers the look)
                    'local special = if traitsOn then Rules.catchTrait(w.traits) else nil',  # BD-1471: the special toast's 4th note field
                    'note(p, "caught|" .. w.word .. "|" .. w.species .. (if special then "|" .. special else ""), true)',
                    'Rules.wordBiome(Npc.biomeAt(terrain, x, z), if rotationOn then rotationBiome() else nil, false)',

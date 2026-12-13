@@ -74,7 +74,8 @@ local function makeWorld(cfg)
   PhysicsService={IsCollisionGroupRegistered=function() return true end,RegisterCollisionGroup=function() end,CollisionGroupSetCollidable=function() end},
   HttpService={JSONDecode=function() return {} end}}
  local mods={PrivateState={get=function() return nil end},Config=cfg,MovementEnvelope={collider=function() return 1,1,1,0 end},
-  HubScaleRules=HubScaleRules,SpawnGeometry=SpawnGeometry,CaveHubLayout=CaveHubLayout,WildCatchRules=WildCatchRules} -- BD-1448
+  HubScaleRules=HubScaleRules,SpawnGeometry=SpawnGeometry,CaveHubLayout=CaveHubLayout,WildCatchRules=WildCatchRules, -- BD-1448
+  MutationTestHook={look=function() return nil end}} -- BD-1510: the Studio-only QA hook, off (as live)
  mods.DinosaurVisual={render=function(character,scale,species,mutation)
   w.calls[#w.calls+1]={scale=scale,mutation=mutation}
   character:SetAttribute("VisualScale",scale)
