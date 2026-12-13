@@ -110,7 +110,7 @@ for _, c in Canvases do
                     end
                     if touch then check(h3.gearRight or h3.gearBelow, tag .. ": a phone's gear is in the left stack or the EGG / PAW column") end
                     local chip = lay.testChip
-                    check((chip.x <= W * 0.05 or chip.x + chip.w >= W * 0.95 or (touch and chip.y == codes.y and chip.x + chip.w <= lay.chips.admin.x + 1)) and chip.y <= H * 0.05,
+                    check((chip.x <= W * 0.05 or chip.x + chip.w >= W * 0.95 or (touch and chip.y == codes.y and chip.x + chip.w <= lay.chips.tellUs.x and lay.chips.tellUs.x - (chip.x + chip.w) <= 8 and lay.chips.admin.x + lay.chips.admin.w <= chip.x)) and chip.y <= H * 0.05,
                         tag .. ": the test chip sits in a top corner (a phone: the end of the chip row)")
                     -- the timers: right-aligned to the edge (a squeezed phone: to the EGG / PAW column), right above the jump button on a phone
                     local tm = h3.timers
@@ -351,8 +351,10 @@ MUTANTS = {
     'tiles never move up': ('                if up > 0 then shift(-up) end\n', ''),
     'pill left of the egg column': ('h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)', 'h3.tasksRoom = rect(left, top, math.max(0, colLeft - left), TS.h)'),
     'codes not in the corner': ('        chipAt(lay.chips.codes, CS.codes)\n        chipAt(lay.chips.tellUs, CS.tellUs)\n', '        chipAt(lay.chips.tellUs, CS.tellUs)\n        chipAt(lay.chips.codes, CS.codes)\n'),
-    'test chip mid-screen': ('chip.x, chip.y = cx - chip.w, cy', 'chip.x, chip.y = W / 2 - chip.w, H / 2'),
-    'desktop test chip mid-top': ('            chip.x, chip.y = m, top0\n', '            chip.x, chip.y = W / 2, top0\n'),
+    'test chip mid-screen': ('if touch then chipAt(chip, chip.w) else', 'if touch then chip.x, chip.y = W / 2 - chip.w, H / 2 else'),
+    'test chip after admin (a hole)': ('        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end\n        chipAt(lay.chips.admin, CS.admin)\n',
+                                       '        chipAt(lay.chips.admin, CS.admin)\n        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end\n'),
+    'desktop test chip mid-top': ('else chip.x, chip.y = m, top0 end', 'else chip.x, chip.y = W / 2, top0 end'),
     'gear floats left of the egg column': ('h3.gear = rect(t1.x, t1.y - tg - t1.w, t1.w, t1.w)', 'h3.gear = rect(t1.x - 80, t1.y - tg - t1.w, t1.w, t1.w)'),
     'gear beside the music row': ('h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)', 'h3.gear = if h3.gearBelow then rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide)'),
     # BD-1486

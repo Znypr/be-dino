@@ -258,29 +258,26 @@ function R.layout(lay: any, p: any): any
     local gearSide = th
     h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
         else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
-    -- BD-1486 (OWNER 2026-12-13): the hub chips in ONE row packed from the top-right corner: Codes, Tell us!, Admin (the hidden ones at
-    -- the far end leave no hole), then on a phone the test chip (BD-1489 gate: chips in a top corner). A desktop's test chip takes the
-    -- top-left corner (Shop / Index sit lower).
+    -- BD-1486 (OWNER 2026-12-13): the hub chips in ONE row packed from the top-right corner: Codes, Tell us!, on a phone the test chip
+    -- (BD-1489 gate: chips in a top corner), then Admin (admins only: the hidden one at the far end leaves no hole). A desktop's test chip
+    -- takes the top-left corner (Shop / Index sit lower).
     if not inRun then
         local CS = S.chips
         local cg = math.max(4, math.floor(u + 0.5))
         local cx, cy = W - mr, top0
         local function chipAt(r: any, w: number)
             cx -= w
-            r.x, r.y, r.w, r.h = cx, cy, w, chipH
+            r.x, r.y = cx, cy
+            if r ~= lay.testChip then r.w, r.h = w, chipH end -- (the test chip keeps its own short size)
             cx -= cg
         end
         lay.chips.codes = lay.chips.codes or rect(0, 0, 0, 0)
         chipAt(lay.chips.codes, CS.codes)
         chipAt(lay.chips.tellUs, CS.tellUs)
+        local chip = lay.testChip
+        if touch then chipAt(chip, chip.w) else chip.x, chip.y = m, top0 end
         chipAt(lay.chips.admin, CS.admin)
         h3.chipBottom = cy + chipH
-        local chip = lay.testChip
-        if not touch then
-            chip.x, chip.y = m, top0
-        else
-            chip.x, chip.y = cx - chip.w, cy
-        end
     end
     lay.left = {
         if shop then {x = shop.x, y = shop.y, w = shop.w, h = shop.h, icon = icon, face = face} else {x = -2000, y = -2000, w = bw, h = bh, icon = icon, face = face},
