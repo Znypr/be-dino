@@ -96,6 +96,7 @@ MutationService.start(ProfileRepository, Dinosaur)
 MovementGuard.start()
 require(script.Parent.FallRecovery).start(MovementGuard.reset) -- BD-210 fall-out-of-world safety net
 VisualTestService.start(Dinosaur)
+require(script.Parent.MutationTestHook).start(Dinosaur) -- BD-1510: Studio-only QA mutation look; returns at once unless RunService:IsStudio() AND Config.ArtTestHarnessEnabled
 require(script.Parent.ProgressionService).start(ProfileRepository)
 if (require(game:GetService("ReplicatedStorage").Shared.Config) :: any).CrystalPensEnabled == true then require(script.Parent.PenService).start(ProfileRepository) end -- BD-1430: crystal pens; never required while the flag is false
 require(script.Parent.BiomeService).start() -- BD-1314 (docs/250 S1): the biome clock and terrain colours; no-op while Config.BiomeRotationEnabled is false

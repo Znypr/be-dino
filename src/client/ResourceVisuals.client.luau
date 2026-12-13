@@ -142,6 +142,14 @@ local function watchCharacter(character: Model)
     for _, attribute in {"SpeciesId", "VisualScale", "GoldVisual", "MutationVisual", "DinoAttached","GenesJson"} do
         character:GetAttributeChangedSignal(attribute):Connect(refresh)
     end
+    -- BD-1510: the Studio-only QA mutation test hook (server/MutationTestHook) bumps this after it forced or cleared a look. Drop the
+    -- local mesh so the next pass rebuilds it in full (genes bake, stage, then the mutation bake via CosmeticVisuals). The server sets
+    -- it only in Studio with Config.ArtTestHarnessEnabled on; anywhere else it never changes and this does nothing.
+    character:GetAttributeChangedSignal("BeDinoTestLookSeq"):Connect(function()
+        local old = character:FindFirstChild("LocalMeshVisual")
+        if old then old:Destroy() end
+        refresh()
+    end)
     character.ChildAdded:Connect(function(child)
         if child.Name == "DinoVisual" then task.delay(.5, function() hideShell(character) end) end
     end)

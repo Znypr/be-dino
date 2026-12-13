@@ -141,7 +141,8 @@ function WildCatchService.start()
         radius: number, x: number, y: number, z: number, homeX: number, homeZ: number, farSince: number?, flee: any,
         goal: Vector3?, goalAt: number, idleUntil: number, caught: boolean,
         rarity: string?, colour: string?, announced: boolean, spawnedAt: number, claimedBy: number?, -- BD-1421 (slice 2 only)
-        traits: any?} -- BD-1465 (slice 5a only): {stage, shiny, mutationId, genes}
+        traits: any?, -- BD-1465 (slice 5a only): {stage, shiny, mutationId, genes}
+        saveTraits: any?} -- BD-1510: the real rolled traits a catch keeps (differs from traits only under the Studio-only QA hook)
     local wilds: {[number]: Wild} = {}
     local serial = 0
     local lastNote: {[Player]: number} = setmetatable({}, {__mode = "k"}) :: any
@@ -216,12 +217,18 @@ function WildCatchService.start()
         -- BD-1465 (slice 5a): this spawn's traits (s3.3), rolled here so every spawn path (herd, announced, starter) gets them. Public,
         -- read-only facts for the tag's trait line and the client body look (WildTagClient); the catch copies them from `traits` below.
         local traits: any = nil
+        local saveTraits: any = nil -- BD-1510: the real rolled traits (= traits unless the Studio-only QA hook layered a look on top)
         if traitsOn then
             local row = biomeAt(x, z)
             local mutation, chance = Rules.weatherMutation(workspace:GetAttribute("WeatherId"), weatherRows)
             traits = Rules.rollTraits({stage = rng:NextNumber(), shiny = rng:NextNumber(), weather = rng:NextNumber(), biome = rng:NextNumber()},
                 {row = row, weatherMutation = mutation, weatherChance = chance})
             traits.genes = Genetics.roll(0, rng, true) -- colour and pattern rolled exactly like an egg's (safe: never Cracked)
+            saveTraits = traits
+            -- BD-1510: Studio-only QA override (nil unless RunService:IsStudio() AND Config.ArtTestHarnessEnabled): the forced mutation /
+            -- stage / Shiny is layered on top for the LOOK only; a catch keeps the real rolled traits (saveTraits), so nothing forced is saved
+            local forced = require(script.Parent.MutationTestHook).wild()
+            if forced then traits = require(script.Parent.MutationTestRules).layer(traits, forced) end
             if traits.stage then model:SetAttribute("WildStage", traits.stage) end
             if traits.shiny then model:SetAttribute("WildShiny", true) end
             if traits.mutationId then model:SetAttribute("WildMutation", traits.mutationId) end
@@ -272,7 +279,7 @@ function WildCatchService.start()
         wilds[serial] = {id = serial, model = model, humanoid = humanoid, root = root, species = species, word = word, number = number,
             radius = math.clamp(wildRadius(model, species, scale), 0.8, 14), x = x, y = root.Position.Y, z = z, homeX = x, homeZ = z,
             farSince = nil, flee = Rules.newFlee(), goal = nil, goalAt = 0, idleUntil = now + rng:NextNumber(W.IdleMin, W.IdleMax), caught = false,
-            rarity = rarity, colour = colour, announced = announced == true, spawnedAt = now, claimedBy = nil, traits = traits}
+            rarity = rarity, colour = colour, announced = announced == true, spawnedAt = now, claimedBy = nil, traits = traits, saveTraits = saveTraits}
         if announced then news("spawn", wilds[serial]) end -- BD-1421: "Legendary T-Rex has spawned!" for everyone
         return true
     end
@@ -334,8 +341,8 @@ function WildCatchService.start()
                                 player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow())) -- no beam for 5 min
                             end
                             local kept: any = {speciesId = w.species, sizeTag = w.word, n = #list + 1}
-                            if traitsOn and w.traits then -- BD-1465: the caught copy keeps its traits (checked again at settlement)
-                                kept.stage, kept.shiny, kept.mutationId, kept.genes = w.traits.stage, w.traits.shiny, w.traits.mutationId, w.traits.genes
+                            if traitsOn and w.saveTraits then -- BD-1465: the caught copy keeps its traits (checked again at settlement); BD-1510: the real ones
+                                kept.stage, kept.shiny, kept.mutationId, kept.genes = w.saveTraits.stage, w.saveTraits.shiny, w.saveTraits.mutationId, w.saveTraits.genes
                             end
                             if slice6On then -- BD-1477: the boards' number and rare mark (checked again at settlement)
                                 kept.number, kept.rare = w.number, Rules.isRareCatch(w.rarity, (Config.SpeciesRarities :: any)[w.species])
