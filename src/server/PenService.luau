@@ -415,6 +415,37 @@ function PenService.start(repository: any)
 
     for _, plot in plots do plot.buy.Triggered:Connect(function(player: Player) buySpot(plot, player) end) end
 
+    -- BD-1431 (docs/266 s8 slice 2): My Dinos "Put in pen" / "Take out". RemoteFunction SetPenDino(id: string, inPen: boolean) -> {ok, status,
+    -- text?}. The shape is checked first (a string of 1-120 characters, a boolean, nothing else) before any profile read; the repository
+    -- checks ownership, the spots and the lease in one transaction on the stored profile (exactly once). pen_full carries the kid line.
+    local remotes = ReplicatedStorage:FindFirstChild("BeDinoRemotes")
+    if not remotes then
+        remotes = Instance.new("Folder")
+        remotes.Name = "BeDinoRemotes"
+        remotes.Parent = ReplicatedStorage
+    end
+    local existing = (remotes :: Instance):FindFirstChild("SetPenDino")
+    if existing and not existing:IsA("RemoteFunction") then existing:Destroy() existing = nil end
+    local setPen = (existing or Instance.new("RemoteFunction")) :: RemoteFunction
+    setPen.Name = "SetPenDino"
+    setPen.Parent = remotes
+    setPen.OnServerInvoke = function(player: Player, id: any, inPen: any, ...)
+        return PenService.setPenDino(player, id, inPen, ...)
+    end
+    function PenService.setPenDino(player: Player, id: any, inPen: any, ...): any
+        if select("#", ...) ~= 0 or type(id) ~= "string" or #id < 1 or #id > 120 or type(inPen) ~= "boolean" then
+            return {ok = false, status = "bad_request"}
+        end
+        local called, ok, status = pcall(repository.setPenDino, player, id, inPen)
+        if not called then
+            warn("[Be Dino] SetPenDino failed: " .. tostring(ok))
+            return {ok = false, status = "save_failed"}
+        end
+        local plot = byPlayer[player]
+        if plot and status == "applied" then pcall(showPlot, plot) end
+        return {ok = ok == true, status = status, text = if status == "pen_full" then R.PenFullText else nil}
+    end
+
     local function joined(player: Player)
         local function ready()
             if player:GetAttribute("ProfileState") ~= "Loaded" or byPlayer[player] then return end

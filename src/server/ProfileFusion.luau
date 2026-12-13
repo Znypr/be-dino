@@ -101,6 +101,9 @@ function ProfileRepository.listDinosaurs(player: Player, cursor: number?, limit:
     end
     table.sort(entries, function(a, b) return a.sequence < b.sequence end)
     local page = {}
+    -- BD-1431 (docs/266 s8 slice 2): "In pen" and "+5 / min" for My Dinos, only with Config.CrystalPensEnabled (absent otherwise = flag off is
+    -- today's page byte for byte); the numbers are PenRules', the UI does no maths
+    local pens = if Config.CrystalPensEnabled == true then ProfileRepository.penRows(player) else nil
     for i = 1, math.min(size, #entries) do
         local d = entries[i].instance
         local c = if type(d.cosmetics) == "table" then d.cosmetics else {}
@@ -119,6 +122,7 @@ function ProfileRepository.listDinosaurs(player: Player, cursor: number?, limit:
             -- BD-1448: a caught copy's size word for My Dinos ("Big 78"), only with Config.WildCatchEquipSizeEnabled (absent otherwise)
             -- BD-1465: only a plain (base) caught copy can be equipped by its word (WildCatchRules.ownsCaughtWord); a caught Gold copy shows no word
             sizeTag = if (Config :: any).WildCatchEquipSizeEnabled == true and type(d.sizeTag) == "string" and (d.stage == nil or d.stage == "base") then d.sizeTag else nil,
+            inPen = if pens and pens.inPen[d.instanceId] then true else nil, penIncome = if pens then pens.income[d.instanceId] else nil,
             wildShiny = if wild and wild.shiny == true then true else nil, wildMutationId = wildMutation})
     end
     local nextCursor = if #entries > size then entries[size].sequence else nil

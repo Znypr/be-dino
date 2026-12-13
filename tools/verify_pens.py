@@ -17,6 +17,10 @@ Roblox, on a virtual server clock) in the pinned Luau runtime and checks:
   * source guards: the flag ships false once and is pinned off in the default profile (not on in playtest); every new settlement line in
     ProfileEggs sits behind the flag (run, friend, streak, nest overflow crystals); the map crystals start only with the flag off; the fields
     are written only by ProfilePens; PenService is required only with the flag; Run Complete hides the crystal rows only with the flag.
+  * BD-1431 slice 2 (put in / take out, LEAD 2026-12-13): PenRules.fill (a pick stays even if weaker, penOut never auto-filled, stale ids
+    ignored, no picks = best); setPenDino keeps the heap, an emptied pen pays its heap once, replays / double presses / a second server's
+    stale cache / a lost lease change nothing twice, pen_full refuses (no swap), not_owned, bad shapes and the rate limit refuse before any
+    read, the out list keeps the newest 200, flag off = nothing read; the SetPenDino remote shape check and the My Dinos rows (flag only).
 The mutants put each defect back and a check must fail. NOT Studio evidence (the pictures are docs/evidence/2026-12-10-crystal-pens).
 Usage: python tools/verify_pens.py --runner luau.exe [--no-mutants] [--no-golden]"""
 from fractions import Fraction
@@ -34,6 +38,7 @@ FILES = {
     'progression': 'src/server/ProgressionService.luau', 'boot': 'src/server/Bootstrap.server.luau', 'profiles': 'tools/release_profiles.py',
     'copy': 'src/shared/FtueCopy.luau', 'runcomplete': 'src/client/RunComplete.luau', 'cohesion': 'src/client/ScreensCohesion.luau',
     'fx': 'src/client/PenIncomeFx.client.luau', 'hudboot': 'src/client/Bootstrap.client.luau', 'gain': 'src/client/CrystalGain.luau',
+    'fusion': 'src/server/ProfileFusion.luau',
 }
 
 # docs/266 s5 (PROVISIONAL), written here independently of PenRules
@@ -132,7 +137,7 @@ local Repo = {isLoaded = function() return true end}
 local shared = {Config = cfg, ReplicatedStorage = services.ReplicatedStorage,
     ProgressionRules = {upgrade = function(p) p.progression = p.progression or {crystals = 0} return p.progression end},
     ProgressionConfig = {MaxCrystals = 2000000000},
-    admit = function() return true end, adopt = function(pl, prof) profiles[pl] = prof end, handleLeaseLost = function() end,
+    admit = function() return ADMIT end, adopt = function(pl, prof) profiles[pl] = prof end, handleLeaseLost = function() end,
     identityAvailable = function(s) return IDENTITY and type(s) == "table" end,
     isValidProfile = function(x) return type(x) == "table" end, keyFor = function() return "k" end, ownSession = function() return LEASE end,
     profiles = profiles, retry = function(_, fn) return true, fn() end, store = store, syncAttributes = function() end}
@@ -330,6 +335,114 @@ cfg.CrystalPensEnabled = false
 ok, st = Repo.buyPenSpot(player, 5)
 check(ok == false and st == "disabled", "flag off: no buying")
 cfg.CrystalPensEnabled = true
+
+-- BD-1431 (docs/266 s8 slice 2, LEAD 2026-12-13): put in / take out. The pure fill rule first.
+local cands = {{id = "a", income = 30}, {id = "b", income = 5}, {id = "c", income = 1}, {id = "d", income = 12}, {id = "e", income = 2}}
+check(R.sameIds(R.fill(cands, 3, nil, nil), R.best(cands, 3)) and R.sameIds(R.fill(cands, 3, {}, {}), R.best(cands, 3)), "fill: no picks, nothing out = best")
+check(R.sameIds(R.fill(cands, 3, {"c"}, nil), {"c", "a", "d"}), "fill: a pick stays even if weaker")
+check(R.sameIds(R.fill(cands, 3, nil, {"a"}), {"d", "b", "e"}), "fill: taken out is never auto-filled")
+check(R.sameIds(R.fill(cands, 3, {"gone", "c"}, {"gone2"}), {"c", "a", "d"}), "fill: stale ids ignored")
+check(R.sameIds(R.fill(cands, 2, {"c", "e", "b"}, nil), {"c", "e"}), "fill: at most `count` picks")
+check(R.PenFullText == "Pen is full! Take one out first." and R.MaxPenOut == 200, "pen_full kid line (LEAD 2026-12-13), out list cap 200")
+fresh()
+NOW = 400000
+Repo.refreshPens(player) -- opens: k/d:6, 5, 1, 2 (rate 14) and the gift
+check(store.data.penPicks == nil and store.data.penOut == nil, "pick lists are lazy: an untouched save never gets them")
+local rows = Repo.penRows(player)
+check(rows ~= nil and rows.inPen["k/d:6"] == true and rows.inPen["k/d:3"] == nil and rows.income["k/d:6"] == 7 and rows.income["k/d:3"] == 1, "penRows: inPen + income per minute")
+local reads0 = store.reads
+ok, st = Repo.setPenDino(player, 5, true)
+local ok2, st2 = Repo.setPenDino(player, "k/d:3", "yes")
+local ok3, st3 = Repo.setPenDino(player, string.rep("x", 121), true)
+check(ok == false and st == "bad_request" and ok2 == false and st2 == "bad_request" and st3 == "bad_request" and store.reads == reads0, "bad shapes: refused before any read")
+ADMIT = false
+ok, st = Repo.setPenDino(player, "k/d:3", true)
+check(ok == false and st == "rate_limited" and store.reads == reads0, "rate limit (admit penPick): refused before any read")
+ADMIT = true
+writes = store.writes
+ok, st = Repo.setPenDino(player, "k/d:99", true)
+check(ok == false and st == "not_owned" and store.writes == writes, "not_owned: nothing written")
+NOW += 600
+local heap0 = Repo.penView(player).heap
+local c0 = store.data.progression.crystals
+ok, st = Repo.setPenDino(player, "k/d:3", true)
+check(ok and st == "applied" and store.data.pens[1] == "k/d:3" and #store.data.pens == 4 and table.find(store.data.pens, "k/d:2") == nil, "put in: the pick takes the lowest auto spot")
+check(store.data.penPicks[1] == "k/d:3" and #store.data.penOut == 0, "put in: stored pick")
+local v1 = Repo.penView(player)
+check(heap0 > 0 and v1.heap >= heap0 and v1.heap <= heap0 + 2 and store.data.progression.crystals == c0, "put in keeps the heap, pays nothing")
+writes = store.writes
+ok, st = Repo.setPenDino(player, "k/d:3", true)
+check(ok and st == "unchanged" and store.writes == writes, "put in twice (replay / double press): nothing twice")
+profiles[player] = copy(store.data) profiles[player].penPicks = nil -- a second server's stale cache
+ok, st = Repo.setPenDino(player, "k/d:3", true)
+check(ok and st == "unchanged" and store.writes == writes and #store.data.penPicks == 1, "a stale cache (second server) changes nothing twice: the stored lists rule")
+profiles[player] = store.data
+store.data.dinosaurIdentity.instances["k/d:7"] = inst("tyrannosaurus") -- a much better catch
+Repo.refreshPens(player)
+check(table.find(store.data.pens, "k/d:3") ~= nil and table.find(store.data.pens, "k/d:7") ~= nil and table.find(store.data.pens, "k/d:1") == nil, "a pick stays even if weaker; the new best takes an auto spot")
+NOW += 600
+local heap1 = Repo.penView(player).heap
+c0 = store.data.progression.crystals
+ok, st = Repo.setPenDino(player, "k/d:6", false)
+check(ok and st == "applied" and table.find(store.data.pens, "k/d:6") == nil and #store.data.pens == 4 and store.data.penOut[1] == "k/d:6", "take out: the spot refills with the next best")
+local v2 = Repo.penView(player)
+check(heap1 > 0 and v2.heap >= heap1 and v2.heap <= heap1 + 2 and store.data.progression.crystals == c0, "take out keeps the heap, pays nothing")
+writes = store.writes
+ok, st = Repo.setPenDino(player, "k/d:6", false)
+check(ok and st == "unchanged" and store.writes == writes, "take out twice: nothing twice")
+Repo.refreshPens(player)
+check(table.find(store.data.pens, "k/d:6") == nil and Repo.pensStale(player) == false, "taken out is never auto-filled")
+ok, st = Repo.setPenDino(player, "k/d:6", true)
+check(ok and st == "applied" and #store.data.penOut == 0 and table.find(store.data.penPicks, "k/d:6") ~= nil, "put back: it leaves the out list")
+Repo.setPenDino(player, "k/d:1", true)
+Repo.setPenDino(player, "k/d:2", true)
+check(#store.data.penPicks == 4 and table.find(store.data.pens, "k/d:7") == nil, "4 picks fill the 4 spots")
+writes = store.writes
+ok, st = Repo.setPenDino(player, "k/d:7", true)
+check(ok == false and st == "pen_full" and store.writes == writes and #store.data.penPicks == 4 and table.find(store.data.pens, "k/d:7") == nil, "a full pen of picks refuses (pen_full), never a swap")
+LEASE = false
+ok, st = Repo.setPenDino(player, "k/d:1", false)
+check(ok == false and st == "lease_lost" and store.writes == writes and #store.data.penPicks == 4, "lease lost: nothing written")
+LEASE = true
+store.data.dinosaurIdentity.instances["k/d:2"] = nil -- a picked dino fused away / let go
+profiles[player] = store.data
+check(Repo.pensStale(player) == true, "a picked dino gone: the pens are stale")
+Repo.refreshPens(player)
+check(table.find(store.data.pens, "k/d:2") == nil and table.find(store.data.penPicks, "k/d:2") == nil and table.find(store.data.pens, "k/d:7") ~= nil, "a stale pick is ignored and dropped by the next write")
+NOW += 600
+local heap2 = Repo.penView(player).heap
+c0 = store.data.progression.crystals
+for _, id in {"k/d:3", "k/d:6", "k/d:1", "k/d:7", "k/d:5", "k/d:4"} do Repo.setPenDino(player, id, false) end
+check(#store.data.pens == 0 and Repo.penView(player).rate == 0 and #store.data.penPicks == 0, "the last dino may go: an empty pen")
+local paidOut = store.data.progression.crystals - c0
+check(heap2 > 0 and paidOut >= heap2 and paidOut <= heap2 + 12, string.format("emptying the pen pays the grown heap, never loses it (%d vs %d)", paidOut, heap2))
+check(Repo.pensStale(player) == false and select(2, Repo.refreshPens(player)) == "unchanged", "an empty pen by choice stays empty")
+NOW += 600
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == 0, "an empty pen earns 0")
+ok, st = Repo.setPenDino(player, "k/d:5", true)
+check(ok and store.data.pens[1] == "k/d:5" and #store.data.pens == 1 and Repo.penView(player).rate == 5, "put one back: it earns again")
+NOW += 600
+c0 = store.data.progression.crystals
+ok, st = Repo.setPenDino(player, "k/d:5", false)
+check(ok and #store.data.pens == 0 and store.data.progression.crystals == c0 + 50, "taking the only dino out pays its grown heap (50), never strands it")
+ok, st, cr = Repo.collectPens(player)
+check(ok and cr == 0 and store.data.progression.crystals == c0 + 50, "and pays it only once")
+-- LEAD 2026-12-13: the out list keeps the newest 200; the oldest drops (auto-fillable again), never an error
+fresh()
+NOW = 500000
+for n = 100, 300 do store.data.dinosaurIdentity.instances["k/d:" .. n] = inst("compy") end
+local outList = {}
+for n = 100, 299 do table.insert(outList, "k/d:" .. n) end
+store.data.penOut = outList
+profiles[player] = store.data
+ok, st = Repo.setPenDino(player, "k/d:300", false)
+check(ok and st == "applied" and #store.data.penOut == 200 and store.data.penOut[200] == "k/d:300" and store.data.penOut[1] == "k/d:101" and table.find(store.data.penOut, "k/d:100") == nil, "out cap 200: the oldest drops, never an error")
+cfg.CrystalPensEnabled = false
+reads0 = store.reads
+ok, st = Repo.setPenDino(player, "k/d:1", false)
+check(ok == false and st == "disabled" and store.reads == reads0 and Repo.penRows(player) == nil, "flag off: no pick, nothing read, no rows")
+cfg.CrystalPensEnabled = true
 if #fails > 0 then print("FAIL " .. table.concat(fails, "; ")) else print("OK") end
 '''
 
@@ -348,6 +461,7 @@ def run(runner, texts):
         'local services = {ReplicatedStorage = {Shared = {Config = "Config", PenRules = "PenRules", SecretSpeciesConfig = "SecretSpeciesConfig"}}}',
         'local game = {GetService = function(_, name) return services[name] end}',
         'NOW = 0',
+        'ADMIT = true',
         'local os = {time = function() return NOW end, clock = function() return 0 end}',
         expected_table(),
     ]
@@ -399,7 +513,8 @@ def guards(t):
     if 'require(script.Parent.ProfilePens)(ProfileRepository, shared)' not in t['repo']:
         problems.append('the repository part must be loaded')
     for fn in ('function ProfileRepository.collectPens', 'function ProfileRepository.refreshPens', 'function ProfileRepository.penView',
-               'function ProfileRepository.pensStale', 'local function penTransaction', 'function ProfileRepository.buyPenSpot'):
+               'function ProfileRepository.pensStale', 'local function penTransaction', 'function ProfileRepository.buyPenSpot',
+               'function ProfileRepository.setPenDino', 'function ProfileRepository.penRows'):
         if 'if Config.CrystalPensEnabled ~= true then' not in t['part'].split(fn, 1)[-1].split('\n')[1]:
             problems.append(fn + ' must test the flag first')
     if t['copy'].count('if (s :: any).noCrystals ~= true then table.insert(rows') != 2:
@@ -410,8 +525,19 @@ def guards(t):
         rel = path.relative_to(ROOT).as_posix()
         if rel == FILES['part']:
             continue
-        if re.search(r'\.(pens|penClaimAt|penStarterPaid|penSpots)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
-            problems.append('pens / penClaimAt / penStarterPaid / penSpots are written only by ProfilePens: ' + rel)
+        if re.search(r'\.(pens|penClaimAt|penStarterPaid|penSpots|penPicks|penOut)\s*=[^=]', code_only(path.read_text(encoding='utf-8'))):
+            problems.append('pens / penClaimAt / penStarterPaid / penSpots / penPicks / penOut are written only by ProfilePens: ' + rel)
+    # BD-1431 (docs/266 s8 slice 2): one remote, shape-checked before any read, one repository path; My Dinos rows only with the flag
+    service_code = code_only(t['service'])
+    for need in ('if select("#", ...) ~= 0 or type(id) ~= "string" or #id < 1 or #id > 120 or type(inPen) ~= "boolean" then',
+                 'text = if status == "pen_full" then R.PenFullText else nil', 'setPen.Name = "SetPenDino"'):
+        if need not in service_code:
+            problems.append('slice 2: SetPenDino remote: ' + need)
+    if service_code.count('repository.setPenDino') != 1:
+        problems.append('slice 2: one put / take path')
+    if 'local pens = if Config.CrystalPensEnabled == true then ProfileRepository.penRows(player) else nil' not in t['fusion'] \
+            or 'inPen = if pens and pens.inPen[d.instanceId] then true else nil, penIncome = if pens then pens.income[d.instanceId] else nil,' not in t['fusion']:
+        problems.append('slice 2: listDinosaurs carries inPen / penIncome only with the flag')
     # BD-1442 (OWNER 2026-12-10 "income comes in by itself"): no collect pad, no heaps; the server pays through the one exactly-once
     # transaction (collectPens) on its own minute and on arrival, nothing else ever adds pen crystals
     for gone in ('CollectPad', 'Touched', 'heapShow', 'SharedCollectPad'):
@@ -510,7 +636,7 @@ MUTANTS = {
     'buy without lease': ('part', '            if not ownSession(profile) then leaseLost = true return nil end\n            local spots', '            local spots'),
     'buy forgets the heap': ('part', '                if rebased ~= nil then claimAt = rebased profile.pens', '                if rebased ~= nil then claimAt = now profile.pens'),
     'line when poor': ('part', 'canBuy = price ~= nil and crystals >= price}', 'canBuy = price ~= nil}'),
-    'spots ignored': ('part', '    local best = R.best(candidates, spots)', '    local best = R.best(candidates, R.StartPens)'),
+    'spots ignored': ('part', '    local best = R.fill(candidates, spots, picks, out)', '    local best = R.fill(candidates, R.StartPens, picks, out)'),
     'anyone buys': ('service', 'if plot.owner ~= player or os.clock()', 'if os.clock()'),
     'prompt always on': ('service', 'plot.buy.Enabled = view.canBuy == true', 'plot.buy.Enabled = true'),
     'run crystals kept': ('eggs', '    if pensEconomy then outcome.crystals = 0 end\n', ''),
@@ -524,6 +650,29 @@ MUTANTS = {
     'toast for any rise': ('hudboot', '    if delta>0 then\n        Sfx.playAlias("crystal_reward")', '    if true then\n        Sfx.playAlias("crystal_reward")'),
     'toast shows the raw number': ('hudboot', '"+"..UIFormat.number(math.round(delta)).." Crystals"', '"+"..math.round(amount).." Crystals"'),
     'Run Complete still shows crystals': ('runcomplete', 'noCrystals = Config.CrystalPensEnabled == true', 'noCrystals = false'),
+    # BD-1431 slice 2 (put in / take out)
+    'pick dropped when weaker': ('rules', '    for _, id in picks or {} do\n', '    for _, id in {} do\n'),
+    'penOut auto-filled': ('rules', '    for _, id in out or {} do used[id] = true end\n', ''),
+    'stale pick kept': ('rules', '        if owned[id] and not used[id] then', '        if not used[id] then'),
+    'pen_full swaps': ('part', '                if #picks >= before.spots then status = "pen_full" return nil end\n', ''),
+    'pick forgets the heap': ('part', '                claimAt = rebased :: number\n', '                claimAt = now\n'),
+    'emptied pen strands the heap': ('part', '    if newRate <= 0 and R.earned(oldRate, R.elapsed(claimAt, now)) > 0 then return nil end\n', ''),
+    'pick from the cache': ('part', '            local before = penState(profile)\n            if before.owned[id]', '            local before = penState(profiles[player] or profile)\n            if before.owned[id]'),
+    'pick without lease': ('part', '            if not ownSession(profile) then leaseLost = true return nil end\n            local before = penState(profile)', '            local before = penState(profile)'),
+    'put in replays': ('part', '                if picked then status = "unchanged" return nil end\n', ''),
+    'take out replays': ('part', '                if not picked and wasOut then status = "unchanged" return nil end\n', ''),
+    'not_owned skipped': ('part', '            if before.owned[id] == nil then status = "not_owned" return nil end\n', ''),
+    'pick with the flag off': ('part', '    if Config.CrystalPensEnabled ~= true then return false, "disabled" end\n    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded" end\n    if type(id)',
+                               '    if not ProfileRepository.isLoaded(player) then return false, "profile_not_loaded" end\n    if type(id)'),
+    'pick not rate limited': ('part', 'if not shared.admit(player, "penPick") then', 'if false then'),
+    'pick reads before the shape check': ('part', '    if type(id) ~= "string" or #id < 1 or #id > 120 or type(inPen) ~= "boolean" then return false, "bad_request" end\n', ''),
+    'out cap drops the newest': ('part', 'while #out > R.MaxPenOut do table.remove(out, 1) end', 'while #out > R.MaxPenOut do table.remove(out) end'),
+    'out list never capped': ('part', 'while #out > R.MaxPenOut do table.remove(out, 1) end', 'do end'),
+    'stale ids never dropped': ('part', '    if profile.penPicks ~= nil then profile.penPicks = R.keepOwned(s.picks, s.owned) end\n', ''),
+    'old saves get pick lists': ('part', '    if profile.penPicks ~= nil then profile.penPicks = R.keepOwned(s.picks, s.owned) end\n', '    profile.penPicks = R.keepOwned(s.picks, s.owned)\n'),
+    'remote skips the shape check': ('service', 'if select("#", ...) ~= 0 or type(id) ~= "string" or #id < 1 or #id > 120 or type(inPen) ~= "boolean" then', 'if select("#", ...) ~= 0 then'),
+    'listing ignores the flag': ('fusion', 'if Config.CrystalPensEnabled == true then ProfileRepository.penRows(player)', 'if true then ProfileRepository.penRows(player)'),
+    'pen_full text': ('rules', 'R.PenFullText = "Pen is full! Take one out first."', 'R.PenFullText = "Pen full"'),
 }
 RUN_SIDES = ('rules', 'part')
 

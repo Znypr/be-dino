@@ -166,12 +166,45 @@ function R.best(candidates: {any}, count: number): {string}
     return out
 end
 
--- The stored pens list, cleaned: only string ids, no repeats, at most MaxPens. nil/other shapes = no pens yet.
-function R.storedIds(value: any): {string}
+-- BD-1431 (docs/266 s8 slice 2, LEAD 2026-12-13): the player chooses. Stored ADDITIVE and lazy (nil = today): profile.penPicks = ids the player
+-- put in (in order, at most MaxPens) and profile.penOut = ids the player took out (oldest first, at most MaxPenOut; when full the OLDEST is
+-- dropped and may auto-fill again, never an error). Kid rule: auto-fill stays, your choice wins.
+R.MaxPenOut = 200
+R.PenFullText = "Pen is full! Take one out first." -- LEAD 2026-12-13: every spot is a pick: Put in refuses (pen_full), never a silent swap
+-- The pens: the picks that still exist (the first `count` of them), then the best earners among the rest that are not taken out, until
+-- `count` is full (the same order as `best`: income, then id). Stale ids (a dino fused away or let go) are ignored. No picks and nothing
+-- taken out = `best` exactly.
+function R.fill(candidates: {any}, count: number, picks: {string}?, out: {string}?): {string}
+    local owned = {}
+    for _, c in candidates do owned[c.id] = true end
+    local chosen, used = {}, {}
+    for _, id in picks or {} do
+        if #chosen >= count then break end
+        if owned[id] and not used[id] then
+            used[id] = true
+            table.insert(chosen, id)
+        end
+    end
+    for _, id in out or {} do used[id] = true end
+    local rest = {}
+    for _, c in candidates do if not used[c.id] then table.insert(rest, c) end end
+    for _, id in R.best(rest, count - #chosen) do table.insert(chosen, id) end
+    return chosen
+end
+-- A stored pick / out list without stale ids (only ids in `owned`), for the next pen write.
+function R.keepOwned(ids: {string}, owned: {[string]: any}): {string}
+    local kept = {}
+    for _, id in ids do if owned[id] ~= nil then table.insert(kept, id) end end
+    return kept
+end
+
+-- The stored pens list, cleaned: only string ids, no repeats, at most `max` (MaxPens when nil). nil/other shapes = no pens yet.
+function R.storedIds(value: any, max: number?): {string}
     local out, seen = {}, {}
     if type(value) ~= "table" then return out end
+    local cap = max or R.MaxPens
     for _, id in value do
-        if type(id) == "string" and #id > 0 and #id <= 120 and not seen[id] and #out < R.MaxPens then
+        if type(id) == "string" and #id > 0 and #id <= 120 and not seen[id] and #out < cap then
             seen[id] = true
             table.insert(out, id)
         end
