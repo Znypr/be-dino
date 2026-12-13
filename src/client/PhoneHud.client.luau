@@ -689,24 +689,35 @@ local function layout()
     -- counters
     local rows = {{crystalsRow, crystalsText, lay.crystals}, {eggsRow, eggsText, lay.eggs}}
     if sizeRow and lay.sizeCounter then table.insert(rows, {sizeRow, sizeText, lay.sizeCounter}) end -- the size number, EGGS' look
+    -- BD-1486 (OWNER 2026-12-13): the hub counters in Steal an Egg's look (HudV3Rules: no plate, a big italic number, the money row green)
+    local bare = lay.hud3 ~= nil and lay.hud3.bareCounters == true
     for _, c in rows do
         local row, number, r = c[1] :: Frame, c[2] :: TextLabel, c[3]
         place(row, r)
         local plateFrame = row:FindFirstChild("Plate") :: Frame?
-        if plateFrame then plateFrame.Visible, plateFrame.Size = lay.run2 == true, UDim2.fromScale(1, 1) end
-        local pad = if lay.run2 then r.pad else 0 -- BD-1473: icon and number inside the plate
+        if plateFrame then plateFrame.Visible, plateFrame.Size = lay.run2 == true and not bare, UDim2.fromScale(1, 1) end
+        local pad = if lay.run2 and not bare then r.pad else 0 -- BD-1473: icon and number inside the plate
         inner(row:FindFirstChild("Icon") :: Frame, {x = pad, y = (r.h - r.icon) / 2, w = r.icon, h = r.icon})
-        inner(number, {x = pad + r.icon + 0.8 * u, y = 0, w = r.w - pad - r.icon - 0.8 * u, h = r.h})
-        -- v8: the crystal value never looks lighter than EGGS (BD-1473 run rows: one size, like Ride a Dino's stack)
-        number.TextSize = if number == crystalsText and not lay.run2 then math.floor(T.counter * 1.24 + 0.5) else T.counter
-        -- BD-1473 (LEAD review of #806): in a run every number is heavy WHITE with a dark outline; only the icon carries colour
-        if number == crystalsText then
-            local shine = number:FindFirstChildOfClass("UIGradient")
-            if shine then shine.Enabled = not lay.run2 end
-            number.FontFace = if lay.run2 then UPRIGHT else ITALIC
+        local textX = if bare and r.textX then r.textX else pad + r.icon + 0.8 * u -- bare: the number starts after the "+" badge
+        inner(number, {x = textX, y = 0, w = r.w - textX, h = r.h})
+        if bare then
+            number.TextSize = if number == crystalsText then T.counterMoney else T.counter
+            number.FontFace = ITALIC
+            HudV3.counterLook(number, number == crystalsText)
+        else
+            -- v8: the crystal value never looks lighter than EGGS (BD-1473 run rows: one size, like Ride a Dino's stack)
+            number.TextSize = if number == crystalsText and not lay.run2 then math.floor(T.counter * 1.24 + 0.5) else T.counter
+            -- BD-1473 (LEAD review of #806): in a run every number is heavy WHITE with a dark outline; only the icon carries colour
+            if number == crystalsText then
+                local shine = number:FindFirstChildOfClass("UIGradient")
+                if shine then shine.Enabled = not lay.run2 end
+                number.FontFace = if lay.run2 then UPRIGHT else ITALIC
+            elseif HudV3 then
+                number.FontFace = UPRIGHT -- back from the hub's italic
+            end
         end
         local line = number:FindFirstChildOfClass("UIStroke")
-        if line then line.Thickness = math.max(3, math.floor(0.62 * u + 0.5)) end -- 4.5 px at 720 p
+        if line then line.Thickness = if bare then math.max(2, math.floor(number.TextSize * 0.12 + 0.5)) else math.max(3, math.floor(0.62 * u + 0.5)) end -- 4.5 px at 720 p
     end
     -- potion timers: rows from the bottom up, the words right-aligned against the icon
     place(timers, lay.timers)

@@ -144,7 +144,24 @@ function K.HitButton(parent: Instance, name: string, role: string, text: string?
 end
 function K.face(b: GuiObject, side: number)
     local face = b:FindFirstChild("Face") :: Frame?
-    if face then face.Size = UDim2.fromOffset(side, side) end
+    if face then face.AnchorPoint, face.Position, face.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(side, side) end
+end
+-- BD-1486: the drawn square at (x, y) inside its tap area (the hub's "+" badge on the counter icon's corner, Steal an Egg)
+function K.faceAt(b: GuiObject, x: number, y: number, side: number)
+    local face = b:FindFirstChild("Face") :: Frame?
+    if face then face.AnchorPoint, face.Position, face.Size = Vector2.new(0, 0), UDim2.fromOffset(x, y), UDim2.fromOffset(side, side) end
+end
+-- BD-1486 (OWNER 2026-12-13, Steal an Egg's counters): an older HUD number (PhoneHud's counter rows) in the kit's counter look: white words
+-- with the dark stroke; the money number green (its top-light gradient from the income tokens), the others plain white.
+function K.counterLook(t: TextLabel, money: boolean)
+    t.TextColor3 = K.White -- a UIGradient multiplies the text colour: the colour lives in the gradient
+    local g = t:FindFirstChildOfClass("UIGradient")
+    if g then
+        g.Color = if money then ColorSequence.new(c3(T.Income.top), c3(T.Income.low)) else ColorSequence.new(K.White, K.White)
+        g.Rotation, g.Enabled = 90, true
+    end
+    local s = t:FindFirstChildOfClass("UIStroke")
+    if s then s.Color, s.LineJoinMode = c3(T.Outline.text), Enum.LineJoinMode.Round end
 end
 function K.CloseButton(parent: Instance, size: number?): TextButton
     local b = K.Button(parent, "Close", "close", "X", size or 22)

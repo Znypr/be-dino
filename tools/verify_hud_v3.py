@@ -53,17 +53,64 @@ for _, c in Canvases do
                 local lay = R.layout(L.compute(p), {inRun = inRun})
                 for _, pr in R.problems(lay) do check(false, tag .. ": " .. pr) end
                 local h3 = lay.hud3
-                -- the "+" right of its row, the same height line
-                for _, pair in {{lay.sizeCounter, h3.plusSize}, {lay.crystals, h3.plusCrystals}} do
-                    local row, plus = pair[1], pair[2]
-                    check(plus.x > row.x + row.w and plus.x - (row.x + row.w) <= 2 * lay.unit + 3, tag .. ": the + sits right of its row")
-                    check(math.abs((plus.y + plus.h / 2) - (row.y + row.h / 2)) <= 1, tag .. ": the + is centred on its row")
-                    check(plus.w == plus.h, tag .. ": the + is square")
+                -- a run: the "+" right of its row, the same height line (Ride a Dino's stat stack)
+                if inRun then
+                    for _, pair in {{lay.sizeCounter, h3.plusSize}, {lay.crystals, h3.plusCrystals}} do
+                        local row, plus = pair[1], pair[2]
+                        check(plus.x > row.x + row.w and plus.x - (row.x + row.w) <= 2 * lay.unit + 3, tag .. ": the + sits right of its row")
+                        check(math.abs((plus.y + plus.h / 2) - (row.y + row.h / 2)) <= 1, tag .. ": the + is centred on its row")
+                        check(plus.w == plus.h, tag .. ": the + is square")
+                    end
+                else
+                    -- BD-1486 (OWNER 2026-12-13): Steal an Egg's counters bottom-left: no plate, big italic numbers, the "+" a badge on the icon
+                    check(h3.bareCounters == true, tag .. ": the hub counters have no plate (Steal an Egg)")
+                    local cr, sr = lay.crystals, lay.sizeCounter
+                    check(cr.x <= math.max(6, W * 0.012) + 0.5 and sr.x == cr.x, tag .. ": the counters hug the left edge (" .. cr.x .. ")")
+                    check(sr.y + sr.h <= cr.y, tag .. ": the size row over the money row")
+                    if touch then
+                        check(cr.y + cr.h <= h3.thumbZone.y and cr.y + cr.h >= h3.thumbZone.y - 2 * L.MinTarget, tag .. ": the counters sit right above the thumbstick")
+                    else
+                        check(cr.y + cr.h >= H - H * 0.05, tag .. ": the counters at the bottom-left (" .. (cr.y + cr.h) .. ")")
+                    end
+                    check(lay.text.counter >= math.max(if touch then 19 else 14, math.floor(H * 0.055)), tag .. ": the counter numbers are big (" .. lay.text.counter .. ")")
+                    check(lay.text.counterMoney >= lay.text.counter * 1.15, tag .. ": the money number is the bigger one")
+                    for _, pair in {{sr, h3.plusSize, h3.badgeSize}, {cr, h3.plusCrystals, h3.badgeCrystals}} do
+                        local row, tap, b = pair[1], pair[2], pair[3]
+                        check(b ~= nil and b.w == b.h and b.w <= row.icon * 0.75 + 1, tag .. ": the + is a small square badge")
+                        check(b.x >= row.x + row.icon * 0.5 and b.x <= row.x + row.icon and b.y + b.h <= row.y + row.h + 1 and b.y + b.h >= row.y + (row.h + row.icon) / 2 - 1, tag .. ": the + badge sits on the icon's bottom-right corner")
+                        check(tap.x <= b.x and tap.y <= b.y and tap.x + tap.w >= b.x + b.w and tap.y + tap.h >= b.y + b.h, tag .. ": the + tap area holds its badge")
+                        check(row.textX ~= nil and row.textX >= b.x + b.w - row.x - 2, tag .. ": the number starts after the badge")
+                    end
                 end
                 if not inRun then
                     local shop, index = lay.left[1], lay.left[2]
                     check(shop.x < (if touch then W * 0.35 else W * 0.1) and index.x + index.w < W * 0.75, tag .. ": Shop / Index on the left")
-                    check(shop.y > H * 0.08 and shop.y < H * 0.62, tag .. ": Shop / Index left-middle (" .. math.floor(shop.y) .. ")")
+                    check((touch or shop.y > H * 0.08) and shop.y < H * 0.62 and index.y + index.h <= h3.stackTop, tag .. ": Shop / Index left, over the counters (" .. math.floor(shop.y) .. ")")
+                    -- BD-1486 (OWNER 2026-12-13 "in the middle of the screen is floating codes, catch a dino, music settings"): every hub piece
+                    -- touches an edge band (the hotbar is the bottom row; the potion timers come and go)
+                    for _, item in R.pieces(lay) do
+                        local r = item.rect
+                        local named = string.match(item.name, "^hot") or item.name == "potionTimers" or item.name == "jump" or item.name == "thumbstick"
+                        if not named then
+                            check(r.x <= W * 0.25 or r.x + r.w >= W * 0.75 or r.y <= H * 0.15 or r.y + r.h >= H * 0.85, tag .. ": " .. item.name .. " floats mid-screen")
+                        end
+                    end
+                    local codes = lay.chips.codes
+                    check(codes.y <= H * 0.1 and codes.x + codes.w >= W - 8 * lay.unit - (if h3.mode == "stackedChips" then h3.toggle.w + h3.gear.w + 16 else 0), tag .. ": Codes in the top-right corner")
+                    if h3.mode == "stackedChips" then check(h3.gear.x + h3.gear.w >= W - 8 * lay.unit and h3.gear.y <= H * 0.1, tag .. ": the Music row takes the top-right corner") end
+                    local chip = lay.testChip
+                    check((chip.x <= W * 0.05 or chip.x + chip.w >= W * 0.95) and (chip.y <= H * 0.05 or chip.y + chip.h >= H * 0.95), tag .. ": the test chip sits in a corner")
+                    -- the timers: right-aligned to the edge (a squeezed phone: to the EGG / PAW column), right above the jump button on a phone
+                    local tm = h3.timers
+                    if touch then
+                        check(tm.y + tm.h <= lay.jump.y and tm.y + tm.h >= lay.jump.y - 8, tag .. ": the phone timers sit right above the jump button")
+                        if h3.timersSqueezed then
+                            check(math.abs(tm.x + tm.w - (lay.tiles[1].x - lay.unit)) <= 1, tag .. ": squeezed timers end at the EGG / PAW column")
+                        else
+                            check(math.abs(tm.x + tm.w - (W - L.Spec.marginR * lay.unit)) <= 1, tag .. ": the phone timers end at the screen edge")
+                        end
+                        if H >= 330 then check(not h3.timersSqueezed, tag .. ": a real phone has room for the timers at the edge") end
+                    end
                     check(shop.w > shop.h * 1.6, tag .. ": Shop is a wide labelled button")
                     check(index.y >= shop.y and (index.y > shop.y or index.x > shop.x + shop.w), tag .. ": Index after Shop")
                     if touch then check(string.sub(h3.mode, 1, 7) == "stacked", tag .. ": a phone stacks Shop over Index left-middle (" .. h3.mode .. ")") end
@@ -89,7 +136,8 @@ for _, c in Canvases do
                     for _, pr in R.panelProblems(PR, W, H) do check(false, tag .. ": the panel in its room: " .. pr) end
                     local covers = {PR.panel, PR.tabs[1], PR.tabs[2]}
                     local kept = {{"the size row", lay.sizeCounter}, {"the crystals row", lay.crystals}, {"the size +", h3.plusSize}, {"the crystals +", h3.plusCrystals},
-                        {"the hotbar", h3.hotbarRow}, {"the timers", h3.timers}}
+                        {"the hotbar", h3.hotbarRow}}
+                    if not h3.timersSqueezed then table.insert(kept, {"the timers", h3.timers}) end
                     if touch then table.insert(kept, {"the jump button", lay.jump}) end
                     for _, k in kept do
                         for _, c in covers do check(not L.overlaps(k[2], c), tag .. ": the Dinos panel covers " .. k[1]) end
@@ -105,6 +153,7 @@ for _, c in Canvases do
                             local content = R.pillContent(Obj.textWidth(name, size), has)
                             local pill = R.tasksPill(tr, content)
                             check(R.pillFits(pill, content), tag .. ": the goals pill cuts '" .. name .. "'")
+                            check(pill.x + pill.w >= W - 8 * lay.unit and pill.y >= h3.chipBottom and pill.y + pill.h <= lay.tiles[1].y, tag .. ": the goals pill on the right edge, under the chips, over EGG / PAW")
                             local hl = Obj.headerLayout(pill.w, {chevron = has.chevron, arrow = has.arrow, star = has.star, chip = has.chip, open = false})
                             check(Obj.fitWords(name, hl.titleW, size) == name, tag .. ": '" .. name .. "' would end in ... (title " .. math.floor(hl.titleW) .. " px)")
                             local sheet = R.tasksSheet(h3.sheetRoom, pill)
@@ -269,13 +318,28 @@ MUTANTS = {
     'hotbar ignores favourites': ('if a.favorited ~= b.favorited then return a.favorited end', ''),
     'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
     'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
-    'chips back on the stack': ('local cx, cy = W - mr, math.max(2, math.floor(u * 0.5))', 'local cx, cy = 300, math.max(2, math.floor(u * 0.5))'),
-    'phone pair under the thumb': ('limit = th0.y - u', 'limit = H'),
-    'small phone plus': ('local plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'local plus = math.floor(row * S.plus.share + 0.5)'),
+    'chips back on the stack': ('local cx, cy = W - mr, top0', 'local cx, cy = 300, top0'),
+    'phone pair over the counters': ('limit = if inRun then thumb.y - u else stackTop - gap', 'limit = if inRun then thumb.y - u else H'),
+    'small phone plus': ('plus = math.max(math.floor(row * S.plus.share + 0.5), target)', 'plus = math.floor(row * S.plus.share + 0.5)'),
     'tight plus rows': ('local pitch = math.max(row, plus) + gapR', 'local pitch = row + gapR'),
-    'shop over the thumbstick': ('        if index.y + bh + gap + th <= limit then', '        if true then'),
+    'music row in the middle': ('        if y0 + three <= limit then', '        if true then'),
+    # BD-1486 (OWNER 2026-12-13)
+    'counters back up top': ('local bottom = H - math.max(6, math.floor(H * C.bottom + 0.5))', 'local bottom = H * 0.45'),
+    'counters on plates': ('h3.bareCounters = true', 'h3.bareCounters = false'),
+    'small counter numbers': ('local size = math.max(floor, math.floor(H * C.size + 0.5))', 'local size = floor'),
+    'money not bigger': ('local money = math.max(floor, math.floor(size * C.money + 0.5))', 'local money = size'),
+    'plus beside the row': ('return rect(r.x + icon - math.floor(badge * 0.25), iconBottom - badge, badge, badge)', 'return rect(r.x + r.w + 4, iconBottom - badge, badge, badge)'),
+    'small phone badge tap': ('local s = math.max(target, badge)', 'local s = badge'),
+    'counters away from the edge': ('local cm = if touch then P.margin else math.max(6, math.floor(W * C.edge + 0.5))', 'local cm = if touch then P.margin else 60'),
+    'hub timers left of the jump': ('tx, ty = W - mr - timersW, jump.y - tgap - timersH', 'tx, ty = jump.x - u - timersW, H - S.timers.bottom * u - timersH'),
+    'tiles never move up': ('                if up > 0 then shift(-up) end\n', ''),
+    'pill left of the egg column': ('h3.tasksRoom = rect(left, top, math.max(0, edge - left), TS.h)', 'h3.tasksRoom = rect(left, top, math.max(0, colLeft - left), TS.h)'),
+    'codes not in the corner': ('        chipAt(lay.chips.codes, CS.codes)\n        chipAt(lay.chips.tellUs, CS.tellUs)\n', '        chipAt(lay.chips.tellUs, CS.tellUs)\n        chipAt(lay.chips.codes, CS.codes)\n'),
+    'test chip mid-screen': ('chip.x, chip.y = W - mr - chip.w, H - chip.h - 1', 'chip.x, chip.y = W / 2, H - chip.h - 1'),
+    'desktop test chip mid-top': ('            chip.x, chip.y = m, top0\n', '            chip.x, chip.y = W / 2, top0\n'),
+    'music row floats left of the chips': ('            h3.gear = rect(cx - gearSide, cy, gearSide, gearSide)\n', '            h3.gear = rect(cx - gearSide - 160, cy, gearSide, gearSide)\n'),
     # BD-1486
-    'wide phone column': ('phone = {share = 0.2,', 'phone = {share = 0.3,'),
+    'wide phone column': ('if touch then rowW = math.min(rowW, math.floor(W * P.share) - cm) end', 'if touch then rowW = math.floor(W * 0.3) end'),
     'full-size phone faces': ('local face = if phoneHub then P.face else bh', 'local face = bh'),
     'music word beside the switch': ('    if phoneHub then -- Steal an Egg\'s "Slow Mode"', '    if false then -- '),
     'panel ignores the HUD room': ('    if typeof(room) == "table" then\n        pw = math.min', '    if false then\n        pw = math.min'),
@@ -283,13 +347,11 @@ MUTANTS = {
     'rooms ignore the hotbar and timers': ('if b and b.w > 0 and b.h > 0 and L.overlaps(box, b) then', 'if false then'),
     'tasks sheet over the potion timers': ('if pt.h > 0 then pt else nil, if touch then lay.jump else nil}, TS.minSheet', 'nil, if touch then lay.jump else nil}, TS.minSheet'),
     'goals pill on the chips': ('local top = h3.chipBottom + TS.gap', 'local top = TS.gap'),
-    'goals pill on the egg column': ('        for _, r in lay.tiles do right = math.min(right, r.x - TS.gap) end\n', ''),
+    'tasks sheet on the egg column': ('        for _, r in lay.tiles do colLeft = math.min(colLeft, r.x - TS.gap) end\n', ''),
     'small phone buttons': ('if touch then bh = target end', 'if touch then bh = 36 end'),
     'potion timers stay': ('            pt.y = top - u - pt.h\n', '            break\n'),
-    'hotbar on the timers': ('local right = if touch then math.min(jump.x, tx) - u else tx - u', 'local right = if touch then jump.x - u else W'),
     'phone timers on the jump': ('        tx = jump.x - u - timersW\n', '        tx = W - mr - timersW\n'),
-    'run timers on the row': ('ty = if inRun then action.y - u - timersH else', 'ty = if false then action.y - u - timersH else'),
-    'test chip on tell us': ('        chip.x, chip.y = cx - chip.w, cy\n', '        chip.x, chip.y = W - mr - chip.w, cy\n'),
+    'run timers on the row': ('        ty = action.y - u - timersH\n', '        ty = H - S.timers.bottom * u - timersH\n'),
     'tooltip leaves the panel': ('x = math.clamp(x, 4, math.max(4, panelW - 4 - tipW))', 'x = x'),
     'tabs inside the panel': ('out.tabs[i] = rect(px + pw + tabGap,', 'out.tabs[i] = rect(px + pw - tabsW,'),
     'small phone close': ('local closeS = math.max(math.floor(hh * T.Header.closeShare + 0.5), if touch then L.MinTarget else 0)', 'local closeS = math.floor(hh * 0.5 + 0.5)'),
@@ -398,6 +460,13 @@ SOURCE_GUARDS += [
     ('src/client/ObjectivesPanel.luau', 'Kit.reskin(root, "dark")', 'the goals pill has the kit look'),
     ('src/client/GoalsPanel.luau', 'if hud3Pill then', 'ONE goals block: the old GOALS header hides with HUD v3'),
     ('src/client/ShopScreens.luau', 'cardRules.earnCard(', 'the crystals page shows the ways to earn while packs are off'),
+    # BD-1486 (OWNER 2026-12-13): Steal an Egg's counters, the "+" badge, right-aligned timers
+    ('src/client/PhoneHud.client.luau', 'local bare = lay.hud3 ~= nil and lay.hud3.bareCounters == true', 'PhoneHud draws the hub counters bare (no plate)'),
+    ('src/client/PhoneHud.client.luau', 'plateFrame.Visible, plateFrame.Size = lay.run2 == true and not bare,', 'no plate behind a hub counter'),
+    ('src/client/PhoneHud.client.luau', 'HudV3.counterLook(number, number == crystalsText)', 'the hub counter numbers take the kit counter look (money green)'),
+    ('src/client/HudV3.luau', 'K.faceAt(b, badge.x - tap.x, badge.y - tap.y, badge.w)', 'the hub "+" is a badge on the counter icon'),
+    ('src/client/HudV3.luau', 'text.TextXAlignment = Enum.TextXAlignment.Right', 'the timers end at the right edge'),
+    ('src/client/HudV3.luau', 'alignTimer(frame, text)', 'the timer icon follows the right-aligned words'),
 ]
 
 

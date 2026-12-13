@@ -270,6 +270,7 @@ draw = function()
     local title = K.Text(header, "Title", Rules.Title, p.text.title, "title", header.ZIndex + 2)
     place(title, p.title)
     title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Visible = p.title.w > 0 -- BD-1486: a narrow phone panel shows "Dinos: 12" alone
     local count = K.Text(header, "Count", Rules.countText(entries), p.text.count, "body", header.ZIndex + 2)
     place(count, p.count)
     count.TextXAlignment = Enum.TextXAlignment.Left

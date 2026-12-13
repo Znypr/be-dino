@@ -45,6 +45,10 @@ local OFF = {x = -2000, y = -2000, w = 1, h = 1}
 function M.skin(face: GuiObject, role: string)
     K.reskin(face, role)
 end
+-- BD-1486: PhoneHud's hub counter numbers in Steal an Egg's look (UiKit.counterLook: white, the money row green, the dark stroke)
+function M.counterLook(number: TextLabel, money: boolean)
+    K.counterLook(number, money)
+end
 
 -- ================================================================ the "+" routes
 local function plus(stat: string)
@@ -64,6 +68,16 @@ end
 local function toggleMusic()
     Model.set("music", Rules.musicToggle(Model.get().music, lastMusic))
     paintMusic()
+end
+
+-- ================================================================ the timers' icon (BD-1486)
+-- The words are right-aligned in their row; the icon sits just left of where they start (TextBounds), so a short "in 40 s" keeps its icon close.
+local function alignTimer(frame: Frame, text: TextLabel)
+    local tr = lay and lay.hud3 and lay.hud3.timers
+    local icon = frame:FindFirstChild("Icon") :: ImageLabel?
+    if not (tr and icon) then return end
+    local words = math.min(text.TextBounds.X, tr.w - tr.icon - 6)
+    icon.Position = UDim2.fromOffset(math.max(0, math.floor(tr.w - words - 6 - tr.icon)), math.floor((tr.row - tr.icon) / 2))
 end
 
 -- ================================================================ the hub hotbar
@@ -135,6 +149,10 @@ local function build(root: GuiObject)
     -- the biome / weather timers (no plate)
     ui.biome, ui.biomeText = K.Timer(root, "BiomeTimer", Icons.weather, 20)
     ui.weather, ui.weatherText = K.Timer(root, "WeatherTimer", Icons.weather, 20)
+    for _, item in {{ui.biome, ui.biomeText}, {ui.weather, ui.weatherText}} do
+        local frame, text = item[1] :: Frame, item[2] :: TextLabel
+        text:GetPropertyChangedSignal("TextBounds"):Connect(function() alignTimer(frame, text) end)
+    end
 end
 
 -- the red "!" on Index mirrors the Index's own dot (IndexTabs.attachDot, a child of the same button); the old dot is not drawn
@@ -190,10 +208,17 @@ function M.layout(newLay: any, running: boolean)
     local touch = lay.touch
     place(ui.plusSize, h3.plusSize)
     place(ui.plusCrystals, h3.plusCrystals)
-    for _, b in {ui.plusSize, ui.plusCrystals} do
-        K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+    for i, b in {ui.plusSize, ui.plusCrystals} do
+        local badge = if i == 1 then h3.badgeSize else h3.badgeCrystals
+        local tap = if i == 1 then h3.plusSize else h3.plusCrystals
         local w = b:FindFirstChild("Word", true) :: TextLabel?
-        if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
+        if badge then -- BD-1486 the hub: Steal an Egg's small green "+" badge on the counter icon's corner; the tap area stays the 44 px rect
+            K.faceAt(b, badge.x - tap.x, badge.y - tap.y, badge.w)
+            if w then K.size(w, math.floor(badge.w * 1.3)) end
+        else
+            K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+            if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
+        end
     end
     -- hub only: the Music switch, the hotbar; the PAW square is placed by PhoneHud as a right tile (M.placePaw)
     place(ui.music, if inRun then OFF else h3.toggle)
@@ -235,15 +260,17 @@ function M.layout(newLay: any, running: boolean)
         local mark = ui.badge:FindFirstChild("Mark") :: TextLabel?
         if mark then K.size(mark, math.max(14, math.floor(side * 0.8))) end
     end
-    -- the timers: two rows, icon + words
+    -- the timers: two rows, icon + words, right-aligned (BD-1486, SaE's "in 1m 59s": the words end at the box's right edge, the icon follows them)
     local tr = h3.timers
     for i, item in {{ui.biome, ui.biomeText}, {ui.weather, ui.weatherText}} do
         local frame, text = item[1] :: Frame, item[2] :: TextLabel
         place(frame, {x = tr.x, y = tr.y + (i - 1) * (tr.row + tr.gap), w = tr.w, h = tr.row})
         local icon = frame:FindFirstChild("Icon") :: ImageLabel?
-        if icon then icon.Position, icon.Size = UDim2.fromOffset(0, math.floor((tr.row - tr.icon) / 2)), UDim2.fromOffset(tr.icon, tr.icon) end
+        if icon then icon.Size = UDim2.fromOffset(tr.icon, tr.icon) end
+        text.TextXAlignment = Enum.TextXAlignment.Right
         text.Position, text.Size = UDim2.fromOffset(tr.icon + 6, 0), UDim2.fromOffset(tr.w - tr.icon - 6, tr.row)
         K.size(text, t.eventTimer)
+        alignTimer(frame, text)
     end
     -- the rects (Studio captures and checks read them)
     for _, item in Rules.pieces(lay) do
