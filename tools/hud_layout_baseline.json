@@ -1,17 +1,1 @@
-[
- "1280x720 desktop run (offline) | R4 hotbar [slot1]: hotbar: gaps differ [#, #, #, #, #]",
- "667x355 phone hub (offline) | R1 timers [BiomeTimer]: floats: not at a side edge, not in a corner, not part of an edge stack (margin # px)",
- "667x355 phone hub (offline) | R2 plus [PlusSize]: counters belong in the bottom-left quadrant",
- "667x355 phone hub (offline) | R2 stat [SizeCounter]: counters belong in the bottom-left quadrant",
- "667x355 phone hub (offline) | R2 timers [BiomeTimer]: phone timers sit directly above the jump button",
- "667x355 phone run (offline) | R1 timers [BiomeTimer]: floats: not at a side edge, not in a corner, not part of an edge stack (margin # px)",
- "667x355 phone run (offline) | R2 plus [PlusCrystals]: counters belong in the bottom-left quadrant",
- "667x355 phone run (offline) | R2 plus [PlusSize]: counters belong in the bottom-left quadrant",
- "667x355 phone run (offline) | R2 stat [Crystals]: counters belong in the bottom-left quadrant",
- "667x355 phone run (offline) | R2 stat [Eggs]: counters belong in the bottom-left quadrant",
- "667x355 phone run (offline) | R2 stat [SizeCounter]: counters belong in the bottom-left quadrant",
- "667x355 phone run (offline) | R2 timers [BiomeTimer]: phone timers sit directly above the jump button",
- "667x355 phone run (offline) | R4 hotbar [slot1]: hotbar: gaps differ [#, #, #, #, #]",
- "667x355 phone run (offline) | R4 stat [SizeCounter]: counters: gaps differ [#, #] (equal within # px)",
- "667x355 phone run (offline) | R6 plus [PlusSize]: the left column reaches x #, more than #/# of the width (#)"
-]
+[]

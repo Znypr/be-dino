@@ -104,7 +104,7 @@ Owner 2026-12-13 about the phone HUD (Music + gear top-middle, a floating Codes 
 | Rule | A HUD fails when |
 |---|---|
 | R1 no floating | a piece is not within the edge margin (3 % of the width + 16 px phone / 8 px desktop safe area) of a side edge, not in a corner, and not part of a stack that grows from one (a side stack grows vertically on the same edge, a corner row horizontally, a "+" sits beside its counter). Only the hotbar (bottom centre), the banner (top centre), toasts and open modals may be in the middle. |
-| R2 zones | counters (stats and their "+") are not bottom-left; Shop / Index / Music / gear are not one left-edge stack (in a run the gear may close the right column); egg / paw / run squares are not a right-edge column; timers are not at the right edge, bottom (phone: directly above the jump button); Codes / Tell us / the test chip are not in a top corner; the goal pill is not at the right edge. |
+| R2 zones | counters (stats and their "+") are not bottom-left; Shop / Index / Music / gear are not one left-edge stack (in a run the gear may close the right column); egg / paw / run squares are not a right-edge column; timers are not at the right edge, bottom (phone: directly above the jump button); on a phone the counters may also stand right on top of the thumbstick (BD-1486, LEAD 2026-12-13); Codes / Tell us / the test chip are not in a top corner; the goal pill is not at the right edge. |
 | R3 no overlap | two pieces overlap, or a piece covers Roblox's top-left buttons, the thumbstick zone or the jump button. |
 | R4 alignment | the pieces of one stack do not share their left (right) edge within 2 px, or their gaps differ by more than 2 px. |
 | R5 tap size | a phone button's tap area is under 44 x 44 px. |
@@ -129,8 +129,8 @@ One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces
 | `shop` | open the shop (the main spend loop) | ALWAYS ON (the hub, left edge at mid-height; RaD's short wide button, icon + word) |
 | `index` | open the Dinos / Index menu (collection, the red "!" for new finds) | ALWAYS ON (the hub, under Shop) |
 | `music` | Music on / off (a small switch under Index) | ALWAYS ON (the hub; a phone too short for the row: the Music row in Settings, BD-1391) |
-| `gear` | open Settings (sound, look, controls, help) | ALWAYS ON (under Music; a short phone: on top of EGG / PAW) |
-| `stat` | size and crystals, the two numbers a player chases | ALWAYS ON (bottom-left, each on a dark plate, Ride a Dino) |
+| `gear` | open Settings (sound, look, controls, help) | ALWAYS ON (under Music; a short phone: the corner square of the top-right chip row, right on top of EGG / PAW, so the timers fit above the jump button) |
+| `stat` | size and crystals, the two numbers a player chases | ALWAYS ON (bottom-left, each on a dark plate, Ride a Dino; a phone: the same plates right on top of the thumbstick, in a run too, the carried-eggs row on top) |
 | `plus` | the green square "+" right of its plate: get more of it | ALWAYS ON (with its counter) |
 | `egg` | open the eggs to hatch | ALWAYS ON (the right column; no key hint) |
 | `paw` | open your dinos (Q on a desktop, no hint drawn) | ALWAYS ON (the right column; no key hint) |
@@ -143,7 +143,7 @@ One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces
 | `fusion` | the fusion station's open button | CONTEXTUAL: fusion (near the station) |
 | `testChip` | "Test game: not saved", so a playtester knows progress is not kept | ALWAYS ON (test builds only; top-left on both sizes, right after Shop only on Studio's 297 px phone canvas, where Shop must start at the top) |
 | `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, the far end of the top-right chip row) |
-| `codes` | redeem a code, the group chest | ALWAYS ON (the hub, a small chip in the top-right corner; owner 2026-12-13 keeps it) |
+| `codes` | redeem a code, the group chest | ALWAYS ON (the hub, a small chip in the top-right corner; owner 2026-12-13 keeps it; a phone: 44 px tall, narrower) |
 | `tellUs` | send playtest feedback | ALWAYS ON (the hub once the first run ended, a small chip left of Codes) |
 
 `python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 16 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.

@@ -302,7 +302,7 @@ function L.compute(p: {W: number, H: number, touch: boolean, jump: Rect?, tiles:
         local n = p.slots or 5
         local slot = math.floor((if touch then R2.slotTouch else R2.slot) * u + 0.5)
         local sg = math.max(3, math.floor(R2.slotGap * u + 0.5))
-        local ag = math.max(sg, math.floor(R2.actionGap * u + 0.5))
+        local ag = sg -- BD-1486 (BD-1489 gate R4: one row, equal gaps): LEAP / CHOMP follow the slots at the slot gap (was R2.actionGap)
         local wordW = math.ceil(5 * L.CharW * t.squareWord + 8) -- "CHOMP" fits on one line
         local aw = math.max(slot, wordW)
         local total = n * slot + (n - 1) * sg + ag + count * aw + (count - 1) * sg
