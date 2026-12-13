@@ -964,3 +964,10 @@ Owner answers to the reference sheets in `docs/evidence/2026-11-14-owner-questio
 - **LEAD (2026-12-13) (a) full pen of picks:** when every spot is a player pick, Put in **refuses** with status `pen_full` and the kid line "Pen is full! Take one out first." (`PenRules.PenFullText`); never a silent swap of another pick. The UI shows the pen's dinos with a Take out next to each ([BD-1500](kanban/rows/BD-1500.md)).
 - **LEAD (2026-12-13) (b) out list cap 200:** `penOut` keeps the newest 200 ids; when full the OLDEST drops (that dino may auto-fill again); never an error.
 - Overturn: none needed for the flag-off line; to drop the feature, remove the remote (the stored lists stay, unread). Check: `tools/verify_pens.py`.
+
+## Modifier words in caps (2026-12-13, OWNER decision)
+
+- **OWNER (2026-12-13):** "Keep caps." Asked after the inventory card mock (Ride a Dino card style, [docs/272](272-ride-a-dino-copy-study.md)): modifier words on cards and tags are written in CAPS ("GOLD", "SHINY", "VOLCANO", "BIG"), like Ride a Dino's "MAGMA COLOSSAL".
+- **What it changes:** [docs/264](264-name-tags-and-modifier-labels.md) s3.3 said Title case for modifier words; now CAPS for modifier words only. Species names, rarity words and sentences (toasts, news) stay Title case.
+- **Card layout of the mock (LEAD, from the same review):** each dino is its own tile, never stacked with a count (OWNER: "dinos shouldnt stack"). Stage = frame colour + word, Shiny = sparkles + word, mutation = tile colour + word, size = word + a slightly bigger head; at most two words in the docs/264 s3.1 order, then "+N".
+- **Follow-up:** `tools/lint_kid_text.py` flags caps as shouting; when real UI code adds these words, the modifier words need an allow-list entry there instead of a baseline bump.
