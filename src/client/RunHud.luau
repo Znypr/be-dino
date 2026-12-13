@@ -47,6 +47,8 @@ local PLATE = Color3.fromRGB(Rules.Plate.rgb[1], Rules.Plate.rgb[2], Rules.Plate
 local EDGE = Color3.fromRGB(Rules.Plate.edge[1], Rules.Plate.edge[2], Rules.Plate.edge[3])
 local UPRIGHT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 local ITALIC = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+-- BD-1516 (Config.KitTextEnabled, docs/271 s3): the italic label is the big run banner, a title: the kit title face (LuckiestGuy)
+if (Config :: any).KitTextEnabled == true then ITALIC = require(Shared:WaitForChild("UiKit")).textFace("title") end
 local GOLD = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF36A")), ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FFD522")),
     ColorSequenceKeypoint.new(1, Color3.fromHex("#FF9D00"))})
 local biomeOn = Biome.enabled(Config)
@@ -480,6 +482,7 @@ function M.start(c: any)
     tip = t
     local p = label(ctx.root, "PlusPop", 9)
     p.TextXAlignment, p.Visible = Enum.TextXAlignment.Left, false
+    if (Config :: any).KitTextEnabled == true then p.FontFace = require(Shared:WaitForChild("UiKit")).textFace("number") end -- BD-1516: "+N" is a number
     local g = Instance.new("UIGradient")
     g.Color, g.Rotation, g.Parent = ColorSequence.new(Color3.fromHex("#C8FF7A"), Color3.fromRGB(93, 237, 31)), 90, p
     local scale = Instance.new("UIScale") scale.Parent = p

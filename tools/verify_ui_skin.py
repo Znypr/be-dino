@@ -144,6 +144,8 @@ SOURCE_CHECKS = [
     ("src/shared/UiText.luau", "StrokeSizingMode.ScaledSize", "the stroke scales with the text where supported"),
     ("src/shared/KitMotion.luau", "ReduceMotion", "Reduce Motion skips the tweens"),
     ("src/shared/UiKit.luau", 'Config.MotionPresetsEnabled == true then require(script.Parent:WaitForChild("KitMotion")).bind(b)', "kit buttons press (flagged)"),
+    ("src/shared/UiKit.luau", ".KitTextEnabled == true", "kit text follows UiText behind its flag"),
+    ("src/shared/UiKit.luau", "t.FontFace = K.textFace(kind)", "kit labels take their face from K.textFace (not K.face: that sizes a button face)"),
     ("src/client/GiftsPanel.client.luau", "UiKit\")).popOnShow(panel)", "the Codes panel pops when shown"),
     ("src/client/FeedbackClient.client.luau", "UiKit\")).popOnShow(panel)", "the Tell us! panel pops when shown"),
 ]
