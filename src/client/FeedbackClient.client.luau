@@ -189,6 +189,7 @@ end
 -- BD-1486: Settings' "Tell us!" row asks for the panel (SettingsMenu sets OpenFeedbackAt after closing itself)
 player:GetAttributeChangedSignal("OpenFeedbackAt"):Connect(function() status.Text = "" panel.Visible = true end)
 
+require(Shared:WaitForChild("UiKit")).popOnShow(panel) -- BD-1517: the kit pop + open sound (MotionPresetsEnabled)
 open.Activated:Connect(function() status.Text = "" panel.Visible = not panel.Visible end)
 close.Activated:Connect(function() panel.Visible = false end)
 send.Activated:Connect(function()
