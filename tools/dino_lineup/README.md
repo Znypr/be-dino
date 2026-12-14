@@ -13,8 +13,9 @@ Make it:
 1. `python tools/studio_cycle.py --no-studio --name DinoLineup` (playtest profile, so `LowPolyDinos` and `DinoRigClipsEnabled` are on).
 2. Open `build/BeDino-DinoLineup-test.rbxlx` in Studio. In Edit, with the Studio MCP or the command bar:
    - load every species' model into `ReplicatedStorage.LowPolyDinoModels` (`InsertService:LoadAsset(assetId)`, Model named by species);
-   - delete everything else: Workspace (keep Camera, Terrain), ReplicatedStorage (keep `Shared`, `LowPolyDinoModels`), ServerScriptService,
-     ServerStorage, StarterGui, StarterPack, StarterPlayerScripts, StarterCharacterScripts, ReplicatedFirst, Lighting children;
+   - remove only what shows up or runs (owner 2026-12-14 "avoid removing all assets if not needed"): game scripts (ServerScriptService,
+     StarterPlayerScripts, StarterCharacterScripts, ReplicatedFirst, scripts inside `Shared`), StarterGui, the world in Workspace (keep
+     Camera, Terrain) and the weather/sky in Lighting. Stored assets can stay. Small tweaks: patch live, no wipe and rebuild;
    - add a plain floor part around (60, 599, 40), `Players.CharacterAutoLoads = false`;
    - add `DinoLineup.server.luau` as a Script in ServerScriptService and `FlyCam.client.luau` as a LocalScript in StarterPlayerScripts.
 3. Save, press Play. Fly: WASD, E up, Q down, Shift 4x, hold right mouse to look, mouse wheel changes the speed.
