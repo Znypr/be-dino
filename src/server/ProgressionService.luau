@@ -230,6 +230,7 @@ function Service.start(repository)
                     local boostGrowth,boostWalk,boostPoints=geneBoost(player:GetAttribute("EquippedGenesJson"))
                     -- BD-1038: with GeneBoostEnabled the gene boost REPLACES the BD-172 colour bonus (the +15% cap is a total per dino, so they must not stack).
                     growth*=if GameConfig.GeneBoostEnabled==true then boostGrowth else colourMultiplier -- BD-172: applied after the GrowthCap, so it is always an extra <= +10% on gained growth
+                    if GameConfig.AmplifiersEnabled==true then local ampGrowth,ampSpeed,ampFood=require(script.Parent.AmplifierService).factors(repository,player) growth*=ampGrowth speed*=ampSpeed loot*=ampFood end -- BD-1535: owned bundle parts, capped in AmplifierRules; exactly 1 with the flag off
                     if GameConfig.GeneBoostEnabled==true then c:SetAttribute("GeneBoostPoints",boostPoints) end
                     c:SetAttribute("ColourGrowthPercent",colourPercent) PrivateState.set(player, "ColourGrowthPercent",colourPercent)
                     c:SetAttribute("EventMutationId",if mutation then mutation.id else "")

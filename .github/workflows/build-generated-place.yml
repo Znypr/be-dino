@@ -222,6 +222,8 @@ jobs:
             python tools/verify_wild_catch.py --runner /tmp/luau/luau
             python tools/verify_pens.py --runner /tmp/luau/luau
             python tools/verify_sell_dinos.py --runner /tmp/luau/luau
+            python tools/verify_pen_panel.py --runner /tmp/luau/luau
+            python tools/verify_amplifiers.py --runner /tmp/luau/luau
             python tools/verify_homes_room.py --runner /tmp/luau/luau
             python tools/verify_wild_rare.py --runner /tmp/luau/luau
             python tools/verify_wild_equip.py --runner /tmp/luau/luau

@@ -358,6 +358,7 @@ function PenService.start(repository: any)
         end
         local view = repository.penView(player)
         if not view then return end
+        if Config.PenPanelEnabled == true then PrivateState.set(player, "PenSpots", view.spots) end -- BD-1535: how many pens the panel shows ("n/4 Active"); display only
         for _, t in plot.signName do t.Text = player.DisplayName .. "'s pen" end
         for _, t in plot.signRate do t.Text = R.rateText(view.rate) end
         -- slice 3 (docs/266 s6.1 B): the green "More room" line and the prompt only while the next spot is affordable; never red
