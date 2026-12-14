@@ -323,6 +323,7 @@ jobs:
             python tools/verify_phone_hud.py --runner /tmp/luau/luau
             python tools/verify_run_hud.py --runner /tmp/luau/luau
             python tools/verify_hud_v3.py --runner /tmp/luau/luau
+            python tools/verify_dino_cards.py --runner /tmp/luau/luau
             python tools/verify_hud_layout.py --offline --runner /tmp/luau/luau --baseline tools/hud_layout_baseline.json
             python tools/verify_ui_skin.py --runner /tmp/luau/luau
             python tools/kit_v2_manifest.py --check
