@@ -1,4 +1,4 @@
-"""Build the BD-049 world-prop kit and BD-050 food-pickup kit from code.
+"""Build the BD-049 world-prop kit from code (the BD-050 food-pickup kit is retired, BD-1547).
 
 Run with Blender 5.x (headless):
   blender --background --python tools/blender/build_world_kit.py
@@ -61,7 +61,6 @@ PALETTE = {
 BUDGETS = {
     "tree_s": 80, "tree_m": 120, "tree_l": 160, "shrub": 60, "groundcover": 40, "prehistoric": 60,
     "rock_s": 24, "rock_m": 48, "rock_l": 72, "formation": 120, "landmark": 300,
-    "food_berry": 32, "food_fruit": 40, "food_egg": 60, "food_amber": 64,
 }
 
 
@@ -449,59 +448,6 @@ def landmark_altar(b):
     b.paint(f, moss_top(0.6))
 
 
-# ---------------------------------------------------------------- food kit
-
-def food_berry(b, variant):
-    if variant == "a":
-        for dx, dy, dz, s in ((0.18, 0, 0.28, 0.28), (-0.17, 0.1, 0.27, 0.27), (0.0, -0.18, 0.5, 0.26)):
-            b.add(octa(), "berry_red", loc=(dx, dy, dz), scale=(s, s, s * 0.95), rot=(0.2, 0.3, 0.785))
-        b.add(leaf(0.55, 0.3, 0.05, 0.5), "leaf_food", loc=(0, 0.05, 0.72), rot=(0, -0.5, 1.2))
-    else:
-        b.add(ico(), "berry_purple", loc=(0, 0, 0.36), scale=(0.36, 0.36, 0.34), jitter=0.015)
-        b.add(leaf(0.5, 0.28, 0.05, 0.5), "leaf_food", loc=(0, 0, 0.66), rot=(0, -0.45, 0.4))
-
-
-def food_fruit(b, variant):
-    if variant == "a":
-        b.add(ico(), "fruit_orange", loc=(0, 0, 0.5), scale=(0.44, 0.44, 0.5), jitter=0.02)
-        b.add(frustum(3, 0.05, 0.0, 0.3, 0), "bark", loc=(0, 0, 0.92))
-        b.add(leaf(0.55, 0.3, 0.05, 0.5), "leaf_food", loc=(0, 0, 1.0), rot=(0, -0.35, 0.8))
-    else:
-        f = b.add(lowsphere(6, 4), "fruit_yellow", loc=(0, 0, 0.5), scale=(0.52, 0.52, 0.48))
-        b.paint(f, lambda n, mid: "fruit_orange" if (math.atan2(n.y, n.x) % (math.pi / 1.5)) < math.pi / 3 else None)
-        b.add(frustum(3, 0.06, 0.0, 0.34, 0), "bark", loc=(0, 0, 0.92))
-
-
-def food_egg(b, variant):
-    r = b.rng
-    if variant == "a":
-        f = b.add(lowsphere(6, 4), "egg_cream", loc=(0, 0, 0.78), scale=(0.52, 0.52, 0.72))
-        b.paint(f, lambda n, mid: "egg_spot" if r.random() < 0.3 else None)
-        for k in range(5):
-            a = 2 * math.pi * k / 5
-            b.add(frustum(3, 0.08, 0.0, 0.9, 0.5), "nest_straw", loc=(0.55 * math.cos(a), 0.55 * math.sin(a), 0.0),
-                  rot=(-0.9 * math.sin(a + 1.2), 0.9 * math.cos(a + 1.2), 0))
-    else:
-        f = b.add(lowsphere(6, 4), "egg_teal", loc=(0, 0, 0.78), scale=(0.5, 0.5, 0.74))
-        b.paint(f, lambda n, mid: "egg_cream" if abs(n.z) < 0.35 else None)
-        for k in range(3):
-            a = 2 * math.pi * k / 3 + 0.4
-            b.add(leaf(0.75, 0.32, 0.05, 0.5), "leaf_food", loc=(0.12 * math.cos(a), 0.12 * math.sin(a), 0.06), rot=(0, -0.25, a))
-
-
-def food_amber(b, variant):
-    if variant == "a":
-        pole = len(b.v)  # lowsphere vertex 0 is the top pole
-        f = b.add(lowsphere(6, 4), "amber", loc=(0, 0, 0.98), scale=(0.5, 0.5, 0.62))
-        b.v[pole] = b.v[pole] + Vector((0, 0, 0.42))  # teardrop point, still closed
-        b.paint(f, lambda n, mid: "amber_deep" if n.z < -0.3 or (n.x > 0.55 and n.z < 0.2) else None)
-        rock = b.add(ico(), "rock_dark", loc=(0, 0, 0.26), scale=(0.62, 0.55, 0.3), jitter=0.03)
-    else:
-        for dx, dy, dz, s, m in ((0.18, 0.0, 0.85, 1.0, "amber"), (-0.32, 0.12, 0.55, 0.7, "amber_deep")):
-            f = b.add(lowsphere(5, 3), m, loc=(dx, dy, dz), scale=(0.42 * s, 0.42 * s, 0.55 * s))
-        b.add(ico(), "rock_dark", loc=(0, 0, 0.2), scale=(0.66, 0.56, 0.26), jitter=0.03)
-
-
 # Logical id -> (builder, args, kind, family, size class, budget key, kit)
 ASSETS = {}
 for fam, fn in (("conifer", tree_conifer), ("canopy", tree_canopy), ("cycad", tree_cycad), ("dead", tree_dead)):
@@ -523,10 +469,8 @@ ASSETS["world_landmark_dino_statue"] = (landmark_statue, (), "landmark", "landma
 ASSETS["world_landmark_fossil_display"] = (landmark_fossil, (), "landmark", "landmark", "l", "landmark", "world")
 ASSETS["world_landmark_stone_arch"] = (landmark_arch, (), "landmark", "landmark", "l", "landmark", "world")
 ASSETS["world_landmark_ruins_altar"] = (landmark_altar, (), "landmark", "landmark", "l", "landmark", "world")
-FOOD = {"berry": (food_berry, 1), "fruit": (food_fruit, 4), "egg": (food_egg, 15), "amber": (food_amber, 50)}
-for name, (fn, points) in FOOD.items():
-    for v in ("a", "b"):
-        ASSETS[f"food_{name}_{v}"] = (fn, (v,), "food", name, "s", f"food_{name}", "food")
+# BD-1547 (owner 2026-12-14, "we still use the old food assets. remove them from library"): the BD-050 food kit (food_<kind>_<a|b>) is
+# retired; the food is the V3 set (WorldGeneratedMeshes.Food, BD-1208). Its uploaded Roblox meshes stay registered as RETIRED in docs/77.
 
 
 # ------------------------------------------------------------ blender glue
@@ -764,7 +708,7 @@ def main():
                 "units": "1 Blender unit = 1 Roblox stud; OBJ exported Y-up", "pivot": "bounding-box bottom centre",
                 "front": "Roblox -Z (Blender +Y)", "rights": "Original Be Dino! geometry generated from primitives; no third-party models or textures.",
                 "palette": PALETTE, "budgets": BUDGETS, "assets": []}
-    for kit, blend_name in (("world", "BD049_WorldKit.blend"), ("food", "BD050_FoodKit.blend")):
+    for kit, blend_name in (("world", "BD049_WorldKit.blend"),):  # BD-1547: the BD050_FoodKit is retired
         clear_scene()
         mats = make_materials()
         root = bpy.context.scene.collection
@@ -792,8 +736,6 @@ def main():
             entry = {"id": asset_id, "kit": kit, "kind": kind, "family": spec[3], "sizeClass": spec[4], "triangles": tris,
                      "budget": budget, "bounds": bounds, "colliders": roblox_colliders, "materials": used,
                      "obj": f"resources/models/world/{asset_id}.obj", "fbx": fbx, "blend": f"assets/blender/world/{blend_name}"}
-            if kit == "food":
-                entry["points"] = FOOD[spec[3]][1]
             manifest["assets"].append(entry)
             objs[asset_id] = obj
         root.children.link(collider_collection)
@@ -806,32 +748,6 @@ def main():
 
 
 def stage(kit, objs, do_render):
-    if kit == "food":
-        ids = sorted(objs, key=lambda i: (list(FOOD).index(i.split("_")[1]), i))
-        row = [objs[i] for i in ids]
-        total, labels = layout_row(row, 0, 0.7, 0.22)
-        ground = add_ground("Ground", 60, (0, 0, 0))
-        cam = camera("CamFoodKit", (0, 0, 0.6), 40, total + 1.6, 16)
-        # Gameplay-scale readability: food beside the repository's own Compy at the default camera pitch.
-        compy = None
-        try:
-            bpy.ops.wm.obj_import(filepath=str(ROOT / "resources/models/compy.obj"), forward_axis="NEGATIVE_Z", up_axis="Y")
-            compy = bpy.context.selected_objects[0]
-            compy.location = (0, 14, 0)
-        except Exception as error:
-            print("Compy reference unavailable:", error)
-        clones = []
-        for k, o in enumerate(row):
-            c = o.copy()
-            c.location = (-6 + k * 1.7, 9.5 + (k % 2) * 1.2, 0)
-            bpy.context.scene.collection.objects.link(c)
-            clones.append(c)
-        cam2 = camera("CamFoodGameplay", (0, 11, 1.0), 80, 26, 38, -100)
-        if do_render:
-            render(EVIDENCE / "bd050-food-kit.png", cam, set(row) | set(labels) | {ground})
-            bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1600, 900
-            render(EVIDENCE / "bd050-food-gameplay-scale.png", cam2, set(clones) | {ground} | ({compy} if compy else set()))
-        return
     rows = {
         "trees": [i for i in objs if "_tree_" in i],
         "rocks": [i for i in objs if "boulder" in i or "_rocks_" in i],

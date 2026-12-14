@@ -5,7 +5,6 @@ local Lighting=game:GetService("Lighting")
 local Http=game:GetService("HttpService")
 local Config=require(ReplicatedStorage.Shared.ProgressionConfig)
 local Rules=require(ReplicatedStorage.Shared.ProgressionRules)
-local Resources=require(ReplicatedStorage.Shared.ResourceModels)
 local MovementEnvelope=require(ReplicatedStorage.Shared.MovementEnvelope)
 local MovementWindow=require(ReplicatedStorage.Shared.MovementWindow)
 local GameConfig=require(ReplicatedStorage.Shared.Config)
@@ -85,6 +84,26 @@ function Service.adminStopWeather()
 end
 local adminMultipliers=function() return 1,1 end
 function Service.setAdminMultipliers(source: () -> (number,number)) adminMultipliers=source end
+-- BD-1547 (owner 2026-12-14: the old food assets are retired): a map crystal wears the V3 amber nugget (WorldGeneratedMeshes.Food, loaded by
+-- ImportedResources.loadFood at start), about 4.4 studs at its largest side like the old kit amber at x2.2; pivot = the bottom middle.
+-- No mesh loaded = nil, and the pickup stays the gold neon ball (never the retired BD-050 kit amber or the OBJ amber).
+local function crystalLook(): Model?
+    local generated=ReplicatedStorage:FindFirstChild("GeneratedWorld")
+    local amber=if generated then generated:FindFirstChild("food_v3_amber_a") else nil
+    if not amber or not amber:IsA("BasePart") then return nil end
+    local mesh=amber:Clone()
+    mesh.Size*=4.4/math.max(mesh.Size.X,mesh.Size.Y,mesh.Size.Z)
+    local special,meshSize=mesh:FindFirstChildOfClass("SpecialMesh"),mesh:GetAttribute("MeshSize")
+    if special and typeof(meshSize)=="Vector3" then special.Scale=mesh.Size/meshSize end
+    mesh.CFrame=CFrame.new(0,mesh.Size.Y/2,0)
+    mesh.Color=Color3.new(1,1,1)
+    mesh.Anchored,mesh.CanCollide,mesh.CanTouch,mesh.CanQuery=true,false,false,false
+    local model=Instance.new("Model")
+    model.Name="CrystalLook"
+    mesh.Parent=model
+    model.WorldPivot=CFrame.new()
+    return model
+end
 local function crystalSpawns(repository)
     local folder=Instance.new("Folder") folder.Name="CrystalCurrency" folder.Parent=workspace
     local entries={}
@@ -99,7 +118,7 @@ local function crystalSpawns(repository)
                 local position=hit.Position+Vector3.new(0,1.4,0)
                 if not workspace:Raycast(position,Vector3.new(0,2,0),obstacles) then
                     entry.part.Position=position
-                    if entry.model then entry.model:PivotTo(CFrame.new(hit.Position+Vector3.new(0,.15,0))) end
+                    if entry.model then entry.model:PivotTo(CFrame.new(hit.Position-Vector3.new(0,.05,0))) end -- BD-1547: resting on the ground, not above it
                     return true
                 end
             end
@@ -115,8 +134,7 @@ local function crystalSpawns(repository)
         local part=Instance.new("Part") part.Name="CrystalPickup" part.Shape=Enum.PartType.Ball part.Size=Vector3.one*1.3
         part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
         part.Material,part.Color=Enum.Material.Neon,Color3.fromRGB(255,200,66)
-        local model=Resources.clone("food_amber_a") -- one MeshPart (the legacy amber model is 21 parts x 64 crystals)
-        if model then model:ScaleTo(2.2) else model=Resources.clone("amber") if model then model:ScaleTo(1.5) end end
+        local model=crystalLook()
         if model then model.Parent=part end
         local hint=Instance.new("BillboardGui") hint.Size=UDim2.fromOffset(100,28) hint.StudsOffset=Vector3.new(0,1.5,0) hint.MaxDistance=45 hint.Parent=part
         local text=Instance.new("TextLabel") text.Size=UDim2.fromScale(1,1) text.BackgroundTransparency=1

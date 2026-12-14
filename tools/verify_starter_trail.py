@@ -140,7 +140,15 @@ local removing = {}
 local Players = {PlayerRemoving = {Connect = function(_, fn) table.insert(removing, fn) end}, PlayerAdded = {Connect = function() end}}
 function Players:GetPlayers() return playerList end
 local moduleProxy = setmetatable({}, {__index = function(_, name) return {__module = name} end})
-local ReplicatedStorage = {Shared = moduleProxy, FindFirstChild = function() return nil end}
+-- BD-1547: the food art is the V3 food meshes in ReplicatedStorage.GeneratedWorld (loaded at start). Mode "kit" (and "special") = they loaded;
+-- "legacy" / "layer" = none loaded, so every pickup is the plain-ball fallback.
+local GENERATED = newInstance("Folder")
+for _, kind in {"berry", "fruit", "egg", "amber"} do
+    for _, v in {"a", "b"} do local m = newInstance("MeshPart") m.Name = "food_v3_" .. kind .. "_" .. v m.Size = vec(1, 2, 1.5) m.Parent = GENERATED end
+end
+do local drum = newInstance("MeshPart") drum.Name = "food_drumstick" drum.Size = vec(1, 2, 1.5) drum.Parent = GENERATED end
+local generatedWorld = nil
+local ReplicatedStorage = {Shared = moduleProxy, FindFirstChild = function(_, name) return if name == "GeneratedWorld" then generatedWorld else nil end}
 local Http = {JSONDecode = function() return {} end, JSONEncode = function() return "[]" end}
 local game = {GetService = function(_, name) return ({Players = Players, ReplicatedStorage = ReplicatedStorage, HttpService = Http})[name] end}
 local spawned, spawnNow = {}, false
@@ -205,7 +213,7 @@ local function fingerprint(from, skipOwned)
     return lines
 end
 local function build(mode)
-    Config.FoodArtMode = if mode == "kit" or mode == "special" then "Kit" else "Legacy"
+    generatedWorld = if mode == "kit" or mode == "special" then GENERATED else nil
     Config.FoodLayerEnabled = mode == "layer"
     Config.SpecialFoodsEnabled = mode == "special"
     local mark = #created
@@ -214,7 +222,7 @@ local function build(mode)
     Food.start({addGrowth = function() end})
     return mark, spawned[#spawned]
 end
-local function resetModes() Config.FoodArtMode, Config.FoodLayerEnabled, Config.SpecialFoodsEnabled = "Legacy", false, false end
+local function resetModes() generatedWorld, Config.FoodLayerEnabled, Config.SpecialFoodsEnabled = nil, false, false end
 
 if DUMP then
     for _, mode in {"legacy", "kit", "layer", "special"} do
@@ -688,7 +696,7 @@ def check_sources(overrides=None):
         if food.count(needle) != count:
             return 'FoodService: expected %d x %s' % (count, needle)
     # inside makePickup the only stream is the one passed in; the map's seeded stream is drawn in the same places as before the refactor
-    maker = food.split('local function makePickup(', 1)[1].split('        return pickup, visual\n', 1)[0]
+    maker = food.split('local function makePickup(', 1)[1].split('        return pickup, nil', 1)[0]  # BD-1547: no second visual model any more
     if 'random:' in maker or 'eventRandom' in maker:
         return 'makePickup must draw only from the stream it is given'
     if food.count('random:Next') != 6:

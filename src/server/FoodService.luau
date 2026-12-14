@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MovementEnvelope = require(ReplicatedStorage.Shared.MovementEnvelope)
 local MovementWindow = require(ReplicatedStorage.Shared.MovementWindow)
-local Resources = require(ReplicatedStorage.Shared.ResourceModels)
 local Layout = require(ReplicatedStorage.Shared.IslandLayout)
 local FoodCatchRules = require(ReplicatedStorage.Shared.FoodCatchRules)
 local PointGrid = require(ReplicatedStorage.Shared.PointGrid) -- BD-361: pickups are found per player through a grid, not by scanning every food
@@ -18,6 +17,12 @@ local lowPolyModule: any = false
 local function halfHeight(part: BasePart): number
     local h = part:GetAttribute("HalfHeight")
     return if type(h) == "number" then h else part.Size.Y / 2
+end
+-- BD-1547 (owner 2026-12-14: food sits ON the ground, never floats): a pickup's centre is half its standing height above the ground hit,
+-- less GROUND_SINK so the bottom still touches on a gentle slope (it used to be + 0.35 studs: every food hovered above the grass).
+local GROUND_SINK = 0.08
+local function restOffset(part: BasePart): Vector3
+    return Vector3.new(0, halfHeight(part) - GROUND_SINK, 0)
 end
 local function lowPolyOn(): boolean
     if lowPolyModule == false then
@@ -110,8 +115,8 @@ function FoodService.start(dinosaur,repository)
     pickupParams.FilterType = Enum.RaycastFilterType.Include
     pickupParams.FilterDescendantsInstances = {workspace.BeDinoArena, workspace.Terrain}
     local fallbackCount = 0
-    local kitVisuals = 0
-    local generated = game:GetService("ReplicatedStorage"):FindFirstChild("GeneratedWorld") -- BD-387 drumstick mesh, nil while WorldGeneratedMeshes is off
+    local ballFallbacks = 0 -- BD-1547: pickups drawn as a plain ball because their V3 mesh did not load
+    local generated = game:GetService("ReplicatedStorage"):FindFirstChild("GeneratedWorld") -- the V3 food meshes (ImportedResources.loadFood)
     local obstacleParams = RaycastParams.new()
     obstacleParams.FilterType = Enum.RaycastFilterType.Include
     obstacleParams.FilterDescendantsInstances = {workspace.BeDinoArena}
@@ -148,8 +153,7 @@ function FoodService.start(dinosaur,repository)
             local z = math.clamp(food.center.Y + math.sin(angle) * radius, food.minZ + 1, food.maxZ - 1)
             local ground = groundAt(x, z)
             if ground then
-                food.part.Position = ground + Vector3.new(0, halfHeight(food.part) + 0.35, 0)
-                if food.visual then food.visual:PivotTo(CFrame.new(ground + Vector3.new(0,.35,0))) end
+                food.part.Position = ground + restOffset(food.part)
                 return true
             end
         end
@@ -181,8 +185,7 @@ function FoodService.start(dinosaur,repository)
             layerRelocated += 1
         end
         food.fixed = true
-        food.part.Position = ground + Vector3.new(0, halfHeight(food.part) + 0.35, 0)
-        if food.visual then food.visual:PivotTo(CFrame.new(ground + Vector3.new(0,.35,0))) end
+        food.part.Position = ground + restOffset(food.part)
         return true
     end
     local function show(food, visible: boolean)
@@ -203,54 +206,39 @@ function FoodService.start(dinosaur,repository)
         glow.DepthMode = Enum.HighlightDepthMode.Occluded -- BD-1382: never through trees and hills; client FoodGlow shows it only near (or as the hungry hint)
         glow.Parent = pickup
     end
-    -- BD-1175: ONE place builds a pickup (the part and, for a kit egg or amber, its model). It is not placed or parented here. `rng` is the seeded
-    -- food stream for the map and a different stream for owner-only food, so extra food never moves the map (tools/verify_starter_trail.py).
+    -- BD-1175: ONE place builds a pickup. It is not placed or parented here. `rng` is the seeded food stream for the map and a different
+    -- stream for owner-only food, so extra food never moves the map (tools/verify_starter_trail.py).
+    -- BD-1547 (owner 2026-12-14: "we still use the old food assets ... update the food with the new food we had"): every pickup is its V3 food
+    -- mesh (WorldGeneratedMeshes.Food, BD-1208: food_v3_<kind>_<a|b>, loaded by ImportedResources.loadFood in every profile), scaled so its
+    -- largest side is the kind size (same readability, points, attributes and validation). The retired BD-050 kit food, the drumstick on every
+    -- second fruit and the OBJ food models are never used again. The golden drumstick (special food, its own named item) keeps its mesh.
+    -- A mesh that did not load gives a plain ball in the kind's colour. The size and yaw dice are ALWAYS drawn, so placement never depends on a load.
     local function makePickup(kind: any, special: boolean, starter: boolean, sx: number, sz: number, itemIndex: number, rng: Random): (BasePart, any)
-        local kitMode = Config.FoodArtMode == "Kit"
-        local artId = if kitMode then string.format("food_%s_%s", kind.id, if (sx + sz + itemIndex) % 2 == 0 then "a" else "b") else kind.id
-        -- Kit mode: the uploaded food MeshPart IS the pickup part (one part, replaces the ball), scaled so its
-        -- largest side equals the old ball diameter (same readability, points, attributes and validation).
+        local variety = rng:NextNumber(ScaleLadder.Food.variety[1], ScaleLadder.Food.variety[2]) -- natural size variety
+        local yawAngle = rng:NextNumber(0, math.pi * 2)
+        local artId = if special then "food_drumstick" else string.format("food_v3_%s_%s", kind.id, if (sx + sz + itemIndex) % 2 == 0 then "a" else "b")
+        local template = if generated then generated:FindFirstChild(artId) else nil
+        local meshPickup = template ~= nil and template:IsA("BasePart")
         local pickup: BasePart
-        local meshPickup = false
-        if kitMode then
-            local ok, model = pcall(Resources.clone, artId)
-            if not ok then model = nil end -- a clone that RAISES leaves the error string in `model`; never call :Destroy() on it (docs/152)
-            local mesh = if model then model:FindFirstChildWhichIsA("MeshPart") else nil
-            -- BD-387: every second fruit is the generated drumstick (WorldGeneratedMeshes.food_drumstick, same 4 points).
-            -- Missing/failed load keeps the kit fruit; the roll is deterministic so placement never changes.
-            -- BD-1208: with FoodV3Enabled the V3 icon food (WorldGeneratedMeshes.Food) is the mesh; a missing one keeps the kit mesh.
-            local v3 = Config.FoodV3Enabled and generated and generated:FindFirstChild("food_v3_" .. string.sub(artId, 6))
-            if v3 and v3:IsA("BasePart") then
-                if model then model:Destroy() end
-                model, mesh = nil, v3:Clone()
+        if meshPickup then
+            local mesh = (template :: BasePart):Clone()
+            mesh.Parent = nil
+            mesh.Size *= kind.size * (if special then ScaleLadder.Food.drumstickScale else 1) * variety / math.max(mesh.Size.X, mesh.Size.Y, mesh.Size.Z)
+            local meshSize = mesh:GetAttribute("MeshSize") -- BD-1208 tinted V3 food (a Part + SpecialMesh): the mesh scales with the part
+            if typeof(meshSize) == "Vector3" then
+                local specialMesh = mesh:FindFirstChildOfClass("SpecialMesh")
+                if specialMesh then specialMesh.Scale = mesh.Size / meshSize end
             end
-            local drum = generated and generated:FindFirstChild("food_drumstick")
-            if (special or (kind.id == "fruit" and (sx + sz + itemIndex) % 2 == 1)) and drum and drum:IsA("MeshPart") then
-                if model then model:Destroy() end
-                model, mesh = nil, drum:Clone()
-                mesh:SetAttribute("Drumstick", true)
-            end
-            if mesh then
-                mesh.Parent = nil
-                mesh.Size *= kind.size * (if mesh:GetAttribute("Drumstick") then ScaleLadder.Food.drumstickScale else 1) * rng:NextNumber(ScaleLadder.Food.variety[1], ScaleLadder.Food.variety[2]) / math.max(mesh.Size.X, mesh.Size.Y, mesh.Size.Z) -- natural size variety
-                local meshSize = mesh:GetAttribute("MeshSize") -- BD-1208 tinted V3 food (a Part + SpecialMesh): the mesh scales with the part
-                if typeof(meshSize) == "Vector3" then
-                    local special = mesh:FindFirstChildOfClass("SpecialMesh")
-                    if special then special.Scale = mesh.Size / meshSize end
-                end
-                local rotX = math.rad(mesh:GetAttribute("RotX") or 0)
-                local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
-                mesh.CFrame = if rotX ~= 0 then yaw * CFrame.Angles(rotX, 0, 0) else yaw
-                -- BD-1208: half the upright height (a mesh turned 90 degrees about X stands on its local Z side)
-                mesh:SetAttribute("HalfHeight", (if rotX ~= 0 then math.abs(math.cos(rotX)) * mesh.Size.Y + math.abs(math.sin(rotX)) * mesh.Size.Z else mesh.Size.Y) / 2)
-                mesh.Name = kind.id
-                mesh.Color = Color3.new(1, 1, 1)
-                if not mesh:GetAttribute("Drumstick") then mesh.Material = Enum.Material.SmoothPlastic end
-                pickup, meshPickup = mesh, true
-            end
-            if model then model:Destroy() end
-        end
-        if not meshPickup then
+            local rotX = math.rad(tonumber(mesh:GetAttribute("RotX")) or 0)
+            local yaw = CFrame.Angles(0, yawAngle, 0)
+            mesh.CFrame = if rotX ~= 0 then yaw * CFrame.Angles(rotX, 0, 0) else yaw
+            -- BD-1208: half the upright height (a mesh turned 90 degrees about X stands on its local Z side); FoodService rests it on the ground with it
+            mesh:SetAttribute("HalfHeight", (if rotX ~= 0 then math.abs(math.cos(rotX)) * mesh.Size.Y + math.abs(math.sin(rotX)) * mesh.Size.Z else mesh.Size.Y) / 2)
+            mesh.Name = kind.id
+            mesh.Color = Color3.new(1, 1, 1)
+            if special then mesh:SetAttribute("Drumstick", true) else mesh.Material = Enum.Material.SmoothPlastic end
+            pickup = mesh
+        else
             local ball = Instance.new("Part")
             ball.Name = kind.id
             ball.Shape = Enum.PartType.Ball
@@ -258,6 +246,7 @@ function FoodService.start(dinosaur,repository)
             ball.Color = kind.color
             ball.Material = Enum.Material.SmoothPlastic
             pickup = ball
+            ballFallbacks += 1
         end
         pickup.Anchored = true
         pickup.CanCollide = false
@@ -270,28 +259,9 @@ function FoodService.start(dinosaur,repository)
         end
         pickup:SetAttribute("StarterFood", starter)
         pickup:SetAttribute("Sector", string.format("%d:%d", sx, sz))
-        local visual = nil
-        -- BD-050 Kit mode is visual only: same TYPES points, pickup part and server validation.
-        -- With the uploaded MeshParts every pickup (berry, fruit, egg, amber) is its own kit mesh. Only when a kit
-        -- mesh is missing does it fall back: berry/fruit keep the ball and native egg/amber models replace the
-        -- ball on a deterministic stride (amber 1/4, egg 1/20) up to Config.FoodKitVisualCap (part budget, docs/68).
         pickup:SetAttribute("ArtId", artId)
-        pickup:SetAttribute("KitMesh", meshPickup)
-        local useModel = (kind.id == "egg" or kind.id == "amber") and not meshPickup
-        if kitMode and useModel then
-            local stride = if kind.id == "amber" then 4 else 20
-            useModel = kitVisuals < Config.FoodKitVisualCap and (sx * 16 + sz + itemIndex * 7) % stride == 0
-        end
-        if useModel then
-            local ok, result = pcall(function()
-                local model = Resources.clone(artId)
-                if model and artId == kind.id then model:ScaleTo(kind.size / (if kind.id == "egg" then 2.4 else 1.3)) end
-                return model
-            end)
-            if ok and result and kitMode then kitVisuals += 1 end
-            if ok then visual = result end -- visible native pickup survives any art failure
-        end
-        return pickup, visual
+        pickup:SetAttribute("FoodMesh", meshPickup) -- false = the plain-ball fallback (its V3 mesh did not load)
+        return pickup, nil -- BD-1547: the pickup part is the whole visual; no second model any more (the old native egg/amber models are retired)
     end
     local function showPlaced(pickup: BasePart, visual: any)
         pickup.Parent = folder
@@ -355,6 +325,7 @@ function FoodService.start(dinosaur,repository)
         task.wait() -- avoid one long startup frame while instancing pickup art
     end
     workspace:SetAttribute("FoodPlacementFallbacks", fallbackCount)
+    workspace:SetAttribute("FoodBallFallbacks", ballFallbacks) -- BD-1547: 0 when every V3 food mesh loaded
     if layerPlan then -- BD-1047: how the map fared against the ground checks (planned = items in the map)
         workspace:SetAttribute("FoodLayerPlanned", layerPlanned)
         workspace:SetAttribute("FoodLayerRelocated", layerRelocated)
@@ -405,8 +376,7 @@ function FoodService.start(dinosaur,repository)
             local pickup, visual = makePickup(kind, false, false, sx, sz, count + 1, eventRandom) -- never the seeded map stream
             pickup:SetAttribute("OwnerUserId", player.UserId) -- other clients hide it (StarterRunClient); the server check in the tick is what counts
             addGlow(pickup, kind.color)
-            pickup.Position = ground + Vector3.new(0, halfHeight(pickup) + 0.35, 0)
-            if visual then visual:PivotTo(CFrame.new(ground + Vector3.new(0,.35,0))) end
+            pickup.Position = ground + restOffset(pickup)
             showPlaced(pickup, visual)
             local food = {part = pickup, visual = visual, readyAt = 0, hidden = false, kind = kind, fixed = true, owner = player, character = character}
             ownedFoods[food] = true
@@ -443,7 +413,7 @@ function FoodService.start(dinosaur,repository)
                     moved += 1
                     local food = entry.food
                     lentHome[food] = {part = food.part.Position, visual = if food.visual then food.visual:GetPivot() else nil, expires = os.clock() + lifetime}
-                    local rest = ground + Vector3.new(0, halfHeight(food.part) + 0.35, 0)
+                    local rest = ground + restOffset(food.part)
                     PointGrid.move(grid, food, rest.X, rest.Z)
                     task.spawn(function()
                         for step = 1, 6 do
@@ -467,8 +437,7 @@ function FoodService.start(dinosaur,repository)
     -- BD-1345: foods moved by the jungle fruit shake -> {home = the ground point they came from, returnAt}. Empty unless the shake runs.
     local shaken = {}
     local function setAt(food, ground: Vector3)
-        food.part.Position = ground + Vector3.new(0, halfHeight(food.part) + 0.35, 0)
-        if food.visual then food.visual:PivotTo(CFrame.new(ground + Vector3.new(0,.35,0))) end
+        food.part.Position = ground + restOffset(food.part)
         local p = food.part.Position
         PointGrid.move(grid, food, p.X, p.Z)
     end
@@ -493,7 +462,7 @@ function FoodService.start(dinosaur,repository)
             if ground then
                 local food = c.ref
                 local p = food.part.Position
-                shaken[food] = {home = Vector3.new(p.X, p.Y - halfHeight(food.part) - 0.35, p.Z), returnAt = os.clock() + back}
+                shaken[food] = {home = p - restOffset(food.part), returnAt = os.clock() + back}
                 setAt(food, ground)
                 moved += 1
             end

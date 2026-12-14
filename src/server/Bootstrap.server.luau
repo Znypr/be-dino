@@ -40,9 +40,10 @@ if not Lighting:FindFirstChildOfClass("Atmosphere") then
 end
 require(script.Parent.ImportedResources).load()
 -- BD-214 3D potion models are dormant (owner 2026-10-16: 2D icons in PotionArt.Images replace them); PotionModels.load() no longer runs
-if Config.WorldArtMode=="BiomeKit" or Config.FoodArtMode=="Kit" then require(script.Parent.ImportedResources).loadWorldKit() end
+if Config.WorldArtMode=="BiomeKit" then require(script.Parent.ImportedResources).loadWorldKit() end
 task.spawn(function() require(script.Parent.LowPolyDinoLoader).load() end) -- BD-225 spike, no-op while Config.LowPolyDinos is false
 if Config.WorldGeneratedMeshes and Config.WorldArtMode=="BiomeKit" then require(script.Parent.ImportedResources).loadGeneratedWorld() end
+require(script.Parent.ImportedResources).loadFood() -- BD-1547: the V3 food meshes are the only food, in every profile (before FoodService starts)
 if require(ReplicatedStorage.Shared.HatchV2Assets).enabled(Config, game:GetService("RunService"):IsStudio() and game.GameId == 0) then task.spawn(function() require(script.Parent.ImportedResources).loadHatchV2() end) end -- BD-397 (docs/118), no-op while false
 Arena.build()
 require(script.Parent.StreamingSetup).start() -- BD-498 (docs/150): Persistent models when StreamingEnabled is on; returns at once while it is off

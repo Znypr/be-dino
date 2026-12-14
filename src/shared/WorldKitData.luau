@@ -34,12 +34,4 @@ return {
     world_landmark_fossil_display={kind="landmark",family="landmark",size="l",triangles=152,extent={7.047,6.731,17.328},colliders={{0.012,0.516,1.136,7.0,1.0,15.0,0.0},{0.012,3.316,0.636,3.6,4.6,14.0,0.0}}},
     world_landmark_stone_arch={kind="landmark",family="landmark",size="l",triangles=100,extent={24.668,18.463,7.676},colliders={{8.099,7.611,-0.049,3.4,15.0,4.0,0.0},{-8.501,7.611,-0.049,3.4,15.0,4.0,0.0},{-0.201,16.711,-0.049,21.4,3.2,4.4,0.0}}},
     world_landmark_ruins_altar={kind="landmark",family="landmark",size="l",triangles=152,extent={15.036,8.978,15.063},colliders={{0.003,0.74,0.001,15.0,1.4,15.0,0.0},{0.003,1.94,0.001,10.0,1.0,10.0,0.0},{0.003,3.64,0.001,3.6,2.4,2.4,0.0},{5.603,5.19,-5.599,1.6,7.5,1.6,0.0},{-5.597,3.94,-5.599,1.6,5.0,1.6,0.0},{5.603,3.04,5.601,1.6,3.2,1.6,0.0}}},
-    food_berry_a={kind="food",family="berry",size="s",triangles=32,extent={0.722,0.954,0.871},colliders={}},
-    food_berry_b={kind="food",family="berry",size="s",triangles=28,extent={0.724,0.803,0.618},colliders={}},
-    food_fruit_a={kind="food",family="fruit",size="s",triangles=32,extent={0.758,1.164,0.763},colliders={}},
-    food_fruit_b={kind="food",family="fruit",size="s",triangles=40,extent={1.04,1.24,0.901},colliders={}},
-    food_egg_a={kind="food",family="egg",size="s",triangles=56,extent={1.864,1.561,2.02},colliders={}},
-    food_egg_b={kind="food",family="egg",size="s",triangles=60,extent={1.455,1.48,1.351},colliders={}},
-    food_amber_a={kind="food",family="amber",size="s",triangles=56,extent={1.068,1.998,0.953},colliders={}},
-    food_amber_b={kind="food",family="amber",size="s",triangles=60,extent={1.134,1.444,0.94},colliders={}},
 }
