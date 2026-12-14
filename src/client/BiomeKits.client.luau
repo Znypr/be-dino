@@ -13,7 +13,12 @@ local Config = require(Shared:WaitForChild("Config"))
 local Veg = require(Shared:WaitForChild("VegetationV2"))
 local Rotation = require(Shared:WaitForChild("BiomeRotation"))
 local Kit = require(Shared:WaitForChild("WorldKitData"))
+local WorldArt = require(Shared:WaitForChild("WorldArtV1")) -- BD-1512
 if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end
+local worldArtOn = WorldArt.enabled(Config)
+local function keyReady(key: string): boolean
+    return if WorldArt.isKey(key) then WorldArt.ready(key) else Veg.ready(key)
+end
 
 local BATCH = 120 -- slots re-skinned per frame (about 1,500 slots: the swap finishes in well under a second, inside the storm)
 local MESH = "BiomeKitMesh"
@@ -65,8 +70,9 @@ local function apply(slot: Slot, biome: string)
         return
     end
     local key = Veg.kitVisual(biome, slot.id, slot.roll, slot.layer, slot.zone)
+    if worldArtOn then key = WorldArt.swap(key, biome, slot.roll) end -- BD-1512: meadow + tundra mix in the World Art v1 models
     local folder = ReplicatedStorage:FindFirstChild("GeneratedWorld")
-    local template = if key and Veg.ready(key) and folder then folder:FindFirstChild(key) else nil
+    local template = if key and keyReady(key) and folder then folder:FindFirstChild(key) else nil
     if not key or not template or not template:IsA("MeshPart") then
         setOriginal(model, true) -- meadow, no kit piece for this slot, or the mesh did not load: the slot keeps its own look
         return
@@ -77,7 +83,7 @@ local function apply(slot: Slot, biome: string)
     mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = true, false, false, false, true
     mesh.Color = Color3.new(1, 1, 1)
     -- BD-1390: sink = the share of the height set into the ground (a piece whose base is a rock plate grows out of the ground instead)
-    local sink = (Veg.Assets[key] :: any).sink or 0
+    local sink = ((Veg.Assets[key] or {}) :: any).sink or 0
     mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y * (.5 - sink), 0)
     setOriginal(model, false)
     mesh.Parent = model

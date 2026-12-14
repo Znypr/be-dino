@@ -560,6 +560,12 @@ return table.freeze({
     -- only: Ride uses the existing EquipSpecies path, nothing new is stored. false = exactly the HUD v2. Pinned off in the default
     -- profile, ON in the playtest profile (docs/157). Free, no Robux.
     HudV3InventoryEnabled = false,
+    -- BD-1512 World Art v1 (OWNER 2026-12-14 "Yes, start with meadow + tundra"): true = with VegetationV2 (WorldV3 + ToonWorld +
+    -- VegetationV2Enabled) the meadow look and the tundra kit show the World Art Lab models cleaned in Blender (Shared/WorldArtV1): six
+    -- meadow trees, two bushes and a boulder cluster, a tundra spruce and boulder pair, mixed in with a second per-slot roll. Same kit
+    -- slots, placement, colliders and food hosts; look only. false = exactly the VegetationV2 look. Pinned off in the default profile,
+    -- ON in the playtest profile (docs/157). Free, no Robux.
+    WorldArtV1Enabled = false,
     -- BD-1419 (OWNER 2026-12-10: "spawn size should be like 4 studs or so, so the dinos start smaller"): true = a fresh dino is drawn at
     -- SmallSpawnScale of today's spawn size (Compy 6.6 -> about 4 studs, T-Rex 10.6 -> 6.4) and grows to the SAME top as today (growth
     -- scale 4, BIG 4.8): drawn = SmallSpawnScale + (s - 1) x (4 - SmallSpawnScale) / 3 (Shared/HubScaleRules.drawnGrowthScale). Body,

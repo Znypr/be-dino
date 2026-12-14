@@ -76,6 +76,7 @@ build/sky/
 build/world-art-lab/
 # World Art v1 slice: downloaded source meshes/textures (owner's own assets) and Blender work files
 build/world-art-v1/
+build/ring-map-mock/
 
 # docs/270 mutation variant pilot: position maps, variant textures, lab shots, local reference sheets
 build/variant-bake/

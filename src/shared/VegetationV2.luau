@@ -21,7 +21,8 @@ VegetationV2.Assets = {
     -- the generated mesh in docs/evidence/2026-11-23-tree-variety/refs.
     veg2_pine_fir = {assetId = "121078729284419", tris = 1200, ref = "pine_fir", what = "soft fir with three puffy rounded tiers and a round tip"},
     veg2_pine_cypress = {assetId = "94010378329800", tris = 1000, ref = "pine_cypress", what = "soft flame-shaped cypress with mushrooms at the foot"},
-    veg2_pine_bonsai = {assetId = "71668823008966", tris = 1200, ref = "pine_bonsai", what = "leaning bonsai pine with three cloud pads"},
+    -- REJECTED by the owner 2026-12-14 ("this tree looks so ai generated, not natural and really flat. remove it."): veg2_pine_bonsai
+    -- (71668823008966, leaning bonsai pine with three cloud pads) is no longer loaded or picked; conifer slots show fir and cypress (docs/77).
     veg2_tree_oak = {assetId = "93533177854872", tris = 1200, ref = "tree_oak", what = "wide umbrella oak with a bent trunk and three round cloud crowns"},
     veg2_palm_coconut = {assetId = "87978584265482", tris = 1200, ref = "palm_coconut", what = "coconut palm with a hibiscus at the foot"},
     veg2_palm_flower = {assetId = "131648210939538", tris = 1200, ref = "palm_flower", what = "flower palm with a vine and a pink bloom"},
@@ -65,7 +66,8 @@ VegetationV2.Assets = {
     veg2_volcano_fire_flowers = {assetId = "87669606566547", tris = 500, ref = "kit_volcano", what = "red-orange fire flowers"},
     veg2_jungle_ledge = {assetId = "79977803283463", tris = 1000, ref = "jungle_ledge", what = "mossy jungle rock ledge with vines"},
     veg2_bush_red = {assetId = "77978853272967", tris = 900, ref = "bush_berry_red", what = "green dome with small red berries"},
-    veg2_bush_blue = {assetId = "99690382623326", tris = 900, ref = "bush_berry_blue", what = "green dome with small blueberries"},
+    -- REJECTED by the owner 2026-12-14 ("the bush looks bad, remove it."): veg2_bush_blue (99690382623326, pale green dome with small
+    -- blueberries) is no longer loaded or picked; bush slots show the red-berry and grape bushes (docs/77).
     veg2_bush_grape = {assetId = "139210058341686", tris = 900, ref = "bush_grape_purple", what = "green dome with small purple grape bunches"},
     veg2_flowers_daisy = {assetId = "116872167176322", tris = 500, ref = "flowers_a", what = "purple, yellow and white daisies"},
     veg2_flowers_hibiscus = {assetId = "115140435674207", tris = 500, ref = "flowers_hibiscus", what = "pink and yellow hibiscus in broad leaves"},
@@ -84,7 +86,7 @@ VegetationV2.CoverKeep = .5
 -- dome shows about 3-6 studs, a spawn dino is 4.4-6.6) instead of the 4-12 stud Small band; of the shrub-layer bush picks 60% stay bushes, 25%
 -- become flower or grass clumps, 15% are open ground. The food map for this world is FoodLayerDataV3HostsVeg2 (tools/food_hosts.py --veg2).
 -- Height factor of the shown mesh for the berry bushes (a lower dome, so a row of bushes reads as bushes, not a hedge). 1 = uniform.
-VegetationV2.Squash = table.freeze({veg2_bush_red = .8, veg2_bush_blue = .8, veg2_bush_grape = .8})
+VegetationV2.Squash = table.freeze({veg2_bush_red = .8, veg2_bush_grape = .8})
 VegetationV2.BushRule = table.freeze({minHeight = 3, maxHeight = 5.5, maxWidth = 11, keep = .74, flowers = .15}) -- BD-1309: keep .75 -> .74 on the hillier island
 
 -- BD-1309: tree growth on this island (BiomePlacement.TreeGrowth): scale .6-2.0 skewed young, times an age field .75-1.3 over ~70 studs,
@@ -167,11 +169,13 @@ function VegetationV2.visualFor(id: string, biome: string, roll: number): string
     end
     if id == "world_tree_canopy_l" then return choose(roll, "veg2_tree_twisty", "veg2_tree_oak", .6) end
     -- BD-1311: three soft pines (fir, cypress, bonsai) instead of the two cone stacks; the leaning bonsai stays rare so groves read as pines.
-    if id == "world_tree_conifer_s" then return pick3(roll, "veg2_pine_fir", .45, "veg2_pine_cypress", .4, "veg2_pine_bonsai") end
-    if id == "world_tree_conifer_m" or id == "world_tree_conifer_l" then return pick3(roll, "veg2_pine_fir", .4, "veg2_pine_cypress", .35, "veg2_pine_bonsai") end
+    -- Owner 2026-12-14 rejected the bonsai: its share goes to the fir and cypress in the same ratio.
+    if id == "world_tree_conifer_s" then return choose(roll, "veg2_pine_fir", "veg2_pine_cypress", .53) end
+    if id == "world_tree_conifer_m" or id == "world_tree_conifer_l" then return choose(roll, "veg2_pine_fir", "veg2_pine_cypress", .53) end
     if string.sub(id, 1, 16) == "world_tree_cycad" then return choose(roll, "veg2_palm_coconut", "veg2_palm_flower", if beach then .65 else .4) end
-    if id == "world_bush_a" then return choose(roll, "veg2_bush_red", "veg2_bush_blue", .5) end
-    if id == "world_bush_b" then return if roll < .34 then "veg2_bush_grape" elseif roll < .67 then "veg2_bush_blue" else "veg2_bush_red" end
+    -- Owner 2026-12-14 rejected the blueberry bush: bush slots split between the red-berry and grape bushes.
+    if id == "world_bush_a" then return choose(roll, "veg2_bush_red", "veg2_bush_grape", .6) end
+    if id == "world_bush_b" then return choose(roll, "veg2_bush_grape", "veg2_bush_red", .5) end
     if id == "world_fern_a" or id == "world_horsetail_a" then return "veg2_fern_a" end
     if id == "world_fern_b" then return "veg2_fern_b" end
     if id == "world_flowers_a" then return choose(roll, "veg2_flowers_hibiscus", "veg2_flowers_daisy", if beach then .6 else .25) end

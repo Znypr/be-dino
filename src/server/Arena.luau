@@ -16,6 +16,7 @@ local BiomeMap = require(ReplicatedStorage.Shared.BiomeMap)
 local WorldSea = require(ReplicatedStorage.Shared.WorldSea)
 local WorldToon = require(ReplicatedStorage.Shared.WorldToon)
 local Veg2 = require(ReplicatedStorage.Shared.VegetationV2) -- BD-1239
+local WorldArt = require(ReplicatedStorage.Shared.WorldArtV1) -- BD-1512
 local Fill = require(ReplicatedStorage.Shared.WorldFill) -- BD-1245 / BD-1246
 local PlazaHubLayout = require(ReplicatedStorage.Shared.PlazaHubLayout)
 local PlazaShopsLayout = require(ReplicatedStorage.Shared.PlazaShopsLayout)
@@ -101,10 +102,14 @@ local generatedCache: {[string]: Model} = {}
 -- BD-1239: the vegetation v2 mesh for a kit id (Shared/VegetationV2), fitted into the kit box by kind (Veg2.fit), pivot = bottom centre.
 -- nil (flag off, kit id not in the family, id not published or the load failed) = the rules of generatedProp below, exactly as before.
 local veg2On = Veg2.enabled(Config)
+-- BD-1512: with WorldArtV1Enabled the map's own (meadow) look mixes in the Blender-cleaned World Art Lab models (Shared/WorldArtV1.swap)
+local worldArtOn = WorldArt.enabled(Config)
 local function veg2Prop(id: string, biome: string, roll: number): Model?
     local key = Veg2.visualFor(id, biome, roll)
+    if worldArtOn then key = WorldArt.swap(key, "meadow", roll) end
     local folder = ReplicatedStorage:FindFirstChild("GeneratedWorld")
-    local template = if key and Veg2.ready(key) and folder then folder:FindFirstChild(key) else nil
+    local ready = key ~= nil and (if WorldArt.isKey(key) then WorldArt.ready(key :: string) else Veg2.ready(key :: string))
+    local template = if key and ready and folder then folder:FindFirstChild(key) else nil
     if not key or not template or not template:IsA("MeshPart") or not KitData[id] then return nil end
     local cacheKey = key .. "|" .. id
     if not generatedCache[cacheKey] then
