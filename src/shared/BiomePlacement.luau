@@ -1055,8 +1055,7 @@ function BiomePlacement.generate(options): {Placement}
         crownGap = crownGap, clear = clear, inWater = inWater, add = add, satellites = satellites, parts = function(): number return parts end, budget = budget}) end
     if #BiomePlacement.CentreBeds > 0 then BiomePlacement.centreBeds(placed, {seed = seed, kit = kit, meshes = meshes, clear = clear, add = add,
         parts = function(): number return parts end, budget = budget}) end
-    -- BD-1549: drop the trees whose crowns grow through a neighbour BEFORE the jungle layer, so it fills those holes (and the spacing grid
-    -- forgets them); the jungle layer keeps the same crown rule for its own trees, and the last thin below only guards that
+    -- BD-1549: thin crowns before the jungle layer, so it fills the holes
     BiomePlacement.thinCrowns(placed, kit)
     table.clear(grid)
     for _, p in placed do
@@ -1070,15 +1069,10 @@ function BiomePlacement.generate(options): {Placement}
     return BiomePlacement.thinCrowns(placed, kit)
 end
 
--- BD-1549 (owner 2026-12-14: trees growing through each other in the lab): the passes above space trees by .42 of the crown, and groves,
--- satellites and the map fill pack them closer still. Last step: of two trees whose crowns grow through each other, the smaller one goes.
--- A crown may overlap its neighbour (a grove), but the centres must stay CrownRule.share x the summed crown radii apart (jungleShare when
--- either tree is a jungle-only piece); a much shorter tree
--- (under x the taller one's height) may stand under a big canopy, but never inside its trunk zone (trunk x the big crown + half that of
--- the small one). Crown radius = max(extent x, z) / 2 x scale, as the fitted mesh. tools/verify_vegetation_overlap.py checks the same rule.
+-- BD-1549: of two clashing crowns the smaller goes (rule text: tools/verify_vegetation_overlap.py)
 BiomePlacement.CrownRule = {share = .45, trunk = .3, under = .6, jungleShare = .3}
--- the jungle-only layer (rain forest: canopies interlock, docs/251 s3 jungle open 15-25 %) packs its crowns closer, never into a trunk zone
-BiomePlacement.JungleCrownRule = {share = BiomePlacement.CrownRule.jungleShare, trunk = BiomePlacement.CrownRule.trunk, under = BiomePlacement.CrownRule.under}
+local CR = BiomePlacement.CrownRule
+BiomePlacement.JungleCrownRule = {share = CR.jungleShare, trunk = CR.trunk, under = CR.under}
 function BiomePlacement.crownClash(ra: number, ha: number, rb: number, hb: number, d: number, rule: any?): boolean
     local R = rule or BiomePlacement.CrownRule
     local rBig, rSmall = math.max(ra, rb), math.min(ra, rb)
@@ -1094,23 +1088,23 @@ function BiomePlacement.thinCrowns(placed: {Placement}, kit: any): {Placement}
             table.insert(trees, {i = i, x = p.x, z = p.z, r = math.max(data.extent[1], data.extent[3]) * .5 * p.scale, h = data.extent[2] * p.scale, j = p.jungle == true})
         end
     end
-    -- biggest crowns first (ties: placement order), so a grove keeps its hero and loses the satellite that grows into it
+    -- biggest first; one cell of the biggest radius reaches every partner
     table.sort(trees, function(a, b) if a.r ~= b.r then return a.r > b.r end return a.i < b.i end)
-    -- a clash needs d < the bigger crown radius (share and trunk shares stay <= .5 each), so one cell of that size reaches every partner
     local CELL, grid, drop = math.max(32, if trees[1] then trees[1].r else 0), {} :: {[number]: {any}}, {} :: {[number]: boolean}
-    for _, t in trees do
-        local gx, gz, hit = math.floor(t.x / CELL), math.floor(t.z / CELL), false
+    local function clash(t, gx, gz): boolean
         for ix = gx - 1, gx + 1 do
             for iz = gz - 1, gz + 1 do
                 for _, k in grid[ix * 4096 + iz] or {} do
                     local rule = if t.j or k.j then BiomePlacement.JungleCrownRule else nil
-                    if BiomePlacement.crownClash(t.r, t.h, k.r, k.h, math.sqrt((t.x - k.x) ^ 2 + (t.z - k.z) ^ 2), rule) then hit = true break end
+                    if BiomePlacement.crownClash(t.r, t.h, k.r, k.h, math.sqrt((t.x - k.x) ^ 2 + (t.z - k.z) ^ 2), rule) then return true end
                 end
-                if hit then break end
             end
-            if hit then break end
         end
-        if hit then
+        return false
+    end
+    for _, t in trees do
+        local gx, gz = math.floor(t.x / CELL), math.floor(t.z / CELL)
+        if clash(t, gx, gz) then
             drop[t.i] = true
         else
             local cell = gx * 4096 + gz
@@ -1119,7 +1113,7 @@ function BiomePlacement.thinCrowns(placed: {Placement}, kit: any): {Placement}
         end
     end
     if next(drop) == nil then return placed end
-    -- in place (the placement closures hold this table), order kept
+    -- in place (closures hold this table)
     local n = 0
     for i = 1, #placed do
         if not drop[i] then
@@ -1596,7 +1590,7 @@ function BiomePlacement.jungleLayer(JR: any, placed: {Placement}, ctx: any)
     for _, p in placed do
         if p.layer == "tree" or p.layer == "colossal" or p.layer == "rock" or p.layer == "log" or p.layer == "landmark" then solidAdd(p.x, p.z, p.radius) end
     end
-    -- BD-1549: tree crowns (radius, height) in 64-stud buckets; a jungle crown may not grow through any of them (BiomePlacement.crownClash)
+    -- BD-1549: crowns in 64-stud buckets; a jungle tree may not clash with one
     local crownGrid: {[number]: {{number}}} = {}
     local maxCrown = 0
     local function crownAdd(x: number, z: number, r: number, h: number)
@@ -1612,7 +1606,6 @@ function BiomePlacement.jungleLayer(JR: any, placed: {Placement}, ctx: any)
         end
     end
     local function crownFree(x: number, z: number, r: number, h: number): boolean
-        -- a clash needs d < the bigger crown radius
         local gx, gz, reach = math.floor(x / 64), math.floor(z / 64), math.ceil(math.max(r, maxCrown) / 64)
         for ix = gx - reach, gx + reach do
             for iz = gz - reach, gz + reach do
