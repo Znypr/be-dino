@@ -40,6 +40,14 @@ function M.attach(d: any)
     weatherArt = Theme.icon(d.tile, "weather")
     placeArt(weatherArt)
     if Theme.Toybox then require(script.Parent:WaitForChild("HudToybox")).attach(d) end -- BD-1205: LEAP, CHOMP, the weather pill in one style
+    -- BD-1526 (Config.KitMenusV2Enabled): a tap on the weather timers opens the Weather window. Flag off = no tap target, the module is never loaded.
+    if Config.KitMenusV2Enabled == true then
+        local tap = Instance.new("TextButton")
+        tap.Name, tap.Text, tap.BackgroundTransparency, tap.BorderSizePixel, tap.AutoButtonColor = "WeatherTap", "", 1, 0, false
+        tap.Size, tap.ZIndex = UDim2.fromScale(1, 1), d.tile.ZIndex + 8
+        tap.Parent = d.tile
+        tap.Activated:Connect(function() require(script.Parent:WaitForChild("WeatherForecast")).toggle() end)
+    end
 end
 
 function M.refresh(p: any, now: number)
