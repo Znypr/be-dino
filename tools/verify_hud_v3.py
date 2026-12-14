@@ -506,6 +506,8 @@ SOURCE_GUARDS += [
     ('src/client/PhoneHud.client.luau', 'if HudV3 then HudV3.layout(lay, inRun) end', 'HUD v3 places its pieces from HudV3Rules.layout'),
     ('src/client/HudV3.luau', 'Rules.layout(lay, {inRun = inRun, quests = (Config :: any).QuestsV2Enabled == true})', 'HudV3 lays out through the rules'),
     ('src/client/HudV3.luau', 'place(quests, h3.quests or OFF)', 'HudV3 places the Quests button from the rules (QA 2026-12-14)'),
+    ('src/client/HudV3.luau', 'require(script.Parent:WaitForChild("WeatherForecast")).toggle()', 'a tap on the HUD v3 timers opens the Weather window (QA 2026-12-14)'),
+    ('src/client/HudV3.luau', 'place(ui.timersTap, {x = tr.x, y = tr.y, w = tr.w, h = 2 * tr.row + tr.gap})', 'the timers tap area covers both timer rows'),
     ('src/client/HudV3.luau', 'Rules.plusRoute(', 'the + goes through the checked routes'),
     ('src/client/HudV3.luau', 'Shop.openPage(route.tab, route.screen)', 'the + opens the Shop page through ShopScreens'),
     ('src/client/HudV3.luau', 'Rules.musicToggle(', 'the Music switch follows the rules'),

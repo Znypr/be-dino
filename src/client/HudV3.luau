@@ -212,6 +212,14 @@ local function build(root: GuiObject)
         plateLook(frame)
         text:GetPropertyChangedSignal("TextBounds"):Connect(function() alignTimer(frame, text) end)
     end
+    -- QA 2026-12-14 (players could not open the Weather window: its tap sat on the old, parked weather tile, HudTimers BD-1526): with
+    -- Config.KitMenusV2Enabled one see-through tap area covers both timer rows and opens the Weather window. Flag off = none.
+    if (Config :: any).KitMenusV2Enabled == true then
+        local tap = K.Cover(root, "TimersTap", true) -- (the kit's see-through tap area)
+        tap.ZIndex = ui.weather.ZIndex + 8
+        tap.Activated:Connect(function() require(script.Parent:WaitForChild("WeatherForecast")).toggle() end)
+        ui.timersTap = tap
+    end
 end
 
 -- the red "!" on Index mirrors the Index's own dot (IndexTabs.attachDot, a child of the same button); the old dot is not drawn
@@ -343,6 +351,8 @@ function M.layout(newLay: any, running: boolean)
         K.size(text, t.eventTimer)
         alignTimer(frame, text)
     end
+    -- (the Weather window's tap area: both timer rows; parked with them when the timers are parked)
+    if ui.timersTap then place(ui.timersTap, {x = tr.x, y = tr.y, w = tr.w, h = 2 * tr.row + tr.gap}) end
     -- the rects (Studio captures and checks read them)
     for _, item in Rules.pieces(lay) do
         local p = item.rect
