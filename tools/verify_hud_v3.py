@@ -163,6 +163,11 @@ for _, c in Canvases do
                     if touch and H >= 300 and room then check(room.y >= h3.chipBottom, tag .. ": the Dinos panel starts under the chip row (its X on Tell us!)") end
                     local PR = R.panel(W, H, touch, room)
                     for _, pr in R.panelProblems(PR, W, H) do check(false, tag .. ": the panel in its room: " .. pr) end
+                    -- BD-1528 / QA 2026-12-14 (a 297 px phone had no Sell button): with SellDinosEnabled every canvas gets one
+                    local PS = R.panel(W, H, touch, room, true)
+                    check(PS.sell ~= nil, tag .. ": the Dinos panel has a Sell button")
+                    for _, pr in R.panelProblems(PS, W, H) do check(false, tag .. ": the panel with Sell: " .. pr) end
+                    check(PR.sell == nil, tag .. ": no Sell button with the flag off")
                     local covers = {PR.panel, PR.tabs[1], PR.tabs[2]}
                     local kept = {{"the size row", lay.sizeCounter}, {"the crystals row", lay.crystals}, {"the size +", h3.plusSize}, {"the crystals +", h3.plusCrystals},
                         {"the hotbar", h3.hotbarRow}}
@@ -354,6 +359,8 @@ MUTANTS = {
     'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
     'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
     'chips not in settings': ('    h3.chipsInSettings = true\n', ''),
+    'short phone drops sell': ('            out.sell = rect(pad, by + 2 * (rowH + g), sortW, rowH)\n', ''),
+    'sell on the size button': ('            out.sell = rect(pad, by + 2 * (rowH + g), sortW, rowH)', '            out.sell = rect(pad, by + rowH + g, sortW, rowH)'),
     'phone pair over the counters': ('limit = if inRun then thumb.y - u else stackTop - gap', 'limit = if inRun then thumb.y - u else H'),
     # (BD-1486: a phone run uses the hub's plates, so these two mutate that path)
     'small phone plus': ('local tap = math.max(target, visual)', 'local tap = visual'),
@@ -492,7 +499,8 @@ SOURCE_GUARDS += [
     ('src/client/HudV3.luau', 'Inventory.setRoom(Rules.panelRoom(lay))', 'the Dinos panel opens in the room the HUD leaves'),
     ('src/client/HudV3.luau', 'ctx.gui:SetAttribute("HudV3TasksRoom", asRect(h3.tasksRoom))', 'HudV3 publishes the goals pill room'),
     ('src/client/HudV3.luau', 'ctx.gui:SetAttribute("HudV3SheetRoom", asRect(h3.sheetRoom))', 'HudV3 publishes the Tasks sheet room'),
-    ('src/client/DinosInventory.luau', 'Rules.panel(size.X, size.Y, touchMode(), room)', 'the panel stays in its HUD room'),
+    ('src/client/DinosInventory.luau', 'Rules.panel(size.X, size.Y, touchMode(), room, (Config :: any).SellDinosEnabled == true)', 'the panel stays in its HUD room'),
+    ('src/client/DinosInventory.luau', 'local searchRect, sellRect = p.search, p.sell', 'the Sell button sits where the rules put it (QA 2026-12-14)'),
     ('src/client/DinosInventory.luau', 'MenuManager.acquire(beDino, "dinos", {p.panel, p.tabs[1], p.tabs[2]})', 'only the HUD the panel covers hides'),
     ('src/client/DinosInventory.luau', 'K.Cover(g, "DinosCover", room ~= nil)', 'a clear backdrop only over the room (the HUD keeps its taps)'),
     ('src/client/MenuManager.luau', 'if not Rules.keepBehind(keepMenu, {x = at.X, y = at.Y, w = size.X, h = size.Y}, covers, canvas) then hold(piece, "Visible") end', 'the veil keeps what the Dinos panel does not cover'),

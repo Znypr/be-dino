@@ -544,7 +544,12 @@ local function placeBanner()
     inner(bannerLine, {x = x0 + iconS + gap, y = top, w = textW, h = lineH})
     inner(bannerTimer, {x = x0 + iconS + gap, y = top + lineH, w = textW, h = timerH})
 end
+-- QA 2026-12-14 ("Maximum re-entrancy depth (80) exceeded calling task.defer" on a resize; the hub kept its old positions): a layout with
+-- a panel open re-draws that panel, whose MenuManager release + acquire flips the tiles' Visible off and on again; each flip queued
+-- another layout, forever. The tiles' Visible as the last layout saw it: only a real change since then queues a new layout.
+local tileSeen: {[GuiObject]: boolean} = {}
 local function layout()
+    for _, o in tileList do tileSeen[o.button] = o.button.Visible end
     local size = gui.AbsoluteSize
     if size.X <= 0 or size.Y <= 0 then return end
     local visibleTiles = {}
@@ -785,7 +790,10 @@ if (Config :: any).AmplifiersEnabled == true then
     if m then pcall(function() require(m).mount(root) end) end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queue)
-for _, o in tileList do o.button:GetPropertyChangedSignal("Visible"):Connect(queue) end
+for _, o in tileList do
+    local b = o.button
+    b:GetPropertyChangedSignal("Visible"):Connect(function() if b.Visible ~= tileSeen[b] then queue() end end)
+end
 pcall(function() (UserInputService :: any):GetPropertyChangedSignal("PreferredInput"):Connect(queue) end)
 gui:GetAttributeChangedSignal("PhoneHudTouchTest"):Connect(queue)
 layout()

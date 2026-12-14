@@ -829,7 +829,10 @@ end
 -- The Dinos panel (Steal an Egg's pets panel / Ride a Dino's Dinosaurs list, docs/267 s3-s5): W x H canvas, touch. The side tabs sit
 -- outside the panel's right edge; panel + tabs are centred together.
 -- room (BD-1486, R.panelRoom): the panel and its tabs stay inside it, so the HUD around it stays in sight; nil = the whole canvas (as before).
-function R.panel(W: number, H: number, touch: boolean, room: any?): any
+-- sell (BD-1528, Config.SellDinosEnabled): out.sell is the red Sell button's rect (panel coordinates), never nil with sell on (QA 2026-12-14:
+-- a 297 px phone had no room and dropped it): in the header beside a shorter search box, else under the Size button, else (a short
+-- phone) the "Sort" word goes and the cycling sort button, Size and Sell stand in three rows.
+function R.panel(W: number, H: number, touch: boolean, room: any?, sell: boolean?): any
     local T = Tok
     local floor = if touch then L.PhoneFloor else L.MinText
     -- desktop: about 40 % of the screen wide and 55 % high (Ride a Dino 01, LEAD review of #813), small side tabs
@@ -888,6 +891,27 @@ function R.panel(W: number, H: number, touch: boolean, room: any?): any
         out.sort = {rect(pad, by + out.sortLabel.h + sbGap, sortW, sbH)}
         out.sizeButton = rect(pad, out.sort[1].y + sbH + 2 * sbGap, sortW, sbH)
     end
+    if sell then
+        local sellW = math.max(60, math.ceil(out.text.button * 3.2))
+        local roomLeft = out.search.w - sellW - 6
+        local under = rect(pad, out.sizeButton.y + out.sizeButton.h + 6, sortW, sbH)
+        if roomLeft >= 56 then
+            out.sell = rect(out.search.x + roomLeft + 6, out.search.y, sellW, out.search.h)
+            out.sellInHeader = true
+            out.search = rect(out.search.x, out.search.y, roomLeft, out.search.h)
+        elseif under.y + under.h <= ph - 6 then
+            out.sell = under
+        else
+            local minH = if touch then L.MinTarget else 32
+            local rowH = math.max(minH, math.min(sbH, math.floor((bodyH - 6) / 3)))
+            local g = math.max(3, math.min(sbGap, math.floor((bodyH - 3 * rowH) / 2)))
+            out.sortCycle, out.sortLabelHidden = true, true
+            out.sortLabel = rect(pad, by, sortW, 0)
+            out.sort = {rect(pad, by, sortW, rowH)}
+            out.sizeButton = rect(pad, by + rowH + g, sortW, rowH)
+            out.sell = rect(pad, by + 2 * (rowH + g), sortW, rowH)
+        end
+    end
     local gx = pad + sortW + pad
     out.grid = rect(gx, by, pw - gx - pad, bodyH)
     local minCard = if touch then 104 else 112
@@ -930,6 +954,14 @@ function R.panelProblems(p: any, W: number, H: number): {string}
         for j = i + 1, #head do if L.overlaps(a[2], head[j][2]) then table.insert(out, a[1] .. " overlaps " .. head[j][1]) end end
     end
     if p.sizeButton.y + p.sizeButton.h > pr.h then table.insert(out, "the sort column leaves the panel") end
+    if p.sell then -- BD-1528 / QA 2026-12-14: the Sell button inside the panel, on nothing, a full tap target on a phone
+        local s = p.sell
+        if s.x < 0 or s.y < 0 or s.x + s.w > pr.w or s.y + s.h > pr.h then table.insert(out, "the Sell button leaves the panel") end
+        for _, o in {{"search", p.search}, {"close", p.close}, {"count", p.count}, {"size", p.sizeButton}, {"sort", p.sort[1]}} do
+            if L.overlaps(s, o[2]) then table.insert(out, "the Sell button overlaps " .. o[1]) end
+        end
+        if p.touch and (s.h < L.MinTarget - 6 or s.w < L.MinTarget) then table.insert(out, "the Sell button is under 44 px") end
+    end
     if p.card.w < 80 then table.insert(out, "cards under 80 px") end
     if p.touch then
         for _, r in {p.close, p.sizeButton, p.tabs[1], p.tabs[2], table.unpack(p.sort)} do

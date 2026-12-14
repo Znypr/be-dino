@@ -290,7 +290,7 @@ draw = function()
     parts = {}
     local size = g.AbsoluteSize
     if size.X <= 0 or size.Y <= 0 then return end
-    local p = Rules.panel(size.X, size.Y, touchMode(), room)
+    local p = Rules.panel(size.X, size.Y, touchMode(), room, (Config :: any).SellDinosEnabled == true)
     parts.layout = p
     -- the backdrop: with a HUD room it covers only that room, clear (a tap there closes; the HUD around it keeps its taps), else the dim
     -- full-screen cover as before
@@ -312,20 +312,10 @@ draw = function()
     place(count, p.count)
     count.TextXAlignment = Enum.TextXAlignment.Left
     parts.count = count
-    -- BD-1528 (SellDinosEnabled): the red "Sell" button takes its room from the search box (header), or sits under the Size button when the
-    -- header is too narrow (a phone); with the flag off nothing changes
-    local searchRect, sellRect, sellParent = p.search, nil :: any, header :: GuiObject
-    if (Config :: any).SellDinosEnabled == true then
-        local sellW = math.max(60, math.ceil(p.text.button * 3.2))
-        local roomLeft = p.search.w - sellW - 6
-        if roomLeft >= 56 then
-            searchRect = {x = p.search.x, y = p.search.y, w = roomLeft, h = p.search.h}
-            sellRect = {x = p.search.x + roomLeft + 6, y = p.search.y, w = sellW, h = p.search.h}
-        else
-            local under = {x = p.sizeButton.x, y = p.sizeButton.y + p.sizeButton.h + 6, w = p.sizeButton.w, h = p.sizeButton.h}
-            if under.y + under.h <= p.panel.h - 6 then sellRect, sellParent = under, panel end
-        end
-    end
+    -- BD-1528 (SellDinosEnabled): the red "Sell" button's place comes from the rules (p.sell: beside a shorter search box in the header,
+    -- under the Size button, or on a short phone the third row of the sort column; QA 2026-12-14: a phone dropped it); flag off = none
+    local searchRect, sellRect = p.search, p.sell
+    local sellParent: GuiObject = if p.sellInHeader then header else panel
     local search = K.Field(header, "Search", Rules.SearchHint, p.text.body)
     search.ZIndex = header.ZIndex + 2
     place(search, searchRect)
@@ -353,6 +343,7 @@ draw = function()
     -- the Sort column
     local sortLabel = K.Text(panel, "SortLabel", "Sort", p.text.body, "body")
     place(sortLabel, p.sortLabel)
+    sortLabel.Visible = not p.sortLabelHidden -- (a short phone with Sell: the sort button's own word says what it sorts)
     local sortButtons: {TextButton} = {}
     local function paintSort()
         for i, b in sortButtons do
