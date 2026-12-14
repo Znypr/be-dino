@@ -179,6 +179,7 @@ jobs:
             python tools/verify_objectives.py --runner /tmp/luau/luau
             python tools/verify_objective_hooks.py --runner /tmp/luau/luau
             python tools/verify_objectives_panel.py --runner /tmp/luau/luau
+            python tools/verify_quests_v2.py --runner /tmp/luau/luau
             python tools/verify_starter_goals.py --runner /tmp/luau/luau
             python tools/verify_qa_kit.py --runner /tmp/luau/luau
             python tools/verify_demo_director.py --runner /tmp/luau/luau
@@ -329,6 +330,7 @@ jobs:
             python tools/verify_menu_manager.py --runner /tmp/luau/luau
             python tools/verify_index_milestones.py --runner /tmp/luau/luau
             python tools/verify_index_zones.py --runner /tmp/luau/luau
+            python tools/verify_index_scroll.py --runner /tmp/luau/luau
             python tools/verify_daily_egg.py --runner /tmp/luau/luau
             python tools/verify_loading_scene.py --runner /tmp/luau/luau
             python tools/verify_play_cues.py --runner /tmp/luau/luau
