@@ -83,6 +83,22 @@ for _, c in Canvases do
                 end
                 -- BD-1521: the Settings row for Codes / Tell us! is there at home AND in a run
                 check(h3.chipsInSettings == true, tag .. ": Codes / Tell us! stay reachable in Settings")
+                -- QA 2026-12-14: the amplifier rows (all three) sit left of the right column, top-aligned, on nothing and on the canvas
+                local ar = h3.ampRows
+                check(ar ~= nil, tag .. ": the amplifier rows have a place")
+                if ar then
+                    check(ar.x >= 0 and ar.y >= 0 and ar.x + ar.w <= W and ar.y + ar.h <= H, tag .. ": the amplifier rows are on the canvas")
+                    local col = lay.tiles[1]
+                    check(col ~= nil and ar.x + ar.w <= col.x and math.abs(ar.y - col.y) <= 1 or (h3.gearRight and ar.y <= col.y),
+                        tag .. ": the amplifier rows stand left of the right column, at its top")
+                    local others = {{"the hotbar", h3.hotbarRow}, {"the timers", h3.timers}, {"the potion timers", if lay.timers.h > 0 then lay.timers else nil},
+                        {"the jump button", if touch then lay.jump else nil}}
+                    for _, it in R.pieces(lay) do table.insert(others, {it.name, it.rect}) end
+                    for _, o in others do
+                        local r = o[2]
+                        if r and r.w > 0 and r.x + r.w > 0 then check(not L.overlaps(ar, r), tag .. ": the amplifier rows overlap " .. o[1]) end
+                    end
+                end
                 -- a run: the "+" right of its row, the same height line (Ride a Dino's stat stack)
                 if inRun then
                     for _, pair in {{lay.sizeCounter, h3.plusSize}, {lay.crystals, h3.plusCrystals}} do
@@ -390,6 +406,8 @@ MUTANTS = {
     'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
     'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
     'chips not in settings': ('    h3.chipsInSettings = true\n', ''),
+    'amp rows on the timers': ('then box.x, moved = b.x - A.gap - box.w, true end', 'then moved = false end'),
+    'amp rows at the top edge': ('rect(colLeft - A.gap - A.w, colTop, A.w,', 'rect(colLeft - A.gap - A.w, 0, A.w,'),
     'short phone drops sell': ('            out.sell = rect(pad, by + 2 * (rowH + g), sortW, rowH)\n', ''),
     'sell on the size button': ('            out.sell = rect(pad, by + 2 * (rowH + g), sortW, rowH)', '            out.sell = rect(pad, by + rowH + g, sortW, rowH)'),
     'phone pair over the counters': ('limit = if inRun then thumb.y - u else stackTop - gap', 'limit = if inRun then thumb.y - u else H'),
@@ -532,7 +550,10 @@ SOURCE_GUARDS += [
     ('src/client/ShopScreens.luau', 'function Shop.openPage(', 'ShopScreens opens a shop page for the +'),
     # BD-1486 (a) the phone faces, (b) the HUD stays behind the Dinos panel, (c, d) the ONE goals pill and its sheet
     ('src/client/PhoneHud.client.luau', 'local fh = math.min(r.face or r.h, r.h)', 'Shop / Index draw their smaller phone face in the 44 px row'),
-    ('src/client/HudV3.luau', 'Inventory.setRoom(Rules.panelRoom(lay))', 'the Dinos panel opens in the room the HUD leaves'),
+    ('src/client/HudV3.luau', 'local panelRoom = Rules.panelRoom(lay)\n    Inventory.setRoom(panelRoom)', 'the Dinos panel opens in the room the HUD leaves'),
+    ('src/client/HudV3.luau', 'ctx.gui:SetAttribute("HudV3PanelRoom", asRect(penRoom))', 'the pen panel gets the same room, under the chips (QA 2026-12-14)'),
+    ('src/client/PenPanel.luau', 'hud:GetAttribute("HudV3PanelRoom")', 'the pen panel docks in the HUD\'s panel room'),
+    ('src/client/HudV3.luau', 'local a = h3.ampRows or OFF', 'the amplifier rows go where the rules put them'),
     ('src/client/HudV3.luau', 'ctx.gui:SetAttribute("HudV3TasksRoom", asRect(h3.tasksRoom))', 'HudV3 publishes the goals pill room'),
     ('src/client/HudV3.luau', 'ctx.gui:SetAttribute("HudV3SheetRoom", asRect(h3.sheetRoom))', 'HudV3 publishes the Tasks sheet room'),
     ('src/client/DinosInventory.luau', 'Rules.panel(size.X, size.Y, touchMode(), room, (Config :: any).SellDinosEnabled == true)', 'the panel stays in its HUD room'),

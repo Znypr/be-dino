@@ -363,7 +363,24 @@ function M.layout(newLay: any, running: boolean)
     ctx.gui:SetAttribute("HudV3TasksRoom", asRect(h3.tasksRoom))
     ctx.gui:SetAttribute("HudV3SheetRoom", asRect(h3.sheetRoom))
     -- BD-1486 (b): the Dinos panel opens in the room the HUD leaves (the stat rows, the hotbar and the timers stay in sight)
-    Inventory.setRoom(Rules.panelRoom(lay))
+    local panelRoom = Rules.panelRoom(lay)
+    Inventory.setRoom(panelRoom)
+    -- QA 2026-12-14 (the pen panel covered EGG / PAW at 1280 and the hotbar, EGG / PAW and jump at 667): client/PenPanel docks in the
+    -- same room as the Dinos panel (nil in a run, where it never shows)
+    -- (under the chip row: its fold tab stands left of it, where the test chip / Tell us! row runs)
+    local penRoom = panelRoom
+    if panelRoom and h3.chipBottom and panelRoom.y < h3.chipBottom + 6 then
+        local top = h3.chipBottom + 6
+        penRoom = {x = panelRoom.x, y = top, w = panelRoom.w, h = math.max(0, panelRoom.y + panelRoom.h - top)}
+    end
+    ctx.gui:SetAttribute("HudV3PanelRoom", asRect(penRoom))
+    -- BD-1535 rows (QA 2026-12-14: they sat at y = 0, and at 667 under the run's right column): right-aligned to h3.ampRows, left of the column
+    local amps = ctx.root:FindFirstChild("AmplifierRows")
+    if amps and amps:IsA("GuiObject") then
+        local a = h3.ampRows or OFF
+        amps.AnchorPoint = Vector2.new(1, 0)
+        amps.Position = UDim2.fromOffset(a.x + a.w, a.y)
+    end
     M.tick()
     return lay
 end
