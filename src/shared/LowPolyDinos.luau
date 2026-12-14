@@ -12,6 +12,7 @@ local Tier = require(script.Parent.LowPolyTier)
 local MutationLook = require(script.Parent.MutationLook)
 local Recolor = require(script.Parent.LowPolyRecolor)
 local GoldTextures = require(script.Parent.GoldTextures)
+local PhoneTextures = require(script.Parent.PhoneDinoTextures)
 local GoldReflectance = 0.12 -- BD-1424: baked gold is SmoothPlastic with this much reflectance, no Metal shell
 local Ready = require(script.Parent.LowPolyReady)
 local LowPoly = {}
@@ -301,6 +302,10 @@ function LowPoly.clone(speciesId: string, genes: any?): Model?
         part:SetAttribute("LPRole", role or "body")
         if anchor and role ~= "body" then part:SetAttribute("LPFollow", anchor.Name) end
         local ref = anchor or part
+        -- Phone texture memory (lever 1): the same texture at the V4/V5 size (body/head 512 px, other parts 256 px) instead of the model's 1024 px
+        -- copy, swapped before the clone is ever drawn so the 1024 px image is never loaded. No entry = the model's own texture.
+        local small = PhoneTextures.get(speciesId, part.Name)
+        if small then part.TextureID = small end
         part:SetAttribute("LPTexture", part.TextureID) -- the model's own texture (eyes, belly), kept as the fallback
         part:SetAttribute("LPSide", if ref.Position.X < box.Position.X then -1 else 1)
         part:SetAttribute("LPLead", ref.Position.Z < bodyZ)

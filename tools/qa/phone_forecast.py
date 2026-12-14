@@ -29,7 +29,7 @@ MIB = 1024 * 1024
 MIP = 4 / 3          # a full mip chain adds a third (3D textures and particle sheets; UI images are drawn 1:1, no mips)
 TEX_CAP = 1024       # ASSUMPTION: the engine keeps at most 1024 px per side of an uploaded image (larger uploads are scaled down)
 GPU_COMPRESS = 4.0   # ASSUMPTION for the optimistic column: GPU-compressed (ASTC/ETC class) is about 1/4 of RGBA8. Unknown for Roblox mobile.
-LOWPOLY_PART_PX = 1024   # MEASURED fact, docs/105 s1: every generated low-poly dino part has its own 1024 px texture
+LOWPOLY_PART_PX = 1024   # fallback only when tools/qa/dino_texture_sizes.json is missing (docs/105 s1: generated parts ship 1024 px; V4/V5 512/256)
 LOWPOLY_PARTS = 7
 WORLD_TEX_PX = 1024      # ASSUMPTION: Roblox generate_mesh textures are 1024 x 1024 (read one in Studio to confirm; first item of the BD-085 list)
 FX_FIXED_DRAWS = 60      # ESTIMATE: terrain materials, water, sky, outline passes, the HUD layers (not part of the instanced-mesh count)
@@ -324,7 +324,32 @@ def texture_scenes(cap=TEX_CAP, cave_textured=27):
                 spec=sum(1 for s in all_slots.values() if s['src'] != 'file'), pending_mib=sum(slot_mib(s, cap) for s in all_slots.values() if not s['bound']))
 
 
+SIZES_FILE = HERE / 'dino_texture_sizes.json'      # MEASURED per species by tools/qa/dino_texture_sizes.py (the published models' own textures)
+PHONE_MAP_FILE = HERE / 'phone_dino_textures.json'  # parts that wear a phone-size copy (tools/qa/phone_dino_textures.py): body/head 512, others 256
+
+
+def dino_species_mib(cap=LOWPOLY_PART_PX):
+    """species -> MiB (RGBA8 + mips) of its textures in the game: the measured sizes, or the phone copy for a part in the phone map."""
+    if not SIZES_FILE.exists():
+        return {}
+    sizes = json.loads(SIZES_FILE.read_text(encoding='utf-8'))
+    phone = json.loads(PHONE_MAP_FILE.read_text(encoding='utf-8')) if PHONE_MAP_FILE.exists() else {}
+    out = {}
+    for sp, row in sizes.items():
+        if sp in phone:
+            px = [(512 if ('body' in p.lower() or 'head' in p.lower()) else 256) for p in phone[sp]]
+            px += [min(max(w, h), cap) for w, h in row['textures'][len(px):]]
+        else:
+            px = [min(max(w, h), cap) for w, h in row['textures']]
+        out[sp] = sum(p * p for p in px) * 4 * MIP / MIB
+    return out
+
+
 def lowpoly_dino_mib(species, cap=LOWPOLY_PART_PX):
+    """The `species` HEAVIEST species on screen together (worst case), from the measured sizes; the old 1024 px-per-part rule without them."""
+    per = sorted(dino_species_mib(cap).values(), reverse=True)
+    if per:
+        return sum(per[:species])
     return species * LOWPOLY_PARTS * (min(cap, LOWPOLY_PART_PX) ** 2) * 4 * MIP / MIB
 
 
@@ -449,7 +474,7 @@ def report(F):
     P('Image slots: %d (%d still empty = the upload; %d sized from the spec, not a repo file). All slots together: %.1f MiB; the %d empty ones: %.1f MiB.'
       % (tx['n'], tx['pending'], tx['spec'], tx['union_all'], tx['pending'], tx['pending_mib']))
     dino6 = lowpoly_dino_mib(6)
-    P('| Scene (typical) | New-art images in the scene (bound or empty) | of it still empty | Generated-mesh textures (ESTIMATE; island today / with V3) | Low-poly dino textures (SHIPPED, 6 species) | Total, RGBA8 | If GPU-compressed (/%.0f) |' % GPU_COMPRESS)
+    P('| Scene (typical) | New-art images in the scene (bound or empty) | of it still empty | Generated-mesh textures (ESTIMATE; island today / with V3) | Low-poly dino textures (MEASURED, 6 heaviest species) | Total, RGBA8 | If GPU-compressed (/%.0f) |' % GPU_COMPRESS)
     P('|---|---:|---:|---:|---:|---:|---:|')
     for name, s in tx['scenes'].items():
         tot = s['new'] + s['world'] + dino6
@@ -457,8 +482,15 @@ def report(F):
     P('Weather set resident at once: %s (%.1f MiB); all weather textures in one session: %.1f MiB; cave shop UI if every tab were built: %.1f MiB.'
       % (tx['weather_worst'], sum(slot_mib(tx['slots'][n]) for n in WEATHER_SETS[tx['weather_worst']]), tx['weather_union'], tx['cave_ui_all']))
     P('Resample cap (what a phone-only smaller upload would save): all slots at 1024 %.1f MiB, 512 %.1f MiB, 256 %.1f MiB.' % (tx['union_all'], F['tex512']['union_all'], F['tex256']['union_all']))
-    P('Context, SHIPPED art (docs/105: 1024 px texture per dino part): 4 distinct species %.0f MiB, 8 %.0f MiB, 12 %.0f MiB RGBA8 (%.0f / %.0f / %.0f if GPU-compressed).'
+    P('Context, SHIPPED dino art (MEASURED sizes, tools/qa/dino_texture_sizes.json, the heaviest species together): 4 distinct species %.0f MiB, 8 %.0f MiB, 12 %.0f MiB RGBA8 (%.0f / %.0f / %.0f if GPU-compressed).'
       % (lowpoly_dino_mib(4), lowpoly_dino_mib(8), lowpoly_dino_mib(12), lowpoly_dino_mib(4) / GPU_COMPRESS, lowpoly_dino_mib(8) / GPU_COMPRESS, lowpoly_dino_mib(12) / GPU_COMPRESS))
+    per = dino_species_mib()
+    if per:
+        phone = json.loads(PHONE_MAP_FILE.read_text(encoding='utf-8')) if PHONE_MAP_FILE.exists() else {}
+        big = sum(1 for v in per.values() if v > 10)
+        P('Dino textures per species: %d of %d still carry 1024 px parts (%.0f-%.0f MiB each); %d wear phone-size copies (tools/qa/phone_dino_textures.json); '
+          'the V4/V5 size (body/head 512, other parts 256) is %.1f MiB.' % (big, len(per), min([v for v in per.values() if v > 10] or [0]),
+                                                                            max(per.values()), len(phone), (2 * 512 ** 2 + 5 * 256 ** 2) * 4 * MIP / MIB))
 
     P('\n== 4. FX peaks (Phone class, tools/fx_budget_report.py model + static cave lights; weather at the guarded phone density from phone_budgets.json) ==')
     fx = F['fx']
