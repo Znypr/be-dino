@@ -106,6 +106,15 @@ local function equipBest()
 end
 
 -- ================================================================ the panel
+-- the HUD's panel room (client/HudV3's HudV3PanelRoom on BeDinoUI, the same canvas as this ScreenGui), or nil (no HUD v3, or a run)
+local function roomRect(): Rect?
+    local playerGui = player:FindFirstChildOfClass("PlayerGui")
+    local hud = playerGui and playerGui:FindFirstChild("BeDinoUI")
+    local r = hud and hud:GetAttribute("HudV3PanelRoom")
+    if typeof(r) == "Rect" and r.Width > 0 and r.Height > 0 then return r end
+    return nil
+end
+
 local function build()
     local g = gui
     if g == nil then return end
@@ -120,6 +129,15 @@ local function build()
     local ph = math.clamp(math.floor(size.Y * 0.55), 240, 460)
     local margin = 12
     local px, py = size.X - pw - margin, math.floor((size.Y - ph) * 0.45)
+    -- QA 2026-12-14 (it covered EGG / PAW at 1280; at 667 the hotbar, EGG / PAW and the jump button): with HUD v3 the panel docks at the
+    -- right of the room the HUD leaves for panels (HudV3Rules.panelRoom, published by client/HudV3; the Dinos panel's room), fold tab included
+    local room = roomRect()
+    if room then
+        local tabW = if touch then 44 else 36
+        pw = math.min(pw, room.Width - tabW)
+        ph = math.min(ph, room.Height)
+        px, py = room.Min.X + room.Width - pw, room.Min.Y
+    end
     parts.rect = {x = px, y = py, w = pw, h = ph}
     parts.small, parts.body, parts.touch = small, body, touch
 
@@ -235,6 +253,9 @@ local function ensureGui(): ScreenGui?
     made.Parent = playerGui
     gui = made
     made:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+        if st.shown then build() fill() end
+    end)
+    found:GetAttributeChangedSignal("HudV3PanelRoom"):Connect(function() -- (the HUD laid out again: follow its room)
         if st.shown then build() fill() end
     end)
     return made

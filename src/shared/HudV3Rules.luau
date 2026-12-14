@@ -450,6 +450,33 @@ function R.layout(lay: any, p: any): any
         h3.sheetRoom = fitRoom(box, {h3.hotbarRow, h3.timers, if pt.h > 0 then pt else nil, if touch then lay.jump else nil}, TS.minSheet, TS.gap)
     end
 
+    -- BD-1535 rows (Config.AmplifiersEnabled; QA 2026-12-14: they sat at y = 0 and at 667 ran under the run's Home / potion / gear column):
+    -- "+10% Growth" ... stack right-aligned just left of the right column, top-aligned with it (mock studio-amplifier-hud-v1: the rows at
+    -- the right, over the timers; our right column stands there). h3.ampRows is the box of all three rows (client/AmplifierRows draws 0-3).
+    do
+        local A = R.AmpRows
+        local colLeft, colTop = math.huge, math.huge
+        local col = table.clone(lay.tiles)
+        if h3.gearRight and h3.gear then table.insert(col, h3.gear) end
+        for _, r in col do
+            if r.x >= 0 and r.w > 0 then colLeft, colTop = math.min(colLeft, r.x), math.min(colTop, r.y) end
+        end
+        if colLeft < math.huge then
+            local rowH = if touch then A.rowH.touch else A.rowH.desktop
+            local box = rect(colLeft - A.gap - A.w, colTop, A.w, A.rows * rowH + (A.rows - 1) * A.rowGap)
+            -- (a phone run's timers, the potion timers: the rows slide left past them, their top stays)
+            local blockers = {h3.timers, if pt.h > 0 then pt else nil, h3.hotbarRow, if touch then lay.jump else nil}
+            for _ = 1, 4 do
+                local moved = false
+                for _, b in blockers do
+                    if b and b.w > 0 and L.overlaps(box, b) then box.x, moved = b.x - A.gap - box.w, true end
+                end
+                if not moved then break end
+            end
+            h3.ampRows = box
+        end
+    end
+
     -- the toast lane above the row, as wide as the room between the stack and the timers
     local rightEdge = math.min(tx, if pt.h > 0 then pt.x else tx)
     local leftEdge = stackRight
@@ -616,6 +643,8 @@ function R.panelRoom(lay: any): any?
     return fitRoom(box, keep, minH, gap)
 end
 R.PanelMinH = {touch = 200, desktop = 240, under = 190}
+-- client/AmplifierRows' sizes (its M.RowW and rows of text + 14 px): the box HudV3 places them in
+R.AmpRows = {w = 190, rowH = {touch = 33, desktop = 30}, rowGap = 4, rows = 3, gap = 8}
 
 -- Which adopted right tiles show (Bootstrap still hides Eggs in a run): hub = EGG + PAW, a run = Home + Potions + the gear (HUD v2's run
 -- column). Fusion lives in the Index, Potions in the Shop; in the hub Settings is the small gear after the Music switch.
