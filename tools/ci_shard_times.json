@@ -209,6 +209,7 @@
  "python tools/verify_ui_format.py --runner /tmp/luau/luau": 0.0,
  "python tools/verify_ui_motion.py --runner /tmp/luau/luau": 3.3,
  "python tools/verify_vegetation_layers.py --runner /tmp/luau/luau": 0.5,
+ "python tools/verify_vegetation_overlap.py --runner /tmp/luau/luau": 6.0,
  "python tools/verify_vegetation_v2.py --runner /tmp/luau/luau": 2.1,
  "python tools/verify_visual_growth.py --runner /tmp/luau/luau": 0.0,
  "python tools/verify_warm_light.py --runner /tmp/luau/luau": 0.0,
