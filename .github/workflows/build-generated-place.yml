@@ -294,6 +294,7 @@ jobs:
             # HUD, settings, shop and text
             python tools/verify_hud.py --runner /tmp/luau/luau
             python tools/verify_settings.py --runner /tmp/luau/luau
+            python tools/verify_settings_v2.py --runner /tmp/luau/luau
             python tools/verify_shop_crystals.py --runner /tmp/luau/luau
             python tools/verify_shop_preview.py --runner /tmp/luau/luau
             python tools/verify_text_style.py --runner /tmp/luau/luau
