@@ -6,6 +6,7 @@ LEAD picks inside it: one announced dino alive at a time (a second announced rol
 least Normal" minimum word, Common shows no rarity line on the tag, the run-away is a plain removal (no fade yet), no QA force switch yet);
 slice 3 ([BD-1448](kanban/rows/BD-1448.md), `WildCatchEquipSizeEnabled`, `tools/verify_wild_equip.py`, see the Slice 3 paragraph for what changed);
 slice 5a ([BD-1465](kanban/rows/BD-1465.md), `WildCatchTraitsEnabled`, `tools/verify_wild_traits.py`, see the Slice 5a paragraph).
+**Next layer (OWNER 2026-12-14):** stamina, cargo and depth rings turn trips into a bank-or-push-deeper choice: [273](273-run-loop-stamina-cargo-depth.md).
 Labels as in the handbook: **OWNER** (owner said it), **LEAD** (lead/designer proposal, owner may overrule), **CODE** (what the source does
 today), **PROVISIONAL** (number not final).
 
