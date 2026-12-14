@@ -34,6 +34,8 @@ local PRIVATE = {
     "GiftNoticeJson",
     -- owner-only multipliers and policy flags
     "GrowthMultiplier", "SpeedMultiplier", "LootMultiplier", "ColourGrowthPercent", "StudioTestWallet", "PaidRandomEligible",
+    "AmpGrowthPct", "AmpSpeedPct", "AmpFoodPct", -- BD-1535: the whole percents the owned amplifier parts add (0 = none), server-set once a second, only with Config.AmplifiersEnabled
+    "PenSpots", -- BD-1535: how many pens the owner has (4 .. 12), for the pen panel's "n/4 Active"; set by PenService only with Config.PenPanelEnabled
 }
 
 -- PUBLIC: other clients (or the loading screen and admin hooks) may read it, or it is a tiny status string/number.

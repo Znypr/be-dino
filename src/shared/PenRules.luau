@@ -218,6 +218,82 @@ function R.sameIds(a: {string}, b: {string}): boolean
     return true
 end
 
+-- BD-1535 (owner 2026-12-14, the shop test v2 PEN PANEL; Config.PenPanelEnabled): the pure rules of client/PenPanel, the dark list docked at the
+-- right while the player is OFF the island. The panel only shows and asks: Equip / Unequip are the existing SetPenDino remote (the server
+-- re-checks everything), Equip Best is a plan of SetPenDino calls from this file's `best`. Rows come from the Dinos list the client already
+-- holds: {id, income, inPen?, name?, rarity?}; the income is the server's (penIncome), never computed from client data.
+R.PanelWords = {Equip = "Equip", Unequip = "Unequip", Best = "Equip Best", Empty = "No dinos yet!", Busy = "One moment!", Failed = "Try again!"}
+R.PanelMaxRows = 60 -- the list draws at most this many rows (the 3D portraits are not free); the rest wait behind "+N more"
+function R.activeText(active: number, spots: number): string
+    return string.format("%d/%d Active", math.max(0, math.floor(active)), math.max(0, math.floor(spots)))
+end
+function R.storedText(stored: number): string
+    return string.format("%d stored", math.max(0, math.floor(stored)))
+end
+-- The panel shows only off the island (pens, homes, hub), never while the player hunts: world x, z of the player's root.
+function R.panelVisible(x: any, z: any): boolean
+    if type(x) ~= "number" or type(z) ~= "number" or x ~= x or z ~= z then return false end
+    return not (math.abs(x) <= R.IslandHalf and math.abs(z) <= R.IslandHalf)
+end
+-- The rows in order: the dinos in the pens first (best earner first), then the stored ones (best earner first, ties by id). Returns
+-- {rows = {{id, income, inPen, ...}}, active = n, stored = n, rate = sum of the active incomes, spots}.
+function R.panelRows(dinos: any, spots: any): any
+    local cap = R.spots(spots)
+    local active, stored = {}, {}
+    if type(dinos) == "table" then
+        for _, d in dinos do
+            if type(d) == "table" and type(d.id) == "string" and #d.id >= 1 and #d.id <= 120 then
+                local income = if type(d.income) == "number" and d.income == d.income and d.income >= 0 then math.floor(d.income) else 0
+                local row = table.clone(d)
+                row.income = income
+                row.inPen = d.inPen == true
+                table.insert(if row.inPen then active else stored, row)
+            end
+        end
+    end
+    local function order(a: any, b: any): boolean
+        if a.income ~= b.income then return a.income > b.income end
+        return a.id < b.id
+    end
+    table.sort(active, order)
+    table.sort(stored, order)
+    local rows, rate = {}, 0
+    for _, row in active do table.insert(rows, row) rate += row.income end
+    for _, row in stored do table.insert(rows, row) end
+    return {rows = rows, active = #active, stored = #stored, rate = rate, spots = cap}
+end
+-- Equip Best as a plan of SetPenDino calls: first take out the active dinos that are not among the best `spots`, then put in the best that
+-- are not active yet. {steps = {{id, inPen}}}; empty when the pens already hold the best. At most 2 x MaxPens steps; the server decides each.
+function R.equipBestPlan(dinos: any, spots: any): {{id: string, inPen: boolean}}
+    local cap = R.spots(spots)
+    local candidates, active = {}, {}
+    if type(dinos) == "table" then
+        for _, d in dinos do
+            if type(d) == "table" and type(d.id) == "string" and #d.id >= 1 and #d.id <= 120 then
+                local income = if type(d.income) == "number" and d.income == d.income and d.income >= 0 then math.floor(d.income) else 0
+                table.insert(candidates, {id = d.id, income = income})
+                if d.inPen == true then active[d.id] = true end
+            end
+        end
+    end
+    local want, wanted = R.best(candidates, cap), {}
+    for _, id in want do wanted[id] = true end
+    local steps = {}
+    local outs = {}
+    for id in active do if not wanted[id] then table.insert(outs, id) end end
+    table.sort(outs)
+    for _, id in outs do table.insert(steps, {id = id, inPen = false}) end
+    for _, id in want do if not active[id] then table.insert(steps, {id = id, inPen = true}) end end
+    while #steps > 2 * R.MaxPens do table.remove(steps) end
+    return steps
+end
+-- The kid line for a SetPenDino answer that is not applied.
+function R.statusText(status: any): string
+    if status == "pen_full" then return R.PenFullText end
+    if status == "rate_limited" then return R.PanelWords.Busy end
+    return R.PanelWords.Failed
+end
+
 -- Kid words (docs/266 s9): one number, no multipliers on screen.
 function R.rateText(perMinute: number): string
     return string.format("+%d / min", math.max(0, math.floor(perMinute)))
