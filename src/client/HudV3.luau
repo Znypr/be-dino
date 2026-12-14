@@ -276,7 +276,12 @@ function M.layout(newLay: any, running: boolean)
             K.faceAt(b, badge.x - tap.x, badge.y - tap.y, badge.w)
             if w then K.size(w, math.floor(badge.w * 1.3)) end
         else
-            K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+            local face = if i == 1 then h3.plusFaceSize else h3.plusFaceCrystals
+            if face then -- BD-1520: the drawn square at the left of its tap area, next to the plate (HudV3Rules)
+                K.faceAt(b, face.x - tap.x, face.y - tap.y, face.w)
+            else
+                K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+            end
             if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
         end
     end

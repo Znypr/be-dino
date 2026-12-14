@@ -114,6 +114,7 @@ function R.layout(lay: any, p: any): any
         local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - plus) / 2), plus, plus) end
         h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
         h3.plusVisual = if touch then math.min(plus, math.max(row, 24)) else plus -- the drawn square; the tap area stays the 44 px "+" rect
+        h3.plusFaceSize, h3.plusFaceCrystals = h3.plusSize, h3.plusCrystals -- (a desktop run: the drawn square is its whole tap area)
     else
         -- BD-1486 (OWNER 2026-12-13 "use the other game for hud reference": Ride a Dino 01 / 09): the hub counters bottom-left (a phone:
         -- right above the thumbstick), each on a small dark rounded plate (RunHud.Plate, the run's plate): icon + a white number, and a small
@@ -147,6 +148,10 @@ function R.layout(lay: any, p: any): any
         local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - tap) / 2), tap, tap) end
         h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
         h3.plusVisual = visual
+        -- BD-1520: the drawn "+" sits at the LEFT of its tap area, the gap gp right of the plate (Ride a Dino: ~6 px), not centred in the
+        -- 44 px tap area (that put it 16 px off the plate on a phone and the live gate saw it float); the tap area is unchanged
+        local function faceFor(r: any): any return rect(r.x, r.y + math.floor((r.h - visual) / 2), visual, visual) end
+        h3.plusFaceSize, h3.plusFaceCrystals = faceFor(h3.plusSize), faceFor(h3.plusCrystals)
         h3.plateCounters = true -- PhoneHud: the run's dark plate behind each hub row, a white upright number
         plus = tap
         m = cm
@@ -273,8 +278,11 @@ function R.layout(lay: any, p: any): any
         lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0
         local chip = lay.testChip
         chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
+        -- BD-1520: right after Shop, the chip is centred on Shop's drawn face (a phone: 30 px in its 44 px tap row), so it reads as one
+        -- row with it (the live gate measured it 1 px short of half on the face when it hung from the tap area's top)
+        if h3.chipBeside and shop then chip.y = shop.y + math.floor((shop.h - chip.h) / 2) end
         local admin = lay.chips.admin
-        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
+        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, chip.y, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
         h3.chipBottom = chipTop + chipH -- (the goals pill and EGG / PAW start under it)
         h3.chipsInSettings = true
     end
