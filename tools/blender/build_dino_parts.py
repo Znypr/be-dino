@@ -39,6 +39,32 @@ def to_blender(v):
     return Vector((v.x, -v.z, v.y))
 
 
+def pad_islands(img, steps=24):
+    """Fill the black background between UV islands with the island edge colours, in place. The dumped AI textures have ~20%
+    pure black there; scaling 1024 -> 512/256 and Roblox mip-maps mix it into the island edges = dark specks along UV seams
+    (Trike shoulder and tail base, 2026-12-14; the Studio original shows none)."""
+    import numpy as np
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    rgb = px[..., :3].copy()
+    filled = rgb.sum(-1) > 0.03
+    for _ in range(steps):
+        acc = np.zeros_like(rgb)
+        cnt = np.zeros((h, w), dtype=np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            m = np.roll(filled, (dy, dx), (0, 1))
+            acc += np.roll(rgb, (dy, dx), (0, 1)) * m[..., None]
+            cnt += m
+        grow = (~filled) & (cnt > 0)
+        rgb[grow] = acc[grow] / cnt[grow][:, None]
+        filled |= grow
+    px[..., :3] = rgb
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+
+
 def material(name):
     mat = bpy.data.materials.new(PREFIX + "_" + name)
     mat.use_nodes = True
@@ -53,6 +79,7 @@ def material(name):
             bsdf.inputs[key].default_value = 0.0
     tex = nt.nodes.new("ShaderNodeTexImage")
     img = bpy.data.images.load(os.path.join(SRC, name + ".png"), check_existing=False)
+    pad_islands(img)
     px = BIG.get(name, 256)
     if img.size[0] != px:
         img.scale(px, px)
@@ -102,7 +129,38 @@ def drop_debris(ob):
     return len(islands), gone
 
 
-def joint_ball(ob, seam_idx, scale=0.92):
+def _inside(tree, p):
+    hit = tree.find_nearest(p)
+    return hit[0] is not None and (p - hit[0]).dot(hit[1]) < -0.004
+
+
+def tuck_ball(ball_verts, part_me, body, pivot):
+    """Pull every ball vertex that would show OUTSIDE both the part and the body back towards the joint until it is hidden. The ellipsoid
+    is sized from the seam ring's widest extents, so on a wide slanted cut (Trike neck and tail) it poked through the skin as dark specks
+    at the shoulder and the tail base (2026-12-14 Trike V4 check; the Studio original shows none)."""
+    from mathutils.bvhtree import BVHTree
+    part_tree = BVHTree.FromPolygons([v.co + pivot for v in part_me.vertices], [p.vertices[:] for p in part_me.polygons])
+    body_tree = BVHTree.FromPolygons([v.co + body.location for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons])
+    tucked = 0
+    for v in ball_verts:
+        q = v.co + pivot
+        if _inside(part_tree, q) or _inside(body_tree, q):
+            continue
+        lo, hi = 0.0, 1.0  # binary search the largest share of the way out that is still hidden
+        for _ in range(12):
+            mid = (lo + hi) / 2
+            p = pivot + (q - pivot) * mid
+            if _inside(part_tree, p) or _inside(body_tree, p):
+                lo = mid
+            else:
+                hi = mid
+        # the joint sits ON the seam, so a whole direction can test "outside": keep a small core ball there (no collapsed, zero-area faces)
+        v.co = (q - pivot) * max(lo * 0.97, 0.35)
+        tucked += 1
+    return tucked
+
+
+def joint_ball(ob, seam_idx, body, scale=0.92):
     """docs/169 JOINT_BALLS: a ball centred on the joint (the origin) inside the part, so a turned head or tail shows a rounded neck, never the
     dark gap of the cut. Rotation about its own centre leaves a ball unchanged, so it covers the seam in every pose. Each ball vertex takes
     the UV of the nearest seam vertex of the part, so it carries the colours the part has at the cut (cream throat, striped back)."""
@@ -128,6 +186,8 @@ def joint_ball(ob, seam_idx, scale=0.92):
     half = Vector([max(h, r) for h in half])
     for v in ball["verts"]:
         v.co = Vector((v.co.x * half.x, v.co.y * half.y, v.co.z * half.z))
+    print("DINO joint ball %s tucked %d of %d verts under the skin" % (ob.name, tuck_ball(ball["verts"], me, body, ob.location.copy()),
+                                                                     len(ball["verts"])))
     for f in {f for v in ball["verts"] for f in v.link_faces}:
         # ONE uv per face (the seam vertex nearest the face centre): per-corner lookups spanned different UV islands and smeared the
         # atlas into a striped band (2026-12-14 gate)
@@ -232,11 +292,15 @@ def main():
             v.co = v.co - pivot
         ob.location = pivot
         if name in SEAM_PARTS:
-            print("DINO joint ball %s radius %.3f" % (name, joint_ball(ob, set(seam_idx))))
+            print("DINO joint ball %s radius %.3f" % (name, joint_ball(ob, set(seam_idx), body)))
         for attr in list(me.color_attributes):
             me.color_attributes.remove(attr)
         me.materials.clear()
         me.materials.append(material(name))
+        # smooth shading: the OBJ dump carries no normals, so Blender imports flat faces and the exporter (normals only) writes one
+        # normal per face; in Studio that shows every triangle (Trike V4 check 2026-12-14). The Studio original is smooth.
+        for p in me.polygons:
+            p.use_smooth = True
         tris = sum(len(p.vertices) - 2 for p in me.polygons)
         total += tris
         print("DINO part %-8s tris %5d islands %d dropped faces %d origin %s size %s" % (

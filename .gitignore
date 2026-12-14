@@ -86,3 +86,5 @@ build/phone-tex/
 # dino models redo: meshes/textures dumped from Studio generations (tools/blender/mesh_receiver.py), rebuilt blends, gate captures
 build/dino-dump/
 build/dino-redo/
+build/dino-models-v2/
+build/cube3d/
