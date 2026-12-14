@@ -133,6 +133,47 @@ do
     assert(Gait.sampleSwim("tail", 1, false, 0.4, 1, 1, so).roll == 0, "roles outside the swim keep their own pose")
     for i = 0, 100 do local b = Gait.swimBob(i / 30, i / 100, 1) assert(b >= 0 and b <= Gait.MaxBob, "swim bob in range") end
 end
+-- planted feet (owner 2026-12-14 "most of them seem to slide"): walk a leg along the ground at a steady speed, step the phase like the
+-- animator, and compare how far the foot sweeps back while it pushes with how far the body travels in that time. slip = 1 - sweep / travel
+-- (0 = planted, 0.5 = the body slides twice as far as the feet push, negative = the feet paddle faster than the body moves). The old
+-- one-tempo cadence (LowPolyPose.stepRate) is measured too, for the report.
+do
+    local go = {pitch = 0, roll = 0, yaw = 0, dy = 0, dz = 0, fwd = 0}
+    local function slip(L: number, v: number, rig: boolean, old: boolean): number
+        local w = math.clamp(v / 24, 0, 1)
+        local phase, dt, prev = 0, 1 / 240, nil
+        local sweep, travel = 0, 0
+        for _ = 1, 240 * 4 do
+            local rate = if old then 5 + 7 * w else Gait.stepRate(v, w, L, "Ground", rig)
+            phase += rate * dt
+            local p = if rig then Gait.sample("leg", -1, true, 0, phase, w, 1, 3, go, "Ground").pitch else w * math.sin(phase) * 0.55
+            if prev then
+                local d = L * math.sin(p) - L * math.sin(prev) -- foot move relative to the hip (forward +)
+                if d < 0 then sweep -= d travel += v * dt end -- pushing: the foot sweeps back
+            end
+            prev = p
+        end
+        return if travel > 0 then 1 - sweep / travel else 1
+    end
+    local report = {}
+    -- a baby amble (IslandLife 3.2 stud/s, short legs), small / medium / big dinos at walk and run
+    for _, case in {{1.2, 3.2}, {2, 10}, {3, 8}, {3, 20}, {5, 12}, {5, 24}} do
+        local L, v = case[1], case[2]
+        for _, rig in {true, false} do
+            local new, old = slip(L, v, rig, false), slip(L, v, rig, true)
+            local rate = Gait.stepRate(v, math.clamp(v / 24, 0, 1), L, "Ground", rig)
+            table.insert(report, string.format("leg %.1f %4.1f stud/s %s: slip %.2f (was %.2f)", L, v, if rig then "loops" else "sine", new, old))
+            -- where the step-rate cap binds (short legs fast, or the sine legs barely swinging at a slow amble) smoothness wins over planting:
+            -- there the slip must only be no worse than the old tempo
+            if rate < Gait.MaxStepRate then assert(math.abs(new) < 0.1, string.format("feet slide: leg %.1f at %.1f stud/s (%s) slip %.2f", L, v, if rig then "loops" else "sine", new)) end
+            assert(new <= old + 0.01 or math.abs(new) < 0.1, string.format("feet slide: leg %.1f at %d stud/s (%s) slip %.2f", L, v, if rig then "loops" else "sine", new))
+        end
+    end
+    print("planted feet: " .. table.concat(report, "; "))
+    assert(Gait.stepRate(0, 0, 3, "Ground", true) == 0, "standing still: no steps")
+    assert(Gait.stepRate(8, 0.33, 0, "Ground", true) == 5 + 7 * 0.33, "no legs: the old tempo")
+    assert(Gait.stepRate(24, 1, 0.01, "Ground", true) == Gait.MaxStepRate, "tiny legs never buzz past the cap")
+end
 assert(Clips.Gait.idle.clock == "time" and Clips.Gait.walk.clock == "stride" and Clips.Gait.run.clock == "stride" and Clips.Gait.sneak.clock == "stride", "clocks")
 Clips.sampleCycle("walk", "leg", 1, 0 / 0, o)
 assert(o.pitch == 0, "NaN loop time = rest")

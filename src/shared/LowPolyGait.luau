@@ -73,6 +73,83 @@ function Gait.sample(role: string, side: number, lead: boolean, t: number, phase
     return out
 end
 
+-- ---------------------------------------------------------------------------------------------------------------- planted feet
+-- Owner 2026-12-14 ("rework all animations of dinos in the meadow, most of them seem to slide"): the step phase used to advance with
+-- LowPolyPose.stepRate(speed01) only (5..12 rad/s for every dino), so the legs swung at one tempo whatever the leg length and the real ground
+-- speed: a long-legged dino at run speed covered about twice the ground its feet pushed, a small one walking slowly shuffled. Now the cadence
+-- comes from the ground speed and the leg: one stride moves the body as far as the planted foot sweeps back (leg length x the chord of the
+-- swing, over the share of the stride the foot is on the ground), so the foot stays put while it pushes.
+Gait.SineLeg = 0.55 -- LowPolyPose.sample leg swing (radians at full speed, times the Water / Armored stride)
+-- rad/s (about 1.9 strides a second, the old full-run tempo of LowPolyPose.stepRate): faster legs turn over 8 degrees in one 60 Hz frame and
+-- read as jitter, and the jump tuck folds twice (verify_motion_poses 555.smooth, 555.one_fold, 1217.drive_smooth),
+-- so a short-legged dino at a full run keeps a little slip; a barely moving dino with almost no leg swing never buzzes either
+Gait.MaxStepRate = 12
+Gait.MinMoving = 0.05 -- studs per second below which the phase stands still
+
+-- Stride travel per stud of leg, per speed01 bucket: how far the foot sweeps back (sin of the hip angle) while it pushes, over one cycle of
+-- the real Gait.sample leg pose (left front leg; every leg sweeps the same per cycle).
+local STRIDE_BUCKETS, STRIDE_SAMPLES = 20, 96
+local strideTables: {[string]: {number}} = {}
+local strideOut: Out = {pitch = 0, roll = 0, yaw = 0, dy = 0, dz = 0, fwd = 0}
+local function buildStrideTable(class: string?): {number}
+    local tbl = {}
+    for b = 0, STRIDE_BUCKETS do
+        local w = b / STRIDE_BUCKETS
+        local back, pushing, prev = 0, 0, nil
+        for s = 0, STRIDE_SAMPLES do
+            local p = Gait.sample("leg", -1, true, 0, 2 * math.pi * s / STRIDE_SAMPLES, w, 1, 1, strideOut, class).pitch
+            local x = math.sin(p) -- foot ahead of the hip, per stud of leg (positive pitch swings the foot forward, -Z)
+            if prev and x < prev then back += prev - x pushing += 1 end
+            prev = x
+        end
+        -- the foot is down while it sweeps back; the body covers that sweep in the push share of the stride, so a whole stride is sweep / share
+        tbl[b + 1] = if pushing > 0 then back / (pushing / STRIDE_SAMPLES) else 0
+    end
+    return tbl
+end
+
+-- Body travel (studs) of one stride for this leg length at this eased speed01. rig = the authored loops are on (Config.DinoRigClipsEnabled)
+-- and this class plays them; otherwise the sine legs of LowPolyPose.sample.
+function Gait.strideLength(speed01: number, legLen: number, class: string?, rig: boolean): number
+    local w = math.clamp(finite(speed01), 0, 1)
+    local L = math.max(finite(legLen), 0)
+    if L <= 0 then return 0 end
+    if rig and class ~= "Water" then
+        -- measured, not guessed: the walk / run / idle blend changes the swing shape, so sample the real leg pose over one stride
+        local key = if class == "Armored" then "Armored" else "Ground"
+        local tbl = strideTables[key]
+        if not tbl then tbl = buildStrideTable(class) strideTables[key] = tbl end
+        local x = w * STRIDE_BUCKETS
+        local i = math.min(math.floor(x), STRIDE_BUCKETS - 1)
+        local f = x - i
+        return L * (tbl[i + 1] * (1 - f) + tbl[i + 2] * f)
+    end
+    local stride = if class == "Water" then 0.5 elseif class == "Armored" then 0.8 else 1
+    local a = Gait.SineLeg * stride * w
+    return 4 * L * math.sin(a) -- swings +-a, the foot is down for half the stride
+end
+
+-- Step phase rate (rad/s). speed = planar ground speed in studs/s, speed01 = the eased 0..1 the loops blend by, legLen = the longest leg part
+-- (hip to foot, studs; nil or 0 = no legs: the old tempo of LowPolyPose.stepRate).
+function Gait.stepRate(speed: number, speed01: number, legLen: number?, class: string?, rig: boolean): number
+    local v = math.max(finite(speed), 0)
+    if v < Gait.MinMoving then return 0 end
+    local L = finite(legLen or 0)
+    if L <= 0 then return 5 + 7 * math.clamp(finite(speed01), 0, 1) end -- LowPolyPose.stepRate
+    local stride = Gait.strideLength(speed01, L, class, rig)
+    if stride <= 1e-4 then return Gait.MaxStepRate end
+    return math.min(2 * math.pi * v / stride, Gait.MaxStepRate)
+end
+
+-- the longest leg (hip pivot at the top of the part, foot at the bottom) of a rig's parts list ({role, part}); 0 when it has none
+function Gait.legLength(parts: {any}): number
+    local L = 0
+    for _, item in parts do
+        if item.role == "leg" and item.part then L = math.max(L, item.part.Size.Y) end
+    end
+    return L
+end
+
 -- ---------------------------------------------------------------------------------------------------------------- swim (sea turtles)
 -- Owner 2026-12-14 (Archelon, "turtle stroke"): a species in LowPolyClips.SwimSpecies swims with the authored swimIdle / swimStroke loops
 -- instead of the Water sine rows. Both run on the clock (a turtle beats at its own tempo, not with the ground speed); the eased speed blends

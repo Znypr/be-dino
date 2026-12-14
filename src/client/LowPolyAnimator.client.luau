@@ -259,10 +259,16 @@ end
 local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?)
     local root = rig.root
     local v = rig.vel or root.AssemblyLinearVelocity -- BD-1443: a pen dino moves by CFrame (anchored root), its roam sets rig.vel
-    local speed01 = math.clamp(math.sqrt(v.X * v.X + v.Z * v.Z) / RUN_SPEED, 0, 1)
-    if speed01 < 0.06 then speed01 = 0 end
-    rig.speed = rig.speed + (speed01 - rig.speed) * math.min(1, dt * 8) -- ease in/out
-    rig.phase = (rig.phase + dt * Pose.stepRate(rig.speed) * (if rig.speed > 0.01 then 1 else 0)) % (2 * math.pi * 8)
+    local planar = math.sqrt(v.X * v.X + v.Z * v.Z)
+    local speed01 = math.clamp(planar / RUN_SPEED, 0, 1)
+    if speed01 < 0.06 then speed01, planar = 0, 0 end
+    local ease = math.min(1, dt * 8)
+    rig.speed = rig.speed + (speed01 - rig.speed) * ease -- ease in/out
+    rig.ground = (rig.ground or 0) + (planar - (rig.ground or 0)) * ease -- the same easing in studs/s, uncapped
+    -- planted feet (owner 2026-12-14 "they slide"): the cadence follows the ground speed and the leg length, not one tempo for every dino
+    if rig.legLen == nil then rig.legLen = Gait.legLength(rig.parts) end
+    local rate = if rig.speed > 0.01 then Gait.stepRate(rig.ground, rig.speed, rig.legLen, rig.class, RIG and rig.class ~= "Water") else 0
+    rig.phase = (rig.phase + dt * rate) % (2 * math.pi * 8)
     local height = rig.height
     rig.amp = amp
     if amp == 0 then rig.act, rig.clip = nil, nil elseif npc then updateNpcAction(rig, npc, now) else updateAction(rig, now) updateClip(rig, now) end
@@ -409,14 +415,19 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 -- Wild NPC rigs, 20 Hz within RANGE (like remote players). Nothing runs while the folder is absent (CombatEnabled false).
 local npcRigs: {[Model]: any} = setmetatable({}, {__mode = "k"}) :: any
+-- Owner 2026-12-14 ("most of the meadow dinos seem to slide"): the tagged wild dinos (WildCatchService, folder BeDinoWild, visual WildVisual,
+-- the same ResourceWeld rig and NpcLowPoly flag) were never posed: their Humanoid walked them with frozen legs. They now take the NPC path too
+-- (walk gait from the root's velocity; no NpcCue / BiteSeq on them, so no actions).
+local NPC_FOLDERS = {{folder = "BeDinoNpcs", visual = "NpcVisual"}, {folder = "BeDinoWild", visual = "WildVisual"}}
 RunService.Heartbeat:Connect(function(dt)
-    local folder = workspace:FindFirstChild("BeDinoNpcs")
-    if not folder then return end
     local camera = workspace.CurrentCamera
     local now = os.clock()
     local amp = if Theme.MotionEnabled then 1 else 0
+    for _, kind in NPC_FOLDERS do
+    local folder = workspace:FindFirstChild(kind.folder)
+    if not folder then continue end
     for _, model in folder:GetChildren() do
-        local visual = if model:IsA("Model") and model:GetAttribute("NpcLowPoly") == true then model:FindFirstChild("NpcVisual") else nil
+        local visual = if model:IsA("Model") and model:GetAttribute("NpcLowPoly") == true then model:FindFirstChild(kind.visual) else nil
         local root = model:FindFirstChild("HumanoidRootPart")
         if not visual or not visual:IsA("Model") or not root or not root:IsA("BasePart") or model:GetAttribute("NpcFading") == true then continue end
         local rig = npcRigs[model]
@@ -425,11 +436,20 @@ RunService.Heartbeat:Connect(function(dt)
             rig = {visual = visual, root = root, parts = collect(visual), phase = 0, speed = 0, acc = 0, height = math.max(size.Y, 1), aggr = 0, carry = 0, landFrom = 1, flap = 0, wing = 1,
                 leapAt = -10, lastPredict = 0, lastUntil = 0, jumpHeld = false, surgeLeap = -1, amp = 1, class = visual:GetAttribute("LPClass"), skin = Pose.skinOf(visual:GetAttribute("LPSkin")), seed = math.random() * 10}
             npcRigs[model] = rig
+            -- streaming: the visual can arrive before all its parts (Studio 2026-12-14: a wild compy walked with only its body posed);
+            -- parts that stream in later mark the list stale and it is collected again on the next step
+            rig.stale = false
+            visual.DescendantAdded:Connect(function() rig.stale = true end)
+        end
+        if rig.stale then
+            local _, size = visual:GetBoundingBox()
+            rig.stale, rig.parts, rig.legLen, rig.height = false, collect(visual), nil, math.max(size.Y, 1)
         end
         if camera and (camera.CFrame.Position - root.Position).Magnitude <= RANGE then
             rig.acc += dt
             if rig.acc >= REMOTE_STEP then apply(rig, now, rig.acc, amp, model) rig.acc = 0 end
         end
+    end
     end
 end)
 -- BD-1443 (docs/266 s4, lead 2026-12-10 "gliding reads as broken"): the pen dinos (server-made "PenDino": anchored invisible PenRoot + the
@@ -515,6 +535,12 @@ RunService.Heartbeat:Connect(function(dt)
                         leapAt = -10, lastPredict = 0, lastUntil = 0, jumpHeld = false, surgeLeap = -1, amp = 1, class = visual:GetAttribute("LPClass"), skin = Pose.skinOf(visual:GetAttribute("LPSkin")),
                         seed = math.random() * 10, radius = tonumber(model:GetAttribute("Radius")) or 2, waitUntil = now + math.random() * 3, vel = Vector3.zero}
                     penRigs[model] = rig
+                    rig.stale = false -- parts streaming in after the visual: collect again (as the wild rigs)
+                    visual.DescendantAdded:Connect(function() rig.stale = true end)
+                end
+                if rig.stale then
+                    local _, size = visual:GetBoundingBox()
+                    rig.stale, rig.parts, rig.legLen, rig.height = false, collect(visual), nil, math.max(size.Y, 1)
                 end
                 if (camera.CFrame.Position - root.Position).Magnitude > PEN_RANGE then continue end
                 penRoam(rig, center, half, now, dt, amp > 0, mates)
