@@ -540,5 +540,10 @@ for _needle in ('NpcLowPoly.pick(LowPoly.enabled()', 'LowPoly.clone(npc.species,
     assert _needle in _svc, 'NpcPredatorService missing ' + _needle
 assert 'Texture.' not in _svc and 'EditableImage' not in _svc and 'LowPoly.tint' not in _svc and 'SurfaceAppearance' not in _svc, 'NPCs must never bake (image budget)'
 assert 'NpcCue' in _anim and 'BiteSeq' in _anim and 'BeDinoNpcs' in _anim and 'NpcLowPoly' in _anim, 'LowPolyAnimator must animate NpcLowPoly models'
+# owner 2026-12-14 "most of them seem to slide": the tagged wild dinos (WildCatchService) were never posed; they share the NPC rig loop
+assert 'BeDinoWild' in _anim and 'WildVisual' in _anim, 'LowPolyAnimator must animate the wild dinos (BeDinoWild / WildVisual), or they slide with frozen legs'
+_wild = (ROOT / 'src' / 'server' / 'WildCatchService.luau').read_text(encoding='utf-8')
+assert '"WildVisual"' in _wild and '"ResourceWeld"' in _wild and 'R.FolderName = "BeDinoWild"' in (ROOT / 'src' / 'shared' / 'WildCatchRules.luau').read_text(encoding='utf-8'), \
+    'the wild dino visual names the animator looks for changed'
 assert 'NpcLowPoly") ~= true' in _mot, 'NpcMotion bob must skip low-poly NPCs'
 print("npc low-poly wiring passed")

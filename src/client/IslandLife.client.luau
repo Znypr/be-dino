@@ -128,7 +128,10 @@ local function poseBaby(b: Baby, now: number, dt: number, amp: number)
     local rig = b.rig
     if not rig then return end
     local speed01 = math.clamp(b.speed / (RUN_SPEED * b.scale), 0, 1)
-    b.phase = (b.phase + dt * Pose.stepRate(speed01) * (if speed01 > .01 then 1 else 0)) % (2 * math.pi * 8)
+    -- planted feet (owner 2026-12-14 "they slide"): cadence from the real walk speed and this baby's leg length (LowPolyGait.stepRate)
+    if rig.legLen == nil then rig.legLen = Gait.legLength(rig.parts) end
+    local rate = if speed01 > .01 then Gait.stepRate(b.speed, speed01, rig.legLen, rig.class, RIG and rig.class ~= "Water") else 0
+    b.phase = (b.phase + dt * rate) % (2 * math.pi * 8)
     local height = rig.height
     local seed = b.home.X
     local bob = (if RIG then Gait.bob(now + seed, b.phase, speed01, amp) else Pose.bob(now + seed, b.phase, speed01, amp, rig.class)) * height

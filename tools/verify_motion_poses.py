@@ -1010,12 +1010,17 @@ check("250.drive_speed", function()
     local fl = env.legs[#env.legs]
     assert(fl.w > 0.95, "running speed reaches 1: " .. fl.w)
     assert(checked > 5, "phase advances while running")
-    -- per-frame phase step = dt * stepRate(speed) (exactly what the pure module says)
+    -- per-frame phase step = dt * LowPolyGait.stepRate(ground speed, speed01, leg length, class, loops on) (owner 2026-12-14 "they slide":
+    -- the cadence follows the ground speed and the leg, so the feet stay planted). The mock legs are 2 studs tall; the eased ground speed has
+    -- settled at RUN after 150 frames. With the loops on or off (both flag runs).
     env.step(1)
     local a = env.legs[#env.legs - 1]
     env.step(1)
     local b = env.legs[#env.legs - 1]
-    assert(math.abs((b.phase - a.phase) - FRAME * RealPose.stepRate(b.w)) < 1e-6, "phase step is dt * stepRate(speed)")
+    local dph = b.phase - a.phase
+    local okOn = math.abs(dph - FRAME * LowPolyGait.stepRate(RUN, b.w, 2, "Ground", true)) < 1e-3
+    local okOff = math.abs(dph - FRAME * LowPolyGait.stepRate(RUN, b.w, 2, "Ground", false)) < 1e-3
+    assert(okOn or okOff, "phase step is dt * Gait.stepRate(ground speed, speed01, leg length): " .. dph)
     -- half speed: the walk is slower and the speed value lands near 0.5
     c.root.AssemblyLinearVelocity = V3.new(RUN / 2, 0, 0)
     env.step(240)
@@ -1464,7 +1469,8 @@ check("1217.drive_gait", function()
             if not b then b = g elseif g.now < b.now then a = g break end
         end
     end
-    assert(a and b and math.abs((b.phase - a.phase) - (b.now - a.now) * RealPose.stepRate(b.w)) < 1e-3, "the loop clock is the step phase (dt * stepRate)")
+    assert(a and b and math.abs((b.phase - a.phase) - (b.now - a.now) * LowPolyGait.stepRate(RUN / 2, b.w, 2, "Ground", true)) < 2e-2,
+        "the loop clock is the step phase (dt * Gait.stepRate of the ground speed and the 2-stud mock leg)")
     -- left and right legs are half a stride apart: they are rarely at the same angle while walking
     local same = 0
     for _ = 1, 60 do
@@ -1706,7 +1712,7 @@ MUTANTS = [
     ('Fly landing ignores the carried wing opening again (60 degree pop)', POSE, 'math.clamp(finite(ctx.wing or 1), 0, 1) * (1 - ease(p))', '(1 - ease(p))', 1),
     ('Fly landing ignores the air flap again (wing pop)', POSE, 'math.clamp(finite(ctx.flap or 0), -0.4, 0.4) * (1 - ease(p / 0.3))', '0', 1),
     ('animator rig loses its character again (the jump poses never played)', ANIM, 'rig = {character = character, visual', 'rig = {visual', 1),
-    ('animator ignores walking speed for the phase', ANIM, 'Pose.stepRate(rig.speed)', 'Pose.stepRate(0)', 1),
+    ('animator ignores walking speed for the phase', ANIM, 'Gait.stepRate(rig.ground, rig.speed', 'Gait.stepRate(0, rig.speed', 1),
     ('animator animates far remote players', ANIM, 'RANGE, REMOTE_STEP, RUN_SPEED = 80,', 'RANGE, REMOTE_STEP, RUN_SPEED = 8000,', 1),
     ('animator plays the crouch after take-off again (BD-555)', ANIM, 'startPhase(rig, "air", now) -- take-off', 'startPhase(rig, "crouch", now) -- take-off', 1),
     ('air tuck is no longer faded in (weight 1 at take-off, BD-555)', ANIM, 'k = if phase == "air" then Pose.airWeight(elapsed) elseif', 'k = if phase == "air" then 1 elseif', 1),
