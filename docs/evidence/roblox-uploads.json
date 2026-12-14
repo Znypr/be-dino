@@ -4560,5 +4560,65 @@
     "sha256": "30b0b287c88c006c727d64489744bbd4c81f32a3578886d549d40f742eac1805",
     "moderation": "Approved",
     "uploaded": "2026-12-13T21:49:44Z"
+  },
+  {
+    "assetId": "105046095387806",
+    "assetType": "Model",
+    "displayName": "BeDino Raptor V6",
+    "file": "Raptor_V6.fbx",
+    "bytes": 1768764,
+    "sha256": "2fc2b92daa8a3e8da2212426968557fdabe20d59d0e7df9ae6572d0baf7bddec",
+    "moderation": "Approved",
+    "uploaded": "2026-12-14T11:00:59Z"
+  },
+  {
+    "assetId": "107150371634229",
+    "assetType": "Model",
+    "displayName": "BeDino Raptor V6",
+    "file": "Raptor_V6.fbx",
+    "bytes": 1779996,
+    "sha256": "7f7534aa1b3d4b91c9f4481f1da24ac69caf3150629ac63d6c5367b419d0f5dc",
+    "moderation": "Approved",
+    "uploaded": "2026-12-14T11:04:26Z"
+  },
+  {
+    "assetId": "71815523918430",
+    "assetType": "Model",
+    "displayName": "BeDino Raptor V6",
+    "file": "Raptor_V6.fbx",
+    "bytes": 1785836,
+    "sha256": "3dfb01a31be7934f6210be63a027c906accf8c5fb814305710973a8ad01efd80",
+    "moderation": "Approved",
+    "uploaded": "2026-12-14T11:05:26Z"
+  },
+  {
+    "assetId": "109129712841814",
+    "assetType": "Model",
+    "displayName": "BeDino Raptor V6",
+    "file": "Raptor_V6.fbx",
+    "bytes": 1785932,
+    "sha256": "10dfb6b82f687b983efa9ca31986f069a830107ec0fb22f9b01d2f63021b20c4",
+    "moderation": "Approved",
+    "uploaded": "2026-12-14T11:07:06Z"
+  },
+  {
+    "assetId": "133975407700187",
+    "assetType": "Model",
+    "displayName": "BeDino Raptor V6",
+    "file": "Raptor_V6.fbx",
+    "bytes": 1786540,
+    "sha256": "9c5218f2a8ae046bcc088905f356fa8d9fec9b56185228e157029707386c7f67",
+    "moderation": "Approved",
+    "uploaded": "2026-12-14T11:07:41Z"
+  },
+  {
+    "assetId": "89439310951151",
+    "assetType": "Model",
+    "displayName": "BeDino Raptor V6",
+    "file": "Raptor_V6.fbx",
+    "bytes": 1786524,
+    "sha256": "749d2968b203a7a01fc379f4afb265f6e4f1cc0257993d8bc81bf6eb4cb39210",
+    "moderation": "Approved",
+    "uploaded": "2026-12-14T11:10:02Z"
   }
 ]

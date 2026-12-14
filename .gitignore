@@ -82,3 +82,7 @@ build/variant-bake/
 
 # phone texture memory: downloaded dino models/textures, phone-size copies, close-up renders (tools/qa/dino_texture_sizes.py, phone_dino_textures.py)
 build/phone-tex/
+
+# dino models redo: meshes/textures dumped from Studio generations (tools/blender/mesh_receiver.py), rebuilt blends, gate captures
+build/dino-dump/
+build/dino-redo/

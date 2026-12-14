@@ -53,7 +53,7 @@ for name, clip in Clips.Data do
     end
 end
 table.sort(names)
-assert(table.concat(names, ",") == "eat,happy,jump,land,look", "clips: " .. table.concat(names, ","))
+assert(table.concat(names, ",") == "angry,bite,eat,happy,jump,land,look,lunge,scared,tamed", "clips: " .. table.concat(names, ","))
 -- side mirror and neck share
 local a, b = Clips.new(), Clips.new()
 Clips.sample("happy", "wing", -1, 0.2, a) Clips.sample("happy", "wing", 1, 0.2, b)
@@ -108,8 +108,8 @@ for name, cyc in Clips.Gait do
     end
 end
 table.sort(loops)
-assert(table.concat(loops, ",") == "idle,run,walk", "loops: " .. table.concat(loops, ","))
-assert(Clips.Gait.idle.clock == "time" and Clips.Gait.walk.clock == "stride" and Clips.Gait.run.clock == "stride", "clocks")
+assert(table.concat(loops, ",") == "idle,run,sneak,walk", "loops: " .. table.concat(loops, ","))
+assert(Clips.Gait.idle.clock == "time" and Clips.Gait.walk.clock == "stride" and Clips.Gait.run.clock == "stride" and Clips.Gait.sneak.clock == "stride", "clocks")
 Clips.sampleCycle("walk", "leg", 1, 0 / 0, o)
 assert(o.pitch == 0, "NaN loop time = rest")
 Clips.sampleCycle("nope", "leg", 1, 0.2, o)
