@@ -1253,5 +1253,7 @@ require(script.Parent.ProfileIndexZones)(ProfileRepository, shared)
 require(script.Parent.ProfileDailyEgg)(ProfileRepository, shared)
 -- BD-1430: the crystal pens, additive fields pens + penClaimAt (inert while Config.CrystalPensEnabled is false)
 require(script.Parent.ProfilePens)(ProfileRepository, shared)
+-- BD-1528: Sell Dinos, one transaction (inert while Config.SellDinosEnabled is false)
+require(script.Parent.ProfileSell)(ProfileRepository, shared)
 
 return ProfileRepository

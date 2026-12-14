@@ -71,6 +71,11 @@ function M.equippedKey(): string?
     return Rules.keyOfCopy(entries, MyDinos.equippedId(Panels.cachedDinos(), attrs)) or Rules.equippedKey(entries, attrs)
 end
 
+-- BD-1528: the instance id of the copy you ride now (client/SellWindow marks it "Riding"; the server checks again)
+function M.equippedInstanceId(): string?
+    return MyDinos.equippedId(Panels.cachedDinos(), equippedAttrs())
+end
+
 -- Ride = the Index EQUIP request of that card's copy (species, exact variant key, the caught size word).
 local equip: RemoteEvent? = nil
 function M.ride(e: any)
@@ -275,9 +280,34 @@ draw = function()
     place(count, p.count)
     count.TextXAlignment = Enum.TextXAlignment.Left
     parts.count = count
+    -- BD-1528 (SellDinosEnabled): the red "Sell" button takes its room from the search box (header), or sits under the Size button when the
+    -- header is too narrow (a phone); with the flag off nothing changes
+    local searchRect, sellRect, sellParent = p.search, nil :: any, header :: GuiObject
+    if (Config :: any).SellDinosEnabled == true then
+        local sellW = math.max(60, math.ceil(p.text.button * 3.2))
+        local roomLeft = p.search.w - sellW - 6
+        if roomLeft >= 56 then
+            searchRect = {x = p.search.x, y = p.search.y, w = roomLeft, h = p.search.h}
+            sellRect = {x = p.search.x + roomLeft + 6, y = p.search.y, w = sellW, h = p.search.h}
+        else
+            local under = {x = p.sizeButton.x, y = p.sizeButton.y + p.sizeButton.h + 6, w = p.sizeButton.w, h = p.sizeButton.h}
+            if under.y + under.h <= p.panel.h - 6 then sellRect, sellParent = under, panel end
+        end
+    end
     local search = K.Field(header, "Search", Rules.SearchHint, p.text.body)
     search.ZIndex = header.ZIndex + 2
-    place(search, p.search)
+    place(search, searchRect)
+    if sellRect then
+        local sellButton = K.Button(sellParent, "SellButton", "close", "Sell", p.text.button)
+        sellButton.ZIndex = sellParent.ZIndex + 3
+        place(sellButton, sellRect)
+        sellButton.Activated:Connect(function()
+            local window = script.Parent:FindFirstChild("SellWindow")
+            if not window then return end
+            M.close()
+            require(window).open()
+        end)
+    end
     search.Text = st.search
     search:GetPropertyChangedSignal("Text"):Connect(function()
         if st.search == search.Text then return end
@@ -342,6 +372,20 @@ draw = function()
     end)
     local dinos = K.Tab(g, "DinosTab", Rules.DinosTab, true, p.text.button)
     place(dinos, p.tabs[2])
+    -- BD-1527 (KitMenusV2Enabled): a third side tab, "Effects", under Dinos; EffectsWindow (client/EffectsWindow, the My Effects window of
+    -- owned auras and trails) opens through its open(); the tab stays out when the panel has no room for it
+    if (Config :: any).KitMenusV2Enabled == true then
+        local last = p.tabs[2]
+        local r3 = {x = last.x, y = last.y + last.h + 6, w = last.w, h = last.h}
+        if r3.y + r3.h <= p.panel.y + p.panel.h then
+            local effects = K.Tab(g, "EffectsTab", "Effects", false, p.text.button)
+            place(effects, r3)
+            effects.Activated:Connect(function()
+                M.close()
+                local m = script.Parent:FindFirstChild("EffectsWindow") if m then require(m).open() end
+            end)
+        end
+    end
     -- Steal an Egg's side tabs: the word on top, the picture under it
     for _, item in {{eggs, Icons.egg_green, p.tabs[1]}, {dinos, Icons.dinos, p.tabs[2]}} do
         local tab, r = item[1] :: TextButton, item[3]
