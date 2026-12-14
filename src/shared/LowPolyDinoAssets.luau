@@ -28,7 +28,10 @@ return {
     compy = {assetId = 119664584640022, version = "v4", scale = 2.18, tier = 1, class = "Ground"},
     triceratops = {assetId = 107596736973492, version = "v3", scale = 2.86, tier = 3, class = "Ground"},
     tyrannosaurus = {assetId = 70893952304488, version = "v1", scale = 3.81, tier = 5, class = "Ground"},
-    raptor = {assetId = 83260397513385, version = "v1", scale = 1.65, tier = 1, class = "Ground"},
+    -- Dino models redo (OWNER 2026-12-14 "redo ... with the way we made the newest compy"): Raptor V6 = Roblox generate_mesh with explicit
+    -- parts (Compy V4 route), rebuilt by tools/blender/build_dino_parts.py (joints at the seams with a sleeve and joint ball, tail x1.45,
+    -- 512/256 textures), 3.00 studs tall at scale 1. v1 was 83260397513385 (guessed joints, quoted part names).
+    raptor = {assetId = 89439310951151, version = "v6", scale = 2.2, tier = 1, class = "Ground"},
     stegosaurus = {assetId = 92335618053209, version = "v1", scale = 3.9, tier = 2, class = "Ground"},
     ankylosaurus = {assetId = 71224485443187, version = "v5", scale = 1.82, tier = 4, class = "Armored"},
     archaeopteryx = {assetId = 108659121473793, version = "v1", scale = 1.77, tier = 2, class = "Fly"},

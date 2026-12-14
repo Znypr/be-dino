@@ -132,7 +132,9 @@ def main():
     if guard is None or abs(guard[0] - 24) > 1e-6 or abs(guard[1] - 12) > 1e-6 or abs(guard[2] - 24) > 1e-6 or abs(guard[3]) > 1e-9:
         problems.append('junk input does not fall back to the old rule: %s' % (guard,))
     # small and flat bodies keep the old view
-    for species in ('raptor', 'gallimimus', 'dimorphodon', 'microraptor', 'archaeopteryx', 'pteranodon'):  # C-39: swimmers are bulk-sized, no longer small
+    # C-39: swimmers are bulk-sized, no longer small. BD-1546: Raptor V6 (8.23 studs long, the Compy 6.54) is a bigger body now: the camera may
+    # step back about 2 percent for it, so it left this list.
+    for species in ('gallimimus', 'dimorphodon', 'microraptor', 'archaeopteryx', 'pteranodon'):
         for s in (1, 2, 4):
             z, _ = rows[(species, s)]
             if z > BASE * s * 1.02:

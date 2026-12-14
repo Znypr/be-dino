@@ -156,7 +156,7 @@ All sizes in studs. Generated from `src/shared/ScaleLadder.luau` by `tools/verif
 | compy | 1 | height | 6.60 | 2.18 | 3.24 x 6.60 x 6.54 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |
 | triceratops | 3 | height | 7.99 | 2.86 | 5.79 x 8.00 x 8.58 | MEASURED | 12.2 | 16.0 | 24.0 | 32.0 | 38.4 |
 | tyrannosaurus | 5 | height | 10.63 | 3.81 | 5.83 x 10.62 x 11.43 | ESTIMATE | 16.1 | 21.2 | 31.9 | 42.5 | 51.0 |
-| raptor | 1 | height | 6.60 | 1.65 | 3.49 x 6.60 x 7.74 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |
+| raptor | 1 | height | 6.60 | 2.2 | 4.08 x 6.60 x 8.23 | MEASURED | 10.0 | 13.2 | 19.8 | 26.4 | 31.7 |
 | stegosaurus | 2 | height | 7.26 | 3.9 | 5.25 x 7.25 x 11.70 | MEASURED | 11.0 | 14.5 | 21.8 | 29.0 | 34.8 |
 | ankylosaurus | 4 | bulk | 7.38 | 1.82 | 6.95 x 5.88 x 9.90 | MEASURED | 8.9 | 11.8 | 17.6 | 23.5 | 28.2 |
 | archaeopteryx | 2 | bulk | 6.10 | 1.77 | 7.17 x 5.31 x 5.92 | MEASURED | 8.1 | 10.6 | 15.9 | 21.2 | 25.5 |
