@@ -128,7 +128,8 @@ function ProfileRepository.penView(player: Player): any?
     local price = R.nextSpotPrice(s.spots)
     local crystals = if type(profile.progression) == "table" and type(profile.progression.crystals) == "number" then profile.progression.crystals else 0
     return {ids = s.ids, dinos = s.dinos, incomes = incomes, rate = s.rate, claimAt = claimAt, heap = R.earned(s.rate, seconds), perPen = perPen, full = s.full,
-        spots = s.spots, nextPrice = price, canBuy = price ~= nil and crystals >= price}
+        spots = s.spots, nextPrice = price, canBuy = price ~= nil and crystals >= price,
+        signState = R.signState(price, crystals)} -- BD-1548: the Upgrade Pen sign's 3 states
 end
 
 -- One pen transaction. collect = true pays the heap to the crystal counter; both kinds also fill the pens with the best dinos (auto-fill,
