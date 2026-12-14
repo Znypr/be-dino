@@ -47,7 +47,8 @@ for _, id in IDS do
 end
 assert(W.Looks.clear.density == 0 and W.Looks.clear.dof == 0)
 -- blizzard whiteout is 40..60 studs; the densest events are the shortest views; aurora keeps the widest view
-assert(W.Looks.blizzard.vis >= 80 and W.Looks.blizzard.vis <= 120, "blizzard view distance 80..120 (owner: must stay readable)")
+assert(W.Looks.blizzard.vis >= 140 and W.Looks.blizzard.vis <= 180, "blizzard view distance 140..180 (owner 2026-12-13: 110 was 'too heavy, i can barely see')")
+assert(W.Looks.blizzard.fogStart >= 40, "BD-1523: the blizzard keeps 40 studs clear too")
 for _, id in IDS do assert(W.Looks[id].vis >= W.Looks.blizzard.vis) end
 assert(W.Looks.aurora.vis >= 250 and W.Looks.aurora.vis <= 600)
 -- denser fog = shorter view
@@ -131,8 +132,8 @@ assert(W.lerp(2, 4, .25) == 2.5 and W.scale({100, 50, 0}, .5)[1] == 50)
 assert(W.strength(1, true) == 1 and W.strength(1, false) == .5 and W.strength(0, false) == 0, "Reduce Motion halves the grade")
 local C = W.Looks.clear
 local s0, e0 = W.fog(W.Looks.blizzard, 0, C, math.huge) assert(s0 == C.fogStart and math.abs(e0 - C.vis) < 1e-3)
-local s1, e1 = W.fog(W.Looks.blizzard, 1, C, math.huge) assert(s1 == 25 and math.abs(e1 - 110) < 1e-6)
-local _, eh = W.fog(W.Looks.blizzard, .5, C, math.huge) assert(eh > 110 and eh < 400, "fog closes in smoothly (1/distance blend): " .. eh)
+local s1, e1 = W.fog(W.Looks.blizzard, 1, C, math.huge) assert(s1 == 40 and math.abs(e1 - 160) < 1e-6)
+local _, eh = W.fog(W.Looks.blizzard, .5, C, math.huge) assert(eh > 160 and eh < 450, "fog closes in smoothly (1/distance blend): " .. eh)
 -- BD-213 soft visibility: clear weather keeps a gentle far haze; per device class the fog end stays inside the prop cull
 -- radius (props detach/attach only where they are already fully fogged), the fade spans >= 55% of the view, the near
 -- 25 studs stay clear (blizzard whiteout excepted) and FogEnd only ever closes in smoothly over the event ramp.

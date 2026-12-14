@@ -175,7 +175,22 @@ for _, bad in {
     {k = "spawn", kind = "caught", rarity = "legendary", species = "T-Rex"},
     {k = "spawn", kind = "caught", rarity = "legendary", species = "T-Rex", name = "<font>"},
     "x",
-} do assert(R.lineFromPayload(bad) == nil, "a bad payload posts nothing") end
+} do assert(R.lineFromPayload(bad) == nil and R.richLineFromPayload(bad) == nil, "a bad payload posts nothing") end
+-- owner 2026-12-13: the rarity word wears its rarity colour, a Mythic colour word its own colour, not one flat line
+local richL = R.richLineFromPayload({k = "spawn", kind = "spawn", rarity = "legendary", species = "T-Rex"}) :: string
+assert(string.find(richL, '<font color="#FFB800">Legendary</font>', 1, true) and string.find(richL, ">T-Rex</font>", 1, true), "legendary word is gold")
+local richM = R.richLineFromPayload({k = "spawn", kind = "gone", rarity = "mythic", species = "Spinosaurus", colour = "Red"}) :: string
+assert(string.find(richM, '<font color="#FF2A2A">Mythic</font>', 1, true) and string.find(richM, ">Red</font>", 1, true), "mythic red + its colour word")
+assert(string.gsub(richM, "<[^>]+>", "") == "The Mythic Red Spinosaurus ran away!", "rich line reads the same as the plain line")
+-- owner 2026-12-13 "or weight" / "name of dinos also weight": rarity word, Mythic colour word and species are bold, the rest is not
+assert(string.find(richL, '<b><font color="#FFB800">Legendary</font></b>', 1, true) and string.find(richL, '<b><font color="#FFFFFF">T-Rex</font></b>', 1, true), "legendary word and species are bold")
+assert(string.find(richM, '<b><font color="#FF6A5C">Red</font></b>', 1, true), "mythic colour word is bold")
+assert(not string.find(richM, "<b><font color=\"#D9DCE4\">", 1, true), "the rest of the line is regular")
+-- owner 2026-12-14 "secret color is sometimes pink": Secret = black letters, white outline (the tag look), never pink
+local richS = R.richLineFromPayload({k = "spawn", kind = "spawn", rarity = "secret", species = "Dodo"}) :: string
+assert(string.find(richS, '<stroke color="#FFFFFF" thickness="1"><b><font color="#000000">Secret</font></b></stroke>', 1, true), "secret word is black with a white outline")
+assert(not string.find(string.upper(richS), "FF5EC8", 1, true), "secret is never pink")
+assert(string.gsub(richS, "<[^>]+>", "") == "Secret Dodo has spawned!", "rich secret line reads the same as the plain line")
 for _, id in R.Rarities do
     if R.isAnnounced(id) then
         for _, name in NAMES do
@@ -211,6 +226,21 @@ for _, scale in {1, SMALL} do
     assert(W.tagColour(me, them) == "green", "the starter herd is green for a fresh Normal Compy at scale " .. scale .. " (" .. me .. " vs " .. them .. ")")
 end
 assert(R.starterGoHome(true, 1) and not R.starterGoHome(true, 0) and not R.starterGoHome(nil, 3), "starter: first catch, then HOME")
+-- BD-1523: the spawn lesson (Config.WildSpawnLessonEnabled): Tiny / Small / Big Compy = green, green (the better one), red
+local lesson = R.starterPlan(true, 2)
+assert(#lesson == 3 and lesson[1].word == "tiny" and lesson[2].word == "small" and lesson[3].word == "big", "lesson Tiny, Small, Big")
+for _, p in lesson do assert(p.species == "compy", "lesson dinos are Compies") end
+for _, scale in {1, SMALL} do
+    local me = W.display(W.sizeNumber(65, "normal", scale))
+    local n = {}
+    for i, p in lesson do n[i] = W.display(W.sizeNumber(65, p.word, scale)) end
+    assert(W.tagColour(me, n[1]) == "green" and W.tagColour(me, n[2]) == "green" and W.tagColour(me, n[3]) == "red",
+        "lesson colours at scale " .. scale .. ": " .. me .. " vs " .. n[1] .. " / " .. n[2] .. " / " .. n[3])
+    assert(n[2] > n[1], "the Small one is the better catch")
+end
+local off = R.starterPlan(false, 3)
+assert(#off == 3 and off[1].species == nil and off[1].word == C.StarterWord, "flag off: count x StarterWord, species picked by the caller")
+assert(#R.starterPlan(false, nil) == C.StarterMin, "flag off, no count: StarterMin")
 print("wild rare rules ok")
 '''
 
@@ -262,6 +292,8 @@ MUTANTS = [
     ('starter 30 studs', 'StarterRadius = 25,', 'StarterRadius = 30,'),
     ('starter Normal', 'StarterWord = "small",', 'StarterWord = "normal",'),
     ('starter 4 dinos', 'StarterMax = 3,', 'StarterMax = 4,'),
+    ('lesson without the big one', 'R.LessonWords = table.freeze({"tiny", "small", "big"})', 'R.LessonWords = table.freeze({"tiny", "small", "small"})'),
+    ('lesson ignores the flag', 'if lessonOn == true then', 'if false then'),
     ('starter never goes home', 'return starter == true and finite(carried) and (carried :: number) >= 1', 'return false'),
 ]
 
@@ -308,7 +340,9 @@ def static_checks():
                    'Rare.bandWord(base * scale, Rare.median(numbers), Rules.Words, Rules.Multiplier)',
                    'player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow()))',
                    'require(script.Parent.RareHatchService).spawnNews(',
-                   'if (Config :: any).WildCatchEnabled ~= true or (Config :: any).WildRareSpawnsEnabled ~= true or starterHook == nil then return 0 end'):
+                   'if (Config :: any).WildCatchEnabled ~= true or (Config :: any).WildRareSpawnsEnabled ~= true or starterHook == nil then return 0 end',
+                   'local plan = Rare.starterPlan((Config :: any).WildSpawnLessonEnabled == true, Rare.starterCount(rng:NextNumber()))',
+                   'local species = plan[i].species or pool[rng:NextInteger(1, #pool)]', 'local word = plan[i].word'):
         if needle not in service:
             errors.append('WildCatchService.luau is missing ' + needle)
     hatch = read('src/server/RareHatchService.luau')

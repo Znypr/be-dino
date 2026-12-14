@@ -2116,6 +2116,19 @@
    ]
   },
   {
+   "name": "hud_growth",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "hud_growth",
+   "group": "Images.hud_growth",
+   "table": "Images",
+   "reader": [
+    "src/client/WildTagClient.client.luau",
+    "AssetSlots"
+   ]
+  },
+  {
    "name": "potion_icon_growth_common",
    "kind": "image",
    "target": "slot",

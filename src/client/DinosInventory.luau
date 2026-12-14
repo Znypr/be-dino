@@ -34,7 +34,12 @@ local MutationBadge = require(script.Parent:WaitForChild("MutationBadge"))
 local M = {}
 local player = Players.LocalPlayer
 local pensOn = (Config :: any).CrystalPensEnabled == true
-M.MaxCards = 60 -- live 3D portraits are not free: search and the Size filter reach the rest
+-- BD-1532 (CardsV2Enabled): the shop test v2 dino card (client/DinoCard: rarity / mutation gradient, CAPS modifier words, round picture with
+-- its black outline), the "Hotbar" button on the tooltip (tap-to-assign, this session only). Off = today's cards, DinoCard never loaded.
+local cardsV2 = (Config :: any).CardsV2Enabled == true
+local Card: any = if cardsV2 then require(script.Parent:WaitForChild("DinoCard")) else nil
+-- live 3D portraits are not free (a v2 card draws the dino 5 times for its outline, so fewer): search and the Size filter reach the rest
+M.MaxCards = if cardsV2 then 30 else 60
 
 -- ================================================================ the data (shared with the hub hotbar)
 local entries: {any} = {}
@@ -59,6 +64,14 @@ end
 function M.entries(): {any} return entries end
 function M.onEntries(fn: (entries: {any}) -> ()) table.insert(listeners, fn) end
 
+-- BD-1532: the cards you tapped into the hotbar (keys, oldest first; session only, nothing stored or sent). HudV3 reads them for its picks.
+local pins: {string} = {}
+function M.pins(): {string} return pins end
+function M.togglePin(key: string)
+    pins = Rules.togglePin(pins, key, #Rules.Keys)
+    for _, fn in listeners do task.spawn(fn, entries) end
+end
+
 local function equippedAttrs(): any
     local ok, genes = pcall(function() return Http:JSONDecode(PrivateState.str("EquippedGenesJson", "null")) end)
     return {speciesId = PrivateState.str("EquippedSpeciesId", "compy"), genes = if ok and typeof(genes) == "table" then genes else nil,
@@ -69,6 +82,11 @@ end
 function M.equippedKey(): string?
     local attrs = equippedAttrs()
     return Rules.keyOfCopy(entries, MyDinos.equippedId(Panels.cachedDinos(), attrs)) or Rules.equippedKey(entries, attrs)
+end
+
+-- BD-1528: the instance id of the copy you ride now (client/SellWindow marks it "Riding"; the server checks again)
+function M.equippedInstanceId(): string?
+    return MyDinos.equippedId(Panels.cachedDinos(), equippedAttrs())
 end
 
 -- Ride = the Index EQUIP request of that card's copy (species, exact variant key, the caught size word).
@@ -153,7 +171,17 @@ local function showTip(e: any, card: GuiObject)
         -- PenService fills the pens with your best dinos by itself (no put-in-pen request exists): Pen says so
         pen.Activated:Connect(function() Toasts.notify(Rules.PenToast, nil, {kind = "info"}) end)
     end
-    y += bh + pad
+    y += bh
+    if cardsV2 then -- BD-1532: tap-to-assign for the hotbar (drag and drop is not built: HudV3Rules keeps the picks as a list of keys)
+        y += 6
+        local pinned = table.find(pins, e.key) ~= nil
+        local pin = K.Button(tip, "Pin", "dark", if pinned then Rules.UnpinWord else Rules.PinWord, p.text.button)
+        pin.ZIndex = tip.ZIndex + 1
+        pin.Position, pin.Size = UDim2.fromOffset(pad, y), UDim2.fromOffset(w - 2 * pad, bh)
+        pin.Activated:Connect(function() M.togglePin(e.key) end)
+        y += bh
+    end
+    y += pad
     local o, po = card.AbsolutePosition, panel.AbsolutePosition
     local r = Rules.tooltipAt({x = o.X - po.X, y = o.Y - po.Y, w = card.AbsoluteSize.X, h = card.AbsoluteSize.Y}, w, y, panel.AbsoluteSize.X, panel.AbsoluteSize.Y)
     place(tip, r)
@@ -161,6 +189,14 @@ end
 
 local function buildCard(grid: ScrollingFrame, e: any, r: any, equippedKey: string?)
     local p = parts.layout
+    if cardsV2 then -- BD-1532: the v2 card (words instead of chips; the white border = the dino you ride)
+        local v2 = Card.build(grid, e, {name = "Card_" .. e.speciesId, interactive = true, selected = e.key == equippedKey, nameSize = p.text.small,
+            count = Rules.countBadge(e.count), income = if pensOn then Rules.incomeText(e.income) else nil}) :: any
+        place(v2, r)
+        v2.Activated:Connect(function() showTip(e, v2) end)
+        if not p.touch then v2.MouseEnter:Connect(function() if st.tip ~= e.key then showTip(e, v2) end end) end
+        return
+    end
     local card = K.Card(grid, "Card_" .. e.speciesId, e.rank)
     place(card, r)
     local pic = Instance.new("Frame")
@@ -228,6 +264,7 @@ fillGrid = function()
         bottom += lineH(p.text.small) + gap
     end
     grid.CanvasSize = UDim2.fromOffset(0, bottom)
+    if cardsV2 then Card.equalize({grid}) end -- one size for every modifier word in the grid
 end
 
 -- BD-1486 (LEAD 2026-12-11, Ride a Dino 01): the room HudV3 leaves for the panel (HudV3Rules.panelRoom: right of the left column, left of
@@ -275,9 +312,34 @@ draw = function()
     place(count, p.count)
     count.TextXAlignment = Enum.TextXAlignment.Left
     parts.count = count
+    -- BD-1528 (SellDinosEnabled): the red "Sell" button takes its room from the search box (header), or sits under the Size button when the
+    -- header is too narrow (a phone); with the flag off nothing changes
+    local searchRect, sellRect, sellParent = p.search, nil :: any, header :: GuiObject
+    if (Config :: any).SellDinosEnabled == true then
+        local sellW = math.max(60, math.ceil(p.text.button * 3.2))
+        local roomLeft = p.search.w - sellW - 6
+        if roomLeft >= 56 then
+            searchRect = {x = p.search.x, y = p.search.y, w = roomLeft, h = p.search.h}
+            sellRect = {x = p.search.x + roomLeft + 6, y = p.search.y, w = sellW, h = p.search.h}
+        else
+            local under = {x = p.sizeButton.x, y = p.sizeButton.y + p.sizeButton.h + 6, w = p.sizeButton.w, h = p.sizeButton.h}
+            if under.y + under.h <= p.panel.h - 6 then sellRect, sellParent = under, panel end
+        end
+    end
     local search = K.Field(header, "Search", Rules.SearchHint, p.text.body)
     search.ZIndex = header.ZIndex + 2
-    place(search, p.search)
+    place(search, searchRect)
+    if sellRect then
+        local sellButton = K.Button(sellParent, "SellButton", "close", "Sell", p.text.button)
+        sellButton.ZIndex = sellParent.ZIndex + 3
+        place(sellButton, sellRect)
+        sellButton.Activated:Connect(function()
+            local window = script.Parent:FindFirstChild("SellWindow")
+            if not window then return end
+            M.close()
+            require(window).open()
+        end)
+    end
     search.Text = st.search
     search:GetPropertyChangedSignal("Text"):Connect(function()
         if st.search == search.Text then return end
@@ -342,6 +404,20 @@ draw = function()
     end)
     local dinos = K.Tab(g, "DinosTab", Rules.DinosTab, true, p.text.button)
     place(dinos, p.tabs[2])
+    -- BD-1527 (KitMenusV2Enabled): a third side tab, "Effects", under Dinos; EffectsWindow (client/EffectsWindow, the My Effects window of
+    -- owned auras and trails) opens through its open(); the tab stays out when the panel has no room for it
+    if (Config :: any).KitMenusV2Enabled == true then
+        local last = p.tabs[2]
+        local r3 = {x = last.x, y = last.y + last.h + 6, w = last.w, h = last.h}
+        if r3.y + r3.h <= p.panel.y + p.panel.h then
+            local effects = K.Tab(g, "EffectsTab", "Effects", false, p.text.button)
+            place(effects, r3)
+            effects.Activated:Connect(function()
+                M.close()
+                local m = script.Parent:FindFirstChild("EffectsWindow") if m then require(m).open() end
+            end)
+        end
+    end
     -- Steal an Egg's side tabs: the word on top, the picture under it
     for _, item in {{eggs, Icons.egg_green, p.tabs[1]}, {dinos, Icons.dinos, p.tabs[2]}} do
         local tab, r = item[1] :: TextButton, item[3]

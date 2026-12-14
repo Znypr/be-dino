@@ -217,6 +217,42 @@ function R.lineFromPayload(data: any): string?
     return line
 end
 
+-- Owner 2026-12-13 ("too much of the same color... legendary would be gold"): the chat line is not one flat colour. The rarity
+-- word wears its rarity colour (UITheme.RarityColors: Legendary gold, Mythic red; Secret pink, PROVISIONAL), a Mythic colour word
+-- wears that colour, the species is white, the rest a soft grey so the coloured words stand out. Built only from checked fields.
+R.ChatColours = {
+    legendary = "#FFB800", mythic = "#FF2A2A", -- = UITheme.RarityColors (OWNER 2026-12-13 Roblox palette)
+    -- OWNER 2026-12-14 "secret color is sometimes pink": Secret looks the same everywhere = black letters with a white outline
+    -- (the tag look, UITheme), so it does not vanish on the dark chat; it was a PROVISIONAL pink here.
+    secret = "#000000", secretOutline = "#FFFFFF",
+    Red = "#FF6A5C", Black = "#A59BC8", -- Mythic colour words; Black in a light violet-grey so it reads on the dark chat
+    species = "#FFFFFF", rest = "#D9DCE4", name = "#FFFFFF",
+}
+local function paint(hex: string, text: string): string
+    return '<font color="' .. hex .. '">' .. text .. "</font>"
+end
+-- Owner 2026-12-13 ("doesnt show different colors, or weight" / "name of dinos also weight"): the rarity word, the Mythic colour
+-- word and the species are bold; the rest of the line stays regular so the bold words stand out.
+local function bold(hex: string, text: string): string
+    return "<b>" .. paint(hex, text) .. "</b>"
+end
+local function richTitle(rarity: string, colour: any, species: string): string
+    local cc = R.ChatColours
+    local out = bold(cc[rarity] or cc.rest, R.Names[rarity] or "Rare")
+    if rarity == "secret" then out = '<stroke color="' .. cc.secretOutline .. '" thickness="1">' .. out .. "</stroke>" end
+    if rarity == "mythic" and typeof(colour) == "string" and cc[colour] then out ..= " " .. bold(cc[colour], colour) end
+    return out .. " " .. bold(cc.species, species)
+end
+-- The same line as lineFromPayload, as rich text. nil whenever lineFromPayload is nil; plain-text length rules stay there.
+function R.richLineFromPayload(data: any): string?
+    if R.lineFromPayload(data) == nil then return nil end
+    local cc = R.ChatColours
+    local t = richTitle(data.rarity, data.colour, data.species)
+    if data.kind == "spawn" then return t .. paint(cc.rest, " has spawned!") end
+    if data.kind == "gone" then return paint(cc.rest, "The ") .. t .. paint(cc.rest, " ran away!") end
+    return paint(cc.name, data.name) .. paint(cc.rest, " caught the ") .. t .. paint(cc.rest, "!")
+end
+
 -- ---------------------------------------------------------------- the first 30 seconds (gap 8)
 function R.starterCount(u: any): number
     return if finite(u) and (u :: number) >= 0.5 then C.StarterMax else C.StarterMin
@@ -234,6 +270,25 @@ function R.starterSpots(x: number, z: number, count: number, angleU: any, radii:
         local r = C.StarterRingMin + (if finite(u) then math.clamp(u :: number, 0, 1) else 0.5) * (C.StarterRadius - C.StarterRingMin)
         table.insert(out, {x = x + math.cos(a) * r, z = z + math.sin(a) * r})
     end
+    return out
+end
+
+-- BD-1523 (owner 2026-12-13 "add like some tiny compies, or big ones next to spawn, so the player learns fast the concept of not big
+-- enough, or big enough to eat, 2 options and choosing the better one"; Config.WildSpawnLessonEnabled): the starter herd becomes a fixed
+-- lesson of three Compies: Tiny and Small (both green for the starter Normal Compy, the Small one is the better catch) and Big (red, "Too
+-- big! Grow first"). Starter Normal Compy 65 x spawn scale vs Tiny 0.5 / Small 0.7 / Big 1.2 of the same base: green, green, red at any scale.
+R.LessonSpecies = "compy"
+R.LessonWords = table.freeze({"tiny", "small", "big"})
+-- The starter herd's {species?, word} list: the lesson set with the flag on (species fixed), else count x StarterWord (species = the
+-- caller's tier pick, nil here).
+function R.starterPlan(lessonOn: any, count: any): {{species: string?, word: string}}
+    local out = {}
+    if lessonOn == true then
+        for _, word in R.LessonWords do table.insert(out, {species = R.LessonSpecies, word = word}) end
+        return out
+    end
+    local n = if finite(count) then math.clamp(math.floor(count :: number), 0, C.StarterMax) else C.StarterMin
+    for _ = 1, n do table.insert(out, {species = nil, word = C.StarterWord}) end
     return out
 end
 

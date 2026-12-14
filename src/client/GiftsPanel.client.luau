@@ -64,37 +64,52 @@ if Manager then
 end
 
 -- The panel: centred, cream with an ink outline.
-local panel = Instance.new("Frame")
-panel.Name, panel.AnchorPoint, panel.Position, panel.Size = "GiftsPanel", Vector2.new(.5, .5), UDim2.fromScale(.5, .5), UDim2.fromOffset(360, 330)
-panel.BackgroundColor3, panel.Visible = CREAM, false
-Chip.apply(panel, CREAM, LINE)
-panel.Parent = gui
-local title = text(panel, "Title", "Gifts", 28, INK)
-title.Size, title.Position = UDim2.new(1, -60, 0, 40), UDim2.fromOffset(16, 10)
-title.TextXAlignment = Enum.TextXAlignment.Left
-local close = button(panel, "Close", "X", Theme.Colors.red, UDim2.fromOffset(44, 44), UDim2.new(1, -54, 0, 8))
+-- BD-1525 (Config.KitMenusV2Enabled, off by default): the panel is the kit window of the owner-reviewed Studio mock (client/CodesTellUsKit:
+-- blue header, code box, Redeem!, answer line). Same remote, same words from the server. Flag off: the cream panel below, unchanged.
+local KIT = Config.KitMenusV2Enabled == true
+local panel: any, close: any, box: any, redeem: any, chest: any, answer: any, groupTitle: any, groupLine: any
+if KIT then
+    local parts = require(script.Parent:WaitForChild("CodesTellUsKit")).buildCodes(gui)
+    panel, close, box, redeem, chest, answer = parts.panel, parts.close, parts.box, parts.redeem, parts.chest, parts.answer
+    groupTitle, groupLine = parts.groupTitle, parts.groupLine
+else
+    panel = Instance.new("Frame")
+    panel.Name, panel.AnchorPoint, panel.Position, panel.Size = "GiftsPanel", Vector2.new(.5, .5), UDim2.fromScale(.5, .5), UDim2.fromOffset(360, 330)
+    panel.BackgroundColor3, panel.Visible = CREAM, false
+    Chip.apply(panel, CREAM, LINE)
+    panel.Parent = gui
+    local title = text(panel, "Title", "Gifts", 28, INK)
+    title.Size, title.Position = UDim2.new(1, -60, 0, 40), UDim2.fromOffset(16, 10)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    close = button(panel, "Close", "X", Theme.Colors.red, UDim2.fromOffset(44, 44), UDim2.new(1, -54, 0, 8))
 
-local codeTitle = text(panel, "CodeTitle", "Got a code?", 20, INK)
-codeTitle.Size, codeTitle.Position = UDim2.new(1, -32, 0, 26), UDim2.fromOffset(16, 58)
-codeTitle.TextXAlignment = Enum.TextXAlignment.Left
-local box = Instance.new("TextBox")
-box.Name, box.Size, box.Position = "CodeBox", UDim2.new(1, -150, 0, 44), UDim2.fromOffset(16, 88)
-box.Font, box.TextSize, box.Text, box.PlaceholderText, box.ClearTextOnFocus = Enum.Font.FredokaOne, 20, "", "Type it here", false
-box.TextColor3, box.PlaceholderColor3, box.BackgroundColor3 = INK, Color3.fromRGB(150, 140, 120), Color3.new(1, 1, 1)
-Chip.apply(box, Color3.new(1, 1, 1), LINE)
-box.Parent = panel
-local redeem = button(panel, "Redeem", "GO", GREEN, UDim2.fromOffset(110, 44), UDim2.new(1, -126, 0, 88))
+    local codeTitle = text(panel, "CodeTitle", "Got a code?", 20, INK)
+    codeTitle.Size, codeTitle.Position = UDim2.new(1, -32, 0, 26), UDim2.fromOffset(16, 58)
+    codeTitle.TextXAlignment = Enum.TextXAlignment.Left
+    box = Instance.new("TextBox")
+    box.Name, box.Size, box.Position = "CodeBox", UDim2.new(1, -150, 0, 44), UDim2.fromOffset(16, 88)
+    box.Font, box.TextSize, box.Text, box.PlaceholderText, box.ClearTextOnFocus = Enum.Font.FredokaOne, 20, "", "Type it here", false
+    box.TextColor3, box.PlaceholderColor3, box.BackgroundColor3 = INK, Color3.fromRGB(150, 140, 120), Color3.new(1, 1, 1)
+    Chip.apply(box, Color3.new(1, 1, 1), LINE)
+    box.Parent = panel
+    redeem = button(panel, "Redeem", "GO", GREEN, UDim2.fromOffset(110, 44), UDim2.new(1, -126, 0, 88))
 
-local groupTitle = text(panel, "GroupTitle", "Group gift", 20, INK)
-groupTitle.Size, groupTitle.Position = UDim2.new(1, -32, 0, 26), UDim2.fromOffset(16, 150)
-groupTitle.TextXAlignment = Enum.TextXAlignment.Left
-local groupLine = text(panel, "GroupLine", "", 16, INK)
-groupLine.Size, groupLine.Position = UDim2.new(1, -32, 0, 40), UDim2.fromOffset(16, 176)
-groupLine.TextXAlignment = Enum.TextXAlignment.Left
-local chest = button(panel, "OpenChest", "Open", GOLD, UDim2.fromOffset(140, 44), UDim2.fromOffset(16, 220))
+    groupTitle = text(panel, "GroupTitle", "Group gift", 20, INK)
+    groupTitle.Size, groupTitle.Position = UDim2.new(1, -32, 0, 26), UDim2.fromOffset(16, 150)
+    groupTitle.TextXAlignment = Enum.TextXAlignment.Left
+    groupLine = text(panel, "GroupLine", "", 16, INK)
+    groupLine.Size, groupLine.Position = UDim2.new(1, -32, 0, 40), UDim2.fromOffset(16, 176)
+    groupLine.TextXAlignment = Enum.TextXAlignment.Left
+    chest = button(panel, "OpenChest", "Open", GOLD, UDim2.fromOffset(140, 44), UDim2.fromOffset(16, 220))
 
-local answer = text(panel, "Answer", "", 18, INK)
-answer.Size, answer.Position = UDim2.new(1, -32, 0, 44), UDim2.new(0, 16, 1, -56)
+    answer = text(panel, "Answer", "", 18, INK)
+    answer.Size, answer.Position = UDim2.new(1, -32, 0, 44), UDim2.new(0, 16, 1, -56)
+end
+-- a word on the Open button: the old button carries it as its Text, a kit button as its "Word" label
+local function chestWords(words: string)
+    local w = if KIT then chest:FindFirstChild("Word") else nil
+    if w then w.Text = words else chest.Text = words end
+end
 
 local busy = false
 local function ask(request: any): any
@@ -106,6 +121,12 @@ local function ask(request: any): any
 end
 
 local function show(result: any)
+    if KIT then
+        local Kit = require(script.Parent:WaitForChild("CodesTellUsKit"))
+        if result == nil then Kit.say(answer, "Please wait a moment.", false) return end
+        Kit.say(answer, if type(result.text) == "string" and #result.text <= 60 then result.text else "", result.ok == true)
+        return
+    end
     if result == nil then answer.Text = "Please wait a moment." return end
     answer.Text = if type(result.text) == "string" and #result.text <= 60 then result.text else ""
     answer.TextColor3 = if result.ok == true then Color3.fromRGB(46, 140, 40) else INK
@@ -115,11 +136,12 @@ local function loadInfo()
     local info = ask({action = "info"})
     local hasGroup = info ~= nil and info.group == true
     groupTitle.Visible, groupLine.Visible, chest.Visible = hasGroup, hasGroup, hasGroup
-    panel.Size = UDim2.fromOffset(360, if hasGroup then 330 else 200) -- no group id yet: a short panel without the empty chest space
+    if KIT then panel.Size = UDim2.fromOffset(380, if hasGroup then 400 else 280) -- BD-1525: the kit window, short without the chest
+    else panel.Size = UDim2.fromOffset(360, if hasGroup then 330 else 200) end -- no group id yet: a short panel without the empty chest space
     if hasGroup and info then
         local n = if type(info.groupCrystals) == "number" then info.groupCrystals else 0
         groupLine.Text = if info.groupDone == true then "You opened it already!" else string.format("Join our group, then open it for %d crystals!", n)
-        chest.Text = if info.groupDone == true then "Opened" else "Open"
+        chestWords(if info.groupDone == true then "Opened" else "Open")
     end
 end
 

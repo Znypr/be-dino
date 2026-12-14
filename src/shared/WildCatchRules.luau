@@ -213,11 +213,11 @@ function R.tagText(word: any, number: any): string
     return (R.WordNames[word] or "Normal") .. " " .. tostring(R.display(number))
 end
 
--- Tags only within TagRange, or for a green dino up to FinderRange (gap 12: HUD noise).
+-- Tags only within TagRange (gap 12: HUD noise). BD-1523 (owner 2026-12-13 "remove wildtags of dinos too far away"): green dinos no longer
+-- keep their tag out to FinderRange; the finder arrow still looks that far. colour is kept for the callers.
 function R.tagVisible(distance: any, colour: any): boolean
     if not finite(distance) then return false end
-    local d = distance :: number
-    return d <= C.TagRange or (colour == "green" and d <= C.FinderRange)
+    return (distance :: number) <= C.TagRange
 end
 
 -- ---------------------------------------------------------------- the bump (server catch step)
@@ -333,6 +333,23 @@ local function validStage(stage: any): boolean
     return typeof(stage) == "string" and table.find(R.Stages, stage) ~= nil
 end
 R.validStage = validStage
+
+-- BD-1413 wild tag v2 (OWNER 2026-12-13, "similar to what ride a dino does": every modifier and the dino label shown). The tag's top row:
+-- every modifier word in CAPS (docs/264 s3.3), rarest first like the chips (docs/264 s3.1): stage, Shiny, mutation, then the size word
+-- ("Normal" is never written). Each entry: key = the colour key for the client (a stage / "shiny" / a mutation id / "size"), text = the word.
+function R.tagMods(stage: any, shiny: any, mutation: any, word: any): {{key: string, text: string}}
+    local out = {}
+    if validStage(stage) and R.TraitNames[stage] then table.insert(out, {key = stage, text = string.upper(R.TraitNames[stage])}) end
+    if shiny == true then table.insert(out, {key = "shiny", text = string.upper(R.TraitNames.shiny)}) end
+    if validMutation(mutation) then table.insert(out, {key = mutation, text = string.upper(R.TraitNames[mutation] or mutation)}) end
+    if typeof(word) == "string" and word ~= "normal" and R.WordNames[word] then table.insert(out, {key = "size", text = string.upper(R.WordNames[word])}) end
+    return out
+end
+-- The bottom line: "Required:" + the shown number (green = you can catch it, red = bigger than you, white = the same; R.tagColour).
+R.RequiredWord = "Required:"
+function R.requiredNumber(number: any): string
+    return tostring(R.display(number))
+end
 
 -- The word row a spawn uses: the start meadow is always "meadow"; with rotation on (rotationBiome = the CurrentBiome attribute) the mapped row;
 -- else the BiomeMap region (slice 1).
