@@ -268,6 +268,8 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
     if amp == 0 then rig.act, rig.clip = nil, nil elseif npc then updateNpcAction(rig, npc, now) else updateAction(rig, now) updateClip(rig, now) end
     local phase = rig.act
     local rigOn = RIG and rig.class ~= "Water" -- Water dinos keep the sine strokes and the surge
+    if rig.swim == nil then rig.swim = RIG and Gait.swims(rig.visual:GetAttribute("LPSpecies")) end -- sea turtles: authored swim loops instead
+    local swim = rig.swim == true
     -- BD-1217: the jump / land clips start on the humanoid state change. Each plays to its own end (every clip ends at rest), so a landing
     -- during the jump clip overlaps the two instead of cutting one off (a cut popped up to 12 degrees in a frame: verify_motion_poses 555.smooth).
     -- A clip already playing is not restarted.
@@ -299,7 +301,8 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
         ctx.direct = phase == "air" -- BD-555: the air phase always begins at take-off now, with no stretch of its own
         k = if phase == "air" then Pose.airWeight(elapsed) elseif phase == "land" then Pose.landWeight(ctx.p, rig.landFrom) else Pose.actionWeight(phase, ctx.p)
     end
-    local bob = (if rigOn then Gait.bob(now + rig.seed, rig.phase, rig.speed, amp) else Pose.bob(now + rig.seed, rig.phase, rig.speed, amp, rig.class))
+    local bob = (if swim then Gait.swimBob(now + rig.seed, rig.speed, amp)
+        elseif rigOn then Gait.bob(now + rig.seed, rig.phase, rig.speed, amp) else Pose.bob(now + rig.seed, rig.phase, rig.speed, amp, rig.class))
         * height -- BD-388: one shared translation for every part
     if amp > 0 and rig.rayParams then bob += hipDipFor(rig, now) end -- BD-556: the same lift for every part, so nothing slides
     local cw = clipWeight(rig, now)
@@ -309,7 +312,9 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
         local part = item.part :: MeshPart
         if not part.Parent then continue end
         Pose.sample(item.role, item.side, item.lead, now + rig.seed, rig.phase, rig.speed, amp, out, rig.class)
-        if rigOn and Gait.uses(item.role, rig.class) then -- BD-1217: the authored loop replaces the sine pose of this part
+        if swim and Gait.SwimRoles[item.role] then -- the sea-turtle swim loops replace the Water sine rows of this part
+            Gait.sampleSwim(item.role, item.side, item.lead, now + rig.seed, rig.speed, amp, out)
+        elseif rigOn and Gait.uses(item.role, rig.class) then -- BD-1217: the authored loop replaces the sine pose of this part
             Gait.sample(item.role, item.side, item.lead, now + rig.seed, rig.phase, rig.speed, amp, height, out, rig.class)
         end
         if phase == "defeat" then Pose.blend(out, Pose.sampleDefeat(item.role, item.side, item.lead, ctx, amp, actOut, rig.class, rig.skin), k)

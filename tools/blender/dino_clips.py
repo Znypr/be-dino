@@ -15,8 +15,10 @@ Keys are (time s, value); bob never goes below 0 (a rigid leg cannot bend, so a 
 (Fritsch-Carlson, like Blender's auto-clamped Bezier: a curve never overshoots its keys). Calm kid style (docs/240): small angles, soft timing, no snaps.
 """
 
+import math
+
 FPS = 30
-ROLES = ["root", "head", "neck", "tail", "arm", "leg", "wing", "flipper"]
+ROLES =["root", "head", "neck", "tail", "arm", "leg", "wing", "flipper"]
 CHANNELS = ["pitch", "yaw", "roll", "bob", "fwd"]
 NECK_SHARE = 0.6  # a separate neck part follows the head track at this share (the head part is the one with the eyes)
 
@@ -228,8 +230,46 @@ SNEAK = {
         "arm": {"pitch": [(0, -28), (0.5, -24), (1.0, -28)]},
     },
 }
-GAIT = {"idle": IDLE, "walk": WALK, "run": RUN, "sneak": SNEAK}
-GAIT_ROLES = ["root", "head", "neck", "tail", "arm", "leg"]  # wings and flippers keep the sine poses (fold, rowing)
+
+
+# Sea-turtle swim (owner 2026-12-14, Archelon pick "turtle stroke 2 + 4"): played instead of the Water sine rows for the species in
+# SWIM_SPECIES (LowPolyGait.sampleSwim). "flipper" = the FRONT pair (LPLead), "flipperBack" = the back pair. Roll > 0 lifts the flipper tip on
+# both sides (SideRoll). swimStroke (1.6 s, clock time): the front flippers beat up and down like wings and twist (pitch) a quarter beat ahead,
+# the back pair paddles a little later, the body rises on each downstroke, the head stays calm. swimIdle (3.2 s): slow scull of the front
+# flippers, back pair trails, the head looks slowly left and right. Keys sampled from the sines of the owner-approved Blender preview
+# (tools/blender/clip_preview.py turtle-swim / turtle-idle).
+def _loop(length, n, fn):
+    return [(round(length * i / n, 4), round(fn(2 * math.pi * i / n), 3)) for i in range(n + 1)]
+
+
+SWIM_STROKE = {
+    "length": 1.6, "clock": "time",
+    "tracks": {
+        "root": {"bob": _loop(1.6, 8, lambda p: 0.0125 * (1 - math.sin(p)))},
+        "head": {"pitch": _loop(1.6, 8, lambda p: 3 * math.sin(p - 0.6))},
+        "flipper": {"roll": _loop(1.6, 8, lambda p: 34 * math.sin(p)),
+                    "pitch": _loop(1.6, 8, lambda p: 16 * math.cos(p))},
+        "flipperBack": {"pitch": _loop(1.6, 8, lambda p: 10 * math.sin(p + 1.2)),
+                        "roll": _loop(1.6, 8, lambda p: 6 * math.sin(p + 1.2))},
+    },
+}
+SWIM_IDLE = {  # 6.4 s: two flipper sculls per slow look left and right
+    "length": 6.4, "clock": "time",
+    "tracks": {
+        "root": {"bob": _loop(6.4, 16, lambda p: 0.004 * (math.sin(2 * p) + 1))},
+        "head": {"yaw": _loop(6.4, 16, lambda p: 14 * math.sin(p)),
+                 "pitch": _loop(6.4, 16, lambda p: 4 * math.sin(p + 0.5)),
+                 "roll": _loop(6.4, 16, lambda p: 4 * math.sin(p))},
+        "flipper": {"roll": _loop(6.4, 16, lambda p: 8 * math.sin(2 * p)),
+                    "pitch": _loop(6.4, 16, lambda p: 9 * math.cos(2 * p))},
+        "flipperBack": {"pitch": _loop(6.4, 16, lambda p: 4 * math.sin(2 * p + 2)),
+                        "roll": _loop(6.4, 16, lambda p: 3 * math.sin(2 * p + 2))},
+    },
+}
+SWIM_SPECIES = ["archelon"]
+
+GAIT = {"idle": IDLE, "walk": WALK, "run": RUN, "sneak": SNEAK, "swimIdle": SWIM_IDLE, "swimStroke": SWIM_STROKE}
+GAIT_ROLES = ["root", "head", "neck", "tail", "arm", "leg", "flipper", "flipperBack"]  # flippers only in the swim loops (SWIM_SPECIES)
 
 # limits the generator and the tests hold every key to (calm style; Pose.MaxAngle is 0.9 rad = 51.6 degrees)
 MAX_DEG = 45

@@ -4620,5 +4620,15 @@
     "sha256": "749d2968b203a7a01fc379f4afb265f6e4f1cc0257993d8bc81bf6eb4cb39210",
     "moderation": "Approved",
     "uploaded": "2026-12-14T11:10:02Z"
+  },
+  {
+    "assetId": "134777780876812",
+    "assetType": "Model",
+    "displayName": "BeDino Archelon V1",
+    "file": "Archelon_V1.fbx",
+    "bytes": 1700988,
+    "sha256": "5998ba97685e911b3170718e536681a310287f604daeb6228a25a42026b2a19b",
+    "moderation": "Approved",
+    "uploaded": "2026-12-14T19:39:43Z"
   }
 ]

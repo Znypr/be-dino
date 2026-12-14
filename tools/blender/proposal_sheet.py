@@ -8,7 +8,11 @@ tile is also saved on its own as <out stem>-<n>-<slug>.jpg so each option can be
 
 Captures are Studio MCP screenshots (891 x 436) with one dino centred; CROP keeps the dino and a little ground.
 
-    python tools/blender/proposal_sheet.py <out.jpg> "Label: sub line=<3/4 capture>|<side capture>" ["..." ...]
+    python tools/blender/proposal_sheet.py <out.jpg> "Label: sub line=<3/4 capture>|<side capture>[|<real dino picture>]" ["..." ...]
+
+Any number of paths; one from build/dino-models-v2/refs/ is the real dino picture (owner 2026-12-14 rule: current, new and real side
+by side), fitted whole, not cropped.
+Never put "=" in a label (it splits label from paths).
 """
 import re
 import sys
@@ -33,19 +37,41 @@ def font(size, bold=True):
     return ImageFont.load_default()
 
 
+def view_name(path, j):
+    # owner 2026-12-14: "always show me current model, new model, and the image of the real dino" - a picture from refs/ is the real
+    # paleoart picture, shown whole (fit, not cropped); render names say the view (-side, -head = straight from the front)
+    p = str(path).replace("\\", "/")
+    if "/refs/" in p:
+        return "real dino"
+    if p.endswith("-side.png") or p.endswith("-side.jpg"):
+        return "side"
+    if p.endswith("-head.png"):
+        return "front"
+    stem = p.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    if "-opt-" in stem:  # <species>-opt-B.jpg = one Cube3D option, labelled by its letter
+        return "option " + stem.rsplit("-opt-", 1)[1]
+    return ("3/4 front", "side")[j] if j < 2 else "view %d" % (j + 1)
+
+
 def make_tile(label, paths):
     cw, ch = CROP[2] - CROP[0], CROP[3] - CROP[1]
     view_h = round(ch * TILE_W / cw)
-    tile = Image.new("RGB", (TILE_W, HEAD + 2 * view_h + 4), BG)
+    tile = Image.new("RGB", (TILE_W, HEAD + len(paths) * (view_h + 4)), BG)
     draw = ImageDraw.Draw(tile)
-    for j, (path, name) in enumerate(zip(paths, ("3/4 front", "side"))):
+    for j, path in enumerate(paths):
+        name = view_name(path, j)
         im = Image.open(path).convert("RGB")
-        if im.size != (891, 436):
-            im = im.resize((891, 436))
-        view = im.crop(CROP).resize((TILE_W, view_h), Image.LANCZOS)
+        if name == "real dino":
+            im.thumbnail((TILE_W, view_h), Image.LANCZOS)
+            view = Image.new("RGB", (TILE_W, view_h), (245, 245, 245))
+            view.paste(im, ((TILE_W - im.width) // 2, (view_h - im.height) // 2))
+        else:
+            if im.size != (891, 436):
+                im = im.resize((891, 436))
+            view = im.crop(CROP).resize((TILE_W, view_h), Image.LANCZOS)
         y = HEAD + j * (view_h + 4)
         tile.paste(view, (0, y))
-        draw.rectangle([0, y, 118, y + 30], fill=(0, 0, 0))
+        draw.rectangle([0, y, 130, y + 30], fill=(0, 0, 0))
         draw.text((8, y + 4), name, fill=(255, 255, 255), font=font(20))
     title, _, sub = label.partition(": ")
     draw.text((14, 8), title, fill=(255, 255, 255), font=font(34))
