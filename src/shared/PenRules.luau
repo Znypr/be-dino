@@ -27,15 +27,23 @@ end
 function R.spotPriceText(price: number): string -- the prompt's object line
     return string.format("%d crystals", math.max(0, math.floor(price)))
 end
--- The sign's "More room" line (docs/266 s6.1 B; BD-1548, OWNER 2026-12-14 via PO, Ride a Dino shot 14: a price only looks buyable when you
--- can pay). Three states, never red: "buy" = green line + a bobbing "!" over the sign (owner only), "locked" = grey line + a lock + "Need N
--- more", "max" = gold "Max room". Before BD-1548 the line hid while you could not pay.
-function R.moreRoomText(price: number): string
-    return string.format("More room: %d crystals", math.max(0, math.floor(price)))
+-- BD-1548 (OWNER 2026-12-14, Ride a Dino shots 13 + 14 and his own shots): the "Upgrade Pen" sign at the gate. The level is how many dinos
+-- the pen holds ("Level 4 > Level 5"); the price bar is lime when you can pay (+ a bobbing red "!" over the sign, owner only), RED when you
+-- cannot (his shot; this replaces docs/266 s6.1 B "never red" for the price bar only), gold "MAX" at MaxPens. A crystal stands where the
+-- reference has "$".
+function R.levelText(spots: number): string
+    if spots >= R.MaxPens then return string.format("Level %d", R.MaxPens) end
+    return string.format("Level %d > Level %d", spots, spots + 1) -- kidtext-ok: the owner's Ride a Dino reference reads "Level 7 > Level 8"
 end
-R.MaxRoomText = "Max room"
-function R.needText(need: number): string
-    return string.format("Need %d more", math.max(1, math.ceil(need)))
+-- Short numbers like the reference: 12, 950, 1.5K, 2M (never "0.0").
+function R.shortNumber(n: number): string
+    n = math.max(0, math.floor(n))
+    local s = if n >= 1e6 then string.format("%.1fM", n / 1e6) elseif n >= 1e3 then string.format("%.1fK", n / 1e3) else tostring(n)
+    return (string.gsub(s, "%.0([KM])$", "%1"))
+end
+-- The rate under the owner's name over the pen (the game counts per minute, like every other pen number).
+function R.rateShortText(perMinute: number): string
+    return R.shortNumber(perMinute) .. "/min"
 end
 -- "buy" | "locked" | "max" from the next price (nil at MaxPens) and the crystals the player has.
 function R.signState(price: number?, crystals: number): string
@@ -55,7 +63,10 @@ R.PlotSpots = {
     {x = -27, dz = 220, yaw = 0}, -- back row, west
     {x = 27, dz = 220, yaw = 0}, -- back row, east
 }
-R.Pen = {halfX = 22, halfZ = 16, gate = 10, postEvery = 6, signZ = 17.4, signPostHeight = 16.6} -- pen-local studs
+R.Pen = {halfX = 22, halfZ = 16, gate = 10, postEvery = 6, signZ = 17.4, signPostHeight = 16.6, -- pen-local studs
+    -- BD-1548: the owner label over the back fence (height, billboard studs) and the Upgrade Pen sign by the gate (x, centre height, studs
+    -- out from the gate side, board size)
+    labelY = 11, labelSize = {10, 8.4}, upgradeSign = {x = 9, y = 4.6, out = 2.5, w = 6, h = 4.5}}
 -- OWNER 2026-12-10: "pens should not be on main island". The island play area is the square inside its boundary walls (Arena, +-418 studs);
 -- a pen box (centre, half sizes in world studs) may never overlap it. PenService skips any spot that fails this; verify_pens checks every spot.
 R.IslandHalf = 420

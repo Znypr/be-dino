@@ -73,6 +73,10 @@ check(R.income({rarity = 1, big = true}) == 1 and R.income({rarity = 3, big = tr
 check(R.income({rarity = 2, sizeTag = "huge"}) == 2 and R.income({rarity = 99}) == 150 and R.income({rarity = 0 / 0}) == 1 and R.income(nil) == 0, "bad input")
 check(R.rate({{rarity = 1}, {rarity = 1}, {rarity = 1}, {rarity = 1}}) == 4, "feel check: 4 Common Normal = 4 / min")
 check(R.rateText(5) == "+5 / min" and R.collectText(12) == "+12 crystals!", "kid words")
+-- BD-1548: the Upgrade Pen sign and the owner label words (level = dinos the pen holds; short numbers, never "0.0")
+check(R.levelText(4) == "Level 4 > Level 5" and R.levelText(R.MaxPens) == "Level " .. R.MaxPens, "level = spots")
+check(R.shortNumber(0) == "0" and R.shortNumber(950) == "950" and R.shortNumber(1500) == "1.5K" and R.shortNumber(2000000) == "2M" and R.shortNumber(-3) == "0", "short numbers")
+check(R.rateShortText(12) == "12/min" and R.signState(nil, 5) == "max" and R.signState(100, 99) == "locked" and R.signState(100, 100) == "buy", "sign states")
 
 -- accrual
 check(R.earned(4, 60) == 4 and R.earned(4, 59) == 3 and R.earned(150, 1) == 2 and R.earned(0, 1000) == 0, "earned")
@@ -562,11 +566,11 @@ def guards(t):
     if '"+"..UIFormat.number(math.round(delta)).." Crystals"' not in t['hudboot']:
         problems.append('BD-1474: the crystal toast is the gain only, with the kid number format')
     # slice 3: only the owner buys, through the one transaction, for the spot they saw; the prompt only when affordable.
-    # BD-1548: the "More room" line always shows its state (buy green / locked grey + lock + need / max gold); the "!" only for the owner.
+    # BD-1548: the Upgrade Pen sign always shows its state (buy lime / locked red / max gold); the "!" only for the owner.
     for need in ('if plot.owner ~= player or os.clock() < (lastBuy[player] or 0) + 1 then return end', 'repository.buyPenSpot(player, view.spots + 1)',
                  'plot.buy.Enabled = view.canBuy == true',
-                 'setAway(plot, view.signState or (if view.canBuy then "buy" elseif view.nextPrice then "locked" else "max"), view.nextPrice, view.need)',
-                 'for _, l in plot.locks do l.Visible = locked end', 'plot.model:SetAttribute("CanBuy", state == "buy")'):
+                 'setSign(plot, view.signState or (if view.canBuy then "buy" elseif view.nextPrice then "locked" else "max"), view.spots, view.nextPrice)',
+                 's.bar.BackgroundColor3 = Look.bar[look] or Look.bar.locked', 'plot.model:SetAttribute("CanBuy", state == "buy")'):
         if need not in service:
             problems.append('slice 3: pen spot buying: ' + need)
     labels_src = (ROOT / 'src/client/PenLabels.client.luau').read_text(encoding='utf-8')
@@ -632,7 +636,8 @@ MUTANTS = {
     'gift size': ('rules', 'R.StarterGift = 50', 'R.StarterGift = 250'),
     'old save never stale for the gift': ('part', '    if profile.penStarterPaid ~= true and #penState(profile).best > 0 then return true end', ''),
     'gift untold': ('service', '        if type(gift) == "number" and gift > 0 then PrivateState.set(player, "PenStarterGift", gift) end', ''),
-    'red full line back': ('service', '        setAway(plot, nil)', '        setAway(plot, if view.full then "Your pen is full!" else nil)'),
+    'red full line back': ('service', '            setSign(plot, nil, R.StartPens, R.nextSpotPrice(R.StartPens))',
+                           '            plot.label.name.Text = if plot.full then "Your pen is full!" else "Free pen"'),
     'spot 5 price': ('rules', '[5] = 100,', '[5] = 250,'),
     'spot 6 price': ('rules', '[6] = 400,', '[6] = 600,'),
     'buy without crystals check': ('part', '            if type(progress.crystals) ~= "number" or progress.crystals < price then status = "insufficient_crystals" return nil end\n', ''),
