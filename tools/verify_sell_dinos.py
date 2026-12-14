@@ -324,7 +324,8 @@ def guards(t):
     if 'select("#", ...) ~= 0' not in service or 'MinSeconds' not in service:
         problems.append('SellService: extra arguments refused, one request per second')
     inv = code_only(t['inventory'])
-    if '(Config :: any).SellDinosEnabled == true then' not in inv or 'FindFirstChild("SellWindow")' not in inv:
+    # (QA 2026-12-14: the rules place the button, R.panel(..., sell) with the flag; no flag = no p.sell = no button)
+    if 'room, (Config :: any).SellDinosEnabled == true)' not in inv or 'FindFirstChild("SellWindow")' not in inv:
         problems.append('DinosInventory: the Sell button only with the flag, opening SellWindow')
     if '(Config :: any).KitMenusV2Enabled == true then' not in inv or 'script.Parent:FindFirstChild("EffectsWindow") if m then require(m).open() end' not in inv:
         problems.append('DinosInventory: the Effects tab only with KitMenusV2Enabled, opening EffectsWindow.open()')
@@ -365,7 +366,7 @@ MUTANTS = [
     ('boot', 'SellDinosEnabled == true then require(script.Parent.SellService)', 'SellDinosEnabled ~= nil then require(script.Parent.SellService)'),
     ('config', '    SellDinosEnabled = false,', '    SellDinosEnabled = true,'),
     ('repo', 'require(script.Parent.ProfileSell)(ProfileRepository, shared)', ''),
-    ('inventory', '(Config :: any).SellDinosEnabled == true then', 'true then'),
+    ('inventory', 'room, (Config :: any).SellDinosEnabled == true)', 'room, true)'),
     ('inventory', '(Config :: any).KitMenusV2Enabled == true then', 'true then'),
 ]
 RUN_SIDES = {'rules', 'part', 'service'}
