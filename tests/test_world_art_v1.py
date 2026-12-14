@@ -41,7 +41,7 @@ class WorldArtV1Test(unittest.TestCase):
         self.assertEqual(used | rejected, set(assets), "every published wa1 model is placed or rejected")
 
     def test_rejected_veg2_pieces_are_gone(self):
-        for key in ("veg2_bush_blue", "veg2_pine_bonsai"):
+        for key in ("veg2_bush_blue", "veg2_pine_bonsai", "veg2_tree_flower", "veg2_tree_fruit", "veg2_tree_oak", "veg2_volcano_red_tree"):
             self.assertNotRegex(VEG, rf'"{key}"', key)
             self.assertNotRegex(VEG, rf"^\s+{key}\s*=\s*\{{", key)
             self.assertNotIn(key, WA)

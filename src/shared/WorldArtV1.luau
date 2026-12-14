@@ -63,7 +63,8 @@ local TREES_MID = {"wa1_meadow_oak", .3, "wa1_meadow_spread", .2, "wa1_meadow_tw
 local TREES_BIG = {"wa1_meadow_oak", .45, "wa1_meadow_twisted", .35, "wa1_meadow_spread"}
 WorldArtV1.Mix = table.freeze({
     meadow = table.freeze({
-        veg2_tree_flower = TREES_SMALL, veg2_tree_fruit = TREES_MID, veg2_tree_oak = TREES_MID, veg2_tree_twisty = TREES_BIG,
+        -- 2026-12-14: VegetationV2 gives small / medium canopy slots no key any more (flower, fruit, oak rejected): matched by kit id
+        world_tree_canopy_s = TREES_SMALL, world_tree_canopy_m = TREES_MID, veg2_tree_twisty = TREES_BIG,
         veg2_bush_red = {"wa1_meadow_bush_b", .5, "keep"},
         veg2_bush_grape = {"wa1_meadow_bush_b", .45, "keep"},
         veg2_rock_mossy = {"wa1_meadow_rock_j", .45, "keep"},
@@ -77,10 +78,11 @@ WorldArtV1.Mix = table.freeze({
 
 -- The key a slot shows: `key` = the VegetationV2 pick for the slot, `look` = "meadow" (the map's own look, any World V3 zone) or the
 -- rotation biome id, roll = the slot's KitRoll. A second value is derived from roll so the swap does not follow the VegetationV2 pick.
+-- kitId (optional) = the slot's kit id, used when the VegetationV2 pick is nil (canopy slots).
 -- Returns `key` unchanged for every other biome, key and "keep" pick, or when the replacement has no published id.
-function WorldArtV1.swap(key: string?, look: string, roll: number): string?
+function WorldArtV1.swap(key: string?, look: string, roll: number, kitId: string?): string?
     local mix = WorldArtV1.Mix[look]
-    local list = key and mix and mix[key]
+    local list = mix and ((key and mix[key]) or (kitId and mix[kitId]))
     if not list then return key end
     local u = (roll * 13.73 + .291) % 1
     local pick = weighted(list, u)

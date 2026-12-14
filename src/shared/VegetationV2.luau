@@ -12,9 +12,10 @@ local VegetationV2 = {}
 -- key -> published Model id (numeric string; nothing invented), triangles cap given to generate_mesh, reference picture, what it is.
 VegetationV2.Assets = {
     -- BD-1390 (owner rule 2026-11-23, no ground discs at plant bases): Blender rework of 77092440397911 without the turf disc and mushrooms.
-    veg2_tree_flower = {assetId = "98626848596470", tris = 1500, ref = "tree_flower", what = "rounded flower tree, white blossoms, roots straight into the ground"},
+    -- REJECTED (lead, owner pattern 2026-12-14: smooth balloon crowns read as fake; fruit and oak also stood on turf discs): veg2_tree_flower
+    -- (98626848596470), veg2_tree_fruit (109141890199115) and veg2_tree_oak (93533177854872) are no longer loaded or picked. Canopy slots get
+    -- no v2 key (the World Art v1 trees through WorldArtV1.swap, else the older generated tree); docs/77.
     veg2_tree_twisty = {assetId = "76763874077682", tris = 2500, ref = "tree_twisty_landmark", what = "big twisty-trunk tree with vines and pink flowers"},
-    veg2_tree_fruit = {assetId = "109141890199115", tris = 1500, ref = "tree_fruit_orange", what = "fruit tree with oranges"},
     -- BD-1311 (owner 2026-11-23: "more trees more variations and remodel some current trees that look too geometric"): the layered cone pines
     -- veg2_pine_a (104792252201636) and veg2_pine_b (77837197584497) read as hard cone stacks and are retired; three soft pines replace them,
     -- plus a fourth broadleaf. Same route (Roblox generate_mesh, text prompt in the approved sheet's style), reference = a Studio picture of
@@ -23,7 +24,6 @@ VegetationV2.Assets = {
     veg2_pine_cypress = {assetId = "94010378329800", tris = 1000, ref = "pine_cypress", what = "soft flame-shaped cypress with mushrooms at the foot"},
     -- REJECTED by the owner 2026-12-14 ("this tree looks so ai generated, not natural and really flat. remove it."): veg2_pine_bonsai
     -- (71668823008966, leaning bonsai pine with three cloud pads) is no longer loaded or picked; conifer slots show fir and cypress (docs/77).
-    veg2_tree_oak = {assetId = "93533177854872", tris = 1200, ref = "tree_oak", what = "wide umbrella oak with a bent trunk and three round cloud crowns"},
     veg2_palm_coconut = {assetId = "87978584265482", tris = 1200, ref = "palm_coconut", what = "coconut palm with a hibiscus at the foot"},
     veg2_palm_flower = {assetId = "131648210939538", tris = 1200, ref = "palm_flower", what = "flower palm with a vine and a pink bloom"},
     -- BD-1315 jungle kit (biome overhaul docs/250 S2): shown only through kitVisual("jungle", ...) once the S1 biome clock swaps kits. Roblox
@@ -57,7 +57,8 @@ VegetationV2.Assets = {
     veg2_tundra_ice_spire = {assetId = "100307921925448", tris = 998, ref = "kit_tundra", what = "tall ice spire of rounded blocks"},
     veg2_tundra_ledge = {assetId = "88617261219663", tris = 1000, ref = "kit_tundra", what = "low snowy rock outcrop with icicles"},
     veg2_volcano_charred_tree = {assetId = "104595982603890", tris = 1500, ref = "kit_volcano", what = "charred tree, ash-olive crown, charred trunk (BD-1390 Blender recolour of 136574200915810)"},
-    veg2_volcano_red_tree = {assetId = "99058049156741", tris = 1500, ref = "kit_volcano", what = "slender twisty tree with a round crown of red leaves"},
+    -- REJECTED (lead, owner pattern 2026-12-14): veg2_volcano_red_tree (99058049156741, balloon crown) is no longer loaded or picked;
+    -- volcano tree slots and the volcano landmark show the charred tree (docs/77).
     veg2_volcano_boulder = {assetId = "93625416188101", tris = 700, ref = "kit_volcano", what = "ash-dusted pumice boulder with a fern sprout"},
     veg2_volcano_stump = {assetId = "99559384947949", tris = 798, ref = "kit_volcano", what = "charcoal stump with a green sprout"},
     veg2_volcano_fire_fern = {assetId = "117623704015728", tris = 900, ref = "kit_volcano", what = "fire-coloured fern shrub"},
@@ -162,12 +163,10 @@ end
 function VegetationV2.visualFor(id: string, biome: string, roll: number): string?
     local beach = biome == "badlands" -- the palm beach zone of World V3
     local damp = biome == "fern" or biome == "marsh" or biome == "conifer"
-    if id == "world_tree_canopy_s" then return pick3(roll, "veg2_tree_flower", .45, "veg2_tree_fruit", .3, "veg2_tree_oak") end
-    if id == "world_tree_canopy_m" then
-        return if biome == "meadow" then pick3(roll, "veg2_tree_fruit", .45, "veg2_tree_flower", .3, "veg2_tree_oak")
-            else pick3(roll, "veg2_tree_oak", .35, "veg2_tree_flower", .35, "veg2_tree_fruit")
-    end
-    if id == "world_tree_canopy_l" then return choose(roll, "veg2_tree_twisty", "veg2_tree_oak", .6) end
+    -- 2026-12-14: the flower, fruit and oak trees are rejected; small and medium canopy slots get no v2 key (WorldArtV1.swap gives them the
+    -- World Art v1 trees, else the older generated tree shows), large canopy slots keep the twisty landmark tree.
+    if id == "world_tree_canopy_s" or id == "world_tree_canopy_m" then return nil end
+    if id == "world_tree_canopy_l" then return "veg2_tree_twisty" end
     -- BD-1311: three soft pines (fir, cypress, bonsai) instead of the two cone stacks; the leaning bonsai stays rare so groves read as pines.
     -- Owner 2026-12-14 rejected the bonsai: its share goes to the fir and cypress in the same ratio.
     if id == "world_tree_conifer_s" then return choose(roll, "veg2_pine_fir", "veg2_pine_cypress", .53) end
@@ -216,7 +215,7 @@ local KITS = {
         spire = {"veg2_tundra_ice_spire"}, ledge = {"veg2_tundra_ledge"},
     },
     volcano = { -- owner 2026-11-23: no painted fire, embers, glow or lava in meshes (flat and static); cooled volcanic land instead
-        tree = {"veg2_volcano_red_tree", .7, "veg2_volcano_charred_tree"},
+        tree = {"veg2_volcano_charred_tree"}, -- the red balloon tree is rejected (2026-12-14)
         bush = {"veg2_volcano_fire_fern", .6, "veg2_volcano_crystals"},
         small = {"veg2_volcano_stump", .5, "veg2_volcano_crystals", .3, "veg2_volcano_fire_fern"},
         leafy = {"veg2_volcano_ash_grass", .6, "veg2_volcano_fire_flowers"},
@@ -322,7 +321,7 @@ VegetationV2.LandmarkKit = table.freeze({
     jungle = "veg2_jungle_canopy",
     desert = "veg2_desert_saguaro",
     tundra = "veg2_tundra_pine",
-    volcano = "veg2_volcano_red_tree",
+    volcano = "veg2_volcano_charred_tree",
 })
 
 -- BD-1390 (owner 2026-12-10 volcano picture: decoration must match the map; audit docs/evidence/2026-12-11-style-audit): the path-side
@@ -348,7 +347,7 @@ end
 -- follow the current biome. The meadow is "today's map" (no kit), so its slots kept the generated look of their ZONE: the burnt tree (dead
 -- trees of the volcano, pine hill and fern zones), the lava and crystal boulders (volcanic zone) and the dead tree lying as a log. Under the
 -- rotation these show only while the volcano is the biome. MEADOW_TREES = what a dead-tree slot shows in the meadow (existing meshes only).
-local MEADOW_TREES = table.freeze({"veg2_tree_oak", .3, "veg2_tree_fruit", .25, "veg2_tree_flower", .2, "veg2_pine_fir", .15, "veg2_pine_cypress"})
+local MEADOW_TREES = table.freeze({"veg2_tree_twisty", .35, "veg2_pine_fir", .35, "veg2_pine_cypress"}) -- 2026-12-14: oak, fruit, flower rejected
 function VegetationV2.meadowVisual(kitId: string, roll: number, zone: string?): string?
     if string.sub(kitId, 1, 15) == "world_tree_dead" then return weighted(MEADOW_TREES, roll) end
     if string.sub(kitId, 1, 18) == "world_boulder_bare" and (zone == "volcanic" or (zone == "badlands" and string.sub(kitId, -2) ~= "_s")) then

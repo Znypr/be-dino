@@ -65,7 +65,10 @@ for i, p in placed do
             if p.id == "world_bush_a" or p.id == "world_bush_b" then check(string.sub(key, 1, 10) == "veg2_bush_", "a round bush shows a berry bush") end
         else
             local data = Kit[p.id]
-            local ok = string.find(p.id, "dead") or string.find(p.id, "bare") or p.id == "world_mushrooms_a" or (data and data.family == "dead")
+            -- BD-1512 (2026-12-14): the v2 flower / fruit / oak trees are rejected; small and medium canopy slots get the World Art v1 trees
+            -- (WorldArtV1.swap by kit id), else the older generated tree.
+            local worldArt = p.id == "world_tree_canopy_s" or p.id == "world_tree_canopy_m"
+            local ok = worldArt or string.find(p.id, "dead") or string.find(p.id, "bare") or p.id == "world_mushrooms_a" or (data and data.family == "dead")
             if not ok then leftAlone[p.id] = true end
             if p.id == "world_grass_a" or p.id == "world_grass_b" then kitTufts += 1 end
         end

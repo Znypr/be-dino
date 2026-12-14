@@ -70,7 +70,7 @@ local function apply(slot: Slot, biome: string)
         return
     end
     local key = Veg.kitVisual(biome, slot.id, slot.roll, slot.layer, slot.zone)
-    if worldArtOn then key = WorldArt.swap(key, biome, slot.roll) end -- BD-1512: meadow + tundra mix in the World Art v1 models
+    if worldArtOn then key = WorldArt.swap(key, biome, slot.roll, if biome == "meadow" then nil else slot.id) end -- the meadow canopy look is the server's (Arena) -- BD-1512: meadow + tundra mix in the World Art v1 models
     local folder = ReplicatedStorage:FindFirstChild("GeneratedWorld")
     local template = if key and keyReady(key) and folder then folder:FindFirstChild(key) else nil
     if not key or not template or not template:IsA("MeshPart") then

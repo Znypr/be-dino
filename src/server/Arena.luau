@@ -106,7 +106,7 @@ local veg2On = Veg2.enabled(Config)
 local worldArtOn = WorldArt.enabled(Config)
 local function veg2Prop(id: string, biome: string, roll: number): Model?
     local key = Veg2.visualFor(id, biome, roll)
-    if worldArtOn then key = WorldArt.swap(key, "meadow", roll) end
+    if worldArtOn then key = WorldArt.swap(key, "meadow", roll, id) end
     local folder = ReplicatedStorage:FindFirstChild("GeneratedWorld")
     local ready = key ~= nil and (if WorldArt.isKey(key) then WorldArt.ready(key :: string) else Veg2.ready(key :: string))
     local template = if key and ready and folder then folder:FindFirstChild(key) else nil
