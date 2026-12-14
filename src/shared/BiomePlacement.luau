@@ -1070,7 +1070,7 @@ function BiomePlacement.generate(options): {Placement}
 end
 
 -- BD-1549: of two clashing crowns the smaller goes (rule text: tools/verify_vegetation_overlap.py)
-BiomePlacement.CrownRule = {share = .45, trunk = .3, under = .6, jungleShare = .3}
+BiomePlacement.CrownRule = {share = .45, trunk = .3, under = .6, jungleShare = .27}
 local CR = BiomePlacement.CrownRule
 BiomePlacement.JungleCrownRule = {share = CR.jungleShare, trunk = CR.trunk, under = CR.under}
 function BiomePlacement.crownClash(ra: number, ha: number, rb: number, hb: number, d: number, rule: any?): boolean

@@ -28,7 +28,7 @@ import world_colliders  # noqa: E402
 TREE_LAYERS = ('tree', 'colossal')
 # the same numbers as BiomePlacement.CrownRule (the placement drops the smaller tree of a clashing pair; this proves none is left)
 CROWN_SHARE = .45  # centres closer than this share of the summed crown radii = one crown grows through the other
-JUNGLE_SHARE = .3  # the same when either tree is a jungle-only piece (rain-forest canopies interlock)
+JUNGLE_SHARE = .27  # the same when either tree is a jungle-only piece (rain-forest canopies interlock)
 TRUNK_SHARE = .3   # inner crown / trunk zone, as a share of the crown radius
 UNDER_SHARE = .6   # a tree under this share of its neighbour's height stands under the canopy: only the trunk zone counts
 CAPS = {'crown': 0, 'trunk': 0}
