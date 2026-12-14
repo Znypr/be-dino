@@ -235,6 +235,11 @@ def norm(s):
 
 def find_file(name):
     n = norm(name)
+    if name.startswith('v3_') and name.count('_') >= 2:  # BD-1530: v3_<set>_<stem> lives in resources/ui/v3/<set>/<stem>.png
+        _, group, stem = name.split('_', 2)
+        for f in sorted((ROOT / 'resources/ui/v3' / group).glob('*.png')):
+            if norm(f.stem) == norm(stem):
+                return f
     for d in FILE_DIRS:
         for f in sorted((ROOT / d).glob('*.png')):
             stem = re.sub(r'(-v\d+)?(-512)?$', '', f.stem)
@@ -520,7 +525,7 @@ CAPS = {
     'cave hub parts (all rows)': (410, lambda F: F['cave']['budget']['total']['parts']),         # 218 (docs/104 s3.1)
     'cave hub triangles (all rows)': (730_000, lambda F: F['cave']['budget']['total']['tris']),  # 221,584
     'texture MiB, hatch reveal scene (new art + island meshes, RGBA8)': (270.0, lambda F: sum(F['tex']['scenes']['hatch_reveal'][k] for k in ('new', 'world'))),  # 213
-    'texture MiB, all 138 image slots together (RGBA8)': (360.0, lambda F: F['tex']['union_all']),  # 287.7
+    'texture MiB, all 138 image slots together (RGBA8)': (420.0, lambda F: F['tex']['union_all']),  # 394.4 with the v3 art; cap 360 -> 420 owner 2026-12-14
     'cave lights, static + cosmetic': (46, lambda F: F['fx']['cave']['lights']),                  # 30 static (MaxLights) + 16 cosmetic (EffectsLod.Live.phone)
 }
 RELATIONS = [

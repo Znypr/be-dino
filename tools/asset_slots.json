@@ -3167,6 +3167,716 @@
    "group": "Images.hud_paw",
    "table": "Images",
    "pending": "UI session: HudV3 PAW square + Dinos panel header swap to Images.hud_paw (BD-1484)"
+  },
+  {
+   "name": "v3_bgs_bg_cyan_sq",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_cyan_sq",
+   "group": "Images.v3_bgs_bg_cyan_sq",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_bgs_bg_cyan",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_cyan",
+   "group": "Images.v3_bgs_bg_cyan",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_bgs_bg_green_sq",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_green_sq",
+   "group": "Images.v3_bgs_bg_green_sq",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_bgs_bg_green",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_green",
+   "group": "Images.v3_bgs_bg_green",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_bgs_bg_purple_sq",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_purple_sq",
+   "group": "Images.v3_bgs_bg_purple_sq",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_bgs_bg_purple",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_purple",
+   "group": "Images.v3_bgs_bg_purple",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_bgs_bg_red_sq",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_red_sq",
+   "group": "Images.v3_bgs_bg_red_sq",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_bgs_bg_red",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_bgs_bg_red",
+   "group": "Images.v3_bgs_bg_red",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_crys_pack1",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_crys_pack1",
+   "group": "Images.v3_crys_pack1",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_crys_pack2",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_crys_pack2",
+   "group": "Images.v3_crys_pack2",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_crys_pack3",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_crys_pack3",
+   "group": "Images.v3_crys_pack3",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_crys_pack4",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_crys_pack4",
+   "group": "Images.v3_crys_pack4",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_aurora",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_aurora",
+   "group": "Images.v3_eggs_egg_aurora",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_bloodmoon",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_bloodmoon",
+   "group": "Images.v3_eggs_egg_bloodmoon",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_charged",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_charged",
+   "group": "Images.v3_eggs_egg_charged",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_dewdrop",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_dewdrop",
+   "group": "Images.v3_eggs_egg_dewdrop",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_ember",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_ember",
+   "group": "Images.v3_eggs_egg_ember",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_frost",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_frost",
+   "group": "Images.v3_eggs_egg_frost",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_gold",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_gold",
+   "group": "Images.v3_eggs_egg_gold",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_seismic",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_seismic",
+   "group": "Images.v3_eggs_egg_seismic",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_eggs_egg_void",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_eggs_egg_void",
+   "group": "Images.v3_eggs_egg_void",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_elec_effect",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_elec_effect",
+   "group": "Images.v3_fx_elec_effect",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_elec_finisher",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_elec_finisher",
+   "group": "Images.v3_fx_elec_finisher",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_elec_steps",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_elec_steps",
+   "group": "Images.v3_fx_elec_steps",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_elec_trail",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_elec_trail",
+   "group": "Images.v3_fx_elec_trail",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_fire_effect",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_fire_effect",
+   "group": "Images.v3_fx_fire_effect",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_fire_finisher",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_fire_finisher",
+   "group": "Images.v3_fx_fire_finisher",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_fire_steps",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_fire_steps",
+   "group": "Images.v3_fx_fire_steps",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fx_fire_trail",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fx_fire_trail",
+   "group": "Images.v3_fx_fire_trail",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_elec_effect",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_elec_effect",
+   "group": "Images.v3_fxprev2_elec_effect",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_elec_finisher",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_elec_finisher",
+   "group": "Images.v3_fxprev2_elec_finisher",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_elec_hero",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_elec_hero",
+   "group": "Images.v3_fxprev2_elec_hero",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_elec_steps",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_elec_steps",
+   "group": "Images.v3_fxprev2_elec_steps",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_elec_teleport",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_elec_teleport",
+   "group": "Images.v3_fxprev2_elec_teleport",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_elec_trail",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_elec_trail",
+   "group": "Images.v3_fxprev2_elec_trail",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_fire_effect",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_fire_effect",
+   "group": "Images.v3_fxprev2_fire_effect",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_fire_finisher",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_fire_finisher",
+   "group": "Images.v3_fxprev2_fire_finisher",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_fire_hero",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_fire_hero",
+   "group": "Images.v3_fxprev2_fire_hero",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_fire_steps",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_fire_steps",
+   "group": "Images.v3_fxprev2_fire_steps",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_fire_teleport",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_fire_teleport",
+   "group": "Images.v3_fxprev2_fire_teleport",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_fxprev2_fire_trail",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_fxprev2_fire_trail",
+   "group": "Images.v3_fxprev2_fire_trail",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_grow_gpack1",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_grow_gpack1",
+   "group": "Images.v3_grow_gpack1",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_grow_gpack2",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_grow_gpack2",
+   "group": "Images.v3_grow_gpack2",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_grow_gpack3",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_grow_gpack3",
+   "group": "Images.v3_grow_gpack3",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_grow_gpack4",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_grow_gpack4",
+   "group": "Images.v3_grow_gpack4",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_crystal",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_crystal",
+   "group": "Images.v3_hd2_crystal",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_gift",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_gift",
+   "group": "Images.v3_hd2_gift",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_index",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_index",
+   "group": "Images.v3_hd2_index",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_quests",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_quests",
+   "group": "Images.v3_hd2_quests",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_settings",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_settings",
+   "group": "Images.v3_hd2_settings",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_shop",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_shop",
+   "group": "Images.v3_hd2_shop",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_trail",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_trail",
+   "group": "Images.v3_hd2_trail",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_trophy",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_trophy",
+   "group": "Images.v3_hd2_trophy",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd2_weather",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd2_weather",
+   "group": "Images.v3_hd2_weather",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd3_growth",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd3_growth",
+   "group": "Images.v3_hd3_growth",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_hd3_inventory",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_hd3_inventory",
+   "group": "Images.v3_hd3_inventory",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_inv_bone",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_inv_bone",
+   "group": "Images.v3_inv_bone",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_inv_egg",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_inv_egg",
+   "group": "Images.v3_inv_egg",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_inv_lasso",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_inv_lasso",
+   "group": "Images.v3_inv_lasso",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_inv_paw",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_inv_paw",
+   "group": "Images.v3_inv_paw",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_misc_shop_basket",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_misc_shop_basket",
+   "group": "Images.v3_misc_shop_basket",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_misc_shop",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_misc_shop",
+   "group": "Images.v3_misc_shop",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_aurora",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_aurora",
+   "group": "Images.v3_wx_aurora",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_bell",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_bell",
+   "group": "Images.v3_wx_bell",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_blizzard",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_blizzard",
+   "group": "Images.v3_wx_blizzard",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_bloodmoon",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_bloodmoon",
+   "group": "Images.v3_wx_bloodmoon",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_quake",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_quake",
+   "group": "Images.v3_wx_quake",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_rain",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_rain",
+   "group": "Images.v3_wx_rain",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_sun",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_sun",
+   "group": "Images.v3_wx_sun",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_thunder",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_thunder",
+   "group": "Images.v3_wx_thunder",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
+  },
+  {
+   "name": "v3_wx_volcano",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "v3_wx_volcano",
+   "group": "Images.v3_wx_volcano",
+   "table": "Images",
+   "pending": "BD-1530: UI sessions read v3_* via AssetSlots.image(name) (shop test v2 art)"
   }
  ]
 }
