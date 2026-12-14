@@ -179,6 +179,7 @@ jobs:
             python tools/verify_objectives.py --runner /tmp/luau/luau
             python tools/verify_objective_hooks.py --runner /tmp/luau/luau
             python tools/verify_objectives_panel.py --runner /tmp/luau/luau
+            python tools/verify_quests_v2.py --runner /tmp/luau/luau
             python tools/verify_starter_goals.py --runner /tmp/luau/luau
             python tools/verify_qa_kit.py --runner /tmp/luau/luau
             python tools/verify_demo_director.py --runner /tmp/luau/luau
@@ -298,6 +299,7 @@ jobs:
             # HUD, settings, shop and text
             python tools/verify_hud.py --runner /tmp/luau/luau
             python tools/verify_settings.py --runner /tmp/luau/luau
+            python tools/verify_settings_v2.py --runner /tmp/luau/luau
             python tools/verify_shop_crystals.py --runner /tmp/luau/luau
             python tools/verify_shop_preview.py --runner /tmp/luau/luau
             python tools/verify_text_style.py --runner /tmp/luau/luau
@@ -326,12 +328,14 @@ jobs:
             python tools/verify_phone_hud.py --runner /tmp/luau/luau
             python tools/verify_run_hud.py --runner /tmp/luau/luau
             python tools/verify_hud_v3.py --runner /tmp/luau/luau
+            python tools/verify_dino_cards.py --runner /tmp/luau/luau
             python tools/verify_hud_layout.py --offline --runner /tmp/luau/luau --baseline tools/hud_layout_baseline.json
             python tools/verify_ui_skin.py --runner /tmp/luau/luau
             python tools/kit_v2_manifest.py --check
             python tools/verify_menu_manager.py --runner /tmp/luau/luau
             python tools/verify_index_milestones.py --runner /tmp/luau/luau
             python tools/verify_index_zones.py --runner /tmp/luau/luau
+            python tools/verify_index_scroll.py --runner /tmp/luau/luau
             python tools/verify_daily_egg.py --runner /tmp/luau/luau
             python tools/verify_loading_scene.py --runner /tmp/luau/luau
             python tools/verify_play_cues.py --runner /tmp/luau/luau

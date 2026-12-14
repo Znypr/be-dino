@@ -18,7 +18,7 @@ KIT = ROOT / 'src' / 'shared' / 'UiKit.luau'
 TOKENS = ROOT / 'src' / 'shared' / 'UiTokens.luau'
 DOC = ROOT / 'docs' / '267-hud-ui-style-sheet.md'
 # The screens migrated to the kit (new screens join this list; the ratchet only grows).
-MIGRATED = ['src/client/HudV3.luau', 'src/client/DinosInventory.luau']
+MIGRATED = ['src/client/HudV3.luau', 'src/client/DinosInventory.luau', 'src/client/QuestsWindow.luau', 'src/client/QuestsButton.luau']
 
 BANNED = [
     (r'Color3\.(fromRGB|fromHex|new|fromHSV)\s*\(', 'a colour literal'),

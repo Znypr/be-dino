@@ -27,6 +27,10 @@ local Icons = require(Shared:WaitForChild("UIIconAssets"))
 local Slots = require(Shared:WaitForChild("AssetSlots"))
 local Inventory = require(script.Parent:WaitForChild("DinosInventory"))
 local Shop = require(script.Parent:WaitForChild("ShopScreens"))
+-- BD-1532 (CardsV2Enabled): the hub hotbar shows the v2 dino cards (client/DinoCard) in 7 slots: 5 dinos (+ the cards you tapped into it in the
+-- Dinos panel) and 2 egg slots (a tap opens Eggs). Flag off: DinoCard is never loaded and the 5 plain slots stay exactly as they were.
+local cardsV2 = (Config :: any).CardsV2Enabled == true
+local Card: any = if cardsV2 then require(script.Parent:WaitForChild("DinoCard")) else nil
 
 local M = {}
 local player = Players.LocalPlayer
@@ -95,19 +99,43 @@ local function plateLook(frame: Frame)
 end
 
 -- ================================================================ the hub hotbar
+-- BD-1532: a v2 card brings its own border, so the slot's plate and ring step back while a card (or an egg picture) sits in it
+local function platePlay(s: any, bare: boolean)
+    local ring = s.button:FindFirstChildOfClass("UIStroke") :: UIStroke?
+    if ring then ring.Enabled = not bare end
+    s.button.BackgroundTransparency = if bare then 1 else s.plate
+end
 local function drawSlot(i: number)
     local s = ui.slots and ui.slots[i]
     if not (s and lay) then return end
-    local e = picks[i]
+    local egg = s.egg == true
+    local e = if egg then nil else picks[i]
     local r = lay.hud3.hotbar[i]
-    local key = if e then e.key .. "|" .. tostring(e.key == ui.equipped) else ""
+    local key = if egg then "egg" elseif e then e.key .. "|" .. tostring(e.key == ui.equipped) else ""
     key ..= "|" .. tostring(r and r.w) .. "|" .. tostring(lay.text.slotName)
     if s.key == key then return end
     s.key = key
     for _, child in s.holder:GetChildren() do child:Destroy() end
+    if egg then -- an egg slot (v2 only): the egg picture, a tap opens Eggs
+        K.ring(s.button, "empty")
+        platePlay(s, false)
+        local pic = K.Icon(s.holder, "Egg", Icons.egg_green, s.holder.ZIndex + 1)
+        if pic then pic.Position, pic.Size = UDim2.fromScale(0.12, 0.08), UDim2.fromScale(0.76, 0.76) end
+        s.name.Text = "Eggs"
+        K.size(s.name, lay.text.slotName)
+        return
+    end
     if e == nil then
         K.ring(s.button, "empty")
+        if cardsV2 then platePlay(s, false) end
         s.name.Text = ""
+        return
+    end
+    if cardsV2 then
+        platePlay(s, true)
+        local card = Card.build(s.holder, e, {name = "Card", small = true, selected = e.key == ui.equipped, nameSize = lay.text.slotName}) :: any
+        card.Size = UDim2.fromScale(1, 1)
+        s.name.Text = "" -- the card carries its own name
         return
     end
     K.ring(s.button, if e.key == ui.equipped then "equipped" else "rarity", e.rank)
@@ -116,13 +144,26 @@ local function drawSlot(i: number)
     s.name.Text = Rules.shortName(e.name, 7)
     K.size(s.name, lay.text.slotName)
 end
+-- BD-1532: every modifier word on the hotbar's cards one size (the smallest any needs)
+local function evenWords()
+    if not (cardsV2 and ui.slots) then return end
+    local roots = {}
+    for _, s in ui.slots do table.insert(roots, s.holder) end
+    Card.equalize(roots)
+end
 local function refreshHotbar()
     ui.equipped = Inventory.equippedKey()
-    picks = Rules.hotbarPicks(Inventory.entries(), ui.equipped)
-    for i = 1, #Rules.Keys do drawSlot(i) end
+    picks = Rules.hotbarPicks(Inventory.entries(), ui.equipped, if cardsV2 then Inventory.pins() else nil)
+    for i = 1, #ui.slots do drawSlot(i) end
+    evenWords()
 end
 local function rideSlot(i: number)
     if inRun then return end -- BD-1486: the hotbar stays in sight and usable while the Dinos panel is open (Ride a Dino 01)
+    if i > #Rules.Keys then -- an egg slot (v2): the Eggs screen, like the Dinos panel's Eggs tab
+        if require(script.Parent:WaitForChild("HubTravelClient")).press("eggs", true) then return end
+        require(script.Parent:WaitForChild("ShopScreens")).openScreen("eggs")
+        return
+    end
     local e = picks[i]
     if e and e.key ~= ui.equipped then Inventory.ride(e) end
 end
@@ -148,17 +189,19 @@ local function build(root: GuiObject)
     paw.Activated:Connect(function() Inventory.toggle() end)
     -- the hub hotbar
     ui.slots = {}
-    for i, key in Rules.Keys do
+    local slotKeys = table.clone(Rules.Keys)
+    if cardsV2 then for _ = 1, Rules.EggSlots do table.insert(slotKeys, "") end end -- the egg slots have no number key
+    for i, key in slotKeys do
         local b = K.HotbarSlot(root, "HubSlot" .. i)
         local holder = Instance.new("Frame")
-        holder.Name, holder.BackgroundTransparency, holder.ClipsDescendants, holder.ZIndex = "Portrait", 1, true, b.ZIndex + 1
-        holder.Position, holder.Size = UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -4)
+        holder.Name, holder.BackgroundTransparency, holder.ClipsDescendants, holder.ZIndex = "Portrait", 1, not cardsV2, b.ZIndex + 1
+        holder.Position, holder.Size = if cardsV2 then UDim2.new() else UDim2.fromOffset(2, 2), if cardsV2 then UDim2.fromScale(1, 1) else UDim2.new(1, -4, 1, -4)
         holder.Parent = b
         local name = K.Text(b, "Name", "", 16, "body", b.ZIndex + 3)
         name.AnchorPoint, name.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, 1)
-        local hint = K.KeyHint(b, key, 14)
+        local hint = if key ~= "" then K.KeyHint(b, key, 14) else nil
         b.Activated:Connect(function() rideSlot(i) end)
-        table.insert(ui.slots, {button = b, holder = holder, name = name, hint = hint, key = ""})
+        table.insert(ui.slots, {button = b, holder = holder, name = name, hint = hint, key = "", egg = key == "", plate = b.BackgroundTransparency})
     end
     -- BD-1486 (OWNER 2026-12-13 "remove the q, not needed here"): no key hint on PAW (nor EGG); the Q key still opens the Dinos panel
     -- the biome / weather timers (no plate)
@@ -218,6 +261,7 @@ end
 function M.layout(newLay: any, running: boolean)
     inRun = running == true
     lay = newLay
+    lay.eggSlots = if cardsV2 then Rules.EggSlots else 0 -- BD-1532: 7 hotbar slots with the v2 cards
     Rules.layout(lay, {inRun = inRun})
     if not ctx then return lay end
     local h3, t = lay.hud3, lay.text
@@ -232,7 +276,12 @@ function M.layout(newLay: any, running: boolean)
             K.faceAt(b, badge.x - tap.x, badge.y - tap.y, badge.w)
             if w then K.size(w, math.floor(badge.w * 1.3)) end
         else
-            K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+            local face = if i == 1 then h3.plusFaceSize else h3.plusFaceCrystals
+            if face then -- BD-1520: the drawn square at the left of its tap area, next to the plate (HudV3Rules)
+                K.faceAt(b, face.x - tap.x, face.y - tap.y, face.w)
+            else
+                K.face(b, h3.plusVisual) -- the drawn square (a phone: the row's height); the tap area is the whole 44 px rect
+            end
             if w then K.size(w, math.max(t.plus, math.floor(h3.plusVisual * 1.2))) end -- Ride a Dino: the "+" fills most of its square (FredokaOne's "+" is ~45 % of the TextSize)
         end
     end
@@ -259,13 +308,17 @@ function M.layout(newLay: any, running: boolean)
         local rect = h3.hotbar[i]
         place(s.button, if inRun then OFF else rect)
         s.name.Size = UDim2.fromOffset(rect.w, math.ceil(t.slotName * 1.15))
-        s.hint.Visible = not touch
-        local hk = s.hint:FindFirstChild("Key") :: TextLabel?
-        if hk then K.size(hk, t.hotKey) end
-        s.hint.Size = UDim2.fromOffset(t.hotKey + 8, t.hotKey + 8)
+        if s.hint then
+            s.hint.Visible = not touch
+            local hk = s.hint:FindFirstChild("Key") :: TextLabel?
+            if hk then K.size(hk, t.hotKey) end
+            s.hint.Size = UDim2.fromOffset(t.hotKey + 8, t.hotKey + 8)
+            if cardsV2 then s.hint.AnchorPoint, s.hint.Position = Vector2.new(1, 0), UDim2.new(1, -3, 0, 3) end -- the card's words own the top left
+        end
         s.key = "" -- redraw at the new size
         drawSlot(i)
     end
+    evenWords()
     if ui.badge then
         local side = math.max(20, math.floor(lay.left[2].h * 0.42))
         ui.badge.Size = UDim2.fromOffset(side, side)
