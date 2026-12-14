@@ -262,9 +262,15 @@ function M.layout(newLay: any, running: boolean)
     inRun = running == true
     lay = newLay
     lay.eggSlots = if cardsV2 then Rules.EggSlots else 0 -- BD-1532: 7 hotbar slots with the v2 cards
-    Rules.layout(lay, {inRun = inRun})
+    Rules.layout(lay, {inRun = inRun, quests = (Config :: any).QuestsV2Enabled == true})
     if not ctx then return lay end
     local h3, t = lay.hud3, lay.text
+    -- QA 2026-12-14: the Quests button (QuestsButton.mount, PhoneHud) sat at 0,0 over Shop; it is the top of the left stack now
+    local quests = ctx.root and ctx.root:FindFirstChild("QuestsButton")
+    if quests and quests:IsA("GuiObject") then
+        quests:SetAttribute("HudRole", "quests")
+        place(quests, h3.quests or OFF)
+    end
     local touch = lay.touch
     place(ui.plusSize, h3.plusSize)
     place(ui.plusCrystals, h3.plusCrystals)

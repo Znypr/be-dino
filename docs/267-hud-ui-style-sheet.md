@@ -141,6 +141,7 @@ One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces
 | `potions` | the running potion timers | CONTEXTUAL: potion (a potion is running) |
 | `home` | end the run and go home | CONTEXTUAL: run |
 | `fusion` | the fusion station's open button | CONTEXTUAL: fusion (near the station) |
+| `quests` | open the Quests window (daily quests, n/5 bar, "!" while one can be claimed) | ALWAYS ON (QuestsV2Enabled; the hub: top of the left stack, Shop's size, right above Shop; QA 2026-12-14) |
 | `testChip` | "Test game: not saved", so a playtester knows progress is not kept | ALWAYS ON (test builds only; top-left on both sizes, right after Shop only on Studio's 297 px phone canvas, where Shop must start at the top) |
 | `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, test builds; right of the test chip, top-left) |
 | `codes` | redeem a code, the group chest | hidden in the hub (Settings: the Codes row; owner 2026-12-14) |

@@ -50,9 +50,37 @@ for _, c in Canvases do
             for _, timers in {0, 3} do
                 local tag = string.format("%dx%d inset %d touch=%s run=%s chomp=%s timers=%d", W, H, inset, tostring(touch), tostring(inRun), tostring(chomp), timers)
                 local p = {W = W, H = H, touch = touch, tiles = 2, chomp = chomp, timers = timers, inset = inset, calm = true, star = true, minTile = 85, runHud = true}
-                local lay = R.layout(L.compute(p), {inRun = inRun})
+                -- (QuestsV2Enabled on in the chomp cases, off in the others: every canvas, with and without potion timers, checks both
+                -- the Quests button and the goals pill it replaces)
+                local lay = R.layout(L.compute(p), {inRun = inRun, quests = chomp})
                 for _, pr in R.problems(lay) do check(false, tag .. ": " .. pr) end
                 local h3 = lay.hud3
+                -- QA 2026-12-14: the Quests button tops the left stack (Shop's size, right above Shop), or on a short phone sits right
+                -- after Shop; never in a run, never on another piece
+                if inRun then
+                    check(h3.quests == nil, tag .. ": no Quests button in a run")
+                elseif not chomp then
+                    check(h3.quests == nil, tag .. ": Quests flag off: no Quests button")
+                else
+                    local q, s = h3.quests, lay.left[1]
+                    check(q ~= nil, tag .. ": the hub has a Quests button")
+                    if q then
+                        local chip = lay.testChip
+                        local above = not h3.questsTop and q.x == s.x and q.w == s.w and q.y + q.h <= s.y and s.y - (q.y + q.h) <= 3 * lay.unit + 12
+                        local afterShop = h3.questsTop == true and h3.chipBeside == true and q.y == s.y and q.x > s.x + s.w and q.x - (s.x + s.w) <= 12
+                        local afterChip = h3.questsTop == true and not h3.chipBeside and q.y == chip.y and q.x > chip.x + chip.w and q.x - (chip.x + chip.w) <= 12
+                        check(above or afterShop or afterChip, tag .. ": Quests tops the left stack (or joins the top-left row when there is no room)")
+                        if not touch then check(not h3.questsTop or H < 400, tag .. ": a desktop of 400+ px has room for Quests on top of the stack") end
+                        check(q.y >= 0 and q.x >= 0 and q.y + q.h <= H and q.x + q.w <= W, tag .. ": Quests is on the canvas")
+                        for _, it in R.pieces(lay) do
+                            local r = it.rect
+                            if it.name ~= "quests" and r.x + r.w > 0 and r.y + r.h > 0 then
+                                local hit = q.x < r.x + r.w and r.x < q.x + q.w and q.y < r.y + r.h and r.y < q.y + q.h
+                                check(not hit, tag .. ": Quests overlaps " .. it.name)
+                            end
+                        end
+                    end
+                end
                 -- a run: the "+" right of its row, the same height line (Ride a Dino's stat stack)
                 if inRun then
                     for _, pair in {{lay.sizeCounter, h3.plusSize}, {lay.crystals, h3.plusCrystals}} do
@@ -121,9 +149,11 @@ for _, c in Canvases do
                     local chip = lay.testChip
                     -- (OWNER 2026-12-13 "keep this hud, also for mobile": the test chip top-left on both sizes; a 297 px phone: right after Shop)
                     -- (BD-1520: right after Shop, the chip is centred on Shop's row, within 1 px)
+                    -- (Quests in the top row right after Shop: the chip follows Quests instead)
+                    local before = if h3.questsTop and h3.chipBeside and h3.quests then h3.quests else shop
                     check((chip.y <= H * 0.05 and chip.x <= W * 0.02)
-                        or (h3.chipBeside and chip.x > shop.x + shop.w and chip.x - (shop.x + shop.w) <= 8
-                            and math.abs((chip.y + chip.h / 2) - (shop.y + shop.h / 2)) <= 1),
+                        or (h3.chipBeside and chip.x > before.x + before.w and chip.x - (before.x + before.w) <= 8
+                            and math.abs((chip.y + chip.h / 2) - (before.y + before.h / 2)) <= 1),
                         tag .. ": the test chip sits top-left")
                     check(chip.y + chip.h <= shop.y or chip.x >= shop.x + shop.w, tag .. ": the test chip clears Shop")
                     -- the timers: right-aligned to the edge (a squeezed phone: to the EGG / PAW column), right above the jump button on a phone
@@ -175,7 +205,8 @@ for _, c in Canvases do
                     check(tr ~= nil and tr.w > 0, tag .. ": a hub has a goals room")
                     local size = if touch then R.PillText.touch else R.PillText.desktop
                     local others = R.pieces(lay)
-                    for _, name in TaskNames do
+                    -- (QuestsV2Enabled: the Quests button is the quests view and the goals pill stays hidden, ObjectivesPanel BD-1534)
+                    for _, name in (if h3.quests then {} else TaskNames) do
                         for _, has in {{chip = true, chevron = true, arrow = true}, {chip = true, chevron = true, star = true}, {chip = true}} do
                             local content = R.pillContent(Obj.textWidth(name, size), has)
                             local pill = R.tasksPill(tr, content)
@@ -372,7 +403,9 @@ MUTANTS = {
     'codes back on the HUD': ('        lay.chips.codes = rect(-2000, -2000, 0, 0)\n', '        lay.chips.codes = rect(W - mr - 68, top0, 68, chipH)\n'),
     'tell us back on the HUD': ('lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0',
                                 'lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = W - mr - 160, top0, 88, chipH'),
-    'test chip mid-screen': ('chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0', 'chip.x, chip.y = W / 2 - chip.w, H / 2'),
+    'test chip mid-screen': ('chip.x, chip.y = if h3.chipBeside then (if q then q.x + q.w + cg else m + bw + cg) else m, top0', 'chip.x, chip.y = W / 2 - chip.w, H / 2'),
+    'quests not on the stack': ('then rect(m, shop.y - qrow, bw, bh) else nil', 'then rect(W / 2, H / 2, bw, bh) else nil'),
+    'quests over shop': ('local qrow = if quests then bh + gap + math.floor((bh - face) / 2) else 0', 'local qrow = 0'),
     'test chip over shop': ('y0 = if phoneHub then top0 + lay.testChip.h + 4 else top0', 'y0 = top0'),
     'panel over the chip row': ('        if under and under.h >= low and under.w >= 330 then return under end', ''),
     'gear floats left of the egg column': ('            h3.gear = rect(W - mr - gearSide, top0, gearSide, gearSide)\n', '            h3.gear = rect(W - mr - gearSide - 80, top0, gearSide, gearSide)\n'),
@@ -469,7 +502,8 @@ SOURCE_GUARDS += [
     ('src/client/PhoneHud.client.luau', 'local HudV3: any = if hud3 then require(script.Parent:WaitForChild("HudV3")) else nil', 'HudV3 is loaded only with the flag'),
     ('src/client/PhoneHud.client.luau', 'runHud = runHud and (inRun or hud3),', 'the stat plates show in the hub only with the flag'),
     ('src/client/PhoneHud.client.luau', 'if HudV3 then HudV3.layout(lay, inRun) end', 'HUD v3 places its pieces from HudV3Rules.layout'),
-    ('src/client/HudV3.luau', 'Rules.layout(lay, {inRun = inRun})', 'HudV3 lays out through the rules'),
+    ('src/client/HudV3.luau', 'Rules.layout(lay, {inRun = inRun, quests = (Config :: any).QuestsV2Enabled == true})', 'HudV3 lays out through the rules'),
+    ('src/client/HudV3.luau', 'place(quests, h3.quests or OFF)', 'HudV3 places the Quests button from the rules (QA 2026-12-14)'),
     ('src/client/HudV3.luau', 'Rules.plusRoute(', 'the + goes through the checked routes'),
     ('src/client/HudV3.luau', 'Shop.openPage(route.tab, route.screen)', 'the + opens the Shop page through ShopScreens'),
     ('src/client/HudV3.luau', 'Rules.musicToggle(', 'the Music switch follows the rules'),
