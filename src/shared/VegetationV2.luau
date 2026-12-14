@@ -129,10 +129,10 @@ VegetationV2.JungleRule = table.freeze({
     cell = 7, minHeight = 1.2, plazaMargin = 13, trunkOff = 3.5, trunkGap = .55, -- candidate lattice; dry land; 25 studs clear round the plaza like the fill; trunks 7 studs more off a trail
     glade = table.freeze({scale = 38, gate = .27}), -- a noise field below the gate stays open (glades), so the layer is never a solid wall
     trees = table.freeze({{"world_tree_canopy_m", .45}, {"world_tree_canopy_l", .3}, {"world_tree_cycad_m", .25}}), treeScale = {1.9, 2.6},
-    treePasses = table.freeze({5, 3, 2, 1}), maxTrees = 400, -- minimum new open cells a tree must cover, per pass (big crowns first)
+    treePasses = table.freeze({5, 3, 2, 1, 1, 1}), maxTrees = 400, -- BD-1549: two more 1-cell passes (another species / size roll per spot) -- minimum new open cells a tree must cover, per pass (big crowns first)
     shrubs = table.freeze({{"world_fern_b", .3}, {"world_fern_a", .2}, {"world_bush_a", .2}, {"world_bush_b", .15}, {"world_horsetail_a", .15}}),
     shrubPasses = table.freeze({3, 2, 1}), maxShrubs = 320,
-    cover = table.freeze({{"world_flowers_a", .8}, {"world_grass_b", .2}}), coverShare = .55, maxCover = 150, -- hibiscus clumps at the tree feet
+    cover = table.freeze({{"world_flowers_a", .8}, {"world_grass_b", .2}}), coverShare = .4, maxCover = 150, -- BD-1549: .55 -> .4 (piece cap) -- hibiscus clumps at the tree feet
 })
 
 function VegetationV2.enabled(config: any): boolean

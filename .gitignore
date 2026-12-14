@@ -82,3 +82,7 @@ build/variant-bake/
 
 # phone texture memory: downloaded dino models/textures, phone-size copies, close-up renders (tools/qa/dino_texture_sizes.py, phone_dino_textures.py)
 build/phone-tex/
+
+# HQ vegetation (Poly Haven CC0 sources, card renders, bakes, FBX) and the V3 food leaf/colour fix work files
+build/veg-hq/
+build/food-v3-fix/

@@ -19,9 +19,10 @@ import estimate_world_budget as est
 
 # sha256 of the placement dump ("D" lines, %.4f) of the grammar WITHOUT BD-463/464 (origin/main 212f704), per profile, and the placement count.
 # If a later change to BiomePlacement alters the old grammar ON PURPOSE, re-run this verifier, check the diff is intended and update these pins.
+# BD-1549 re-pinned on purpose: BiomePlacement.thinCrowns drops the smaller of two trees whose crowns grow through each other (2 / 3 trees here).
 LEGACY = {
-    'default': (2859, 'cfe3e3eecaa76a691e17cdcb460e0d60e3cdeeba4c2b7f33c31f9c6ba4efba61'),
-    'playtest': (3569, 'f49e9cf96ea0798c5b3913a679a28ca14c0e7632d2bcb38195294616e7d4097c'),
+    'default': (2857, '90ec2624bfdd887942b893079685912ca2b3c5fce26eba75fb098dfcb22841f0'),
+    'playtest': (3566, '4049c01df1ed6a8b32005b65712c6eb86a1f617184e5477f763ef41c71c784f7'),
 }
 GEN_LEVELS = {'low': est.GEN_LOW, 'mid': est.GEN_TRIS, 'high': est.GEN_HIGH}
 PLANT_KEYS = ['plant_grass_broad_v3', 'plant_grass_arch_v3', 'plant_grass_low_v3', 'plant_jungle_leaf_v3', 'plant_flowers_daisy_v3',
