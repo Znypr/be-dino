@@ -235,6 +235,11 @@ def norm(s):
 
 def find_file(name):
     n = norm(name)
+    if name.startswith('v3_') and name.count('_') >= 2:  # BD-1530: v3_<set>_<stem> lives in resources/ui/v3/<set>/<stem>.png
+        _, group, stem = name.split('_', 2)
+        for f in sorted((ROOT / 'resources/ui/v3' / group).glob('*.png')):
+            if norm(f.stem) == norm(stem):
+                return f
     for d in FILE_DIRS:
         for f in sorted((ROOT / d).glob('*.png')):
             stem = re.sub(r'(-v\d+)?(-512)?$', '', f.stem)
