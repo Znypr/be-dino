@@ -13,8 +13,8 @@
 --   * the one-time starter gift (docs/266 s6.1 A) is told by the private PenStarterGift;
 --   * every RefreshSeconds a plot whose stored pens are not the best dinos any more asks refreshPens (auto-fill, docs/266 s4).
 -- BD-1437: the pens stand in the homes room behind the hub (CaveHubLayout.Homes, OWNER "Yes, room A"): one 44 x 32 pen per player with the
--- Blender kit fence (BD-1438, Shared/PenKitArt), a grass floor, the kit sign board behind the pen ("<name>'s pen", "+N / min", away line) and
--- the PENS arch at the tunnel. Players without a free pen keep earning (the stored clock) and are credited the same way.
+-- Blender kit fence (BD-1438, Shared/PenKitArt), a grass floor, the owner label over the back fence and the Upgrade Pen sign by the gate
+-- (BD-1548, Ride a Dino shots 13 + 14; they replace the kit sign board) and the PENS arch at the tunnel. Players without a free pen keep earning (the stored clock) and are credited the same way.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config) :: any
@@ -24,8 +24,6 @@ PenService.RefreshSeconds = 20
 PenService.TickSeconds = 1
 PenService.CreditSeconds = 60 -- BD-1442: the pens pay by themselves once a minute (one store write per player per minute)
 PenService.GrassColor = Color3.fromRGB(66, 154, 98) -- pen floor: a true green in the cave light (lead 2026-12-11: 112,158,82 read yellow-lime under the warm grade; picked by eye in Studio)
-PenService.SignScale = 2 -- the pen sign board, x the kit board (lead: name about 2x at the frame-01 distance; gate on #770: must read from the walkway's end)
-PenService.SignTurn = 35 -- degrees the pen sign turns toward the walkway's tunnel end
 PenService.GrassEdgeColor = Color3.fromRGB(48, 112, 74) -- the darker, wider rim under the pen grass, so it reads as a grass patch, not a plate
 PenService.DinoSize = 9 -- studs, longest side of a pen dino when its species has no ScaleLadder height (fallback only)
 PenService.MaxDinoHeight = 14 -- BD-1443: a Jurassic king still fits the 32 deep pen and stays under the sign
@@ -37,6 +35,8 @@ function PenService.start(repository: any)
     local Resources = require(ReplicatedStorage.Shared.ResourceModels)
     local LowPoly = require(ReplicatedStorage.Shared.LowPolyDinos)
     local PrivateState = require(script.Parent.PrivateState)
+    local AssetSlots = require(ReplicatedStorage.Shared.AssetSlots)
+    local UIIconAssets = require(ReplicatedStorage.Shared.UIIconAssets)
 
     local folder = Instance.new("Folder")
     folder.Name = "BeDinoPens"
@@ -165,23 +165,60 @@ function PenService.start(repository: any)
     end
 
     type Pen = {cf: CFrame, holder: Folder, id: string?}
-    type Plot = {index: number, model: Model, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, signAway: {TextLabel}, owner: Player?, base: CFrame, buy: ProximityPrompt}
+    -- BD-1548 (OWNER 2026-12-14, Ride a Dino shots 13 + 14 and his own shots): two pieces like the reference instead of the big wooden board:
+    -- the owner label high over the back fence (headshot circle, name, green crystal rate, house icon) and the near-black "Upgrade Pen" sign
+    -- by the gate (level = dinos the pen holds; lime / red / gold price bar with a crystal; a bobbing red "!" for the owner while they can buy).
+    -- Plain parts and frames until the owner's sign art; the icons are the game's own uploads.
+    type Label = {name: TextLabel, rate: TextLabel, rateRow: Frame, head: ImageLabel}
+    type Sign = {level: TextLabel, price: TextLabel, stroke: UIStroke, bar: Frame, icon: ImageLabel}
+    type Plot = {index: number, model: Model, pens: {Pen}, label: Label, sign: Sign, owner: Player?, base: CFrame, buy: ProximityPrompt}
     local plots: {Plot} = {}
     local byPlayer: {[Player]: Plot} = {}
-    local AwayText = "Earns while you're away (up to 4 h)"
-    -- docs/266 s6.1 B (LEAD 2026-12-11): no red "Your pen is full!" (a scolding first message, and nothing to buy yet). `more` (slice 3) is a
-    -- friendly green line in the big slot (BD-1443 layout) under a smaller rate line; nil = the rate big and the away line small.
-    local function setAway(plot: Plot, more: string?)
-        local big = more ~= nil
-        for _, t in plot.signRate do
-            t.Size, t.Position = UDim2.fromScale(0.9, if big then 0.24 else 0.33), UDim2.fromScale(0.05, if big then 0.5 else 0.55)
-        end
-        for _, t in plot.signAway do
-            t.Text, t.TextColor3 = if more then more else AwayText, if big then SignText.rate else SignText.away
-            t.Size, t.Position = UDim2.fromScale(0.9, if big then 0.2 else 0.09), UDim2.fromScale(0.05, if big then 0.76 else 0.89)
-            local stroke = t:FindFirstChildOfClass("UIStroke")
-            if stroke then stroke.Thickness = if big then 2 else 1 end
-        end
+    local Look = {board = Color3.fromRGB(22, 22, 26), rim = Color3.fromRGB(58, 58, 66), level = Color3.fromRGB(80, 235, 40),
+        bar = {buy = Color3.fromRGB(62, 230, 30), locked = Color3.fromRGB(220, 38, 38), max = Color3.fromRGB(240, 185, 35)},
+        ink = {buy = Color3.fromRGB(20, 80, 10), locked = Color3.fromRGB(90, 10, 10), max = Color3.fromRGB(110, 70, 5)},
+        rate = Color3.fromRGB(60, 210, 60), red = Color3.fromRGB(235, 30, 30), redInk = Color3.fromRGB(30, 12, 12)}
+    local CrystalIcon = AssetSlots.image("v3_hd2_crystal") or ""
+    local HouseIcon = UIIconAssets.home or ""
+    local Bold = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+    local function plainText(parent: Instance, text: string, color: Color3, ink: Color3, stroke: number, font: Font?): TextLabel
+        local t = Instance.new("TextLabel")
+        t.BackgroundTransparency, t.TextScaled, t.Text, t.TextColor3 = 1, true, text, color
+        if font then t.FontFace = font else t.Font = Enum.Font.FredokaOne end
+        local s = Instance.new("UIStroke")
+        s.Thickness, s.Color = stroke, ink
+        s.Parent = t
+        t.Parent = parent
+        return t
+    end
+    local function iconRow(parent: Instance, image: string, order: number): ImageLabel
+        local i = Instance.new("ImageLabel")
+        i.BackgroundTransparency, i.Size, i.SizeConstraint = 1, UDim2.fromScale(1, 1), Enum.SizeConstraint.RelativeYY
+        i.Image, i.ScaleType, i.LayoutOrder = image, Enum.ScaleType.Fit, order
+        i.Parent = parent
+        return i
+    end
+    local function row(parent: Instance, size: UDim2, pos: UDim2): Frame
+        local f = Instance.new("Frame")
+        f.BackgroundTransparency, f.Size, f.Position = 1, size, pos
+        local l = Instance.new("UIListLayout")
+        l.FillDirection, l.HorizontalAlignment, l.VerticalAlignment = Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
+        l.SortOrder, l.Padding = Enum.SortOrder.LayoutOrder, UDim.new(0.02, 0)
+        l.Parent = f
+        f.Parent = parent
+        return f
+    end
+    -- "buy" | "locked" | "max" (nil = a free pen: the start price, no "!"). Text widths follow the text so the crystal sits right before it.
+    local function setSign(plot: Plot, state: string?, spots: number, price: number?)
+        local s = plot.sign
+        local look = state or "locked"
+        s.level.Text = R.levelText(spots)
+        s.price.Text = if look == "max" then "MAX" else R.shortNumber(price or 0)
+        s.price.Size = UDim2.fromScale(0.07 * #s.price.Text + 0.02, 1)
+        s.bar.BackgroundColor3 = Look.bar[look] or Look.bar.locked
+        s.stroke.Color = Look.ink[look] or Look.ink.locked
+        s.icon.Visible = look ~= "max"
+        plot.model:SetAttribute("CanBuy", state == "buy") -- client/PenLabels shows the bobbing "!" to the owner
     end
     local function gifted(player: Player, gift: any) -- docs/266 s6.1 A: tell the one-time starter gift (the client shows it at the pens)
         if type(gift) == "number" and gift > 0 then PrivateState.set(player, "PenStarterGift", gift) end
@@ -232,29 +269,79 @@ function PenService.start(repository: any)
                 end
             end
         end
-        -- the sign behind the pen, facing the walkway across it: two poles and the kit board, 1.6x the kit size (lead: text readable at the
-        -- reference frame-01 distance), the text on both faces
-        local boardSize = (kit.board and kit.board.Size or Vector3.new(12, 4.5, 0.4)) * Vector3.new(PenService.SignScale, PenService.SignScale, 1)
-        -- gate on #770: turned SignTurn toward +X (the tunnel end of the walkway) so the text reads from the walkway's end, not edge-on
-        local turn = math.rad(PenService.SignTurn) * (if base.LookVector.Z < 0 then -1 else 1)
-        local signCf = base * CFrame.new(0, 0, P.signZ) * CFrame.Angles(0, turn, 0)
-        for _, sx in {-1, 1} do
-            local poleX = sx * (boardSize.X / 2 - 0.9)
-            kitPart("signPost", signCf * CFrame.new(poleX, P.signPostHeight / 2, 0), Vector3.new(1.02, P.signPostHeight, 1.02), true, model)
+        -- BD-1548: the owner label high over the back fence (Ride a Dino shot 13 + the owner's shot): a round headshot, the name in white bold,
+        -- the rate in green after a crystal, a house icon under it. Compact (studs-sized), readable but not dominant.
+        local labelAt = anchorPart(model, "PenOwnerLabel", base * CFrame.new(0, P.labelY, P.signZ), Vector3.one)
+        local bb = Instance.new("BillboardGui")
+        bb.Size, bb.MaxDistance, bb.LightInfluence = UDim2.fromScale(P.labelSize[1], P.labelSize[2]), 300, 0
+        local head = Instance.new("ImageLabel")
+        head.BackgroundColor3, head.Size, head.SizeConstraint = Color3.fromRGB(10, 10, 14), UDim2.fromScale(0.34, 0.34), Enum.SizeConstraint.RelativeYY
+        head.AnchorPoint, head.Position, head.ScaleType, head.Visible = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), Enum.ScaleType.Crop, false
+        Instance.new("UICorner", head).CornerRadius = UDim.new(0.5, 0)
+        head.Parent = bb
+        local name = plainText(bb, "Free pen", Color3.new(1, 1, 1), Color3.fromRGB(20, 20, 24), 1.5, Bold)
+        name.Size, name.Position = UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0.36)
+        local rateRow = row(bb, UDim2.fromScale(1, 0.18), UDim2.fromScale(0, 0.58))
+        rateRow.Visible = false
+        iconRow(rateRow, CrystalIcon, 1)
+        local rate = plainText(rateRow, "", Look.rate, Color3.fromRGB(15, 40, 15), 1.5, Bold)
+        rate.LayoutOrder, rate.TextXAlignment = 2, Enum.TextXAlignment.Left
+        local house = Instance.new("ImageLabel")
+        house.BackgroundTransparency, house.Size, house.SizeConstraint = 1, UDim2.fromScale(0.2, 0.2), Enum.SizeConstraint.RelativeYY
+        house.AnchorPoint, house.Position, house.Image, house.ScaleType = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.79), HouseIcon, Enum.ScaleType.Fit
+        house.Parent = bb
+        bb.Parent = labelAt
+        -- BD-1548: the "Upgrade Pen" sign by the gate, facing the walkway (Ride a Dino shot 14): a near-black 4:3 board on one dark post
+        local gs = P.upgradeSign
+        local signCf = base * CFrame.new(gs.x, gs.y, -P.halfZ - gs.out)
+        local board = Instance.new("Part")
+        board.Name, board.Size, board.CFrame, board.Color, board.Material = "UpgradePenSign", Vector3.new(gs.w, gs.h, 0.4), signCf, Look.board, Enum.Material.SmoothPlastic
+        board.Anchored, board.CanCollide, board.CanTouch, board.CanQuery = true, true, false, false
+        board.Parent = model
+        local post = Instance.new("Part")
+        post.Name, post.Size, post.Color, post.Material = "UpgradePenPost", Vector3.new(0.7, gs.y - gs.h / 2 + 0.2, 0.5), Look.board, Enum.Material.SmoothPlastic
+        post.CFrame = base * CFrame.new(gs.x, post.Size.Y / 2, -P.halfZ - gs.out + 0.15)
+        post.Anchored, post.CanCollide, post.CanTouch, post.CanQuery = true, true, false, false
+        post.Parent = model
+        local gui = Instance.new("SurfaceGui")
+        gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 20, 0 -- 20 px/stud: TextScaled stops at 100 px
+        gui.Parent = board
+        local rimFrame = Instance.new("Frame")
+        rimFrame.BackgroundTransparency, rimFrame.Size = 1, UDim2.fromScale(1, 1)
+        local rimStroke = Instance.new("UIStroke")
+        rimStroke.Thickness, rimStroke.Color, rimStroke.ApplyStrokeMode = 3, Look.rim, Enum.ApplyStrokeMode.Border
+        rimStroke.Parent = rimFrame
+        rimFrame.Parent = gui
+        local title = plainText(gui, "Upgrade Pen", Color3.new(1, 1, 1), Look.board, 0)
+        title.Size, title.Position = UDim2.fromScale(0.88, 0.24), UDim2.fromScale(0.06, 0.1)
+        local level = plainText(gui, R.levelText(R.StartPens), Look.level, Look.board, 0)
+        level.Size, level.Position = UDim2.fromScale(0.88, 0.15), UDim2.fromScale(0.06, 0.37)
+        local bar = Instance.new("Frame")
+        bar.BackgroundColor3, bar.BorderSizePixel, bar.Size, bar.Position = Look.bar.locked, 0, UDim2.fromScale(0.88, 0.3), UDim2.fromScale(0.06, 0.57)
+        Instance.new("UICorner", bar).CornerRadius = UDim.new(0.06, 0)
+        bar.Parent = gui
+        local priceRow = row(bar, UDim2.fromScale(0.9, 0.66), UDim2.fromScale(0.05, 0.17))
+        local icon = iconRow(priceRow, CrystalIcon, 1) -- a crystal where the reference has "$" (owner 2026-12-14)
+        local price = plainText(priceRow, "", Color3.new(1, 1, 1), Look.ink.locked, 2)
+        price.LayoutOrder = 2
+        local sign: Sign = {level = level, price = price, stroke = price:FindFirstChildOfClass("UIStroke") :: UIStroke, bar = bar, icon = icon}
+        -- the "you can buy" cue: a big red "!" with a dark outline over the sign, drawn from two shapes (scaled text stops at 100 px). Off here;
+        -- client/PenLabels shows and bobs it for the owner only.
+        local cue = Instance.new("BillboardGui")
+        cue.Name, cue.Enabled, cue.LightInfluence, cue.MaxDistance = "PenCanBuy", false, 0, 120
+        cue.Size, cue.StudsOffsetWorldSpace = UDim2.fromScale(1.1, 2.6), Vector3.new(0, gs.h / 2 + 1.8, 0)
+        for _, part in {{0.04, 0.64}, {0.74, 0}} do -- the bar, then the round dot
+            local f = Instance.new("Frame")
+            f.BackgroundColor3, f.BorderSizePixel, f.AnchorPoint, f.Position = Look.red, 0, Vector2.new(0.5, 0), UDim2.fromScale(0.5, part[1])
+            f.Size = if part[2] > 0 then UDim2.fromScale(0.62, part[2]) else UDim2.fromScale(0.62, 0.62)
+            if part[2] == 0 then f.SizeConstraint = Enum.SizeConstraint.RelativeXX end
+            Instance.new("UICorner", f).CornerRadius = UDim.new(0.5, 0)
+            local fs = Instance.new("UIStroke")
+            fs.Thickness, fs.Color, fs.ApplyStrokeMode = 4, Look.redInk, Enum.ApplyStrokeMode.Border
+            fs.Parent = f
+            f.Parent = cue
         end
-        local board = kitPart("board", signCf * CFrame.new(0, P.signPostHeight - boardSize.Y / 2 + 0.4, -0.25), boardSize, false, model) -- the board top sits on the pole tops
-        local signName, signRate, signAway = {}, {}, {}
-        if board then
-            for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do
-                local gui = Instance.new("SurfaceGui")
-                -- gate on #770: text fills the board and ignores the cave light (LightInfluence 0) so it reads from the walkway's end
-                gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 11, 0 -- low on purpose: TextScaled caps at 100 px, so 11 px/stud lets the name fill the board
-                gui.Parent = board
-                table.insert(signName, signLabel(gui, "Free pen", 0.04, 0.5, SignText.name, 3))
-                table.insert(signRate, signLabel(gui, "", 0.55, 0.33, SignText.rate, 2))
-                table.insert(signAway, signLabel(gui, AwayText, 0.89, 0.09, SignText.away, 1))
-            end
-        end
+        cue.Parent = board
         local pens: {Pen} = {}
         for i, o in R.PenOffsets do
             local px, pz = (base * CFrame.new(o[1], 0, o[2])).Position.X, (base * CFrame.new(o[1], 0, o[2])).Position.Z
@@ -277,7 +364,10 @@ function PenService.start(repository: any)
         buy.MaxActivationDistance, buy.RequiresLineOfSight, buy.Enabled, buy.Style = 12, false, false, Enum.ProximityPromptStyle.Default
         buy.Parent = mark
         model.Parent = folder
-        return {index = index, model = model, pens = pens, signName = signName, signRate = signRate, signAway = signAway, owner = nil, base = base, buy = buy}
+        local plot: Plot = {index = index, model = model, pens = pens, label = {name = name, rate = rate, rateRow = rateRow, head = head}, sign = sign,
+            owner = nil, base = base, buy = buy}
+        setSign(plot, nil, R.StartPens, R.nextSpotPrice(R.StartPens))
+        return plot
     end
 
     -- BD-1437: the PENS arch at the hub end of the homes tunnel (kit arch + a kit board reading PENS), facing the hub. One sign, no floating label.
@@ -346,9 +436,9 @@ function PenService.start(repository: any)
     local function showPlot(plot: Plot)
         local player = plot.owner
         if not player then
-            for _, t in plot.signName do t.Text = "Free pen" end -- gate on #770: an empty pen still reads as a pen, never a blank board
-            for _, t in plot.signRate do t.Text = "" end
-            setAway(plot, nil)
+            plot.label.name.Text = "Free pen" -- gate on #770: an empty pen still reads as a pen, never a blank label
+            plot.label.rateRow.Visible, plot.label.head.Visible = false, false
+            setSign(plot, nil, R.StartPens, R.nextSpotPrice(R.StartPens))
             plot.buy.Enabled = false
             for _, pen in plot.pens do
                 for _, child in pen.holder:GetChildren() do if child.Name == "PenDino" then child:Destroy() end end
@@ -359,10 +449,16 @@ function PenService.start(repository: any)
         local view = repository.penView(player)
         if not view then return end
         if Config.PenPanelEnabled == true then PrivateState.set(player, "PenSpots", view.spots) end -- BD-1535: how many pens the panel shows ("n/4 Active"); display only
-        for _, t in plot.signName do t.Text = player.DisplayName .. "'s pen" end
-        for _, t in plot.signRate do t.Text = R.rateText(view.rate) end
-        -- slice 3 (docs/266 s6.1 B): the green "More room" line and the prompt only while the next spot is affordable; never red
-        setAway(plot, if view.canBuy then R.moreRoomText(view.nextPrice) else nil)
+        plot.label.name.Text = player.DisplayName
+        plot.label.rate.Text = R.rateShortText(view.rate)
+        plot.label.rate.Size = UDim2.fromScale(0.07 * #plot.label.rate.Text, 1)
+        plot.label.rateRow.Visible = true
+        if not plot.label.head.Visible then
+            plot.label.head.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(math.max(player.UserId, 1)) .. "&w=150&h=150"
+            plot.label.head.Visible = true
+        end
+        -- slice 3 + BD-1548: the Upgrade Pen sign always shows its state (lime + "!" / red / gold MAX); the prompt only while affordable
+        setSign(plot, view.signState or (if view.canBuy then "buy" elseif view.nextPrice then "locked" else "max"), view.spots, view.nextPrice)
         plot.buy.Enabled = view.canBuy == true
         plot.buy.ObjectText = if view.nextPrice then R.spotPriceText(view.nextPrice) else ""
         for i, pen in plot.pens do

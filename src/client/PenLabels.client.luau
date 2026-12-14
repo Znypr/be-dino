@@ -54,9 +54,27 @@ local function heightOf(model: Model): number
     return (tonumber(model:GetAttribute("Height")) or 6) + 2.5 -- the root is at the feet: just over the head
 end
 
+-- BD-1548 (OWNER 2026-12-14 via PO, Ride a Dino shot 14): the red "!" over your own pen sign while you can buy more room. The server builds it
+-- switched off and sets the plot's "CanBuy"; only the owner's copy shows, bobbing (a local tween, nothing replicated).
+local TweenService = game:GetService("TweenService")
+local bobbing: {[BillboardGui]: boolean} = {}
+local function canBuyCue(plot: Instance)
+    local cue = plot:FindFirstChild("PenCanBuy", true)
+    if not cue or not cue:IsA("BillboardGui") then return end
+    local mine = plot:GetAttribute("OwnerUserId") == player.UserId
+    cue.Enabled = mine and plot:GetAttribute("CanBuy") == true
+    if cue.Enabled and not bobbing[cue] then
+        bobbing[cue] = true
+        local up = cue.StudsOffsetWorldSpace + Vector3.new(0, 0.6, 0)
+        TweenService:Create(cue, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {StudsOffsetWorldSpace = up}):Play()
+    end
+end
+
 task.spawn(function()
     while true do
         task.wait(L.every)
+        local pens = workspace:FindFirstChild("BeDinoPens")
+        if pens then for _, plot in pens:GetChildren() do canBuyCue(plot) end end
         local folder = workspace:FindFirstChild("BeDinoPens")
         local camera = workspace.CurrentCamera
         if not folder or not camera then continue end

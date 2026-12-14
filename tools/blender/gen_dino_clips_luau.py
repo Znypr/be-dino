@@ -82,8 +82,11 @@ def render(ns):
 local Clips = {}
 Clips.NeckShare = %s
 -- roles whose roll follows the part's side (a positive roll opens a wing on both sides)
-Clips.SideRoll = {wing = true, flipper = true, arm = true}
-Clips.Data = {''' % f(ns["NECK_SHARE"])]
+Clips.SideRoll = {wing = true, flipper = true, flipperBack = true, arm = true}
+-- species that swim with the authored swimIdle / swimStroke loops instead of the Water sine rows (LowPolyGait.sampleSwim); flipperBack = a
+-- flipper that is not a front one (LPLead false)
+Clips.SwimSpecies = {%s}
+Clips.Data = {''' % (f(ns["NECK_SHARE"]), ", ".join("%s = true" % s for s in ns.get("SWIM_SPECIES", [])))]
     for name, clip in ns["CLIPS"].items():
         lines.append("\t%s = {length = %s, tracks = {" % (name, f(clip["length"])))
         for role in ns["ROLES"]:

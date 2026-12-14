@@ -53,7 +53,7 @@ for name, clip in Clips.Data do
     end
 end
 table.sort(names)
-assert(table.concat(names, ",") == "eat,happy,jump,land,look", "clips: " .. table.concat(names, ","))
+assert(table.concat(names, ",") == "angry,bite,eat,happy,jump,land,look,lunge,scared,tamed", "clips: " .. table.concat(names, ","))
 -- side mirror and neck share
 local a, b = Clips.new(), Clips.new()
 Clips.sample("happy", "wing", -1, 0.2, a) Clips.sample("happy", "wing", 1, 0.2, b)
@@ -83,7 +83,8 @@ local loops = {}
 for name, cyc in Clips.Gait do
     table.insert(loops, name)
     local L = cyc.length
-    for _, role in {"root", "head", "neck", "tail", "arm", "leg", "body", "wing", "flipper"} do
+    local swimLoop = string.sub(name, 1, 4) == "swim"
+    for _, role in {"root", "head", "neck", "tail", "arm", "leg", "body", "wing", "flipper", "flipperBack"} do
         for _, side in {-1, 1} do
             -- seamless: value and slope match across the loop seam, and one loop later is the same pose
             Clips.sampleCycle(name, role, side, 0, o) Clips.sampleCycle(name, role, side, L, o2)
@@ -100,16 +101,39 @@ for name, cyc in Clips.Gait do
                 for _, v in {o.pitch, o.yaw, o.roll} do assert(v == v and math.abs(v) <= maxRad, name .. "." .. role .. " angle over the limit") end
                 assert(o.bob >= -1e-9 and o.bob <= MAX_BOB + 1e-6, name .. " bob out of range")
                 assert(o.fwd >= -1e-9 and o.fwd <= MAX_FWD + 1e-6, name .. " fwd out of range")
-                if role == "body" or role == "wing" or role == "flipper" then
-                    assert(o.pitch == 0 and o.yaw == 0 and o.roll == 0, name .. ": " .. role .. " has no loop (body never turns; wings / flippers keep the sine poses)")
+                if role == "body" or role == "wing" or (not swimLoop and (role == "flipper" or role == "flipperBack")) then
+                    assert(o.pitch == 0 and o.yaw == 0 and o.roll == 0, name .. ": " .. role .. " has no loop (body never turns; wings, and flippers outside the swim loops, keep the sine poses)")
                 end
             end
         end
     end
 end
 table.sort(loops)
-assert(table.concat(loops, ",") == "idle,run,walk", "loops: " .. table.concat(loops, ","))
-assert(Clips.Gait.idle.clock == "time" and Clips.Gait.walk.clock == "stride" and Clips.Gait.run.clock == "stride", "clocks")
+assert(table.concat(loops, ",") == "idle,run,sneak,swimIdle,swimStroke,walk", "loops: " .. table.concat(loops, ","))
+-- sea-turtle swim (owner 2026-12-14, Archelon): the front flippers beat up AND down on both sides alike (SideRoll), big in the stroke,
+-- small in the hover; a back flipper plays its own smaller track; only SwimSpecies swim; Reduce Motion = rest
+assert(Clips.SwimSpecies.archelon == true and Gait.swims("archelon") and not Gait.swims("mosasaurus") and not Gait.swims(nil), "swim species")
+do
+    local so = {pitch = 0, roll = 0, yaw = 0, dy = 0, dz = 0, fwd = 0}
+    local up, down, hover, back = 0, 0, 0, 0
+    for i = 0, 160 do
+        local t = 1.6 * i / 160
+        local l = Gait.sampleSwim("flipper", -1, true, t, 1, 1, so).roll
+        local r = Gait.sampleSwim("flipper", 1, true, t, 1, 1, so).roll
+        assert(math.abs(l + r) < 1e-9, "left and right front flippers beat together (mirrored roll)")
+        up, down = math.max(up, r), math.min(down, r)
+        back = math.max(back, math.abs(Gait.sampleSwim("flipper", 1, false, t, 1, 1, so).roll))
+        hover = math.max(hover, math.abs(Gait.sampleSwim("flipper", 1, true, t * 4, 0, 1, so).roll))
+    end
+    assert(up > math.rad(25) and down < -math.rad(25), "the stroke beats the front flippers up and down: " .. up .. " / " .. down)
+    assert(hover < math.rad(10) and hover > math.rad(3), "the hover sculls gently: " .. hover)
+    assert(back < math.rad(8) and back > 0, "a back flipper paddles small: " .. back)
+    Gait.sampleSwim("flipper", 1, true, 0.4, 1, 0, so)
+    assert(so.pitch == 0 and so.roll == 0 and so.yaw == 0 and Gait.swimBob(0.4, 1, 0) == 0, "Reduce Motion: swim at rest")
+    assert(Gait.sampleSwim("tail", 1, false, 0.4, 1, 1, so).roll == 0, "roles outside the swim keep their own pose")
+    for i = 0, 100 do local b = Gait.swimBob(i / 30, i / 100, 1) assert(b >= 0 and b <= Gait.MaxBob, "swim bob in range") end
+end
+assert(Clips.Gait.idle.clock == "time" and Clips.Gait.walk.clock == "stride" and Clips.Gait.run.clock == "stride" and Clips.Gait.sneak.clock == "stride", "clocks")
 Clips.sampleCycle("walk", "leg", 1, 0 / 0, o)
 assert(o.pitch == 0, "NaN loop time = rest")
 Clips.sampleCycle("nope", "leg", 1, 0.2, o)

@@ -73,6 +73,47 @@ function Gait.sample(role: string, side: number, lead: boolean, t: number, phase
     return out
 end
 
+-- ---------------------------------------------------------------------------------------------------------------- swim (sea turtles)
+-- Owner 2026-12-14 (Archelon, "turtle stroke"): a species in LowPolyClips.SwimSpecies swims with the authored swimIdle / swimStroke loops
+-- instead of the Water sine rows. Both run on the clock (a turtle beats at its own tempo, not with the ground speed); the eased speed blends
+-- hover -> stroke over SwimFrom. A front flipper (lead) plays the "flipper" track, a back one "flipperBack"; head and neck as in the loops.
+Gait.SwimFrom = 0.25
+Gait.SwimRoles = {head = true, neck = true, flipper = true}
+
+function Gait.swims(species: any): boolean
+    return type(species) == "string" and Clips.SwimSpecies[species] == true
+end
+
+function Gait.sampleSwim(role: string, side: number, lead: boolean, t: number, speed01: number, amp: number, out: Out): Out
+    out.pitch, out.roll, out.yaw, out.dy, out.dz, out.fwd = 0, 0, 0, 0, 0, 0
+    local a = math.clamp(finite(amp), 0, 1)
+    if a == 0 or not Gait.SwimRoles[role] then return out end
+    local track = if role == "flipper" and not lead then "flipperBack" else role
+    local g = smooth(math.clamp(finite(speed01), 0, 1) / Gait.SwimFrom)
+    local pitch, roll, yaw = 0, 0, 0
+    for _, item in {{"swimIdle", 1 - g}, {"swimStroke", g}} do
+        local k = item[2] :: number
+        if k > 1e-4 then
+            Clips.sampleCycle(item[1] :: string, track, side, finite(t), tmp)
+            pitch += tmp.pitch * k
+            roll += tmp.roll * k
+            yaw += tmp.yaw * k
+        end
+    end
+    out.pitch = math.clamp(finite(pitch) * a, -Gait.MaxAngle, Gait.MaxAngle)
+    out.roll = math.clamp(finite(roll) * a, -Gait.MaxAngle, Gait.MaxAngle)
+    out.yaw = math.clamp(finite(yaw) * a, -Gait.MaxAngle, Gait.MaxAngle)
+    return out
+end
+
+function Gait.swimBob(t: number, speed01: number, amp: number): number
+    local a = math.clamp(finite(amp), 0, 1)
+    if a == 0 then return 0 end
+    local g = smooth(math.clamp(finite(speed01), 0, 1) / Gait.SwimFrom)
+    local b = Clips.sampleCycle("swimIdle", "root", 1, finite(t), tmp).bob * (1 - g) + Clips.sampleCycle("swimStroke", "root", 1, finite(t), tmp).bob * g
+    return math.clamp(finite(b) * a, 0, Gait.MaxBob)
+end
+
 -- whole-dino lift (fraction of the height, never below 0, at most MaxBob) of the blended loops
 function Gait.bob(t: number, phase: number, speed01: number, amp: number): number
     local a = math.clamp(finite(amp), 0, 1)

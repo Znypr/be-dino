@@ -86,3 +86,8 @@ build/phone-tex/
 # HQ vegetation (Poly Haven CC0 sources, card renders, bakes, FBX) and the V3 food leaf/colour fix work files
 build/veg-hq/
 build/food-v3-fix/
+# dino models redo: meshes/textures dumped from Studio generations (tools/blender/mesh_receiver.py), rebuilt blends, gate captures
+build/dino-dump/
+build/dino-redo/
+build/dino-models-v2/
+build/cube3d/
