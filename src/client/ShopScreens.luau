@@ -133,6 +133,21 @@ function Shop.render(name: string)
         local randomBlocked=PaidRandomGate.blocked(Config.DeveloperProducts,Config.PaidRandomItemsEnabled,require(script.Parent.PrivateState).get("PaidRandomEligible"))
         local ShopTiles=require(script.Parent.ShopTiles) -- BD-047: tab icons; each shows only when its image id exists
         local shopTabs=require(Shared.FtueP1).shopTabs(num("AccountLevel"))
+        -- BD-1531 (Config.ShopV2Enabled, owner 2026-12-14): the shop v2 window (featured egg, bundles, crystal and growth packs) is the landing and the Crystals page;
+        -- Robux items only say "Soon!" (nothing is bought or prompted there). Flag off = this block does nothing; it returns false when the kit window cannot open.
+        if Config.ShopV2Enabled==true and (ShopTiles.landing or cosmeticTab=="crystals") then
+            local eggPrice=ProgressionConfig.RandomEggPrice
+            if require(script.Parent.ShopV2Window).build(body,{eggPrice=eggPrice,eggBlocked=randomBlocked,scrollTo=if ShopTiles.landing then nil else "crystals",close=closeModal,
+                onSoon=function() Sfx.play("ui_click") notify("Soon!",C.gold,{key="shop_soon"}) end,
+                onEgg=function()
+                    Sfx.play("ui_click")
+                    if randomBlocked then notify("Soon!",C.gold,{key="shop_soon"}) return end -- BD-532: the same gate as the Eggs page
+                    if num("Crystals")<eggPrice then notify("Need "..eggPrice.." Crystals",C.gold) return end -- BD-530
+                    open("eggPurchase")
+                end,
+                onTab=function(tab) Sfx.play("ui_click") ShopTiles.landing=false cosmeticTab=tab open("auras") end,
+                openPotions=function() Sfx.play("ui_click") ShopTiles.landing=false if require(script.Parent.HubTravelClient).press("potions") then return end open("potions") end}) then return end
+        end
         if ShopTiles.landing then
             ShopTiles.build({label=label,box=box},body,{tabs=shopTabs,info=ShopTiles.info(p,ProgressionConfig.RandomEggPrice,num("Crystals"),randomBlocked),
                 onPick=function(tab) Sfx.play("ui_click") ShopTiles.landing=false cosmeticTab=tab open("auras") end,close=closeModal,
