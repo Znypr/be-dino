@@ -11,6 +11,8 @@
 -- "You have N", View, the page arrows (only when a zone has more than 8 cards: found secret dinos join their zone after its species).
 -- Numbers: Shared/SaeMenuRules.indexZonesLayout; zones and rewards: Shared/IndexZones; the claim goes to the server (IndexZoneAction), which
 -- decides and pays exactly once. Code only places, slices, tints and tiles uploaded pictures (docs/72).
+-- BD-1534 (Config.IndexScrollEnabled, owner 2026-12-14 "scrollable instead of buttons"): the grid becomes ONE scroll with every biome; the
+-- panels follow the biome in view (Shared/IndexScrollRules, tools/verify_index_scroll.py). Flag off: exactly the one-zone page above.
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,6 +25,7 @@ local FrameRules = require(Shared.SaeFrameRules)
 local Preview = require(Shared.DinosaurPreview)
 local Secret = require(Shared.SecretSpeciesConfig)
 local Zones = require(Shared.IndexZones)
+local ScrollRules = require(Shared.IndexScrollRules)
 local Art = require(script.Parent.KitArt)
 local KitWindow = require(script.Parent.KitWindow)
 local KitButton = require(script.Parent.KitButton)
@@ -36,7 +39,7 @@ local PANEL = Color3.fromRGB(110, 110, 118) -- the charcoal panel #55555B: the l
 local TRACK = Color3.fromRGB(150, 152, 165)
 local SELECTED = Color3.fromRGB(92, 214, 245) -- the selected card edge (BD-1296)
 local FOOTER = Color3.fromRGB(150, 200, 255) -- the cyan kit card tinted to the picture's sky blue footer
-local state = {spec = nil :: any, body = nil :: GuiObject?, zone = nil :: string?, page = 1, busy = false, paid = {} :: {[string]: boolean}, hooked = false}
+local state = {spec = nil :: any, body = nil :: GuiObject?, zone = nil :: string?, page = 1, busy = false, paid = {} :: {[string]: boolean}, hooked = false, scrollY = nil :: number?}
 
 -- The zone buttons and the placeholder panel: the kit card piece of the zone tinted to the zone colour (Meadow is the lime card itself).
 local ZoneLook: {[string]: {slot: string, tint: Color3}} = {
@@ -135,17 +138,17 @@ function M.build(body: GuiObject, d: any): boolean
     end
     local icons = {"patterns", "colours", "fusion"}
     if Config.PatternColourIndexEnabled ~= true then icons = {"fusion"} end
-    spec = {
-        title = Menu.IndexTitle, colour = Menu.IndexColour, cards = {},
-        layout = function(w: number, h: number, _: number, inset: number?) return Menu.indexZonesLayout(w, h, inset, #icons) end,
-        onClose = function() if d.close then d.close() end end,
-        content = function(window: Frame, lay: any, holder: Frame)
+    local scrollMode = Config.IndexScrollEnabled == true -- BD-1534: every biome in one scroll (on top of the zones look)
+    -- Everything of the zones window but the cards of a scroll: withCards = true draws the one-zone page (cards + page buttons) as before;
+    -- false (the scroll) draws only the side parts for the biome in view (state.zone), into containers the scroll redraws alone.
+    -- onZone: what a zone button does (nil = switch the zone page; the scroll scrolls to the biome).
+    local function drawParts(window: Frame, lay: any, holder: Frame, withCards: boolean, onZone: any)
             local zone = Zones.zone(state.zone) or Zones.Zones[1]
             local list = zoneCards(zone, isFound)
-            local pages = math.max(1, math.ceil(#list / Zones.PerPage))
+            local pages = if withCards then math.max(1, math.ceil(#list / Zones.PerPage)) else 1
             state.page = math.clamp(state.page, 1, pages)
             local selected = d.selected()
-            if not table.find(list, selected) then selected = list[1] d.select(selected) end
+            if withCards and not table.find(list, selected) then selected = list[1] d.select(selected) end
             -- the zone panel (the illustrated picture, the zone name on top)
             local Zp = lay.zonePanel
             local look = ZoneLook[zone.id]
@@ -160,7 +163,7 @@ function M.build(body: GuiObject, d: any): boolean
             Art.words(zp, "ZoneName", zone.name, 0, edge + 2, Zp.w, Zp.text + 6, FrameRules.fitSize(zone.name, Zp.w - 8, Zp.text), 37)
             -- the cards
             local first = (state.page - 1) * Zones.PerPage + 1
-            for slot = 1, Zones.PerPage do
+            for slot = 1, (if withCards then Zones.PerPage else 0) do
                 local id = list[first + slot - 1]
                 local r = lay.cards[slot]
                 if not id or not r then break end
@@ -315,6 +318,7 @@ function M.build(body: GuiObject, d: any): boolean
                 end
                 Art.words(btn, "Word", z.name, 0, -math.floor(h * 0.05), w, h, FrameRules.fitSize(z.name, w - 12, lay.zoneText), btn.ZIndex + 2)
                 Art.tap(btn, "Tap", 0, 0, w, h, btn.ZIndex + 4, function()
+                    if onZone then onZone(z, i) return end -- BD-1534: the scroll goes to that biome
                     if state.zone == z.id then return end
                     state.zone, state.page = z.id, 1
                     d.select(z.species[1])
@@ -331,6 +335,147 @@ function M.build(body: GuiObject, d: any): boolean
                     if tab == "fusion" then d.openFusion() else IndexTabs.choose(tab) d.open("collection") end
                 end)
             end
+    end
+    -- BD-1534 (owner 2026-12-14 "scrollable instead of buttons"): the grid is ONE scroll with every biome (a header + its cards, sorted by
+    -- rarity); the zone panel, the bar, the rewards box, the selected dino and the zone buttons follow the biome in view and are redrawn
+    -- alone (the scroll and its cards stay). A zone button scrolls to its biome. Numbers: Shared/IndexScrollRules; rewards: Shared/IndexZones.
+    local function drawScroll(window: Frame, lay: any, holder: Frame)
+        local rect = ScrollRules.scrollRect(lay.cards)
+        if not rect then return drawParts(window, lay, holder, true, nil) end
+        local zones = Zones.Zones
+        local lists: {{string}}, counts: {number} = {}, {}
+        for i, z in zones do
+            local ids = ScrollRules.order(z.species, function(id: string): number return d.speciesIndex(id) end,
+                function(id: string): string return Config.SpeciesDisplayNames[id] or id end)
+            for _, id in zoneCards(z, isFound) do
+                if not table.find(ids, id) then table.insert(ids, id) end -- a found secret dino after the species
+            end
+            lists[i], counts[i] = ids, #ids
+        end
+        local selected = d.selected()
+        local known = false
+        for _, ids in lists do if table.find(ids, selected) then known = true end end
+        if not known then selected = lists[1][1] d.select(selected) end
+        local first = lay.cards[1]
+        local geo = ScrollRules.geo(rect.w - 8, first.h, math.max(4, lay.cards[2].x - (first.x + first.w)), lay.zoneText + 10)
+        local sections, canvasH = ScrollRules.sections(counts, geo)
+        local scroll = Instance.new("ScrollingFrame")
+        scroll.Name, scroll.BackgroundTransparency, scroll.BorderSizePixel = "IndexScroll", 1, 0
+        scroll.Position, scroll.Size, scroll.ZIndex = UDim2.fromOffset(rect.x, rect.y), UDim2.fromOffset(rect.w, rect.h), 34
+        scroll.ScrollBarThickness, scroll.ScrollingDirection, scroll.CanvasSize = 6, Enum.ScrollingDirection.Y, UDim2.fromOffset(0, canvasH)
+        scroll.ScrollBarImageColor3 = TRACK
+        pcall(function() scroll.ElasticBehavior = Enum.ElasticBehavior.Never end)
+        scroll.Parent = window
+        -- the side parts, redrawn alone while the biome in view changes
+        local side: Frame? = nil
+        local rail: Frame? = nil
+        local lockUntil = 0
+        local function indexOfZone(id: string?): number
+            for i, z in zones do if z.id == id then return i end end
+            return 1
+        end
+        local function jump(i: number)
+            lockUntil = os.clock() + 0.5 -- the scroll signal that follows must not undo the zone the button chose
+            state.zone = zones[i].id
+            state.scrollY = ScrollRules.scrollTarget(sections[i], canvasH, rect.h)
+            scroll.CanvasPosition = Vector2.new(0, state.scrollY)
+        end
+        local drawSide: () -> ()
+        local function setZone(i: number)
+            if state.zone == zones[i].id then return end
+            state.zone = zones[i].id
+            drawSide()
+        end
+        function drawSide()
+            if side then side:Destroy() end
+            if rail then rail:Destroy() end
+            side = Art.box(window, "IndexSide", 0, 0, lay.window.w, lay.window.h, 33)
+            local r = Art.box(holder, "IndexRail", 0, 0, 0, 0, 30)
+            r.Size = UDim2.fromScale(1, 1)
+            rail = r
+            drawParts(side :: Frame, lay, r, false, function(_: any, i: number) jump(i) drawSide() end)
+        end
+        -- the sections: a header in the biome's colour, then its cards
+        local cards: {[string]: Frame} = {}
+        local function mark(id: string)
+            for key, c in cards do
+                local old = c:FindFirstChild("Pick")
+                if key ~= id and old then old:Destroy() end
+                if key == id and not old then
+                    local edge = Instance.new("UIStroke")
+                    edge.Name, edge.Color, edge.Thickness, edge.Parent = "Pick", SELECTED, 4, c
+                end
+            end
+        end
+        for i, z in zones do
+            local sec = sections[i]
+            local look = ZoneLook[z.id]
+            local head = Art.box(scroll, "Head_" .. z.id, 0, sec.top, geo.width, sec.headH, 34)
+            studded(head, "Face", look.slot, 0, 0, geo.width, sec.headH, 34, 0.9, look.tint)
+            local have = 0
+            for _, id in z.species do if isFound(id) then have += 1 end end
+            local words = ScrollRules.headWords(z.name, have, #z.species)
+            local label = Art.words(head, "Words", words, 12, -math.floor(sec.headH * 0.05), geo.width - 24, sec.headH,
+                FrameRules.fitSize(words, geo.width - 28, lay.zoneText), 36)
+            label.TextXAlignment = Enum.TextXAlignment.Left
+            for n, id in lists[i] do
+                local r = ScrollRules.cardRect(sec, geo, n)
+                local secret = Secret.Species[id] ~= nil
+                local found = isFound(id)
+                local rarity = if secret then "mythic" else rarityWord(d.speciesIndex(id))
+                local c = card(scroll, "IndexCard_" .. id, rarity, r.x, r.y, r.w, r.h, 34)
+                cards[id] = c
+                local round = Instance.new("UICorner") round.CornerRadius, round.Parent = UDim.new(0, 8), c
+                local nameH = lay.cardName + 4
+                local render = math.max(30, math.min(r.w - 8, r.h - nameH - 6))
+                local rx, ry = math.floor((r.w - render) / 2), math.max(3, math.floor((r.h - nameH - render) / 2) + 2)
+                local zoom = math.floor(render * (if found then Menu.CardZoom else Menu.SilhouetteZoom))
+                rx, ry, render = rx - zoom, ry - zoom, render + 2 * zoom
+                if found then
+                    d.hero(c, id, rx, ry, render, render, d.bestMutation(id)).ZIndex = c.ZIndex + 2
+                else
+                    local view = Preview.add(c, id, "silhouette", CHARCOAL)
+                    view.Position, view.Size, view.ZIndex = UDim2.fromOffset(rx, ry), UDim2.fromOffset(render, render), c.ZIndex + 2
+                end
+                local fullName = if found then (Config.SpeciesDisplayNames[id] or Secret.name(id)) else Menu.SecretMark
+                local name, nameSize = Menu.cardNameFit(fullName, if found then Zones.CardNames[id] else nil, r.w - 10, lay.cardName)
+                local nameLabel = Art.words(c, "Name", name, 2, r.h - nameH - 3, r.w - 4, nameH, nameSize, c.ZIndex + 3)
+                local nameLabels: {Instance} = {nameLabel}
+                local nameDrop = c:FindFirstChild("NameDrop")
+                if nameDrop then table.insert(nameLabels, nameDrop) end
+                for _, l in nameLabels do
+                    if l:IsA("TextLabel") then l.TextTruncate = Enum.TextTruncate.AtEnd end
+                end
+                Art.tap(c, "Tap", 0, 0, r.w, r.h, c.ZIndex + 5, function()
+                    if id == d.selected() and found then d.openDetail() return end
+                    d.select(id)
+                    mark(id)
+                    state.zone = z.id
+                    drawSide()
+                end)
+            end
+        end
+        mark(selected)
+        -- the start: the biome of the selected dino (or where the scroll was before a redraw)
+        local startZone = indexOfZone(state.zone)
+        local startY = state.scrollY or ScrollRules.scrollTarget(sections[startZone], canvasH, rect.h)
+        scroll.CanvasPosition = Vector2.new(0, math.clamp(startY, 0, math.max(0, canvasH - rect.h)))
+        state.scrollY = scroll.CanvasPosition.Y
+        state.zone = zones[ScrollRules.inView(sections, state.scrollY, rect.h, canvasH)].id
+        drawSide()
+        scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+            state.scrollY = scroll.CanvasPosition.Y
+            if os.clock() < lockUntil then return end
+            setZone(ScrollRules.inView(sections, scroll.CanvasPosition.Y, rect.h, canvasH))
+        end)
+    end
+    spec = {
+        title = Menu.IndexTitle, colour = Menu.IndexColour, cards = {},
+        layout = function(w: number, h: number, _: number, inset: number?) return Menu.indexZonesLayout(w, h, inset, #icons) end,
+        onClose = function() if d.close then d.close() end end,
+        content = function(window: Frame, lay: any, holder: Frame)
+            if scrollMode then return drawScroll(window, lay, holder) end -- BD-1534: every biome in one scroll
+            return drawParts(window, lay, holder, true, nil)
         end,
     }
     state.spec, state.body = spec, body
