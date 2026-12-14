@@ -24,12 +24,12 @@ local RANK = {
 }
 local LED = {green = Color3.fromRGB(40, 230, 70), yellow = Color3.fromRGB(255, 205, 40), red = Color3.fromRGB(235, 50, 40)}
 local ORDER = {green = 1, yellow = 2, red = 3}
--- one grid (no grouping), compy first, then green, yellow, red, by name
+-- one grid (no grouping), sorted by rarity (owner 2026-12-14): Common ... Legendary, then the secret / bird species (no rarity in Config)
 local all = {}
 for sp in Assets do table.insert(all, sp) end
+local RAR = (Config :: any).SpeciesRarities or {}
 table.sort(all, function(a, b)
-    if a == "compy" or b == "compy" then return a == "compy" end
-    local ra, rb = ORDER[RANK[a] or "red"], ORDER[RANK[b] or "red"]
+    local ra, rb = RAR[a] or 99, RAR[b] or 99
     if ra ~= rb then return ra < rb end
     return a < b
 end)
