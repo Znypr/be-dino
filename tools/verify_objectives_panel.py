@@ -65,7 +65,8 @@ def static_errors() -> list[str]:
         errors.append('GoalHud: exactly one require of ObjectivesPanel')
     for path in sorted((ROOT / 'src').rglob('*.luau')):
         rel = path.relative_to(ROOT).as_posix()
-        if rel in ('src/client/ObjectivesPanel.luau', 'src/client/GoalHud.luau', 'src/client/ObjectiveSeen.luau', 'src/client/FusionMenu.luau'):
+        if rel in ('src/client/ObjectivesPanel.luau', 'src/client/GoalHud.luau', 'src/client/ObjectiveSeen.luau', 'src/client/FusionMenu.luau',
+                   'src/client/QuestsWindow.luau'):  # BD-1534: the Quests window reads and claims the same server view (behind Config.QuestsV2Enabled)
             continue
         text = code_only(path.read_text(encoding='utf-8'))
         if 'ObjectivesPanel' in text or ('ObjectiveAction' in text and not rel.startswith('src/server/')):

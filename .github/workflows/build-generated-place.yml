@@ -171,6 +171,7 @@ jobs:
             python tools/verify_identity.py --runner /tmp/luau/luau
             python tools/verify_fusion.py --runner /tmp/luau/luau
             python tools/verify_cosmetic_ownership.py --runner /tmp/luau/luau
+            python tools/verify_effects_window.py --runner /tmp/luau/luau
             python tools/simulate_fusion_ladder.py --check
             python tools/verify_fusion_ui.py --runner /tmp/luau/luau
             python tools/verify_next_goal.py --runner /tmp/luau/luau
@@ -178,6 +179,7 @@ jobs:
             python tools/verify_objectives.py --runner /tmp/luau/luau
             python tools/verify_objective_hooks.py --runner /tmp/luau/luau
             python tools/verify_objectives_panel.py --runner /tmp/luau/luau
+            python tools/verify_quests_v2.py --runner /tmp/luau/luau
             python tools/verify_starter_goals.py --runner /tmp/luau/luau
             python tools/verify_qa_kit.py --runner /tmp/luau/luau
             python tools/verify_demo_director.py --runner /tmp/luau/luau
@@ -220,6 +222,7 @@ jobs:
             python tools/verify_biome_featured.py --runner /tmp/luau/luau
             python tools/verify_wild_catch.py --runner /tmp/luau/luau
             python tools/verify_pens.py --runner /tmp/luau/luau
+            python tools/verify_sell_dinos.py --runner /tmp/luau/luau
             python tools/verify_homes_room.py --runner /tmp/luau/luau
             python tools/verify_wild_rare.py --runner /tmp/luau/luau
             python tools/verify_wild_equip.py --runner /tmp/luau/luau
@@ -294,6 +297,7 @@ jobs:
             # HUD, settings, shop and text
             python tools/verify_hud.py --runner /tmp/luau/luau
             python tools/verify_settings.py --runner /tmp/luau/luau
+            python tools/verify_settings_v2.py --runner /tmp/luau/luau
             python tools/verify_shop_crystals.py --runner /tmp/luau/luau
             python tools/verify_shop_preview.py --runner /tmp/luau/luau
             python tools/verify_text_style.py --runner /tmp/luau/luau
@@ -316,17 +320,20 @@ jobs:
             python tools/verify_juice_pass.py --runner /tmp/luau/luau
             python tools/verify_growth_star.py --runner /tmp/luau/luau
             python tools/verify_toybox_shop.py --runner /tmp/luau/luau
+            python tools/verify_shop_v2.py --runner /tmp/luau/luau
             python tools/verify_toybox_layout.py --runner /tmp/luau/luau
             python tools/verify_hud_cohesion.py --runner /tmp/luau/luau
             python tools/verify_phone_hud.py --runner /tmp/luau/luau
             python tools/verify_run_hud.py --runner /tmp/luau/luau
             python tools/verify_hud_v3.py --runner /tmp/luau/luau
+            python tools/verify_dino_cards.py --runner /tmp/luau/luau
             python tools/verify_hud_layout.py --offline --runner /tmp/luau/luau --baseline tools/hud_layout_baseline.json
             python tools/verify_ui_skin.py --runner /tmp/luau/luau
             python tools/kit_v2_manifest.py --check
             python tools/verify_menu_manager.py --runner /tmp/luau/luau
             python tools/verify_index_milestones.py --runner /tmp/luau/luau
             python tools/verify_index_zones.py --runner /tmp/luau/luau
+            python tools/verify_index_scroll.py --runner /tmp/luau/luau
             python tools/verify_daily_egg.py --runner /tmp/luau/luau
             python tools/verify_loading_scene.py --runner /tmp/luau/luau
             python tools/verify_play_cues.py --runner /tmp/luau/luau
@@ -369,6 +376,7 @@ jobs:
             python tools/verify_potion_purchase.py --runner /tmp/luau/luau
             python tools/verify_ui_format.py --runner /tmp/luau/luau
             python tools/verify_weather.py --runner /tmp/luau/luau
+            python tools/verify_weather_forecast.py --runner /tmp/luau/luau
             python tools/verify_env_polish.py --runner /tmp/luau/luau
             python tools/verify_eggs.py --runner /tmp/luau/luau
             python tools/verify_rewards.py --runner /tmp/luau/luau

@@ -13,6 +13,7 @@ local Layout: any = nil -- the Toybox layout helpers, required only while Theme.
 local Menu = {}
 local currentTab = "sound"
 local labOpen = false -- BD-081: the Sound lab page (every sound, PLAY) replaces the Sound tab body
+local v2Active = false -- BD-1533: the last build was the category-rail menu (SettingsV2)
 
 export type Context = {
     label: (Instance, string, number, number, number, number, number, Color3?) -> TextLabel,
@@ -69,6 +70,8 @@ local SIZE_TEXT = {small = "SMALL", normal = "NORMAL", big = "BIG"}
 
 function Menu.tab(): string return currentTab end
 function Menu.setTab(id: string) if table.find(Model.Tabs, id) then currentTab = id end end
+-- BD-1533 (Config.SettingsV2Enabled): the category rail has two more groups (Chat, More); the Sound lab flag is set from the v2 Sound page.
+local function v2On(): boolean return (require(Shared:WaitForChild("Config")) :: any).SettingsV2Enabled == true end
 
 local function rowLabel(body: Instance, ctx: Context, row: number, text: string, oldWidth: number)
     local l = if T then ctx.label(body, text, Kit.PanelPad, rowY(row), T.labelW, BTN, Kit.Type.heading) else ctx.label(body, text, 0, TOP + row * ROW, oldWidth, BTN, 28)
@@ -207,6 +210,21 @@ function Menu.build(body: Instance, ctx: Context): string
     fitMetrics()
     local lab = currentTab == "sound" and labOpen
     T = nil
+    if v2On() then
+        if lab then
+            -- the Sound lab is a page of its own, as before (no rail)
+            require(script.Parent:WaitForChild("SoundLab")).draw(body, ctx, function() labOpen = false ctx.open("settings") end)
+            return currentTab
+        end
+        v2Active = true
+        return require(script.Parent:WaitForChild("SettingsV2")).build(body, ctx, {
+            tab = function() return currentTab end,
+            setGroup = function(id: string) currentTab = id end,
+            setLab = function(on: boolean) labOpen = on end,
+            extras = function() local _, codes, tell = extrasShown() return codes, tell end,
+        })
+    end
+    v2Active = false
     if Theme.Toybox and not lab then -- BD-1205: the cream chips + one cream panel (the Sound lab test page keeps the old look)
         Layout = require(Shared:WaitForChild("ToyboxLayout"))
         Kit = Layout.Kit
@@ -244,6 +262,7 @@ end
 -- BD-1205: the Help tab is drawn by SmallScreens with 824 px design coordinates. On the Toybox look it goes into a frame inset by the panel padding (scaled
 -- to fit), on the cream panel; `inkHelp` makes its plain labels dark ink. Flag off (or another tab) = the body itself, nothing changes.
 function Menu.helpHost(body: Instance): Instance
+    if v2Active then return require(script.Parent:WaitForChild("SettingsV2")).helpHost(body) end -- BD-1533: right of the rail
     if T == nil then return body end
     local host = Instance.new("Frame")
     host.Name, host.BackgroundTransparency, host.BorderSizePixel = "HelpHost", 1, 0

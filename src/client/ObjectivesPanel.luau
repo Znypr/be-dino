@@ -34,6 +34,9 @@ local Hud3: any = (function()
     return if rules.on(cfg) then rules else nil
 end)()
 local Kit: any = if Hud3 then require(Shared:WaitForChild("UiKit")) else nil
+-- BD-1534 (Config.QuestsV2Enabled, on top of HUD v3): the HUD's Quests button and window (client/QuestsButton) are the quests view; this pill stays
+-- hidden. The panel still polls the server view (the one-line goal reads the top objective from it). Flag off = nil: as before.
+local questsV2: boolean = Hud3 ~= nil and (require(Shared:WaitForChild("Config")) :: any).QuestsV2Enabled == true
 
 -- BD-1453 (Studio QA 2026-12-11): MenuManager moves the Goals header left of the right tiles (goalsShift), onto the spot TouchLayout gave this
 -- pill, so "GOALS (tap)" lay under "Finish a run  Done!" at every window size. The pill (folded and open) follows: it ends a gap left of the
@@ -464,7 +467,7 @@ function Panel.attach(gui: ScreenGui, anchor: GuiObject)
         local goalsOpen = Stack.fromRect(gui:GetAttribute("GoalsOpenRect")) or (if goalsFolded then Stack.goalsOpen(goalsFolded) else nil) -- BD-1108: the open Goals card may sit under the rail
         local hiddenByGoals = Stack.hidden(Stack.Tasks, gui:GetAttribute(Stack.Attribute), Stack.fromRect(folded), goalsOpen)
         local visible = hub and typeof(folded) == "Rect" and state.view ~= nil and not hiddenByGoals
-        root.Visible = visible
+        root.Visible = visible and not questsV2
         if not hub then
             if open then open = false gui:SetAttribute(Stack.Attribute, Stack.after(gui:GetAttribute(Stack.Attribute), Stack.Tasks, false)) lastRects = "" render() end
             return

@@ -17,6 +17,8 @@ local Slots = require(Shared.AssetSlots)
 local Kit = require(Shared.ToyboxKit)
 local Kit2 = require(Shared.ShopKit2)
 local Rules = require(Shared.SaeFrameRules)
+local Config = require(Shared.Config)
+local Fit = require(Shared.QuestsRules)
 local Art = require(script.Parent.KitArt)
 local KitCard = require(script.Parent.KitCard)
 local KitRail = require(script.Parent.KitRail)
@@ -97,13 +99,35 @@ local function header1(parent: Instance, colour: string, w: number, h: number, s
     end
 end
 
+-- BD-1534: the top of the hotbar in ScreenGui px (HudV3 publishes each hub hotbar slot as the PhoneHud_hot<n> Rect attribute); nil = none on screen.
+local function hotbarTop(gui: GuiBase2d): number?
+    local slots: {{y: number, h: number}} = {}
+    for name, value in gui:GetAttributes() do
+        if string.match(name, "^PhoneHud_hot%d+$") and typeof(value) == "Rect" then table.insert(slots, {y = value.Min.Y, h = value.Height}) end
+    end
+    return Fit.hotbarTop(slots)
+end
+
 -- One whole window + rail for a screen of this size. Returns the holder (a full-screen, input-transparent frame).
 local function draw(shade: GuiObject, gui: GuiBase2d, spec: any): Frame
     local size = gui.AbsoluteSize
     local inset = if (gui :: any).IgnoreGuiInset == true then 0 else GuiService:GetGuiInset().Y
-    local lay = spec.layout(size.X, size.Y, #spec.cards, inset)
+    local lay: any = spec.layout(size.X, size.Y, #spec.cards, inset)
+    -- BD-1534 (Config.CardsV2Enabled, owner 2026-12-14): the window sits in the band between the top bar and the hotbar (rules: QuestsRules.fit*)
+    local bandY: number?, bandH: number? = nil, nil
+    if (Config :: any).CardsV2Enabled == true then
+        local band = Fit.fitBand(size.Y, inset, hotbarTop(gui))
+        local plan = Fit.fitPlan(lay.window, band, spec.scrolls == true)
+        if plan.mode == "relayout" then
+            lay = spec.layout(size.X, band.h, #spec.cards, 0) -- laid out for the band: the holder below is the band
+            bandY, bandH = band.y, band.h
+        elseif plan.mode == "shorten" then
+            lay.window = {x = lay.window.x, y = plan.y, w = lay.window.w, h = plan.h} -- a scrolling window: same width, only shorter
+        end
+    end
     local holder = Art.box(shade, "KitWindowHolder", 0, 0, 0, 0, 30)
     holder.Size = UDim2.fromScale(1, 1)
+    if bandY and bandH then holder.Position, holder.Size = UDim2.fromOffset(0, bandY), UDim2.new(1, 0, 0, bandH) end
     local win = lay.window
     -- the window (Active: a tap on its empty body never reaches the scrim, which would close the menu): kit frame + dark studded body
     local window = Art.box(holder, "KitWindow", win.x, win.y, win.w, win.h, 31)
