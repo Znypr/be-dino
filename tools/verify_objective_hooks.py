@@ -78,7 +78,7 @@ SITES = [
 ]
 # Files that may mention ObjectiveService at all (everything else, in particular src/client, must not).
 ALLOWED_FILES = {*REPO_FILES, FOOD, LEAP, FUSION, WILD, SERVICE, 'src/server/Bootstrap.server.luau', 'src/shared/ObjectiveConfig.luau', 'src/shared/ObjectiveRules.luau'}
-CLIENT_PANEL_FILES = {'src/client/ObjectivesPanel.luau'}
+CLIENT_PANEL_FILES = {'src/client/ObjectivesPanel.luau', 'src/client/QuestsWindow.luau'}  # BD-1534: the Quests window reads the same view and sends the same claims
 # OB2 (docs/115): the ONE other client file that may use ObjectiveAction. It sends only {action = "seen", id = <menu id>}, and only
 # FusionMenu calls it (with "fusion_menu", behind the flag).
 CLIENT_SEEN_FILES = {'src/client/ObjectiveSeen.luau'}
