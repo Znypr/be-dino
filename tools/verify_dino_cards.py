@@ -217,7 +217,7 @@ GUARDS = [
     ('src/client/HudV3.luau', 'local Card: any = if cardsV2 then require(script.Parent:WaitForChild("DinoCard")) else nil', 'DinoCard loads only with the flag'),
     ('src/client/HudV3.luau', 'lay.eggSlots = if cardsV2 then Rules.EggSlots else 0', '7 slots only with the flag'),
     ('src/client/HudV3.luau', 'Rules.hotbarPicks(Inventory.entries(), ui.equipped, if cardsV2 then Inventory.pins() else nil)', 'the hotbar follows the pins, only with the flag'),
-    ('src/client/HudV3.luau', 'Rules.layout(lay, {inRun = inRun})', 'HudV3 lays out through the rules'),
+    ('src/client/HudV3.luau', 'Rules.layout(lay, {inRun = inRun, quests = (Config :: any).QuestsV2Enabled == true})', 'HudV3 lays out through the rules'),
     ('src/client/HudV3.luau', 'Card.build(s.holder, e, {name = "Card", small = true, selected = e.key == ui.equipped', 'the ridden dino\'s slot has the white ring'),
     ('src/client/HudV3.luau', 'if i > #Rules.Keys then', 'an egg slot opens Eggs'),
     ('src/client/PhoneHud.client.luau', 'if (Config :: any).QuestsV2Enabled == true then\n    local m = script.Parent:FindFirstChild("QuestsButton")', 'the Quests button mounts only with QuestsV2Enabled'),

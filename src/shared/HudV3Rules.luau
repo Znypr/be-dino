@@ -197,6 +197,18 @@ function R.layout(lay: any, p: any): any
         y0 = math.floor(math.max(S.left.top * Hs - inset, top0 + chipH + u))
         limit = stackTop - u
     end
+    -- QA 2026-12-14 (Quests button never placed; at 667 it covered Shop): with p.quests (Config.QuestsV2Enabled) the hub's left stack
+    -- starts with the Quests button, Shop's size, right above Shop (Ride a Dino "Daily Quests", mock studio-hud-badges-on-top). Its gap
+    -- to Shop's drawn face equals the stack's face-to-face gap (a phone hub draws a 30 px face in the 44 px row). Every mode below
+    -- then starts the stack one row lower. No room for that row (it would push Shop / Index out of their stacked mode): the Quests
+    -- button joins the top-left corner row instead (h3.questsTop: after the test chip, or after Shop where Shop itself tops the screen).
+    local quests = p.quests == true and not inRun
+    local qrow = if quests then bh + gap + math.floor((bh - face) / 2) else 0
+    if quests and y0 + qrow + (if touch then 2 * bh + gap else 2 * (bh + gap) + th) > limit then
+        qrow = 0
+        h3.questsTop = true
+    end
+    y0 += qrow
     local shop, index, toggle
     local mode
     local gearGap = if phoneHub then 4 else math.max(4, math.floor(gap / 2))
@@ -223,7 +235,7 @@ function R.layout(lay: any, p: any): any
             h3.gearRight = true
         else
             if y0 + 2 * bh + gap > limit then -- (Studio's 297 px phone: no room under the test chip, which then sits right after Shop)
-                y0 = top0
+                y0 = top0 + qrow
                 h3.chipBeside = true
             end
             y0 = math.max(y0, y0 + math.floor((limit - y0 - (2 * bh + gap)) / 2))
@@ -259,6 +271,7 @@ function R.layout(lay: any, p: any): any
     end
     h3.mode = mode
     h3.toggle = toggle
+    h3.quests = if quests and shop and not h3.questsTop then rect(m, shop.y - qrow, bw, bh) else nil -- (questsTop: placed with the chips)
     local gearSide = th
     h3.gear = if h3.gearBelow then rect(toggle.x, toggle.y + th + gap, gearSide, gearSide)
         else rect(toggle.x + toggle.w + gearGap, toggle.y, gearSide, gearSide) -- (h3.gearRight: placed with EGG / PAW below)
@@ -277,12 +290,20 @@ function R.layout(lay: any, p: any): any
         lay.chips.codes = rect(-2000, -2000, 0, 0)
         lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0
         local chip = lay.testChip
-        chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
+        -- (h3.questsTop: the Quests button in the top-left row: right after Shop where Shop tops the screen, else right after the test chip)
+        local q: any = nil
+        if quests and h3.questsTop and shop then
+            q = if h3.chipBeside then rect(shop.x + shop.w + cg, shop.y, bw, bh) else rect(m + chip.w + cg, top0, bw, bh)
+            h3.quests = q
+        end
+        chip.x, chip.y = if h3.chipBeside then (if q then q.x + q.w + cg else m + bw + cg) else m, top0
         -- BD-1520: right after Shop, the chip is centred on Shop's drawn face (a phone: 30 px in its 44 px tap row), so it reads as one
         -- row with it (the live gate measured it 1 px short of half on the face when it hung from the tap area's top)
-        if h3.chipBeside and shop then chip.y = shop.y + math.floor((shop.h - chip.h) / 2) end
+        -- (with the Quests button on top, the chip sits right after IT: the top row)
+        local row = h3.quests or shop
+        if h3.chipBeside and row then chip.y = row.y + math.floor((row.h - chip.h) / 2) end
         local admin = lay.chips.admin
-        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, chip.y, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
+        admin.x, admin.y, admin.w, admin.h = (if q and not h3.chipBeside then q.x + q.w else chip.x + chip.w) + cg, chip.y, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
         h3.chipBottom = chipTop + chipH -- (the goals pill and EGG / PAW start under it)
     end
     -- BD-1521: the Settings row for Codes / Tell us! is there in a run too (OWNER 2026-12-14 "hidden inside the settings menu", not
@@ -296,6 +317,7 @@ function R.layout(lay: any, p: any): any
     local colRight = stackRight
     local inColumn = {lay.left[1], lay.left[2], h3.toggle}
     if not h3.gearRight then table.insert(inColumn, h3.gear) end
+    if h3.quests and not h3.questsTop then table.insert(inColumn, h3.quests) end
     for _, r in inColumn do
         if r.x >= 0 then colRight = math.max(colRight, r.x + r.w) end
     end
@@ -477,6 +499,7 @@ function R.pieces(lay: any): {{name: string, rect: any}}
         table.insert(list, {name = "gear", rect = h3.gear})
         table.insert(list, {name = "shop", rect = lay.left[1]})
         table.insert(list, {name = "index", rect = lay.left[2]})
+        if h3.quests then table.insert(list, {name = "quests", rect = h3.quests}) end -- (QuestsV2Enabled: the top of the left stack)
         for i, r in h3.hotbar do table.insert(list, {name = "hot" .. i, rect = r}) end
         for _, name in {"tellUs", "admin", "codes"} do -- (Codes / Tell us! live in Settings: off the canvas, not HUD pieces)
             local r = lay.chips[name]
