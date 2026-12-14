@@ -1,22 +1,24 @@
 --!strict
 -- BD-222 food readability (owner playtest 2026-10-15: food was barely visible on grass). Client-only visuals:
 -- a soft halo + rim ring under each NEAR food (one pooled BillboardGui per slot, no PointLight, no extra parts),
--- a slow bob and spin, a small sparkle every few seconds and a 1.25x look scale. Rarer food glows stronger in its
+-- a slow spin, a small sparkle every few seconds and a 1.3x look scale. Rarer food glows stronger in its
 -- rarity colour (docs/88 tiers; a server "FoodRarity" attribute wins, ready for BD-207 special foods).
 -- Budget: at most SLOTS foods are decorated (nearest within RADIUS); slots are reassigned every REASSIGN seconds,
 -- per-frame work touches only assigned slots and allocates nothing. Culled (WorldCulling "Culled" attribute) or eaten
--- (server Transparency 1) food has its slot hidden. Reduce Motion: no bob/spin/sparkle, static glow.
+-- (server Transparency 1) food has its slot hidden. Reduce Motion: no spin/sparkle, static glow.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared:WaitForChild("UITheme"))
 local Assets = require(Shared:WaitForChild("EffectAssets"))
--- BD-1208 (owner 2026-11-15: "a subtle outline around them which is glowing instead of this round sphere"): with Config.FoodV3Enabled the round
--- halo and rim ring are not drawn; the OUTLINE_SLOTS nearest foods get a Highlight instead (a thin outline in the food's rarity colour and a faint
--- fill). Roblox draws at most 31 Highlights per client, so only the nearest foods are outlined (the golden drumstick keeps its own server one).
--- The sparkle, bob and spin stay. Flag off: everything below behaves exactly as before.
-local OUTLINE = require(Shared:WaitForChild("Config")).FoodV3Enabled == true
+-- BD-1208 (owner 2026-11-15: "a subtle outline around them which is glowing instead of this round sphere"): the round halo and rim ring are not
+-- drawn; the OUTLINE_SLOTS nearest foods get a Highlight instead (a thin outline in the food's rarity colour and a faint fill). Roblox draws at
+-- most 31 Highlights per client, so only the nearest foods are outlined (the golden drumstick keeps its own server one). The sparkle and spin stay.
+-- BD-1547: the V3 food is the only food now (no flag), so the outline is always on.
+-- BD-1547 (owner 2026-12-14: food sits ON the ground, never floats): no bob any more; the spin turns about the world up axis (an egg nest stood
+-- upright with RotX would tumble about its own Y), and the look scale grows the food from its bottom, so it never sinks or lifts off the ground.
+local OUTLINE = true
 local OUTLINE_SLOTS, OUTLINE_T, OUTLINE_FILL_T = 20, .05, .94
 -- BD-1382 (owner 2026-12-04: "i dont like the food glowing across the entire map, maybe a hint of close by food only when the player didint eat
 -- anything in a bit like 30 seconds. and slight glow for near by food."): outlines and sparkles only on NEAR food, faint; after HINT_AFTER seconds
@@ -31,7 +33,7 @@ local SLOTS, RADIUS, REASSIGN, LOOK_SCALE = 56, 130, .5, 1.3 -- BD-387: more and
 -- BD-1246 (Config.ThingsToDoEnabled): the food clusters along the spoke paths reach 84-170 studs from the plaza centre, so the bob, spin and sparkle
 -- reach that far too (pooled BillboardGuis, no parts, no lights). Off = the numbers above.
 if require(Shared:WaitForChild("WorldFill")).thingsEnabled(require(Shared:WaitForChild("Config"))) then SLOTS, RADIUS = 72, 175 end
-local BOB, BOB_SPEED, SPIN_SPEED = .22, 1.6, .7
+local SPIN_SPEED = .7
 local TIER_BY_NAME = {berry = "Common", fruit = "Uncommon", egg = "Rare", amber = "Epic"}
 local CREAM = Color3.fromRGB(255, 244, 200) -- warm base glow: reads on green grass, sand and rock alike
 local TIERS: {[string]: {ring: Color3, glow: number, ringT: number, size: number}} = {
@@ -49,7 +51,8 @@ holder.Name = "FoodGlow"
 holder.Parent = player:WaitForChild("PlayerGui")
 
 type Slot = {gui: BillboardGui, glow: ImageLabel, ring: ImageLabel, star: ImageLabel, food: BasePart?, phase: number}
-type Food = {part: BasePart, target: Instance?, base: CFrame, written: CFrame?, scaled: boolean, tier: string, slot: Slot?, d: number}
+-- base = the resting pose (the server's pose lifted by `lift`, the look-scale growth); written = the last pose this script set
+type Food = {part: BasePart, base: CFrame, written: CFrame?, scaled: boolean, lift: number, tier: string, slot: Slot?, d: number}
 local slots: {Slot} = {}
 local outlines: {Highlight} = {}
 if OUTLINE then
@@ -88,37 +91,25 @@ for i = 1, SLOTS do
     slots[i] = {gui = gui, glow = glow, ring = ring, star = star, food = nil, phase = i * 1.37}
 end
 
--- The visible art: Legacy mode draws a LocalFoodMesh model (ResourceVisuals); Kit mode / fallback draws the part itself.
--- A server-cloned native model (rare fallback) is not animated, only haloed.
-local function targetOf(food: Food): Instance
-    local mesh = food.part:FindFirstChild("LocalFoodMesh")
-    if mesh then return mesh end
-    if food.part:FindFirstChildWhichIsA("Model") then return food.part :: Instance end
-    return food.part
-end
-local function pivotOf(target: Instance): CFrame
-    return if target:IsA("Model") then target:GetPivot() else (target :: BasePart).CFrame
-end
-local function setPivot(target: Instance, cf: CFrame)
-    if target:IsA("Model") then target:PivotTo(cf) else (target :: BasePart).CFrame = cf end
-end
-local function animatable(food: Food, target: Instance): boolean
-    return target ~= food.part or not food.part:FindFirstChildWhichIsA("Model")
-end
+-- BD-1547: the visible art is always the pickup part itself (the V3 food mesh, or the plain ball when its mesh did not load).
 local function hidden(food: Food): boolean
     local part = food.part
-    if part:GetAttribute("Culled") == true then return true end
-    local native = part:FindFirstChildWhichIsA("Model")
-    if native and native.Name ~= "LocalFoodMesh" then
-        local piece = native:FindFirstChildWhichIsA("BasePart", true)
-        return piece ~= nil and piece.Transparency >= 1
-    end
-    return part.Transparency >= 1
+    return part:GetAttribute("Culled") == true or part.Transparency >= 1
 end
-local function restore(food: Food)
-    local target = food.target
-    if target and food.written and target.Parent then setPivot(target, food.base) end
-    food.written = nil
+-- A pose this script did not write came from the server (placement, respawn, a steam vent or fruit shake): rest it lifted by the look-scale growth.
+local function settle(food: Food)
+    local now = food.part.CFrame
+    if food.written == nil or now ~= food.written then
+        food.base = now + Vector3.new(0, food.lift, 0)
+        food.part.CFrame = food.base
+        food.written = food.part.CFrame
+    end
+end
+local function restore(food: Food) -- back to the still resting pose (spin off)
+    if not food.part.Parent or not food.scaled then return end
+    settle(food)
+    food.part.CFrame = food.base
+    food.written = food.part.CFrame
 end
 local function release(slot: Slot)
     local food = if slot.food then foods[slot.food] else nil
@@ -140,7 +131,7 @@ end
 local function track(item: Instance)
     if not item:IsA("BasePart") or not item:GetAttribute("Points") or foods[item] then return end
     local rarity = item:GetAttribute("FoodRarity")
-    foods[item] = {part = item, target = nil, base = item.CFrame, written = nil, scaled = false,
+    foods[item] = {part = item, base = item.CFrame, written = nil, scaled = false, lift = 0,
         tier = if type(rarity) == "string" and TIERS[rarity] then rarity else (TIER_BY_NAME[item.Name] or "Common"), slot = nil, d = 0}
 end
 local function untrack(item: Instance)
@@ -149,20 +140,18 @@ local function untrack(item: Instance)
     foods[item :: BasePart] = nil
 end
 
--- 1.25x look scale, once per food (Legacy mesh model or the part itself). Server Size/points/validation untouched.
-local function ensureScaled(food: Food, target: Instance)
-    if food.scaled and food.target == target then return end
-    if target:IsA("Model") then
-        if target:GetAttribute("GlowScaled") ~= true then
-            target:ScaleTo(target:GetScale() * LOOK_SCALE)
-            target:SetAttribute("GlowScaled", true)
-        end
-    elseif not food.scaled then
-        local part = target :: BasePart
-        part.Size *= LOOK_SCALE
-    end
-    food.scaled, food.target, food.written = true, target, nil
-    food.base = pivotOf(target)
+-- 1.3x look scale, once per food, grown from its bottom: the part is lifted by the extra half height so it still rests on the ground (BD-1547).
+-- A tinted V3 food is a Part with a SpecialMesh, whose Scale grows with it. Server Size/points/validation untouched.
+local function ensureScaled(food: Food)
+    if food.scaled then return end
+    local part = food.part
+    local h = part:GetAttribute("HalfHeight") -- the standing half height FoodService rests the food on (an upright egg nest stands on its Z side)
+    local half = if type(h) == "number" then h else part.Size.Y / 2
+    part.Size *= LOOK_SCALE
+    local mesh = part:FindFirstChildOfClass("SpecialMesh")
+    if mesh then mesh.Scale *= LOOK_SCALE end
+    food.scaled, food.lift, food.written = true, half * (LOOK_SCALE - 1), nil
+    settle(food)
 end
 
 local function byDistance(a: Food, b: Food): boolean return a.d < b.d end
@@ -207,7 +196,7 @@ local function reassign()
         local strong = food ~= nil and hungry and i <= HINT_COUNT and food.d < HINT_RADIUS
         if food and (strong or food.d < NEAR) then
             local tier = TIERS[food.tier] or TIERS.Common
-            h.Adornee = targetOf(food)
+            h.Adornee = food.part
             h.OutlineColor = if food.tier == "Common" then Color3.fromRGB(255, 226, 120) else tier.ring
             h.FillColor = h.OutlineColor
             h.OutlineTransparency = if strong then OUTLINE_T else NEAR_T
@@ -262,17 +251,15 @@ task.spawn(function()
             if not food then continue end
             if hidden(food) then release(slot) continue end
             slot.gui.Enabled = true
-            local target = targetOf(food)
-            ensureScaled(food, target)
-            if not animatable(food, target) then continue end
-            -- The server may move the food (respawn relocation): any pivot we did not write becomes the new base.
-            local now = pivotOf(target)
-            if food.written == nil or now ~= food.written then food.base = now end
+            ensureScaled(food)
+            -- The server may move the food (respawn relocation, steam vent, fruit shake): a pose we did not write becomes the new resting base.
+            settle(food)
             if motion then
                 local t = clock + slot.phase
-                local cf = food.base * CFrame.new(0, BOB * (1 + math.sin(t * BOB_SPEED)), 0) * CFrame.Angles(0, (t * SPIN_SPEED) % (math.pi * 2), 0)
-                setPivot(target, cf)
-                food.written = pivotOf(target)
+                -- BD-1547: spin in place about the world up axis; no bob, the food stays on the ground
+                local base = food.base
+                food.part.CFrame = CFrame.new(base.Position) * CFrame.Angles(0, (t * SPIN_SPEED) % (math.pi * 2), 0) * base.Rotation
+                food.written = food.part.CFrame
                 -- Sparkle: a short soft twinkle once every ~4 s per food, staggered by slot phase.
                 local s = (t % 4) / .6
                 local lit = food.d < NEAR or (hinting() and food.d < HINT_RADIUS) -- BD-1382: no sparkles across the map
@@ -283,7 +270,7 @@ task.spawn(function()
                 elseif slot.star.ImageTransparency < 1 then
                     slot.star.ImageTransparency = 1
                 end
-            elseif wasMotion or food.written then
+            elseif wasMotion then
                 restore(food)
                 slot.star.ImageTransparency = 1
             end

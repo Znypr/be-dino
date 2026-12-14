@@ -106,16 +106,13 @@ assert(starter>=12 and starter<=2*Config.FoodClusterItems,"two entrance clusters
 missingTerrain=true
 Food.start({})
 assert(Workspace.attrs.FoodCount>1400 and Workspace.attrs.FoodPlacementFallbacks>0,"heightfield fallback produced an empty map")
-missingTerrain=false artFailure=true
+missingTerrain=false
+-- BD-1547: the V3 food meshes are the only food art; with none loaded (this harness has no ReplicatedStorage.GeneratedWorld) every pickup is
+-- the plain ball, counted, and the food is never missing. FoodService no longer clones the retired kit/OBJ food at all.
 Food.start({})
-assert(Workspace.attrs.FoodCount>1400,"broken art must not remove food")
--- docs/152 (switch-on rehearsal): the playtest profile runs FoodArtMode = "Kit". A kit clone that RAISES used to leave the error string in `model`
--- and the loop then called :Destroy() on it, so one bad mesh stopped the whole food spawn. Kit mode is not the committed default, so flip it here.
-FoodConfig.FoodArtMode="Kit"
-Food.start({})
-assert(Workspace.attrs.FoodCount>1400,"a Kit food mesh whose clone raises must not remove food")
-FoodConfig.FoodArtMode=Config.FoodArtMode artFailure=false
-print("Food startup passed: terrain-only placement, 12 nearby starter pickups, missing-ray fallback and broken-art survival")
+assert(Workspace.attrs.FoodCount>1400,"missing food art must not remove food")
+assert(Workspace.attrs.FoodBallFallbacks>=Workspace.attrs.FoodCount,"every pickup without a loaded V3 mesh is a counted plain ball")
+print("Food startup passed: terrain-only placement, 12 nearby starter pickups, missing-ray fallback and missing-art survival")
 -- BD-1047 (docs/187 B): Config.FoodLayerEnabled = true places the foods from the designed map (same Food folder, attributes, points and counts),
 -- keeps the ground/obstacle safety net (an item on a blocked spot is moved or dropped and counted) and the flag off keeps the old placement.
 do

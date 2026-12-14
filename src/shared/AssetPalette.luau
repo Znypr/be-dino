@@ -19,7 +19,7 @@ AssetPalette.Zones = {
     island = {maxPurple = 0.2, note = "island props carry no purple/magenta cast (docs/114 s5.8, s5.12)"},
 }
 -- Layout keys that are currency/shop crystals. A flat-coloured override (CaveHubProps.Warm) counts as its Color.
-AssetPalette.Currency = {hub_crystal_s = true, hub_crystal_l = true, food_amber_a = true, food_amber_b = true}
+AssetPalette.Currency = {hub_crystal_s = true, hub_crystal_l = true} -- BD-1547: the retired kit ambers food_amber_a/b are gone
 -- Decoration crystals the handbook allows in blue-purple INSIDE the cave only (never next to a shop): exempt from the cool rule.
 AssetPalette.DecorCrystal = {rock_crystal = true}
 

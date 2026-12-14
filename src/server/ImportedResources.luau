@@ -41,14 +41,19 @@ function Import.loadWorldKit(): (number, number)
     workspace:SetAttribute("WorldKitMeshFailed",failed+pending)
     return loaded,failed+pending
 end
+local function generatedFolder(): Folder
+    local folder=ReplicatedStorage:FindFirstChild("GeneratedWorld")
+    if folder and folder:IsA("Folder") then return folder end
+    local made=Instance.new("Folder") made.Name="GeneratedWorld" made.Parent=ReplicatedStorage
+    return made
+end
+local loadEntries: (Folder, {{key: string, asset: {assetId: string}}}) -> (number, number)
 -- BD-206: Roblox-generated world meshes (WorldGeneratedMeshes.Assets) as one MeshPart each in ReplicatedStorage.GeneratedWorld.
 -- A failed load only logs and counts; Arena then keeps the current kit model for that prop (same fallback as loadWorldKit).
 function Import.loadGeneratedWorld(): (number, number)
     if require(ReplicatedStorage.Shared.Config).HatchStageEnabled then task.spawn(Import.loadHatchShards) task.spawn(Import.loadHatchBuckets) end -- BD-1212 / BD-1211 (defined below)
     task.spawn(require(script.Parent.IslandLifeLoader).load) -- BD-1244: island-life critters (returns at once while IslandLifeEnabled is off)
-    local folder=ReplicatedStorage:FindFirstChild("GeneratedWorld")
-    if not folder then folder=Instance.new("Folder") folder.Name="GeneratedWorld" folder.Parent=ReplicatedStorage end
-    local loaded,failed,pending=0,0,0
+    local folder=generatedFolder()
     -- BD-462: V3 tree replacements load like the others, but an empty assetId (not uploaded yet) is skipped silently, not a failure.
     local entries: {{key: string, asset: {assetId: string}}}={}
     for key,asset in GeneratedMeshes.Assets do table.insert(entries,{key=key,asset=asset}) end
@@ -58,8 +63,7 @@ function Import.loadGeneratedWorld(): (number, number)
     for key,asset in GeneratedMeshes.Props do if asset.assetId~="" then table.insert(entries,{key=key,asset=asset}) end end
     -- BD-474/BD-475: colossal ancient trees (LOD0 near and LOD1 far, used together as a pair by the colossal layer) load the same way; empty ids are skipped silently.
     for key,asset in GeneratedMeshes.Colossal do if asset.assetId~="" then table.insert(entries,{key=key,asset=asset}) end end
-    -- BD-1208: the V3 food pickups load only with Config.FoodV3Enabled (flag off = nothing extra is fetched).
-    if require(ReplicatedStorage.Shared.Config).FoodV3Enabled then for key,asset in GeneratedMeshes.Food do table.insert(entries,{key=key,asset=asset}) end end
+    -- BD-1547: the V3 food pickups are not loaded here any more: loadFood (below) loads them in every profile.
     -- BD-1210: the zone landmarks of the redesigned island load only with Config.WorldV3Enabled; empty ids are skipped silently.
     if require(ReplicatedStorage.Shared.Config).WorldV3Enabled then for key,asset in GeneratedMeshes.Landmarks do if asset.assetId~="" then table.insert(entries,{key=key,asset=asset}) end end end
     -- BD-1239: the vegetation v2 family loads only with VegetationV2Enabled (+ WorldV3 + ToonWorld); an id not published yet is skipped silently.
@@ -72,6 +76,28 @@ function Import.loadGeneratedWorld(): (number, number)
         local wanted=if string.sub(key,1,4)=="set_" then fillThings else fillGround
         if wanted and not asset.use and Fill.ready(key) then table.insert(entries,{key=key,asset=asset}) end
     end
+    local loaded,failed=loadEntries(folder,entries)
+    workspace:SetAttribute("GeneratedMeshLoaded",loaded)
+    workspace:SetAttribute("GeneratedMeshFailed",failed)
+    return loaded,failed
+end
+-- BD-1547 (owner 2026-12-14: "we still use the old food assets. remove them ... update the food with the new food"): the V3 food meshes
+-- (WorldGeneratedMeshes.Food, BD-1208) are THE food in every profile, so they load at every server start, whatever the world art mode.
+-- The golden drumstick mesh (special food, its own named item) loads too while special foods are on. A key already loaded is skipped.
+-- A mesh that fails to load leaves FoodService's plain ball for that variant (never the retired BD-050 kit food).
+function Import.loadFood(): (number, number)
+    local folder=generatedFolder()
+    local entries: {{key: string, asset: {assetId: string}}}={}
+    for key,asset in GeneratedMeshes.Food do if not folder:FindFirstChild(key) then table.insert(entries,{key=key,asset=asset}) end end
+    local drum=GeneratedMeshes.Assets.food_drumstick
+    if drum and require(ReplicatedStorage.Shared.SpecialFoods).enabled() and not folder:FindFirstChild("food_drumstick") then table.insert(entries,{key="food_drumstick",asset=drum}) end
+    local loaded,failed=loadEntries(folder,entries)
+    workspace:SetAttribute("FoodMeshLoaded",loaded)
+    workspace:SetAttribute("FoodMeshFailed",failed)
+    return loaded,failed
+end
+loadEntries=function(folder: Folder, entries: {{key: string, asset: {assetId: string}}}): (number, number)
+    local loaded,failed,pending=0,0,0
     for _,entry in entries do
         local key,asset=entry.key,entry.asset
         pending+=1
@@ -118,8 +144,6 @@ function Import.loadGeneratedWorld(): (number, number)
     end
     local deadline=os.clock()+30
     while pending>0 and os.clock()<deadline do task.wait() end
-    workspace:SetAttribute("GeneratedMeshLoaded",loaded)
-    workspace:SetAttribute("GeneratedMeshFailed",failed+pending)
     return loaded,failed+pending
 end
 -- BD-397 (docs/118): the v2 hatch meshes (generated egg, PLACEHOLDER barrel as the bucket) as one MeshPart each in

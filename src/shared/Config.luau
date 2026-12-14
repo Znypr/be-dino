@@ -63,7 +63,6 @@ return table.freeze({
     -- a fruit grove, an egg meadow, lone ambers on high ground, gentle density near the run start) instead of the sector/jitter dice. Same total (3,600), points per kind
     -- and respawn rules. PROVISIONAL, offline evidence only (no Studio look yet). false = the old placement, byte for byte. Pinned off in the default profile, ON in the playtest profile (docs/157).
     FoodLayerEnabled = false,
-    FoodArtMode = "Legacy", -- "Kit": BD-050 Blender food variants (visual only; points unchanged) PROVISIONAL
     WorldArtMode = "Legacy", -- "BiomeKit": BD-049 Blender props + placement grammar PROVISIONAL
     WorldGeneratedMeshes = true, -- BD-206: Roblox-generated MeshParts for mapped kit props (WorldGeneratedMeshes.luau); a failed load keeps the kit model
     WorldArtSeed = 1404,
@@ -98,7 +97,6 @@ return table.freeze({
             Desktop = {lod0 = 220, lod0Max = 4, triBudget = 48000, ceiling = 1000, radius = 900}, -- BD-1386: follows the desktop radius
         },
     },
-    FoodKitVisualCap = 12, -- PROVISIONAL max native egg/amber kit models (about 115 parts each); other pickups keep the light ball
     StudioLocalProfilesEnabled = true, -- unpublished Studio only; never a live fallback
     StudioTestWalletEnabled = true, -- only unpublished, nonpersistent local profiles
     StudioTestCrystals = 1000000,
@@ -216,11 +214,9 @@ return table.freeze({
     -- sent or decided. false = every window, button and text is built exactly as before and Shared/ToyboxSkin is never required.
     -- Owner decision 2026-11-13: pinned off in the default profile until the owner has seen it in Studio, ON in the playtest profile. Free, no Robux.
     ToyboxUIEnabled = false,
-    -- BD-1208 (docs/241 W6): true = the food pickups use the V3 food meshes generated from the approved food icons (WorldGeneratedMeshes.Food:
-    -- blueberry, raspberry, apple, orange, two spotted eggs in twig nests, two amber nuggets with fossils), loaded into GeneratedWorld at start.
-    -- Needs FoodArtMode = "Kit". Visual only: the same kinds, points, sizes, placement, respawn and pickup rules; a mesh that fails to load keeps
-    -- today's kit mesh. false = nothing is loaded and the food is exactly as before. Pinned off in the default profile, ON in the playtest profile.
-    FoodV3Enabled = false,
+    -- BD-1547 (owner 2026-12-14: "we still use the old food assets. remove them from library ... update the food with the new food we had"):
+    -- the BD-1208 V3 food meshes (WorldGeneratedMeshes.Food) are the only food in every profile; the old food switches (the V3 food flag, the food
+    -- art mode and the kit visual cap) are gone with the retired BD-050 kit food and the OBJ food models.
     -- BD-1209 (BD-1208 step 1, docs/241 W1-W3): true = the island is the redesigned round island (Shared/WorldV3.luau): beach and soft
     -- cliffs with sea around it, a paved spawn plaza, five spoke paths and a ring road, five zones (meadow, broadleaf forest, pine hill, palm
     -- beach with a lagoon, volcano corner). Terrain shape, ground colours and where props may grow change; no save, economy or reward change.

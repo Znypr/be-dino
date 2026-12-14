@@ -19,24 +19,25 @@ class WorldKitMeshBindingTests(unittest.TestCase):
     def test_generated_file_is_current_and_covers_the_kit(self):
         self.assertEqual(BINDER.compile_bindings(), BINDER.OUTPUT.read_text())
         text = BINDER.OUTPUT.read_text()
-        self.assertEqual(text.count("meshId ="), 41)
+        self.assertEqual(text.count("meshId ="), 33)  # 41 until BD-1547 retired the 8 BD-050 food meshes
+        self.assertNotIn("food_", text)
         self.assertIn("world_tree_dead_m", text)
         self.assertEqual(self.data["missing"], [])
 
     def test_every_id_is_bound_or_missing(self):
         data = copy.deepcopy(self.data)
-        del data["meshes"]["food_egg_a"]
+        del data["meshes"]["world_bush_a"]
         with self.assertRaises(ValueError):
             BINDER.compile_bindings(data, self.ids)
 
     def test_rejects_unknown_ids_bad_urls_and_wrong_scale(self):
         data = copy.deepcopy(self.data)
-        data["meshes"]["not_a_kit_id"] = data["meshes"]["food_egg_a"]
+        data["meshes"]["not_a_kit_id"] = data["meshes"]["world_bush_a"]
         with self.assertRaises(ValueError):
             BINDER.compile_bindings(data, self.ids)
         for key, value in (("meshId", "rbxassetid://0"), ("meshId", "123"), ("scale", 0.02)):
             data = copy.deepcopy(self.data)
-            data["meshes"]["food_egg_a"][key] = value
+            data["meshes"]["world_bush_a"][key] = value
             with self.assertRaises(ValueError, msg=(key, value)):
                 BINDER.compile_bindings(data, self.ids)
 
