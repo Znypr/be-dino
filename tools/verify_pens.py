@@ -561,11 +561,18 @@ def guards(t):
         problems.append('BD-1474: no crystal toast on the first sync after join')
     if '"+"..UIFormat.number(math.round(delta)).." Crystals"' not in t['hudboot']:
         problems.append('BD-1474: the crystal toast is the gain only, with the kid number format')
-    # slice 3: only the owner buys, through the one transaction, for the spot they saw; the prompt and the green line only when affordable
+    # slice 3: only the owner buys, through the one transaction, for the spot they saw; the prompt only when affordable.
+    # BD-1548: the "More room" line always shows its state (buy green / locked grey + lock + need / max gold); the "!" only for the owner.
     for need in ('if plot.owner ~= player or os.clock() < (lastBuy[player] or 0) + 1 then return end', 'repository.buyPenSpot(player, view.spots + 1)',
-                 'plot.buy.Enabled = view.canBuy == true', 'setAway(plot, if view.canBuy then R.moreRoomText(view.nextPrice) else nil)'):
+                 'plot.buy.Enabled = view.canBuy == true',
+                 'setAway(plot, view.signState or (if view.canBuy then "buy" elseif view.nextPrice then "locked" else "max"), view.nextPrice, view.need)',
+                 'for _, l in plot.locks do l.Visible = locked end', 'plot.model:SetAttribute("CanBuy", state == "buy")'):
         if need not in service:
             problems.append('slice 3: pen spot buying: ' + need)
+    labels_src = (ROOT / 'src/client/PenLabels.client.luau').read_text(encoding='utf-8')
+    if 'local mine = plot:GetAttribute("OwnerUserId") == player.UserId' not in labels_src \
+            or 'cue.Enabled = mine and plot:GetAttribute("CanBuy") == true' not in labels_src:
+        problems.append('BD-1548: the "!" over the pen sign shows for its owner only, while they can buy')
     if service.count('repository.buyPenSpot(') != 1:
         problems.append('slice 3: one buy path')
     if 'if prompt.Enabled and plot:GetAttribute("OwnerUserId") ~= player.UserId then prompt.Enabled = false end' not in fx:
@@ -635,7 +642,7 @@ MUTANTS = {
     'buy from the cache': ('part', '            local spots = R.spots(profile.penSpots)\n            local price', '            local spots = R.spots((profiles[player] or profile).penSpots)\n            local price'),
     'buy without lease': ('part', '            if not ownSession(profile) then leaseLost = true return nil end\n            local spots', '            local spots'),
     'buy forgets the heap': ('part', '                if rebased ~= nil then claimAt = rebased profile.pens', '                if rebased ~= nil then claimAt = now profile.pens'),
-    'line when poor': ('part', 'canBuy = price ~= nil and crystals >= price}', 'canBuy = price ~= nil}'),
+    'line when poor': ('part', 'canBuy = price ~= nil and crystals >= price,', 'canBuy = price ~= nil,'),
     'spots ignored': ('part', '    local best = R.fill(candidates, spots, picks, out)', '    local best = R.fill(candidates, R.StartPens, picks, out)'),
     'anyone buys': ('service', 'if plot.owner ~= player or os.clock()', 'if os.clock()'),
     'prompt always on': ('service', 'plot.buy.Enabled = view.canBuy == true', 'plot.buy.Enabled = true'),

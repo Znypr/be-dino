@@ -27,9 +27,20 @@ end
 function R.spotPriceText(price: number): string -- the prompt's object line
     return string.format("%d crystals", math.max(0, math.floor(price)))
 end
--- The sign's friendly line (docs/266 s6.1 B): shown only when the next spot is affordable, never red.
+-- The sign's "More room" line (docs/266 s6.1 B; BD-1548, OWNER 2026-12-14 via PO, Ride a Dino shot 14: a price only looks buyable when you
+-- can pay). Three states, never red: "buy" = green line + a bobbing "!" over the sign (owner only), "locked" = grey line + a lock + "Need N
+-- more", "max" = gold "Max room". Before BD-1548 the line hid while you could not pay.
 function R.moreRoomText(price: number): string
     return string.format("More room: %d crystals", math.max(0, math.floor(price)))
+end
+R.MaxRoomText = "Max room"
+function R.needText(need: number): string
+    return string.format("Need %d more", math.max(1, math.ceil(need)))
+end
+-- "buy" | "locked" | "max" from the next price (nil at MaxPens) and the crystals the player has.
+function R.signState(price: number?, crystals: number): string
+    if price == nil then return "max" end
+    return if crystals >= price then "buy" else "locked"
 end
 R.StarterGift = 50 -- docs/266 s6.1 A (LEAD 2026-12-11): paid ONCE per profile (stored penStarterPaid) by the first pen transaction with a dino in the pens
 R.MaxAccrueSeconds = 4 * 3600 -- docs/266 s5.5 (LEAD, PROVISIONAL): pens keep earning up to 4 hours while nobody collects

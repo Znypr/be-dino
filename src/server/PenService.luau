@@ -165,23 +165,33 @@ function PenService.start(repository: any)
     end
 
     type Pen = {cf: CFrame, holder: Folder, id: string?}
-    type Plot = {index: number, model: Model, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, signAway: {TextLabel}, owner: Player?, base: CFrame, buy: ProximityPrompt}
+    type Plot = {index: number, model: Model, pens: {Pen}, signName: {TextLabel}, signRate: {TextLabel}, signAway: {TextLabel}, signNeed: {TextLabel},
+        locks: {Frame}, owner: Player?, base: CFrame, buy: ProximityPrompt}
     local plots: {Plot} = {}
     local byPlayer: {[Player]: Plot} = {}
     local AwayText = "Earns while you're away (up to 4 h)"
-    -- docs/266 s6.1 B (LEAD 2026-12-11): no red "Your pen is full!" (a scolding first message, and nothing to buy yet). `more` (slice 3) is a
-    -- friendly green line in the big slot (BD-1443 layout) under a smaller rate line; nil = the rate big and the away line small.
-    local function setAway(plot: Plot, more: string?)
-        local big = more ~= nil
+    -- BD-1548 (OWNER 2026-12-14 via PO, Ride a Dino shot 14): the "More room" line shows if you can pay. buy = green (+ the "!" over the sign,
+    -- client/PenLabels, owner only); locked = grey + a lock + "Need N more"; max = gold. Never red (docs/266 s6.1 B).
+    local LineColor = {buy = SignText.rate, locked = Color3.fromRGB(176, 176, 186), max = Color3.fromRGB(255, 204, 64)}
+    -- docs/266 s6.1 B (LEAD 2026-12-11): no red "Your pen is full!" (a scolding first message). `state` (slice 3, BD-1548) puts the "More room"
+    -- line in the big slot (BD-1443 layout) under a smaller rate line; nil = the rate big and the away line small (a free pen).
+    local function setAway(plot: Plot, state: string?, price: number?, need: number?)
+        local big = state ~= nil
+        local locked = state == "locked"
         for _, t in plot.signRate do
-            t.Size, t.Position = UDim2.fromScale(0.9, if big then 0.24 else 0.33), UDim2.fromScale(0.05, if big then 0.5 else 0.55)
+            t.Size, t.Position = UDim2.fromScale(0.9, if big then 0.22 else 0.33), UDim2.fromScale(0.05, if big then 0.46 else 0.55)
         end
         for _, t in plot.signAway do
-            t.Text, t.TextColor3 = if more then more else AwayText, if big then SignText.rate else SignText.away
-            t.Size, t.Position = UDim2.fromScale(0.9, if big then 0.2 else 0.09), UDim2.fromScale(0.05, if big then 0.76 else 0.89)
+            t.Text = if state == "max" then R.MaxRoomText elseif state and price then R.moreRoomText(price) else AwayText
+            t.TextColor3 = if state then LineColor[state] or SignText.rate else SignText.away
+            t.Size = UDim2.fromScale(if locked then 0.78 else 0.9, if big then 0.18 else 0.09)
+            t.Position = UDim2.fromScale(if locked then 0.17 else 0.05, if big then 0.69 else 0.89)
             local stroke = t:FindFirstChildOfClass("UIStroke")
             if stroke then stroke.Thickness = if big then 2 else 1 end
         end
+        for _, t in plot.signNeed do t.Text = if locked and need then R.needText(need) else "" end
+        for _, l in plot.locks do l.Visible = locked end
+        plot.model:SetAttribute("CanBuy", state == "buy") -- client/PenLabels shows the bobbing "!" to the owner
     end
     local function gifted(player: Player, gift: any) -- docs/266 s6.1 A: tell the one-time starter gift (the client shows it at the pens)
         if type(gift) == "number" and gift > 0 then PrivateState.set(player, "PenStarterGift", gift) end
@@ -243,7 +253,7 @@ function PenService.start(repository: any)
             kitPart("signPost", signCf * CFrame.new(poleX, P.signPostHeight / 2, 0), Vector3.new(1.02, P.signPostHeight, 1.02), true, model)
         end
         local board = kitPart("board", signCf * CFrame.new(0, P.signPostHeight - boardSize.Y / 2 + 0.4, -0.25), boardSize, false, model) -- the board top sits on the pole tops
-        local signName, signRate, signAway = {}, {}, {}
+        local signName, signRate, signAway, signNeed, locks = {}, {}, {}, {}, {}
         if board then
             for _, face in {Enum.NormalId.Front, Enum.NormalId.Back} do
                 local gui = Instance.new("SurfaceGui")
@@ -253,7 +263,41 @@ function PenService.start(repository: any)
                 table.insert(signName, signLabel(gui, "Free pen", 0.04, 0.5, SignText.name, 3))
                 table.insert(signRate, signLabel(gui, "", 0.55, 0.33, SignText.rate, 2))
                 table.insert(signAway, signLabel(gui, AwayText, 0.89, 0.09, SignText.away, 1))
+                table.insert(signNeed, signLabel(gui, "", 0.88, 0.1, Color3.fromRGB(226, 226, 232), 1)) -- BD-1548: "Need N more" under a locked line
+                -- BD-1548: a small padlock left of a locked "More room" line (plain frames until the owner's sign art)
+                local lock = Instance.new("Frame")
+                lock.Name, lock.BackgroundTransparency, lock.Visible = "PenLock", 1, false
+                lock.Size, lock.Position = UDim2.fromScale(0.07, 0.16), UDim2.fromScale(0.07, 0.7)
+                local ratio = Instance.new("UIAspectRatioConstraint")
+                ratio.AspectRatio = 0.8
+                ratio.Parent = lock
+                local shackle = Instance.new("Frame")
+                shackle.BackgroundTransparency, shackle.Size, shackle.Position = 1, UDim2.fromScale(0.6, 0.55), UDim2.fromScale(0.2, 0)
+                Instance.new("UICorner", shackle).CornerRadius = UDim.new(0.5, 0)
+                local ring = Instance.new("UIStroke")
+                ring.Thickness, ring.Color = 3, LineColor.locked
+                ring.Parent = shackle
+                shackle.Parent = lock
+                local body = Instance.new("Frame")
+                body.BackgroundColor3, body.BorderSizePixel, body.Size, body.Position = LineColor.locked, 0, UDim2.fromScale(1, 0.58), UDim2.fromScale(0, 0.42)
+                Instance.new("UICorner", body).CornerRadius = UDim.new(0.2, 0)
+                body.Parent = lock
+                lock.Parent = gui
+                table.insert(locks, lock)
             end
+            -- BD-1548: the "you can buy" cue over the sign (Ride a Dino shot 14). Off here; client/PenLabels shows and bobs it for the owner only
+            local cue = Instance.new("BillboardGui")
+            cue.Name, cue.Enabled, cue.LightInfluence, cue.MaxDistance = "PenCanBuy", false, 0, 120
+            cue.Size, cue.StudsOffsetWorldSpace = UDim2.fromScale(3, 3), Vector3.new(0, boardSize.Y / 2 + 2.6, 0)
+            local dot = Instance.new("TextLabel")
+            dot.Size, dot.BackgroundColor3, dot.Text, dot.Font, dot.TextScaled = UDim2.fromScale(1, 1), Color3.fromRGB(235, 45, 45), "!", Enum.Font.FredokaOne, true
+            dot.TextColor3 = Color3.new(1, 1, 1)
+            Instance.new("UICorner", dot).CornerRadius = UDim.new(0.5, 0)
+            local rim = Instance.new("UIStroke")
+            rim.Thickness, rim.Color, rim.ApplyStrokeMode = 3, Color3.new(1, 1, 1), Enum.ApplyStrokeMode.Border
+            rim.Parent = dot
+            dot.Parent = cue
+            cue.Parent = board
         end
         local pens: {Pen} = {}
         for i, o in R.PenOffsets do
@@ -277,7 +321,8 @@ function PenService.start(repository: any)
         buy.MaxActivationDistance, buy.RequiresLineOfSight, buy.Enabled, buy.Style = 12, false, false, Enum.ProximityPromptStyle.Default
         buy.Parent = mark
         model.Parent = folder
-        return {index = index, model = model, pens = pens, signName = signName, signRate = signRate, signAway = signAway, owner = nil, base = base, buy = buy}
+        return {index = index, model = model, pens = pens, signName = signName, signRate = signRate, signAway = signAway, signNeed = signNeed, locks = locks,
+            owner = nil, base = base, buy = buy}
     end
 
     -- BD-1437: the PENS arch at the hub end of the homes tunnel (kit arch + a kit board reading PENS), facing the hub. One sign, no floating label.
@@ -361,8 +406,9 @@ function PenService.start(repository: any)
         if Config.PenPanelEnabled == true then PrivateState.set(player, "PenSpots", view.spots) end -- BD-1535: how many pens the panel shows ("n/4 Active"); display only
         for _, t in plot.signName do t.Text = player.DisplayName .. "'s pen" end
         for _, t in plot.signRate do t.Text = R.rateText(view.rate) end
-        -- slice 3 (docs/266 s6.1 B): the green "More room" line and the prompt only while the next spot is affordable; never red
-        setAway(plot, if view.canBuy then R.moreRoomText(view.nextPrice) else nil)
+        -- slice 3 (docs/266 s6.1 B) + BD-1548: the "More room" line always shows its state (green / grey + lock + need / gold max); the
+        -- prompt only while the next spot is affordable; never red
+        setAway(plot, view.signState or (if view.canBuy then "buy" elseif view.nextPrice then "locked" else "max"), view.nextPrice, view.need)
         plot.buy.Enabled = view.canBuy == true
         plot.buy.ObjectText = if view.nextPrice then R.spotPriceText(view.nextPrice) else ""
         for i, pen in plot.pens do
