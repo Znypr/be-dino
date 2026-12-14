@@ -79,3 +79,6 @@ build/world-art-v1/
 
 # docs/270 mutation variant pilot: position maps, variant textures, lab shots, local reference sheets
 build/variant-bake/
+
+# phone texture memory: downloaded dino models/textures, phone-size copies, close-up renders (tools/qa/dino_texture_sizes.py, phone_dino_textures.py)
+build/phone-tex/
