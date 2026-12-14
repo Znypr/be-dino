@@ -174,7 +174,8 @@ local function refresh()
     -- BD-1486 (LEAD gate on #833): with HUD v3 Codes is a row in Settings (docs/267 s12), not a HUD chip; the panel itself is unchanged
     local inSettings = u ~= nil and u:GetAttribute("HudChipsInSettings") == true
     player:SetAttribute("CodesAvailable", not running)
-    if not allowed and not inSettings then panel.Visible = false end
+    -- (BD-1521: the Settings row now exists in a run too; Codes stay a between-runs thing, so a run still closes the panel)
+    if running or (not allowed and not inSettings) then panel.Visible = false end
     open.Visible = allowed and (Manager == nil or Manager.giftsState(true, panel.Visible).button) and not inSettings -- BD-1458: hidden with the HUD while the panel is open
 end
 -- BD-1486: Settings' "Codes" row asks for the panel (SettingsMenu sets OpenCodesAt after closing itself)
