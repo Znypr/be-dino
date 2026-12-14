@@ -774,6 +774,16 @@ local function queue()
 end
 if RunHud then RunHud.start({gui = gui, root = root, sizeRow = sizeRow, sizeText = sizeText, relayout = queue}) end
 if HudV3 then HudV3.start({gui = gui, root = root, index = pieces.dinos, relayout = queue}) end
+-- BD-1532 HUD mounts: the Quests button (BD-1534, QuestsV2Enabled) and the amplifier rows (BD-1535, AmplifiersEnabled) are built by their own
+-- modules, which place themselves in the HUD layer. Flag off, or the module not there yet: nothing mounts. A failing mount never breaks the HUD.
+if (Config :: any).QuestsV2Enabled == true then
+    local m = script.Parent:FindFirstChild("QuestsButton")
+    if m then pcall(function() require(m).mount(root) end) end
+end
+if (Config :: any).AmplifiersEnabled == true then
+    local m = script.Parent:FindFirstChild("AmplifierRows")
+    if m then pcall(function() require(m).mount(root) end) end
+end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queue)
 for _, o in tileList do o.button:GetPropertyChangedSignal("Visible"):Connect(queue) end
 pcall(function() (UserInputService :: any):GetPropertyChangedSignal("PreferredInput"):Connect(queue) end)

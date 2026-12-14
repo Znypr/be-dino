@@ -126,7 +126,7 @@ Example: Tiny + Gold + Shiny + Ember + Rainbow = name "Tiny Compy", chips [Gold]
 
 ### 3.3 Kid words (docs/72, `lint_kid_text`)
 
-- Title case everywhere ("Shiny", "Big", "Gold"); no caps ("SHINY", "BIG" are flagged as SHOUTING), no "!" in tags (the hatch reveal may say "Shiny!" once, as a moment, not a tag).
+- **Modifier words are written in CAPS** ("SHINY", "GOLD", "VOLCANO", "BIG"), like Ride a Dino's "MAGMA COLOSSAL" (OWNER 2026-12-13, [docs/115](115-decisions-log.md); this replaces the earlier Title case rule). Species names, rarity words and sentences stay Title case ("Compy", "Legendary", "Caught a Shiny Compy!"). No "!" in tags (the hatch reveal may say "Shiny!" once, as a moment, not a tag).
 - One word per chip (Blood Moon is the one two-word name). No "Not shiny", no "yes / no" rows: a dino without a modifier simply has no chip.
 - Same word on every surface: "Mutation" everywhere (fusion's "Event" heading becomes "Mutation"); "Big" everywhere.
 - Word clashes (finding 4): "Normal" is never written as a size or as a condition. Ember / Astra keep their names on trails (a different screen, a different picture); no change needed.

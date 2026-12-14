@@ -65,7 +65,7 @@ Rules: saturated but harmonious, no muddy greys, no single-colour walls ([87](87
 ### 5.1 UI (`src/shared/UITheme.luau` `Theme.Colors`)
 panel #2A2835 (42,40,53); card #3D3A49 (61,58,73); outline/dark text #0D0F14 (13,15,20); text #FFFFFF; accent green #5DED1F (93,237,31); **gold/amber #FFD22B (255,210,43)**; blue #2ECEFF (46,206,255); purple #C256FF (194,86,255); red #F73930 (247,57,48).
 ### 5.2 Rarity (one colour everywhere: species, potions, trails, auras; `Theme.RarityColors`)
-Common #808E9E (128,142,158) grey; Uncommon #5DED1F green; Rare #2ECEFF blue; Epic #C256FF purple; Legendary #FFD22B gold; Mythic #F73930 red. Tier chances 80/16/3.2/0.64/0.128/0.0256% ([88](88-exponential-rarity.md), `RarityCurve.luau`).
+Common #808E9E (128,142,158) grey; Uncommon #3FD619 green; Rare #1F8BFF blue; Epic #A63BFF purple; Legendary #FFB800 gold; Mythic #FF2A2A red (OWNER 2026-12-13: the usual Roblox rarity order, saturated; tags use the two-tone `Theme.RarityGradients`, Secret = black word, white outline). Tier chances 80/16/3.2/0.64/0.128/0.0256% ([88](88-exponential-rarity.md), `RarityCurve.luau`).
 ### 5.3 Currency: crystals = AMBER / YELLOW everywhere (OWNER 2026-10-16)
 Crystal currency art, icons, packs and **shop crystal meshes** are amber/yellow (gold #FFD22B family; Amber egg colour #F1A024 (241,160,36)). Blue-purple crystals (cave `CrystalColor` (196,170,255), lavender/teal inner light) are **decoration only inside the cave, never in a shop or currency context**. Code that violates this: [BD-400](kanban/rows/BD-0400.md), BD-401.
 ### 5.4 Egg colours (`ProgressionConfig.EggColors`)

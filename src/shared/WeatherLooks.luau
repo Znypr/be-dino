@@ -33,14 +33,17 @@ end
 -- BD-213 (owner 2026-10-15: "visibility randomly cuts off, it should fade like fog"): there is no opaque sky box any more; the far
 -- view always dissolves into the classic fog ramp, which is capped inside the prop cull radius (Weather.fog) so props never pop.
 -- Clear weather is crisp (owner 2026-10-16): a faint sky-blue fade far out, a slightly positive grade (sat +.04, contrast 0 since BD-460), no DoF, no bloom.
+-- BD-1523 (owner 2026-12-13 "snowstorm too heavy, i can barely see, slightly lighter, same for similar weather events"): blizzard view
+-- 110 -> 160 studs, its fog starts at 40 (was 25), density .8 -> .65, haze 4 -> 3; rain 260 -> 300, thunder 200 -> 240 (density .56 -> .5),
+-- quake 220 -> 260; snow/thunder/quake particle rates about a quarter to a third lower, rain streaks only 2100 -> 2000 (phone readability floor). Blizzard stays the shortest, densest view.
 Weather.Looks={
     clear=look({sat=.04,contrast=0,fog=rgb(176,205,232),fogStart=220,vis=1100}), -- BD-460: grade sat +.08 -> +.04 (-.04; +.02 made the built-in grass pale) and contrast +.04 -> 0; still no haze
-    rain=look({cloudCover=.9,cloudDensity=.65,cloudColor=rgb(120,132,152),tint=rgb(150,182,232),sat=-.26,contrast=.14,bright=-.06,fog=rgb(120,134,156),decay=rgb(70,84,110),density=.5,offset=0,haze=2.6,bloom=.2,
-        amb=rgb(92,106,130),dof=.35,dofFocus=90,exposure=-.35,lamp=.8,fogStart=40,vis=260}),
-    thunder=look({cloudCover=1,cloudDensity=.95,cloudColor=rgb(52,48,92),tint=rgb(160,174,222),sat=-.2,contrast=.18,bright=-.08,fog=rgb(88,96,132),decay=rgb(46,50,90),density=.56,offset=0,haze=3,bloom=.5,
-        amb=rgb(104,116,160),dof=.45,dofFocus=80,exposure=-.3,lamp=1.4,glow=rgb(160,140,255),glowBright=.6,glowRange=60,fogStart=40,vis=200}),
-    blizzard=look({cloudCover=1,cloudDensity=.85,cloudColor=rgb(226,236,250),tint=rgb(214,232,255),sat=-.4,contrast=-.06,bright=.08,fog=rgb(226,234,246),decay=rgb(200,216,240),density=.8,offset=0,haze=4,bloom=.45,rays=.1,
-        rayTint=rgb(220,235,255),amb=rgb(172,184,206),dof=.6,dofFocus=40,lamp=.4,fogStart=25,vis=110}),
+    rain=look({cloudCover=.9,cloudDensity=.65,cloudColor=rgb(120,132,152),tint=rgb(150,182,232),sat=-.26,contrast=.14,bright=-.06,fog=rgb(120,134,156),decay=rgb(70,84,110),density=.5,offset=0,haze=2.4,bloom=.2,
+        amb=rgb(92,106,130),dof=.3,dofFocus=90,exposure=-.35,lamp=.8,fogStart=40,vis=300}),
+    thunder=look({cloudCover=1,cloudDensity=.95,cloudColor=rgb(52,48,92),tint=rgb(160,174,222),sat=-.2,contrast=.18,bright=-.08,fog=rgb(88,96,132),decay=rgb(46,50,90),density=.5,offset=0,haze=2.6,bloom=.5,
+        amb=rgb(104,116,160),dof=.4,dofFocus=80,exposure=-.3,lamp=1.4,glow=rgb(160,140,255),glowBright=.6,glowRange=60,fogStart=40,vis=240}),
+    blizzard=look({cloudCover=1,cloudDensity=.85,cloudColor=rgb(226,236,250),tint=rgb(214,232,255),sat=-.4,contrast=-.06,bright=.08,fog=rgb(226,234,246),decay=rgb(200,216,240),density=.65,offset=0,haze=3,bloom=.45,rays=.1,
+        rayTint=rgb(220,235,255),amb=rgb(172,184,206),dof=.45,dofFocus=50,lamp=.4,fogStart=40,vis=160}),
     -- BD-256: soft embers, not a lava wash. The old glow light (1.4 at 60 studs), bloom .6 and a saturated amber ambient painted
     -- the whole ground and about a third of the screen orange; calmer values keep the warm mood and every dino and food readable.
     volcano=look({cloudCover=.85,cloudDensity=.85,cloudColor=rgb(92,58,48),tint=rgb(255,228,205),sat=.15,contrast=.1,bright=-.03,fog=rgb(150,84,56),decay=rgb(110,50,30),density=.4,offset=0,haze=2.4,glare=.2,bloom=.25,rays=.15,
@@ -50,7 +53,7 @@ Weather.Looks={
         rayTint=rgb(140,255,220),amb=rgb(70,130,120),dof=.2,dofFocus=120,exposure=-.2,lamp=.5,
         glow=rgb(60,255,170),glowBright=1.3,glowRange=60,fogStart=170,vis=400,stars=5000}),
     quake=look({cloudCover=.65,cloudDensity=.55,cloudColor=rgb(196,168,130),tint=rgb(232,200,156),sat=-.14,contrast=.16,bright=-.06,fog=rgb(198,176,146),decay=rgb(130,100,70),density=.45,offset=0,haze=3,bloom=.15,
-        amb=rgb(150,126,96),dof=.35,dofFocus=70,lamp=.6,fogStart=40,vis=220}),
+        amb=rgb(150,126,96),dof=.35,dofFocus=70,lamp=.6,fogStart=40,vis=260}),
     bloodmoon=look({cloudCover=.8,cloudDensity=.8,cloudColor=rgb(120,24,40),tint=rgb(255,140,150),sat=.45,contrast=.18,bright=0,fog=rgb(66,14,24),decay=rgb(100,10,30),density=.4,offset=0,haze=2.8,glare=.5,bloom=.5,rays=.12,
         rayTint=rgb(255,60,80),amb=rgb(165,38,56),dof=.3,dofFocus=80,exposure=-.15,lamp=1.2,glow=rgb(255,40,70),glowBright=.5,glowRange=60,fogStart=100,vis=360}),
 }
@@ -61,12 +64,12 @@ Weather.Ids=table.freeze({"rain","thunder","blizzard","volcano","aurora","quake"
 export type Spec={rate:number,life:{number},big:boolean?}
 local function spec(rate:number,a:number,b:number,big:boolean?):Spec return {rate=rate,life={a,b},big=big} end
 Weather.Rigs={
-    rain={streaks=spec(2100,.55,.7),near=spec(420,.35,.5),splash=spec(560,.22,.38),mist=spec(14,3,4.5,true),curtain=spec(10,1.2,1.6,true),bank=spec(12,9,12,true)},
-    thunder={streaks=spec(2800,.55,.7),near=spec(520,.35,.5),splash=spec(700,.22,.38),mist=spec(16,3,4.5,true),curtain=spec(14,1.2,1.6,true),bank=spec(14,9,12,true)},
-    blizzard={snow=spec(1300,3,4.2),gust=spec(50,1.4,2),drift=spec(16,2.6,3.4,true),bank=spec(16,7,9,true),flurry=spec(120,.9,1.3)},
+    rain={streaks=spec(2000,.55,.7),near=spec(380,.35,.5),splash=spec(560,.22,.38),mist=spec(10,3,4.5,true),curtain=spec(8,1.2,1.6,true),bank=spec(10,9,12,true)},
+    thunder={streaks=spec(2200,.55,.7),near=spec(400,.35,.5),splash=spec(700,.22,.38),mist=spec(12,3,4.5,true),curtain=spec(10,1.2,1.6,true),bank=spec(11,9,12,true)},
+    blizzard={snow=spec(900,3,4.2),gust=spec(36,1.4,2),drift=spec(11,2.6,3.4,true),bank=spec(11,7,9,true),flurry=spec(80,.9,1.3)},
     volcano={ash=spec(300,4,5.5),embers=spec(200,3,5),plume=spec(18,5,7,true),smoke=spec(12,8,11,true),haze=spec(5,10,12,true),bank=spec(8,9,11,true)},
     aurora={motes=spec(120,4,6),stars=spec(60,3,5),bank=spec(14,9,12,true),curtain=spec(3,7,9,true)}, -- BD-131: curtain is only built while EffectAssets auroraCurtain holds an id (counted here so the budget check covers it)
-    quake={dust=spec(50,3,4.5),bank=spec(14,8,10,true)},
+    quake={dust=spec(40,3,4.5),bank=spec(11,8,10,true)},
     bloodmoon={motes=spec(140,4,6),fog=spec(16,5,7,true),bank=spec(14,9,11,true)},
 }
 -- QA 2026-10-16 (docs/evidence 2026-10-16-weather-qa): the blood moon (core 60, halos up to 200) filled the top third of a phone-size view and the title

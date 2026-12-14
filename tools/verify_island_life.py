@@ -128,6 +128,8 @@ def source_checks():
     client = read('src/client/IslandLife.client.luau')
     if 'if not Life.enabled(Config) then return end' not in client:
         errors.append('the client script must return at once without the flag')
+    if 'if Config.WildCatchEnabled ~= true then' not in client:
+        errors.append('BD-1523: no grazing babies while the catch loop is on (only tagged wild dinos, owner 2026-12-13)')
     for bad in ('"Humanoid"', 'BeDinoNpcs', 'NpcLowPoly', 'RemoteEvent', 'RemoteFunction', ':FireServer', ':InvokeServer'):
         if bad in client:
             errors.append('the client script must not use ' + bad)

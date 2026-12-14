@@ -89,49 +89,82 @@ task.spawn(function()
 end)
 open.Visible = false -- BD-441: hidden until the first run has ended (Rules.showButton)
 
-local panel = make("Frame", gui, "FeedbackPanel", UDim2.fromOffset(420, 330), UDim2.new(0.5, -210, 0.5, -165))
-panel.BackgroundColor3, panel.Visible = PANEL, false
-round(panel, 14)
-
+-- BD-1525 (Config.KitMenusV2Enabled, off by default): the panel is the kit window of the owner-reviewed Studio mock (client/CodesTellUsKit:
+-- purple header, 3 questions x 3 answers, a 140-letter box with its counter, Send!). Same remote, same payload, same server limits.
+-- Flag off: the dark panel with faces below, unchanged.
+local KIT = (Config :: any).KitMenusV2Enabled == true
+local KitMod: any = if KIT then require(script.Parent:WaitForChild("CodesTellUsKit")) else nil
 local choice = {fun = 0, level = 0, looks = 0}
-local rows = {
-    {key = "fun", label = "Fun?", faces = {"😞", "🙂", "😍"}},
-    {key = "level", label = "Hard?", faces = {"😴", "🙂", "😰"}},
-    {key = "looks", label = "Looks?", faces = {"😞", "🙂", "😍"}},
-}
-local faceButtons: {[string]: {any}} = {}
-for i, row in rows do
-    local y = 12 + (i - 1) * 60
-    local l = make("TextLabel", panel, "Label_" .. row.key, UDim2.fromOffset(100, 48), UDim2.fromOffset(12, y))
-    l.BackgroundTransparency, l.Text, l.TextColor3, l.TextSize, l.Font = 1, row.label, Color3.new(1, 1, 1), 24, Enum.Font.FredokaOne
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    faceButtons[row.key] = {}
-    for n, face in row.faces do
-        local b = make("TextButton", panel, "Face_" .. row.key .. "_" .. n, UDim2.fromOffset(88, 48), UDim2.fromOffset(120 + (n - 1) * 96, y))
-        style(b, face, CARD, 28)
-        faceButtons[row.key][n] = b
-        b.Activated:Connect(function()
-            choice[row.key] = n
-            for m, other in faceButtons[row.key] do other.BackgroundColor3 = if m == n then ACCENT else CARD end
-        end)
+local panel: any, box: any, status: any, send: any, close: any
+if KitMod then
+    local parts = KitMod.buildTellUs(gui, function(key: string, n: number) choice[key] = n end)
+    panel, box, status, send, close = parts.panel, parts.box, parts.status, parts.send, parts.close
+else
+    panel = make("Frame", gui, "FeedbackPanel", UDim2.fromOffset(420, 330), UDim2.new(0.5, -210, 0.5, -165))
+    panel.BackgroundColor3, panel.Visible = PANEL, false
+    round(panel, 14)
+
+    local rows = {
+        {key = "fun", label = "Fun?", faces = {"😞", "🙂", "😍"}},
+        {key = "level", label = "Hard?", faces = {"😴", "🙂", "😰"}},
+        {key = "looks", label = "Looks?", faces = {"😞", "🙂", "😍"}},
+    }
+    local faceButtons: {[string]: {any}} = {}
+    for i, row in rows do
+        local y = 12 + (i - 1) * 60
+        local l = make("TextLabel", panel, "Label_" .. row.key, UDim2.fromOffset(100, 48), UDim2.fromOffset(12, y))
+        l.BackgroundTransparency, l.Text, l.TextColor3, l.TextSize, l.Font = 1, row.label, Color3.new(1, 1, 1), 24, Enum.Font.FredokaOne
+        l.TextXAlignment = Enum.TextXAlignment.Left
+        faceButtons[row.key] = {}
+        for n, face in row.faces do
+            local b = make("TextButton", panel, "Face_" .. row.key .. "_" .. n, UDim2.fromOffset(88, 48), UDim2.fromOffset(120 + (n - 1) * 96, y))
+            style(b, face, CARD, 28)
+            faceButtons[row.key][n] = b
+            b.Activated:Connect(function()
+                choice[row.key] = n
+                for m, other in faceButtons[row.key] do other.BackgroundColor3 = if m == n then ACCENT else CARD end
+            end)
+        end
     end
+
+    box = make("TextBox", panel, "FeedbackText", UDim2.fromOffset(396, 48), UDim2.fromOffset(12, 192))
+    box.BackgroundColor3, box.TextColor3, box.PlaceholderText = CARD, Color3.new(1, 1, 1), "Tell us more (optional)"
+    box.PlaceholderColor3, box.TextSize, box.Font, box.Text = Color3.fromRGB(190, 190, 200), 20, Enum.Font.FredokaOne, ""
+    box.ClearTextOnFocus, box.TextXAlignment = false, Enum.TextXAlignment.Left
+    box.MaxVisibleGraphemes = Rules.MaxTextLength
+    round(box, 10)
+
+    status = make("TextLabel", panel, "FeedbackStatus", UDim2.fromOffset(396, 28), UDim2.fromOffset(12, 246))
+    status.BackgroundTransparency, status.Text, status.TextColor3, status.TextSize, status.Font = 1, "", Color3.fromRGB(255, 210, 43), 20, Enum.Font.FredokaOne
+
+    send = make("TextButton", panel, "FeedbackSend", UDim2.fromOffset(190, 48), UDim2.fromOffset(12, 276))
+    style(send, "SEND", ACCENT, 24)
+    send.TextColor3 = Color3.fromRGB(13, 15, 20)
+    close = make("TextButton", panel, "FeedbackClose", UDim2.fromOffset(190, 48), UDim2.fromOffset(218, 276))
+    style(close, "CLOSE", CARD, 24)
 end
-
-local box = make("TextBox", panel, "FeedbackText", UDim2.fromOffset(396, 48), UDim2.fromOffset(12, 192))
-box.BackgroundColor3, box.TextColor3, box.PlaceholderText = CARD, Color3.new(1, 1, 1), "Tell us more (optional)"
-box.PlaceholderColor3, box.TextSize, box.Font, box.Text = Color3.fromRGB(190, 190, 200), 20, Enum.Font.FredokaOne, ""
-box.ClearTextOnFocus, box.TextXAlignment = false, Enum.TextXAlignment.Left
-box.MaxVisibleGraphemes = Rules.MaxTextLength
-round(box, 10)
-
-local status = make("TextLabel", panel, "FeedbackStatus", UDim2.fromOffset(396, 28), UDim2.fromOffset(12, 246))
-status.BackgroundTransparency, status.Text, status.TextColor3, status.TextSize, status.Font = 1, "", Color3.fromRGB(255, 210, 43), 20, Enum.Font.FredokaOne
-
-local send = make("TextButton", panel, "FeedbackSend", UDim2.fromOffset(190, 48), UDim2.fromOffset(12, 276))
-style(send, "SEND", ACCENT, 24)
-send.TextColor3 = Color3.fromRGB(13, 15, 20)
-local close = make("TextButton", panel, "FeedbackClose", UDim2.fromOffset(190, 48), UDim2.fromOffset(218, 276))
-style(close, "CLOSE", CARD, 24)
+-- a result line: the kit window shows it in kit words (green for the thanks), the old panel keeps its yellow
+local function say(words: string, good: boolean?)
+    if KitMod then KitMod.say(status, words, good == true) else status.Text = words end
+end
+-- BD-1525: a tap outside closes the kit window (no dim: the world stays), and with the screen manager on the HUD veil is held while it is open
+if KitMod then
+    local cover = require(Shared:WaitForChild("UiKit")).Cover(gui, "FeedbackCover", true) :: TextButton
+    cover.Visible = false
+    local release: (() -> ())? = nil
+    panel:GetPropertyChangedSignal("Visible"):Connect(function()
+        cover.Visible = panel.Visible
+        if panel.Visible and release == nil and (Config :: any).MenuManagerEnabled == true then
+            local u = player:WaitForChild("PlayerGui"):FindFirstChild("BeDinoUI")
+            if u and u:IsA("ScreenGui") then release = require(script.Parent:WaitForChild("MenuManager")).acquire(u) end
+        elseif not panel.Visible and release then
+            local r = release
+            release = nil
+            r()
+        end
+    end)
+    cover.Activated:Connect(function() panel.Visible = false end)
+end
 
 -- BD-538: on a phone-landscape canvas the button is hidden while a game menu is open (the ModalScrim of BeDinoUI, like the Admin button), because it
 -- covered the lower-left of the menu (the egg card's chips). Both inputs re-run refresh() below when they change.
@@ -194,19 +227,19 @@ open.Activated:Connect(function() status.Text = "" panel.Visible = not panel.Vis
 close.Activated:Connect(function() panel.Visible = false end)
 send.Activated:Connect(function()
     if choice.fun == 0 and choice.level == 0 and choice.looks == 0 and box.Text == "" then
-        status.Text = "Pick a face first!"
+        say(if KitMod then KitMod.Words.pickFirst else "Pick a face first!")
         return
     end
     remote:FireServer({fun = choice.fun, level = choice.level, looks = choice.looks, text = string.sub(box.Text, 1, Rules.MaxTextLength * 4)})
 end)
 remote.OnClientEvent:Connect(function(result: any)
     if result == "ok" then
-        status.Text = "Thank you!"
+        say("Thank you!", true)
         box.Text = ""
         task.delay(1.2, function() panel.Visible = false end)
     elseif result == "wait" then
-        status.Text = "Try again in a little while"
+        say("Try again in a little while")
     elseif result == "limit" then
-        status.Text = "Thanks! That is all for today"
+        say("Thanks! That is all for today")
     end
 end)

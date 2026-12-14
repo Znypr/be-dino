@@ -506,15 +506,17 @@ function WildCatchService.start()
             local pool = byTier[Rare.Config.StarterTier]
             if not character or not root or not root:IsA("BasePart") or not pool or #pool == 0 then return 0 end
             character:SetAttribute("WildStarter", true)
-            local count = Rare.starterCount(rng:NextNumber())
+            -- BD-1523 (Config.WildSpawnLessonEnabled): the lesson set Tiny / Small / Big Compy instead of 2-3 Small tier-1 dinos
+            local plan = Rare.starterPlan((Config :: any).WildSpawnLessonEnabled == true, Rare.starterCount(rng:NextNumber()))
+            local count = #plan
             local radii = {}
             for i = 1, count do radii[i] = rng:NextNumber() end
             local placed = 0
             local scale = wildSpawnScale()
-            for _, spot in Rare.starterSpots(root.Position.X, root.Position.Z, count, rng:NextNumber(), radii) do
+            for i, spot in Rare.starterSpots(root.Position.X, root.Position.Z, count, rng:NextNumber(), radii) do
                 if walkOk(spot.x, spot.z) then
-                    local species = pool[rng:NextInteger(1, #pool)]
-                    local word = Rare.Config.StarterWord
+                    local species = plan[i].species or pool[rng:NextInteger(1, #pool)]
+                    local word = plan[i].word
                     local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, scale))
                     if build(species, word, number, spot.x, spot.z, "common", nil) then placed += 1 end
                 end

@@ -122,7 +122,10 @@ for _, c in Canvases do
                     if touch then check(h3.gearRight or h3.gearBelow, tag .. ": a phone's gear is in the left stack or the EGG / PAW column") end
                     local chip = lay.testChip
                     -- (OWNER 2026-12-13 "keep this hud, also for mobile": the test chip top-left on both sizes; a 297 px phone: right after Shop)
-                    check(chip.y <= H * 0.05 and (chip.x <= W * 0.02 or (h3.chipBeside and chip.x > shop.x + shop.w and chip.x - (shop.x + shop.w) <= 8)),
+                    -- (BD-1520: right after Shop, the chip is centred on Shop's row, within 1 px)
+                    check((chip.y <= H * 0.05 and chip.x <= W * 0.02)
+                        or (h3.chipBeside and chip.x > shop.x + shop.w and chip.x - (shop.x + shop.w) <= 8
+                            and math.abs((chip.y + chip.h / 2) - (shop.y + shop.h / 2)) <= 1),
                         tag .. ": the test chip sits top-left")
                     check(chip.y + chip.h <= shop.y or chip.x >= shop.x + shop.w, tag .. ": the test chip clears Shop")
                     -- the timers: right-aligned to the edge (a squeezed phone: to the EGG / PAW column), right above the jump button on a phone

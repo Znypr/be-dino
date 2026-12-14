@@ -2116,6 +2116,19 @@
    ]
   },
   {
+   "name": "hud_growth",
+   "kind": "image",
+   "target": "slot",
+   "file": "src/shared/AssetSlots.luau",
+   "key": "hud_growth",
+   "group": "Images.hud_growth",
+   "table": "Images",
+   "reader": [
+    "src/client/WildTagClient.client.luau",
+    "AssetSlots"
+   ]
+  },
+  {
    "name": "potion_icon_growth_common",
    "kind": "image",
    "target": "slot",
@@ -3124,6 +3137,17 @@
     "\"shopkit2_"
    ]
   },
+  {"name": "wa1_meadow_oak", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_oak", "group": "Assets.wa1_meadow_oak", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_young", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_young", "group": "Assets.wa1_meadow_young", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_spread", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_spread", "group": "Assets.wa1_meadow_spread", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_twisted", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_twisted", "group": "Assets.wa1_meadow_twisted", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_blossom", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_blossom", "group": "Assets.wa1_meadow_blossom", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_windswept", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_windswept", "group": "Assets.wa1_meadow_windswept", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_bush_b", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_bush_b", "group": "Assets.wa1_meadow_bush_b", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_bush_e", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_bush_e", "group": "Assets.wa1_meadow_bush_e", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_meadow_rock_j", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_meadow_rock_j", "group": "Assets.wa1_meadow_rock_j", "pending": "BD-1512 meadow kit swap (step 2)"},
+  {"name": "wa1_tundra_pine", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_tundra_pine", "group": "Assets.wa1_tundra_pine", "pending": "BD-1512 tundra kit swap (step 2)"},
+  {"name": "wa1_tundra_rock_o", "kind": "mesh", "target": "worldmesh", "file": "src/shared/WorldArtV1.luau", "key": "wa1_tundra_rock_o", "group": "Assets.wa1_tundra_rock_o", "pending": "BD-1512 tundra kit swap (step 2)"},
   {
    "name": "hud_egg",
    "kind": "image",

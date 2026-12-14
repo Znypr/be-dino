@@ -146,7 +146,7 @@ assert(R.tagText("small", 74) == "Small 74" and R.tagText("jurassic", 210.4) == 
 for _, x in numbers do assert(not string.find(R.tagText(x.word, x.n), "%."), "no decimals on a tag") end
 -- tag range (gap 12)
 assert(R.tagVisible(60, "white") and not R.tagVisible(60.5, "white") and not R.tagVisible(61, "red"), "white/red only within 60")
-assert(R.tagVisible(299, "green") and not R.tagVisible(301, "green") and not R.tagVisible(nil, "green"), "green to the finder range")
+assert(R.tagVisible(60, "green") and not R.tagVisible(61, "green") and not R.tagVisible(299, "green") and not R.tagVisible(nil, "green"), "BD-1523: green tags only within 60 too")
 -- the bump
 assert(R.bump(66, 65, 0, 0) == "caught" and R.bump(65, 65, 0, 0) == "same" and R.bump(65, 66, 0, 0) == "too_big", "bump verdicts (BD-1428: one bigger catches, equal is same)")
 assert(R.bump(80, 46, W.CarryMax - 1, 0) == "caught" and R.bump(80, 46, W.CarryMax, 0) == "full", "carry bag of " .. W.CarryMax)
@@ -373,8 +373,8 @@ MUTANTS = [
     ('compares unrounded numbers', 'return R.display(mine) > R.display(theirs) --', 'return (mine :: number) > (theirs :: number) --'),
     ('equal counts as a catch', 'return R.display(mine) > R.display(theirs) --', 'return R.display(mine) >= R.display(theirs) --'),
     ('catch needs 2 more', 'return R.display(mine) > R.display(theirs) --', 'return R.display(mine) > R.display(theirs) + 1 --'),
-    ('tags everywhere', 'return d <= C.TagRange or (colour == "green" and d <= C.FinderRange)', 'return true'),
-    ('red tags far away', 'return d <= C.TagRange or (colour == "green" and d <= C.FinderRange)', 'return d <= C.TagRange or d <= C.FinderRange'),
+    ('tags everywhere', 'return (distance :: number) <= C.TagRange', 'return true'),
+    ('green tags far away again', 'return (distance :: number) <= C.TagRange', 'return (distance :: number) <= C.TagRange or (colour == "green" and (distance :: number) <= C.FinderRange)'),
     ('flee for 30 s', 'FleeSeconds = 3,', 'FleeSeconds = 30,'),
     ('never tires', 'state.mode, state.untilT = "tired", now + C.TireSeconds', 'state.mode, state.untilT = "flee", now + C.FleeSeconds'),
     ('flees at your speed', 'FleeSpeedBonus = 0.10,', 'FleeSpeedBonus = 0,'),

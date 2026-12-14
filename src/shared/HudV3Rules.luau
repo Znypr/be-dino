@@ -114,6 +114,7 @@ function R.layout(lay: any, p: any): any
         local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - plus) / 2), plus, plus) end
         h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
         h3.plusVisual = if touch then math.min(plus, math.max(row, 24)) else plus -- the drawn square; the tap area stays the 44 px "+" rect
+        h3.plusFaceSize, h3.plusFaceCrystals = h3.plusSize, h3.plusCrystals -- (a desktop run: the drawn square is its whole tap area)
     else
         -- BD-1486 (OWNER 2026-12-13 "use the other game for hud reference": Ride a Dino 01 / 09): the hub counters bottom-left (a phone:
         -- right above the thumbstick), each on a small dark rounded plate (RunHud.Plate, the run's plate): icon + a white number, and a small
@@ -147,6 +148,10 @@ function R.layout(lay: any, p: any): any
         local function plusFor(r: any): any return rect(r.x + r.w + gp, r.y + math.floor((r.h - tap) / 2), tap, tap) end
         h3.plusSize, h3.plusCrystals = plusFor(lay.sizeCounter), plusFor(lay.crystals)
         h3.plusVisual = visual
+        -- BD-1520: the drawn "+" sits at the LEFT of its tap area, the gap gp right of the plate (Ride a Dino: ~6 px), not centred in the
+        -- 44 px tap area (that put it 16 px off the plate on a phone and the live gate saw it float); the tap area is unchanged
+        local function faceFor(r: any): any return rect(r.x, r.y + math.floor((r.h - visual) / 2), visual, visual) end
+        h3.plusFaceSize, h3.plusFaceCrystals = faceFor(h3.plusSize), faceFor(h3.plusCrystals)
         h3.plateCounters = true -- PhoneHud: the run's dark plate behind each hub row, a white upright number
         plus = tap
         m = cm
@@ -273,8 +278,11 @@ function R.layout(lay: any, p: any): any
         lay.chips.tellUs.x, lay.chips.tellUs.y, lay.chips.tellUs.w, lay.chips.tellUs.h = -2000, -2000, 0, 0
         local chip = lay.testChip
         chip.x, chip.y = if h3.chipBeside then m + bw + cg else m, top0
+        -- BD-1520: right after Shop, the chip is centred on Shop's drawn face (a phone: 30 px in its 44 px tap row), so it reads as one
+        -- row with it (the live gate measured it 1 px short of half on the face when it hung from the tap area's top)
+        if h3.chipBeside and shop then chip.y = shop.y + math.floor((shop.h - chip.h) / 2) end
         local admin = lay.chips.admin
-        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, top0, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
+        admin.x, admin.y, admin.w, admin.h = chip.x + chip.w + cg, chip.y, CS.admin, chip.h -- (a test-build tool like the test chip: its short size)
         h3.chipBottom = chipTop + chipH -- (the goals pill and EGG / PAW start under it)
     end
     -- BD-1521: the Settings row for Codes / Tell us! is there in a run too (OWNER 2026-12-14 "hidden inside the settings menu", not
@@ -366,7 +374,7 @@ function R.layout(lay: any, p: any): any
     -- the hub hotbar: five of your dinos, same squares as the catch slots, between the stack / thumbstick and the timers
     local slot = lay.hotbar[1].w
     local sg = math.max(3, math.floor(L.Spec.run.slotGap * u + 0.5))
-    local n = #R.Keys
+    local n = #R.Keys + (if typeof(lay.eggSlots) == "number" then math.clamp(math.floor(lay.eggSlots), 0, R.EggSlots) else 0) -- BD-1532: + the egg slots
     local left = if touch then h3.thumbZone.x + h3.thumbZone.w + u else stackRight + u
     local right = if touch then math.min(jump.x, tx) - u else tx - u
     local total = n * slot + (n - 1) * sg
@@ -762,7 +770,9 @@ function R.keyOfCopy(entries: {any}, instanceId: any): string?
     return nil
 end
 -- The hub hotbar: the dino you ride first, then favourites, then the best earners (rarity order); at most #R.Keys.
-function R.hotbarPicks(entries: {any}, equippedKey: any): {any}
+-- BD-1532 (CardsV2Enabled): `pins` = the cards you tapped into the hotbar (keys, oldest first; the client keeps them for the session only);
+-- they take the first slots in that order, the rest follow the automatic order. nil / {} = exactly as before.
+function R.hotbarPicks(entries: {any}, equippedKey: any, pins: any?): {any}
     local list = R.sort(entries, "rarity")
     table.sort(list, function(a, b)
         local ea, eb = a.key == equippedKey, b.key == equippedKey
@@ -773,9 +783,41 @@ function R.hotbarPicks(entries: {any}, equippedKey: any): {any}
         return tie(a, b)
     end)
     local out = {}
-    for i = 1, math.min(#R.Keys, #list) do out[i] = list[i] end
+    local used = {}
+    if typeof(pins) == "table" then
+        for _, key in pins do
+            if #out >= #R.Keys then break end
+            for _, e in list do
+                if e.key == key and not used[key] then
+                    used[key] = true
+                    table.insert(out, e)
+                    break
+                end
+            end
+        end
+    end
+    for _, e in list do
+        if #out >= #R.Keys then break end
+        if not used[e.key] then table.insert(out, e) end
+    end
     return out
 end
+-- Tap-to-assign: a pinned key leaves the hotbar, a new one joins at the end; when the hotbar is full the OLDEST pin goes. A new list.
+function R.togglePin(pins: any, key: any, max: number?): {string}
+    local out: {string} = {}
+    if typeof(key) ~= "string" then return if typeof(pins) == "table" then table.clone(pins) else out end
+    local had = false
+    for _, k in (if typeof(pins) == "table" then pins else {}) do
+        if k == key then had = true else table.insert(out, k) end
+    end
+    if had then return out end
+    table.insert(out, key)
+    local cap = max or #R.Keys
+    while #out > cap do table.remove(out, 1) end
+    return out
+end
+R.EggSlots = 2 -- BD-1532: the two egg slots after the five dino slots (CardsV2Enabled); a tap opens the Eggs screen
+R.PinWord, R.UnpinWord = "Hotbar", "Unpin"
 -- The short slot name ("Pachyc."), cut by characters; maxChars counts the dot.
 function R.shortName(name: any, maxChars: any): string
     local text = if typeof(name) == "string" then name else ""

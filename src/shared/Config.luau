@@ -189,6 +189,26 @@ return table.freeze({
     -- state at once. Client presentation only: nothing is stored, sent or decided. false = every window and button moves exactly as before
     -- and src/client/MotionFx.luau is never required. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     MotionPresetsEnabled = false,
+    -- BD-1524 (owner 2026-12-14 "add the 5 new menus to the game"): the kit menus from the owner-reviewed Studio mock, built by the
+    -- swarm BD-1525..1527: Codes + Tell us! panels in the kit window (BD-1525), the Weather forecast window opened from the HUD
+    -- weather timers (BD-1526), the My Effects window for owned auras / trails (BD-1527). Client presentation only. Off by default,
+    -- ON in the playtest profile (docs/157). Free, no Robux.
+    KitMenusV2Enabled = false,
+    -- BD-1528: Sell Dinos (owner mock 2026-12-14): pick dinos in a grid, sell them for crystals after a "Sure?" tap. Server-checked;
+    -- the price is PROVISIONAL (pen income per minute x 5, owner not asked yet). Off by default, ON in the playtest profile. Free, no Robux.
+    SellDinosEnabled = false,
+    -- BD-1529 (owner 2026-12-14 "import the brand new menus, and things we changed in shop test v2 to the main game"): the shop test v2
+    -- Studio mock (build/studio-shop-test) brought into the game, one flag per part. All off by default, ON in the playtest profile
+    -- (docs/157: test builds carry the newest built features). Free, no Robux: paid buttons show the price and say "Soon!".
+    ShopV2Enabled = false, -- BD-1531 shop window: featured egg, bundles with part cards, crystal packs, growth packs
+    CardsV2Enabled = false, -- BD-1532 dino cards (gradient, CAPS modifier words, round picture + outline), hotbar, inventory, window fit band
+    SettingsV2Enabled = false, -- BD-1533 settings with a category rail and a Chat group (rare-spawn minimum, weather, catches)
+    QuestsV2Enabled = false, -- BD-1534 Quests button with n/5 bar and a Quests window on the real daily goals
+    IndexScrollEnabled = false, -- BD-1534 Dino Index as one scroll through every biome (on top of IndexZonesEnabled)
+    PenPanelEnabled = false, -- BD-1535 pen panel: active dinos, Equip / Unequip, Equip Best (server SetPenDino)
+    -- BD-1535 amplifiers (owner 2026-12-14 "real bonuses"): owned bundle parts give real server bonuses (Effect +10% growth,
+    -- Trail +15% speed, Footsteps +20% food, PROVISIONAL) and the HUD shows amplifier rows. Owning packs in a test is Studio-only.
+    AmplifiersEnabled = false,
     -- BD-1177 (docs/228 board 1, docs/230): true = the "Toybox" UI skin of Shared/ToyboxSkin: the menu windows get a stud body in a dark frame,
     -- a glossy striped header in the colour of the place (amber shop, green potions, blue dinos, purple fusion, cream eggs, dark settings) and a
     -- red gloss X; every button becomes a two-tone gloss button; outlined text is 3..4 px thick. The pictures are Blender renders bound in
@@ -509,6 +529,19 @@ return table.freeze({
     -- the OrderedDataStore writes go through the BD-362 LeaderboardWrites gate. Shared/WildCatchRules, tools/verify_catch_slice6.py.
     -- false = exactly slice 5a. Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
     CatchLoopSlice6Enabled = false,
+    -- BD-1413 wild tag v2 (docs/264, OWNER 2026-12-13 "similar to what ride a dino does", picture build/rad-mockups wild-tags-v2-mock-d; needs
+    -- WildCatchEnabled): true = the tag over a wild dino is a stack like Ride a Dino's: every modifier word in CAPS in its own colour
+    -- (stage, SHINY, mutation, size word; WildCatchRules.tagMods), the rarity word big with the two-tone Theme.RarityGradients fill (Secret =
+    -- black word, white outline), the species name in white, and "Required: 27" with the number in the catch colour (green / white / red).
+    -- Client presentation only (WildTagClient); same show rules as today. false = exactly today's tag. Pinned off in the default profile,
+    -- ON in the playtest profile (docs/157). Free, no Robux.
+    WildTagsV2Enabled = false,
+    -- BD-1523 spawn lesson (OWNER 2026-12-13 "add like some tiny compies, or big ones next to spawn, so the player learns fast the concept of
+    -- not big enough, or big enough to eat, 2 options and choosing the better one"; needs WildCatchEnabled + WildRareSpawnsEnabled): true = a
+    -- brand-new save's starter herd is Tiny, Small and Big Compy within 25 studs (green, green = the better catch, red = too big;
+    -- WildRareRules.starterPlan) instead of 2-3 Small tier-1 dinos. Server spawn choice only, no save change. false = exactly today's herd.
+    -- Pinned off in the default profile, ON in the playtest profile (docs/157). Free, no Robux.
+    WildSpawnLessonEnabled = false,
     -- BD-1473 run HUD v2 (OWNER 2026-12-11 rejected the BD-1467 card HUD and asked to copy the layout of the top dino/egg games; needs
     -- PhoneHudZonesEnabled): true = in a run a stat stack (size number from WildCatchRules.playerNumber with a "+N" pop, crystals, eggs
     -- only while carried) on dark see-through plates bottom-left (top-left on a phone), a 5-slot catch hotbar bottom centre (portrait,
