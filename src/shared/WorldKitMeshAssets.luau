@@ -35,12 +35,4 @@ return {
     world_landmark_fossil_display = {meshId = "rbxassetid://107866531107524", size = {7.0467, 6.7317, 17.3297}},
     world_landmark_stone_arch = {meshId = "rbxassetid://132612538772119", size = {24.6682, 18.4626, 7.6751}},
     world_landmark_ruins_altar = {meshId = "rbxassetid://119988150698376", size = {15.036, 8.978, 15.063}},
-    food_berry_a = {meshId = "rbxassetid://117697980183495", size = {0.7219, 0.9538, 0.8708}},
-    food_berry_b = {meshId = "rbxassetid://93708588973222", size = {0.724, 0.803, 0.618}},
-    food_fruit_a = {meshId = "rbxassetid://82455228296419", size = {0.7582, 1.1643, 0.7632}},
-    food_fruit_b = {meshId = "rbxassetid://105088766237379", size = {1.0399, 1.2399, 0.9009}},
-    food_egg_a = {meshId = "rbxassetid://134933556720755", size = {1.864, 1.561, 2.02}},
-    food_egg_b = {meshId = "rbxassetid://109029062368148", size = {1.455, 1.48, 1.351}},
-    food_amber_a = {meshId = "rbxassetid://81927471048892", size = {1.0679, 1.9978, 0.9529}},
-    food_amber_b = {meshId = "rbxassetid://78459467425351", size = {1.1339, 1.4439, 0.9399}},
 }

@@ -28,11 +28,11 @@ assert(Config.SanctuaryCenterZ==Config.ArenaHalfWidth+105,"hub sits 105 studs pa
 if BiomeMap.V3 then assert(BiomeMap.V3.CoastRadius+BiomeMap.V3.CenterZ<Config.ArenaHalfWidth,"the V3 island must sit inside the arena box") end
 assert(Biome.Sanctuary.minZ>Config.ArenaHalfWidth,"hub footprint is outside the arena")
 if PLAYTEST then
- assert(Config.WorldArtMode=="BiomeKit" and Config.FoodArtMode=="Kit","playtest profile must enable the kit")
+ assert(Config.WorldArtMode=="BiomeKit","playtest profile must enable the kit")
 else
  assert(Config.WorldArtMode=="Legacy","default must keep the current look")
- assert(Config.FoodArtMode=="Legacy","default must keep the current food look")
 end
+assert(Config.FoodArtMode==nil and Config.FoodV3Enabled==nil,"BD-1547: the V3 food is the only food, no food art switch")
 local DENSITY=if PLAYTEST then Config.WorldArtDensity else 1
 local function gen(seed,density,meshes) return Biome.generate({seed=seed,density=density,extent=Config.ArenaHalfWidth,height=Layout.height,kit=Kit,meshes=meshes or Meshes,map=BiomeMap,layout=Layout}) end
 local t0=os.clock()
@@ -191,8 +191,9 @@ do local s=0 for _,v in Biome.TintVariants do s+=v[1] end assert(math.abs(s-1)<1
  local usedIn={} for _,bid in BiomeMap.Order do local d=BiomePlacementBiomes[bid] for _,list in {d.trees,d.rocks,d.shrubs,d.cover} do for _,e in list do usedIn[e[1]]=(usedIn[e[1]] or 0)+1 end end end
  for _,fam in {"canopy","conifer","cycad","dead"} do assert((usedIn[fam] or 0)>=3,"tree family used in too few biomes: "..fam) end
  for _,fam in {"mossy","bare"} do assert((usedIn[fam] or 0)>=4,"rock family used in too few biomes: "..fam) end
+ -- BD-1547 (owner 2026-12-14): the BD-050 food kit is retired; the food is the V3 set (WorldGeneratedMeshes.Food), never a kit id
  for _,family in {"berry","fruit","egg","amber"} do
-  for _,v in {"a","b"} do assert(Kit["food_"..family.."_"..v],"missing food variant "..family..v) end
+  for _,v in {"a","b"} do assert(Kit["food_"..family.."_"..v]==nil,"retired food kit variant is back "..family..v) end
  end
 end
 local low=gen(Config.WorldArtSeed,DENSITY*.5)
@@ -272,11 +273,13 @@ def legacy_parts():
 
 def static_checks():
     food = (ROOT / 'src/server/FoodService.luau').read_text()
-    assert 'kitVisuals < Config.FoodKitVisualCap' in food and 'useModel = (kind.id == "egg" or kind.id == "amber") and not meshPickup' in food, 'native fallback models only for egg/amber, capped'
-    assert 'pickup, meshPickup = mesh, true' in food and '"KitMesh"' in food, 'kit mesh is the pickup part (no extra part)'
+    # BD-1547: every pickup is ONE part, its V3 food mesh (or a plain ball when that mesh did not load); no second model, no retired kit food
+    assert 'string.format("food_v3_%s_%s"' in food and 'pickup = mesh' in food and '"FoodMesh"' in food, 'the V3 food mesh is the pickup part (no extra part)'
+    assert 'return pickup, nil' in food and 'Resources.clone' not in food, 'no second visual model and no retired kit/OBJ food'
     assert re.findall(r'id = "(\w+)", weight = \d+, points = (\d+)', food) == [('berry', '1'), ('fruit', '4'), ('egg', '15'), ('amber', '50')], 'food values changed'
     cfg = (ROOT / 'src/shared/Config.luau').read_text()
-    assert 'FoodArtMode = "Legacy"' in cfg and 'WorldArtMode = "Legacy"' in cfg, 'source default must stay Legacy'
+    assert 'WorldArtMode = "Legacy"' in cfg, 'source default must stay Legacy'
+    assert 'FoodArtMode =' not in cfg and 'FoodV3Enabled =' not in cfg, 'BD-1547: no food art switch any more'
     arena = (ROOT / 'src/server/Arena.luau').read_text()
     assert 'CaveHubLayout.hub(Config)' in arena and 'Layout.Pools' in arena, 'arena derives the hub and water from Config/IslandLayout'
 
@@ -300,5 +303,5 @@ if __name__ == '__main__':
     out = run(args.runner, rewritten, bool(args.map), True)
     print(keep(out))
     world, food, per = legacy_parts()
-    print(f"Legacy world props ~{world:,} parts (+~{food:,} legacy egg/amber food models), per prop {per}")
+    print(f"Legacy world props ~{world:,} parts (the ~{food:,}-part legacy egg/amber food models are retired, BD-1547), per prop {per}")
     if args.map: draw(out.splitlines(), args.map)

@@ -1,7 +1,6 @@
 --!strict
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local RuntimeMeshes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RuntimeMeshes"))
 local Resources = require(ReplicatedStorage.Shared.ResourceModels)
 local Appearance = require(ReplicatedStorage.Shared.EggAppearance)
@@ -215,37 +214,6 @@ end)
 workspace.DescendantAdded:Connect(function(item)
     if item:IsA("Model") and item:GetAttribute("ResourceId") then task.defer(propVisual, item) end
 end)
--- Food shares each source MeshPart; positions and visibility remain server-owned.
-local foods = setmetatable({}, {__mode = "k"})
-local elapsed = 0
-RunService.Heartbeat:Connect(function(dt)
-    elapsed += dt
-    if elapsed < .15 then return end
-    elapsed = 0
-    local folder = workspace:FindFirstChild("Food")
-    if not folder then return end
-    for _, item in folder:GetChildren() do
-        if not item:IsA("BasePart") or not item:GetAttribute("Points") or item:GetAttribute("KitMesh") then continue end
-        local model = foods[item]
-        if not model then
-            model = RuntimeMeshes.clone(item.Name)
-            if not model then continue end
-            local sourceHeight = ({berry = .61, fruit = .96, egg = 2.4, amber = 1.3})[item.Name] or 1
-            model:ScaleTo(item.Size.Y / sourceHeight)
-            model.Name = "LocalFoodMesh"
-            model.Parent = item
-            foods[item] = model
-            item.LocalTransparencyModifier = 1
-        end
-        -- Re-pivot only when the server moved the food, so FoodGlow's local bob/spin is not reset every tick.
-        local at = item.Position
-        if model:GetAttribute("At") ~= at then
-            model:SetAttribute("At", at)
-            model:PivotTo(CFrame.new(at - Vector3.new(0, item.Size.Y / 2 + .08, 0)))
-        end
-        for _, piece in model:GetDescendants() do
-            if piece:IsA("BasePart") then piece.Transparency = item.Transparency end
-        end
-    end
-end)
+-- BD-1547 (owner 2026-12-14, "don't use them anymore"): the old OBJ food models (berry, fruit, egg, amber) are no longer drawn over the
+-- pickups; the server's pickup part is the V3 food mesh itself (FoodService), or a plain ball while its mesh did not load.
 -- Native models are packaged. Optional API meshes are no longer needed.

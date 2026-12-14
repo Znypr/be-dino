@@ -73,8 +73,8 @@ Generated.CaveForms = {
     cave_gate_arch_v3 = {assetId = "", placed = false, tris = 456, size = {39.79, 25.79, 9.77}}, -- cave_gate_arch_v3.fbx, 456 tris
 }
 -- BD-1208 (docs/241 W6, owner OK 2026-11-15): V3 food pickups generated with Roblox generate_mesh from text written off the approved food icons
--- (docs/evidence/2026-11-15-food-v3/generated-food.json). Loaded only when Config.FoodV3Enabled; FoodService uses food_v3_<kind>_<a|b> as the pickup
--- mesh. rotX = degrees about X that stand the mesh upright (the nests came in on their side); tint = SurfaceAppearance colour over the mesh's own
+-- (docs/evidence/2026-11-15-food-v3/generated-food.json). BD-1547: THE food in every profile (ImportedResources.loadFood at every start; the old
+-- BD-050 kit food is retired); FoodService uses food_v3_<kind>_<a|b> as the pickup mesh. rotX = degrees about X that stand the mesh upright (the nests came in on their side); tint = SurfaceAppearance colour over the mesh's own
 -- texture (the generator paints amber pink and the orange peach); tris = triangles of the published mesh.
 Generated.Food = {
     food_v3_berry_a = {assetId = "99045170762079", tris = 600, rotX = 0}, -- one big blueberry with a leaf

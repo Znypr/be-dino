@@ -216,9 +216,9 @@ def check_rules() -> None:
     food = (ROOT / "src/server/FoodService.luau").read_text(encoding="utf-8")
     if "Config.FoodPickupAtMouth == true and lowPolyOn()" not in food:
         fail("FoodService: FoodPickupAtMouth must stay tied to LowPolyDinos")
-    # A kit food clone that raises must not leave an error string where a model is expected (docs/152).
-    if "if not ok then model = nil end" not in food:
-        fail("FoodService: a raising Resources.clone must set model = nil before :Destroy() is called")
+    # BD-1547: the kit food clone is gone (it raised in docs/152); food art comes only from GeneratedWorld, never Resources.clone.
+    if "Resources.clone" in food:
+        fail("FoodService: food art must not come from Resources.clone again (the retired BD-050 kit food, BD-1547)")
     # The load harness must really hatch (BD-360 moved NextChestId out of Player attributes).
     load = (ROOT / "tools/verify_load.py").read_text(encoding="utf-8")
     if 'PrivateState.get(p, "NextChestId")' not in load:

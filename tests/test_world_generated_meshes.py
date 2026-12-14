@@ -22,7 +22,7 @@ BARE_KINDS = {"rock_crystal", "rock_lava", "rock_pebbles", "rock_sand_cliff", "r
 
 
 LANDMARKS_V3 = {"126740053119061", "98605517737411", "82497121541738"}  # BD-1210 zone landmarks (BD-1470: fossil statue removed, owner 2026-12-11)
-FOOD_V3 = {"99045170762079", "139581304104090", "129705634874362", "88917163545445", "117479980654305", "84298170121399", "89498247826218", "113390214356638"}  # BD-1208: V3 food meshes (FoodV3Enabled), placed by the food layer, not the world
+FOOD_V3 = {"99045170762079", "139581304104090", "129705634874362", "88917163545445", "117479980654305", "84298170121399", "89498247826218", "113390214356638"}  # BD-1208: V3 food meshes (the only food since BD-1547), placed by FoodService, not the world
 
 class WorldGeneratedMeshTests(unittest.TestCase):
     def setUp(self):
