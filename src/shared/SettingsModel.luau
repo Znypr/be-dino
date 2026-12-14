@@ -13,13 +13,28 @@ export type Settings = {
     jumpSize: string, -- "small" | "normal" | "big" (no consumer yet: stored for the phone jump button)
     teleportShops: boolean, -- BD-288 (docs/104 s7.6): true (default) = rail buttons teleport to the shop; false = just open the menu (moss-trail guide: BD-289)
     indexSeen: number, -- BD-1065: how many patterns + colours were found when the player last looked at the Patterns / Colours tab (0 = never; the dot on the Dinos button compares)
+    -- BD-1533 (Settings v2, Chat group): what the chat window announces. Defaults = today's behaviour (every announced rarity, weather and catches on).
+    chatRareMin: string, -- the lowest rare-spawn rarity that gets a chat line: "legendary" (all) | "mythic" | "secret" | "off"
+    chatWeather: boolean, -- weather news lines (HatchNewsChat.postWeather)
+    chatCatches: boolean, -- other players' catch / hatch lines
 }
 
 Model.Tabs = table.freeze({"sound", "look", "controls", "help"})
 Model.TabLabels = table.freeze({sound = "SOUND", look = "LOOK", controls = "CONTROLS", help = "HELP"})
-Model.Levels = table.freeze({"full", "lite", "off"})
+-- BD-1533 (Config.SettingsV2Enabled): the category rail. The four old tabs become groups (Look = the old Look tab), plus Chat and More
+-- (Codes, Tell us!, drawn only while HUD v3 moves them into Settings). Tabs above stay for the flag-off menu.
+Model.Groups = table.freeze({"sound", "look", "controls", "chat", "help", "more"})
+Model.GroupLabels = table.freeze({sound = "SOUND", look = "LOOK", controls = "CONTROLS", chat = "CHAT", help = "HELP", more = "MORE"})
+Model.Levels =table.freeze({"full", "lite", "off"})
 Model.JumpSizes = table.freeze({"small", "normal", "big"})
-Model.Defaults = table.freeze({master = 0.8, sfx = 0.7, ambience = 0.6, music = 0.7, effects = "full", weather = "full", calm = false, jumpSize = "normal", teleportShops = true, indexSeen = 0})
+Model.ChatRareMins = table.freeze({"legendary", "mythic", "secret", "off"})
+Model.ChatRareLabels = table.freeze({legendary = "Legendary", mythic = "Mythic", secret = "Secret", off = "Off"})
+-- BD-1533: the announced rarities in order (WildRareRules.Announced); a chat line shows when its rarity ranks at or above the minimum.
+Model.ChatRank = table.freeze({legendary = 1, mythic = 2, secret = 3})
+-- OWNER 2026-12-14: the Secret word is black letters with a white outline everywhere, never pink (same as WildRareRules.ChatColours).
+Model.SecretWord = table.freeze({text = "#000000", outline = "#FFFFFF"})
+Model.Defaults = table.freeze({master = 0.8, sfx = 0.7, ambience = 0.6, music = 0.7, effects = "full", weather = "full", calm = false, jumpSize = "normal", teleportShops = true, indexSeen = 0,
+    chatRareMin = "legendary", chatWeather = true, chatCatches = true})
 -- Particle share per level (consumers multiply their emitter rate by this).
 Model.LevelFactor = table.freeze({full = 1, lite = 0.5, off = 0})
 
@@ -45,6 +60,7 @@ function Model.normalize(raw: any): Settings
     local d = Model.Defaults
     local t: any = if typeof(raw) == "table" then raw else {}
     local sound: any = if typeof(t.sound) == "table" then t.sound else {}
+    local chat: any = if typeof(t.chat) == "table" then t.chat else {}
     return {
         master = volume(sound.master, d.master), sfx = volume(sound.sfx, d.sfx), ambience = volume(sound.ambience, d.ambience),
         music = volume(sound.music, d.music),
@@ -54,6 +70,9 @@ function Model.normalize(raw: any): Settings
         jumpSize = oneOf(Model.JumpSizes, t.jumpSize, d.jumpSize),
         teleportShops = t.teleportShops ~= false, -- default ON; only an explicit false turns it off
         indexSeen = seenCount(t.indexSeen),
+        chatRareMin = oneOf(Model.ChatRareMins, chat.rareMin, d.chatRareMin),
+        chatWeather = chat.weather ~= false, -- default ON; only an explicit false turns it off
+        chatCatches = chat.catches ~= false,
     }
 end
 
@@ -68,6 +87,12 @@ function Model.toStore(s: Settings): {[string]: any}
     -- it), so a stored profile that never had it keeps exactly its old shape. Same `v`: old builds ignore the key, it is cosmetic.
     if s.indexSeen > 0 then out.indexSeen = s.indexSeen end
     if s.music ~= Model.Defaults.music then out.sound.music = s.music end -- BD-1391: additive and lazy, same rule as indexSeen
+    -- BD-1533: ADDITIVE and lazy, like indexSeen: the `chat` table exists only while one of its values differs from the default.
+    local chat: {[string]: any} = {}
+    if s.chatRareMin ~= Model.Defaults.chatRareMin then chat.rareMin = s.chatRareMin end
+    if s.chatWeather ~= Model.Defaults.chatWeather then chat.weather = s.chatWeather end
+    if s.chatCatches ~= Model.Defaults.chatCatches then chat.catches = s.chatCatches end
+    if next(chat) ~= nil then out.chat = chat end
     return out
 end
 function Model.fromStore(raw: any): Settings
@@ -77,7 +102,23 @@ end
 function Model.equal(a: Settings, b: Settings): boolean
     return a.master == b.master and a.sfx == b.sfx and a.ambience == b.ambience and a.music == b.music and a.effects == b.effects
         and a.weather == b.weather and a.calm == b.calm and a.jumpSize == b.jumpSize and a.teleportShops == b.teleportShops and a.indexSeen == b.indexSeen
+        and a.chatRareMin == b.chatRareMin and a.chatWeather == b.chatWeather and a.chatCatches == b.chatCatches
 end
+
+-- BD-1533 (Chat group): does this chat line show for these settings? kind = "spawn" | "gone" | "caught" (wild rare lines, rarity = the
+-- announced rarity) or "hatch" (another player's rare hatch news, no rarity). Rarity Off hides all of them. Spawn and run-away lines follow
+-- the rarity minimum; a catch or hatch line also needs "Others' catches" on, unless it is the player's own (isSelf).
+function Model.chatShows(s: Settings, kind: string, rarity: any, isSelf: boolean?): boolean
+    local min = Model.ChatRank[s.chatRareMin]
+    if min == nil then return false end -- "off"
+    if kind ~= "hatch" then
+        local rank = if typeof(rarity) == "string" then Model.ChatRank[rarity] else nil
+        if rank == nil or rank < min then return false end
+    end
+    if (kind == "caught" or kind == "hatch") and not s.chatCatches and isSelf ~= true then return false end
+    return true
+end
+function Model.chatWeatherShows(s: Settings): boolean return s.chatWeather end
 
 -- Fast mode is derived: on exactly when both Effects and Weather are Lite.
 function Model.isFast(s: Settings): boolean
@@ -119,7 +160,10 @@ function Model.set(key: string, value: any): Settings
     elseif key == "calm" then n.calm = value == true
     elseif key == "jumpSize" then n.jumpSize = oneOf(Model.JumpSizes, value, n.jumpSize)
     elseif key == "teleportShops" then n.teleportShops = value == true
-    elseif key == "indexSeen" then n.indexSeen = seenCount(value) end
+    elseif key == "indexSeen" then n.indexSeen = seenCount(value)
+    elseif key == "chatRareMin" then n.chatRareMin = oneOf(Model.ChatRareMins, value, n.chatRareMin)
+    elseif key == "chatWeather" then n.chatWeather = value == true
+    elseif key == "chatCatches" then n.chatCatches = value == true end
     Model.load(Model.toStore(n))
     return current
 end

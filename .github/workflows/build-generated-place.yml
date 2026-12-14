@@ -296,6 +296,7 @@ jobs:
             # HUD, settings, shop and text
             python tools/verify_hud.py --runner /tmp/luau/luau
             python tools/verify_settings.py --runner /tmp/luau/luau
+            python tools/verify_settings_v2.py --runner /tmp/luau/luau
             python tools/verify_shop_crystals.py --runner /tmp/luau/luau
             python tools/verify_shop_preview.py --runner /tmp/luau/luau
             python tools/verify_text_style.py --runner /tmp/luau/luau
@@ -318,6 +319,7 @@ jobs:
             python tools/verify_juice_pass.py --runner /tmp/luau/luau
             python tools/verify_growth_star.py --runner /tmp/luau/luau
             python tools/verify_toybox_shop.py --runner /tmp/luau/luau
+            python tools/verify_shop_v2.py --runner /tmp/luau/luau
             python tools/verify_toybox_layout.py --runner /tmp/luau/luau
             python tools/verify_hud_cohesion.py --runner /tmp/luau/luau
             python tools/verify_phone_hud.py --runner /tmp/luau/luau
