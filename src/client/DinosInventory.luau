@@ -34,7 +34,12 @@ local MutationBadge = require(script.Parent:WaitForChild("MutationBadge"))
 local M = {}
 local player = Players.LocalPlayer
 local pensOn = (Config :: any).CrystalPensEnabled == true
-M.MaxCards = 60 -- live 3D portraits are not free: search and the Size filter reach the rest
+-- BD-1532 (CardsV2Enabled): the shop test v2 dino card (client/DinoCard: rarity / mutation gradient, CAPS modifier words, round picture with
+-- its black outline), the "Hotbar" button on the tooltip (tap-to-assign, this session only). Off = today's cards, DinoCard never loaded.
+local cardsV2 = (Config :: any).CardsV2Enabled == true
+local Card: any = if cardsV2 then require(script.Parent:WaitForChild("DinoCard")) else nil
+-- live 3D portraits are not free (a v2 card draws the dino 5 times for its outline, so fewer): search and the Size filter reach the rest
+M.MaxCards = if cardsV2 then 30 else 60
 
 -- ================================================================ the data (shared with the hub hotbar)
 local entries: {any} = {}
@@ -58,6 +63,14 @@ function M.refresh()
 end
 function M.entries(): {any} return entries end
 function M.onEntries(fn: (entries: {any}) -> ()) table.insert(listeners, fn) end
+
+-- BD-1532: the cards you tapped into the hotbar (keys, oldest first; session only, nothing stored or sent). HudV3 reads them for its picks.
+local pins: {string} = {}
+function M.pins(): {string} return pins end
+function M.togglePin(key: string)
+    pins = Rules.togglePin(pins, key, #Rules.Keys)
+    for _, fn in listeners do task.spawn(fn, entries) end
+end
 
 local function equippedAttrs(): any
     local ok, genes = pcall(function() return Http:JSONDecode(PrivateState.str("EquippedGenesJson", "null")) end)
@@ -158,7 +171,17 @@ local function showTip(e: any, card: GuiObject)
         -- PenService fills the pens with your best dinos by itself (no put-in-pen request exists): Pen says so
         pen.Activated:Connect(function() Toasts.notify(Rules.PenToast, nil, {kind = "info"}) end)
     end
-    y += bh + pad
+    y += bh
+    if cardsV2 then -- BD-1532: tap-to-assign for the hotbar (drag and drop is not built: HudV3Rules keeps the picks as a list of keys)
+        y += 6
+        local pinned = table.find(pins, e.key) ~= nil
+        local pin = K.Button(tip, "Pin", "dark", if pinned then Rules.UnpinWord else Rules.PinWord, p.text.button)
+        pin.ZIndex = tip.ZIndex + 1
+        pin.Position, pin.Size = UDim2.fromOffset(pad, y), UDim2.fromOffset(w - 2 * pad, bh)
+        pin.Activated:Connect(function() M.togglePin(e.key) end)
+        y += bh
+    end
+    y += pad
     local o, po = card.AbsolutePosition, panel.AbsolutePosition
     local r = Rules.tooltipAt({x = o.X - po.X, y = o.Y - po.Y, w = card.AbsoluteSize.X, h = card.AbsoluteSize.Y}, w, y, panel.AbsoluteSize.X, panel.AbsoluteSize.Y)
     place(tip, r)
@@ -166,6 +189,14 @@ end
 
 local function buildCard(grid: ScrollingFrame, e: any, r: any, equippedKey: string?)
     local p = parts.layout
+    if cardsV2 then -- BD-1532: the v2 card (words instead of chips; the white border = the dino you ride)
+        local v2 = Card.build(grid, e, {name = "Card_" .. e.speciesId, interactive = true, selected = e.key == equippedKey, nameSize = p.text.small,
+            count = Rules.countBadge(e.count), income = if pensOn then Rules.incomeText(e.income) else nil}) :: any
+        place(v2, r)
+        v2.Activated:Connect(function() showTip(e, v2) end)
+        if not p.touch then v2.MouseEnter:Connect(function() if st.tip ~= e.key then showTip(e, v2) end end) end
+        return
+    end
     local card = K.Card(grid, "Card_" .. e.speciesId, e.rank)
     place(card, r)
     local pic = Instance.new("Frame")
@@ -233,6 +264,7 @@ fillGrid = function()
         bottom += lineH(p.text.small) + gap
     end
     grid.CanvasSize = UDim2.fromOffset(0, bottom)
+    if cardsV2 then Card.equalize({grid}) end -- one size for every modifier word in the grid
 end
 
 -- BD-1486 (LEAD 2026-12-11, Ride a Dino 01): the room HudV3 leaves for the panel (HudV3Rules.panelRoom: right of the left column, left of
