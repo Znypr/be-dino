@@ -31,7 +31,7 @@ MEASURED = {
     'compy': (3.24, 6.60, 6.54),  # BD-1387: Compy V4 (asset 119664584640022), Studio box 1.488 x 3.026 x 3.000 at scale 1 x 2.18 (2026-12-11)
     'triceratops': (5.79, 8.00, 8.58),
     'tyrannosaurus': (5.83, 10.62, 11.43),  # BD-992: SCALED_FROM_STUDIO (the BD-232 Studio box 5.31 x 9.67 x 10.41 at scale 3.47, now scale 3.81)
-    'raptor': (3.49, 6.60, 7.74),
+    'raptor': (4.08, 6.60, 8.23),  # BD-1546: Raptor V6, Studio box 1.853 x 3.00 x 3.741 at scale 1 (2026-12-14) x 2.2
     'stegosaurus': (5.25, 7.25, 11.70),
     'ankylosaurus': (6.95, 5.88, 9.90),  # BD-1307: V5 model, Studio box 3.82 x 3.23 x 5.44 at scale 1 x 1.82
     'archaeopteryx': (7.17, 5.31, 5.92),
