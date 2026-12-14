@@ -215,7 +215,8 @@ ROUTINE_WRITES_WITH_ADMIT = {"fuseDinosaurs", "claimNest", "equipSpecies", "clai
 ADMIT_AT_CALLER = {"writeRevealSkip", "writeSettings"}  # setRevealSkip / setSettings / the coalescing flush call admit() first
 PRIORITY_WRITES = {"load", "commitRunSettlement", "purchase", "renew", "release", "applyGifts"}  # never starved by a flooding client
 FLAG_GATED_WRITES = {"grantCollectionTestSpecies", "grantChestTest", "setMutationTestCopies", "demoGrantEggs", "demoEquip", "demoAddCrystals",
-                     "penTransaction"}  # BD-1430: CrystalPensEnabled only; no remote, server-paced (pad 8 s per player, refresh 20 s), docs/151 s3.3
+                     "penTransaction",  # BD-1430: CrystalPensEnabled only; no remote, server-paced (pad 8 s per player, refresh 20 s), docs/151 s3.3
+                     "grantAmplifierPack"}  # BD-1535: AmplifiersEnabled AND an unpublished Studio local profile only (AmplifierRules.grantAllowed); no remote, called once per join by AmplifierService.start
 KNOWN_UNBUDGETED: dict[str, str] = {}  # BD-618 (i): applySkin moved into the budgeted set; nothing is deliberately unbudgeted any more
 NO_LEASE_CHECK = {"load"}  # load ACQUIRES the lease
 

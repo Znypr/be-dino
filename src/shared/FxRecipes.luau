@@ -430,4 +430,60 @@ function R.domeLook(age: number): (number, number)
     return R.easeOutCubic(t), 0.6 + 0.4 * t * t
 end
 
+-- ---------------------------------------------------------------- BD-1535 Electro bundle (owner 2026-12-14, the shop test v2 Electric Pack)
+-- The three looks of the Electric Pack as PURE data in the layer vocabulary of R.Templates: Effect = a teal aura, Trail = the bolt ribbon
+-- (one live bolt, 2 s), Footsteps = a crackle per step. RGB triples, no Instance, no asset needed: every layer uses a texture KEY that already
+-- exists, so the look works today with the existing electric trail. The four lab textures (the ElectricPack model is NOT in the source) are
+-- listed as CANDIDATES only: R.electroTextures uses them only for ids the caller says are loaded; otherwise it returns nil and the layers
+-- above stay as they are (no unverified id is ever drawn). Daylight tuning from the Studio session (owner 2026-12-13): solid teal, no
+-- additive white-out, no huge column or blast pieces.
+R.Electro = {
+    palette = {primary = {40, 255, 230}, accent = {110, 255, 224}, deep = {0, 190, 210}, light = {225, 255, 250}},
+    parts = {effect = "aura", trail = "trail", steps = "steps"},
+    aura = {
+        {id = "glow", kind = "glow", brightness = 0.42, range = 7, grad = {"primary"}},
+        {id = "motes", kind = "emitter", tex = "starFour", rate = 8, life = 1.0, size = 0.3, speed = 0.9, rise = 1.2, alpha = 0.85,
+            light = 0, shape = "Cylinder", grad = {"primary", "accent"}, curve = "sizePop"},
+        {id = "ring", kind = "ring", beams = 3, radius = 2.1, height = -1.55, spin = 0.9, width = 0.1, alpha = 0.7, grad = {"primary", "light"}},
+        {id = "ribbon", kind = "spiral", beams = 2, radius = 1.5, low = -1.5, high = 1.0, spin = 0.9, width = 0.12, alpha = 0.65, grad = {"deep", "primary", "light"}},
+    },
+    trail = {
+        {id = "bolt", kind = "trail", width = 1.1, life = 2, alpha = 0.9, light = 0.2, grad = {"accent", "light"}},
+        {id = "core", kind = "trail", width = 0.5, life = 1.4, alpha = 0.95, light = 0.2, grad = {"light", "accent"}},
+        {id = "sparks", kind = "emitter", tex = "starFour", rate = 18, life = 0.8, size = 0.22, speed = 1.4, rise = 0.2, alpha = 0.9,
+            light = 0, onlyMoving = true, grad = {"primary", "light"}, curve = "sizePop"},
+    },
+    steps = {
+        {id = "crackle", kind = "burst", tex = "starFour", count = 16, life = 0.5, size = 0.26, speed = 2.6, alpha = 0.9, light = 0, grad = {"primary", "light"}},
+        {id = "flash", kind = "burst", tex = "glowPlate", count = 2, life = 0.3, size = 1.1, speed = 0, alpha = 0.7, light = 0, grad = {"light"}},
+    },
+    stepSeconds = 0.28, -- one crackle per step while moving (the lab cadence); the step pop never runs faster
+    stepMinSpeed = 3, -- studs per second before a step crackles
+    textureCandidates = {glow = 13712011229, core = {12414458390, 13370272316, 13712010201}},
+}
+-- Pure: the layers of the owned Electric parts ({effect = true, trail = true, steps = true}), in aura, trail, steps order. nil / {} = none.
+function R.electroLayers(owned: any): {any}
+    local out = {}
+    if type(owned) ~= "table" then return out end
+    for _, part in {"effect", "trail", "steps"} do
+        if owned[part] == true then
+            for _, layer in R.Electro[R.Electro.parts[part]] do table.insert(out, layer) end
+        end
+    end
+    return out
+end
+-- Pure: the lab bolt textures, only when EVERY id passes `loaded(id)`; else nil (keep the existing electric trail).
+function R.electroTextures(loaded: ((number) -> boolean)?): {glow: number, core: {number}}?
+    if loaded == nil then return nil end
+    local c = R.Electro.textureCandidates
+    if not loaded(c.glow) then return nil end
+    for _, id in c.core do if not loaded(id) then return nil end end
+    return {glow = c.glow, core = c.core}
+end
+-- Pure: does a step crackle now? (speed in studs per second, time and the next allowed time in seconds). Returns the next allowed time.
+function R.electroStep(speed: number, now: number, nextAt: number): (boolean, number)
+    if speed < R.Electro.stepMinSpeed or now < nextAt then return false, nextAt end
+    return true, now + R.Electro.stepSeconds
+end
+
 return R

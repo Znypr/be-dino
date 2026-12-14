@@ -58,10 +58,13 @@ NAME_ROLES = [
     (r"^(Toasts|ToastLane|Toast)$", "toast"),
     (r"^(ModalScrim|Cover|Veil)$", "modal"),
     (r"^(HomeButton)$", "home"),
+    (r"^QuestsButton$", "quests"),
 ]
 GUI_ROLES = {"WeatherTitle": "banner", "RareHatchGui": "banner"}
 
 LEFT_STACK = ("shop", "index", "music", "gear")
+# (QuestsV2Enabled: the Quests button tops the left stack; a phone too short for that row puts it in the top-left row right after Shop)
+QUESTS = "quests"
 RIGHT_COLUMN = ("egg", "paw", "potions", "home", "fusion")
 CORNER_CHIPS = ("codes", "tellUs", "testChip", "admin")
 MIDDLE_OK = ("hotbar", "banner", "toast", "modal")
@@ -199,6 +202,9 @@ def r2_zones(s: Screen):
             out.append(("R2", p, "counters belong in the bottom-left quadrant"))
         elif role == "gear" and s.near_right(r) and any(q["role"] in RIGHT_COLUMN for q in s.pieces):
             pass  # in a run the gear is the last square of the right column (HUD v2 run column)
+        elif role == QUESTS:
+            if not (s.near_left(r) or (s.near_top(r) and _row_reaches_side(s, p))):
+                out.append(("R2", p, "the Quests button tops the left stack (or, on a short phone, sits in the top-left row after Shop)"))
         elif role in LEFT_STACK and not s.near_left(r):
             out.append(("R2", p, "Shop / Index / Music / gear form ONE left-edge stack (x <= %d)" % round(s.m)))
         elif role in RIGHT_COLUMN and not s.near_right(r):
@@ -226,7 +232,7 @@ def _row_reaches_side(s: Screen, p):
     # (BD-1486: a short phone's Shop starts at the very top-left; the test chip then sits right after it, so a Shop / Index piece in the
     # top band on the left edge also anchors the row)
     # (and a short phone's gear in the top-right corner, topping EGG / PAW, anchors it on the right)
-    row = [q for q in s.pieces if (q["role"] in CORNER_CHIPS or (q["role"] in ("shop", "index") and s.near_left(q["rect"]))
+    row = [q for q in s.pieces if (q["role"] in CORNER_CHIPS + (QUESTS,) or (q["role"] in ("shop", "index") and s.near_left(q["rect"]))
                                    or (q["role"] == "gear" and s.near_right(q["rect"])))
            and s.near_top(q["rect"])]
     row.sort(key=lambda q: q["rect"][0])
@@ -284,7 +290,8 @@ def r4_alignment(s: Screen):
     out = []
     def right_gear(p):
         return p["role"] == "gear" and s.near_right(p["rect"])
-    out += _stack_check(s, [p for p in s.pieces if p["role"] in LEFT_STACK and not right_gear(p)], "left", "left stack")
+    out += _stack_check(s, [p for p in s.pieces if (p["role"] in LEFT_STACK and not right_gear(p))
+                            or (p["role"] == QUESTS and s.near_left(p["rect"]))], "left", "left stack")
     out += _stack_check(s, [p for p in s.pieces if p["role"] in RIGHT_COLUMN or right_gear(p)], "right", "right column")
     out += _stack_check(s, [p for p in s.pieces if p["role"] == "stat"], "left", "counters")
     hot = sorted([p for p in s.pieces if p["role"] == "hotbar"], key=lambda p: p["rect"][0])
@@ -419,18 +426,19 @@ end
 -- Studio canvases: viewport (W, H) with the 58 px top bar (the canvas is H - 58)
 local NAME = {sizeCounter = "SizeCounter", crystals = "Crystals", eggs = "Eggs", plusSize = "PlusSize", plusCrystals = "PlusCrystals",
     timers = "BiomeTimer", potionTimers = "PotionTimers", testChip = "TestChip", toggle = "MusicToggle", gear = "Gear", shop = "Shop",
-    index = "Index", tellUs = "TellUs", admin = "AdminChip", codes = "Codes"}
+    index = "Index", tellUs = "TellUs", admin = "AdminChip", codes = "Codes", quests = "QuestsButton"}
 local ROLE = {sizeCounter = "stat", crystals = "stat", eggs = "stat", plusSize = "plus", plusCrystals = "plus", timers = "timers",
     potionTimers = "timers", testChip = "testChip", toggle = "music", gear = "gear", shop = "shop", index = "index", tellUs = "tellUs",
-    admin = "admin", codes = "codes"}
-local BUTTON = {plusSize = true, plusCrystals = true, toggle = true, gear = true, shop = true, index = true, tellUs = true, codes = true}
+    admin = "admin", codes = "codes", quests = "quests"}
+local BUTTON = {plusSize = true, plusCrystals = true, toggle = true, gear = true, shop = true, index = true, tellUs = true, codes = true,
+    quests = true}
 local dumps = {}
 for _, c in {{1280, 720, false}, {667, 355, true}} do
     for _, inRun in {false, true} do
         local W, H, touch = c[1], c[2], c[3]
         local inset = 58
         local p = {W = W, H = H - inset, touch = touch, tiles = 2, chomp = false, timers = 0, inset = inset, calm = true, star = true, minTile = 85, runHud = true}
-        local lay = R.layout(L.compute(p), {inRun = inRun})
+        local lay = R.layout(L.compute(p), {inRun = inRun, quests = true}) -- (the playtest profile: QuestsV2Enabled on)
         local pieces = {}
         local zones = {robloxTopLeft = {0, 0, 144, inset}}
         for _, it in R.pieces(lay) do
@@ -506,7 +514,7 @@ def _good_phone():
 
 
 ALLOW_ALL = {r: ("always", "") for r in ("shop", "index", "music", "gear", "stat", "plus", "egg", "paw", "hotbar", "timers", "testChip",
-                                         "codes", "tellUs", "goalPill", "banner", "potions", "home", "fusion", "admin")}
+                                         "codes", "tellUs", "goalPill", "banner", "potions", "home", "fusion", "admin", "quests")}
 
 
 def selftest():

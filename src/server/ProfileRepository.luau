@@ -1255,5 +1255,7 @@ require(script.Parent.ProfileDailyEgg)(ProfileRepository, shared)
 require(script.Parent.ProfilePens)(ProfileRepository, shared)
 -- BD-1528: Sell Dinos, one transaction (inert while Config.SellDinosEnabled is false)
 require(script.Parent.ProfileSell)(ProfileRepository, shared)
+-- BD-1535: the amplifiers, additive field amplifiers (inert while Config.AmplifiersEnabled is false; the pack grant is Studio-only)
+require(script.Parent.ProfileAmplifiers)(ProfileRepository, shared)
 
 return ProfileRepository

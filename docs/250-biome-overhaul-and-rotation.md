@@ -6,6 +6,7 @@ Owner 2026-11-23:
 
 Craft layer (what each biome kit needs, placement, ground patches, shared core kit): [251](251-biome-craft-and-map-plan.md).
 Identity cards (landmark, play rule, water and weather per biome, [BD-1327](kanban/rows/BD-1327.md)): [253](253-biome-identity-cards.md).
+Depth rings (2026-12-14, distance bands from the plaza on the same island; the biome skin keeps rotating): [273](273-run-loop-stamina-cargo-depth.md).
 
 Status: PLAN, owner picks done (section 7). Colours, timings and boosts stay PROVISIONAL until Studio tuning. Board: the Design Board, Map page ("Biome overhaul").
 
