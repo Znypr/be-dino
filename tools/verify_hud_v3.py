@@ -81,6 +81,8 @@ for _, c in Canvases do
                         end
                     end
                 end
+                -- BD-1521: the Settings row for Codes / Tell us! is there at home AND in a run
+                check(h3.chipsInSettings == true, tag .. ": Codes / Tell us! stay reachable in Settings")
                 -- a run: the "+" right of its row, the same height line (Ride a Dino's stat stack)
                 if inRun then
                     for _, pair in {{lay.sizeCounter, h3.plusSize}, {lay.crystals, h3.plusCrystals}} do
@@ -382,7 +384,7 @@ MUTANTS = {
     'hotbar ignores favourites': ('if a.favorited ~= b.favorited then return a.favorited end', ''),
     'potions tile in the hub': ('if destination == "home" or destination == "potions" or destination == "settings" then return inRun end', 'if destination == "home" or destination == "settings" then return inRun end\n    if destination == "potions" then return true end'),
     'run hides the gear': ('destination == "potions" or destination == "settings" then return inRun end', 'destination == "potions" then return inRun end'),
-    'chips not in settings': ('        h3.chipsInSettings = true\n', ''),
+    'chips not in settings': ('    h3.chipsInSettings = true\n', ''),
     'phone pair over the counters': ('limit = if inRun then thumb.y - u else stackTop - gap', 'limit = if inRun then thumb.y - u else H'),
     # (BD-1486: a phone run uses the hub's plates, so these two mutate that path)
     'small phone plus': ('local tap = math.max(target, visual)', 'local tap = visual'),

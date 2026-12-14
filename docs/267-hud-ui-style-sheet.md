@@ -144,7 +144,7 @@ One job per piece (owner 2026-12-10). R7 reads this table: only ALWAYS ON pieces
 | `quests` | open the Quests window (daily quests, n/5 bar, "!" while one can be claimed) | ALWAYS ON (QuestsV2Enabled; the hub: top of the left stack, Shop's size, right above Shop; QA 2026-12-14) |
 | `testChip` | "Test game: not saved", so a playtester knows progress is not kept | ALWAYS ON (test builds only; top-left on both sizes, right after Shop only on Studio's 297 px phone canvas, where Shop must start at the top) |
 | `admin` | the admin panel (test tools) | CONTEXTUAL: admin (admins only, test builds; right of the test chip, top-left) |
-| `codes` | redeem a code, the group chest | hidden in the hub (Settings: the Codes row; owner 2026-12-14) |
-| `tellUs` | send playtest feedback | hidden in the hub (Settings: the Tell us! row once the first run ended; owner 2026-12-14) |
+| `codes` | redeem a code, the group chest | never on the HUD (Settings: the Codes row, between runs only, a run closes the panel; owner 2026-12-14, BD-1521) |
+| `tellUs` | send playtest feedback | never on the HUD (Settings: the Tell us! row, at home and in a run, once the first run ended; owner 2026-12-14, BD-1521) |
 
 `python tools/verify_hud_layout.py --selftest`: a good phone HUD passes and 18 mutants (Music beside Shop, Codes top-middle, goal pill mid-screen, counters top-left, overlaps, a shrunk button, a wide left column, an unknown piece, a contextual piece without its trigger, the table parser) all fail.
