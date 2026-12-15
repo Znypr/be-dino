@@ -25,7 +25,10 @@ return {
     -- Cube3D, 7 parts Head/Body/Tail/LeftArm/RightArm/LeftLeg/RightLeg, eyes and nostrils in the Head texture, head and tail turn about the
     -- real neck / tail joint via PivotOffset). Rebuilt as a parts model by tools/blender/build_compy_v4.py, 3.03 studs tall at scale 1.
     -- The generated v1 is retired (its eyes sat on a thin separate "head" slab that slid over the face: docs/evidence/2026-12-11-compy-rig).
-    compy = {assetId = 119664584640022, version = "v4", scale = 2.18, tier = 1, class = "Ground"},
+    -- Creature rig pipeline proof of concept (owner 2026-12-15 "needs better rigging", 35 creatures): the same V4 meshes and textures, now
+    -- skinned to a theropod skeleton (tools/blender/creature_rig, species/compy.json) and posed by src/shared/CreatureRig (IK feet, sneak).
+    -- Group-owned upload so the game's server may load it. The rigid V4 (119664584640022) is the fallback if this is ever rolled back.
+    compy = {assetId = 133425645956372, version = "v5", scale = 2.18, tier = 1, class = "Ground"},
     triceratops = {assetId = 107596736973492, version = "v3", scale = 2.86, tier = 3, class = "Ground"},
     tyrannosaurus = {assetId = 70893952304488, version = "v1", scale = 3.81, tier = 5, class = "Ground"},
     -- Dino models redo (OWNER 2026-12-14 "redo ... with the way we made the newest compy"): Raptor V6 = Roblox generate_mesh with explicit

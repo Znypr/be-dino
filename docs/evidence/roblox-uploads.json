@@ -4630,5 +4630,45 @@
     "sha256": "5998ba97685e911b3170718e536681a310287f604daeb6228a25a42026b2a19b",
     "moderation": "Approved",
     "uploaded": "2026-12-14T19:39:43Z"
+  },
+  {
+    "assetId": "97198612434474",
+    "assetType": "Model",
+    "displayName": "BeDino Compy V4 Rig",
+    "file": "Compy_V4_rig.fbx",
+    "bytes": 1257644,
+    "sha256": "980b12134196e7b8152abc38069fea3cfa8c9aedc6172fe0b12dbbd070d8e4e1",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:10:48Z"
+  },
+  {
+    "assetId": "108333299945655",
+    "assetType": "Model",
+    "displayName": "BeDino Compy V4 Rig",
+    "file": "Compy_V4_rig.fbx",
+    "bytes": 1257660,
+    "sha256": "8e820f5d8c4f9700bd55d68084cf5c02ef42954cc5b19aee95fb85436ebd1280",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:11:53Z"
+  },
+  {
+    "assetId": "105627140644647",
+    "assetType": "Model",
+    "displayName": "BeDino Compy V4 Rig",
+    "file": "Compy_V4_rig.fbx",
+    "bytes": 1257660,
+    "sha256": "8e820f5d8c4f9700bd55d68084cf5c02ef42954cc5b19aee95fb85436ebd1280",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:12:58Z"
+  },
+  {
+    "assetId": "133425645956372",
+    "assetType": "Model",
+    "displayName": "BeDino Compy V4 Rig",
+    "file": "Compy_V4_rig.fbx",
+    "bytes": 1257804,
+    "sha256": "a4f823fefe05c3481717b00d27281504a0d270cfe48a630af261a2fa5e46d241",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:17:46Z"
   }
 ]

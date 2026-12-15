@@ -26,6 +26,14 @@ function Loader.load(): (number, number)
                     for _, child in copy:GetDescendants() do child:Destroy() end
                     copy.Anchored = true
                     copy.Parent = model
+                elseif part:IsA("BasePart") and part:FindFirstChildWhichIsA("Bone") then
+                    -- creature rig pipeline (skinned model): the root part keeps its Bones, nothing else
+                    local copy = part:Clone()
+                    for _, child in copy:GetDescendants() do if not child:IsA("Bone") then child:Destroy() end end
+                    copy.Anchored, copy.Transparency, copy.CanCollide = true, 1, false
+                    copy.Size = Vector3.one * 0.05 -- never widens the model's bounding box (Bones sit relative to its CFrame, not its size)
+                    copy.Name = "RigRoot"
+                    copy.Parent = model
                 end
             end
             assert(#model:GetChildren() > 0, "no mesh parts")

@@ -274,6 +274,19 @@ function LowPoly.clone(speciesId: string, genes: any?): Model?
         elseif item:IsA("MeshPart") then table.insert(parts, item) end
     end
     if #parts == 0 then copy:Destroy() return nil end
+    -- creature rig pipeline: an armature FBX can import turned (Studio 2026-12-15: the skinned Compy faced +Z and walked tail first).
+    -- The game's front is -Z, so a skinned model is turned until its pelvis -> head points there (rigid models are unchanged).
+    local rigRootIn = copy:FindFirstChild("RigRoot")
+    if rigRootIn and rigRootIn:IsA("BasePart") then
+        local pelvis, skull = rigRootIn:FindFirstChild("Pelvis", true), rigRootIn:FindFirstChild("Skull", true)
+        if pelvis and skull and pelvis:IsA("Bone") and skull:IsA("Bone") then
+            local f = skull.WorldPosition - pelvis.WorldPosition
+            if Vector3.new(f.X, 0, f.Z).Magnitude > 1e-3 then
+                local turn = math.atan2(f.X, -f.Z) -- the yaw that takes the head direction to -Z (+Z -> pi, +X -> pi/2, -Z -> 0)
+                if math.abs(turn) > 1e-3 then copy:PivotTo(CFrame.Angles(0, turn, 0) * copy:GetPivot()) end
+            end
+        end
+    end
     local box, size = copy:GetBoundingBox()
     local origin = box.Position - Vector3.new(0, size.Y / 2, 0)
     local bodyZ = box.Position.Z
@@ -315,6 +328,16 @@ function LowPoly.clone(speciesId: string, genes: any?): Model?
         if po.Magnitude > 1e-3 then part:SetAttribute("LPJoint", Vector3.new(po.X / part.Size.X, po.Y / part.Size.Y, po.Z / part.Size.Z)) end
         part.Size *= k
         part.CFrame = CFrame.new((part.Position - origin) * k) * part.CFrame.Rotation
+    end
+    -- creature rig pipeline (skinned model, src/shared/CreatureRig): the RigRoot and its Bones move and scale with the parts
+    local rigRoot = copy:FindFirstChild("RigRoot")
+    if rigRoot and rigRoot:IsA("BasePart") then
+        rigRoot.CFrame = CFrame.new((rigRoot.Position - origin) * k) * rigRoot.CFrame.Rotation
+        rigRoot.CanCollide, rigRoot.CanTouch, rigRoot.CanQuery, rigRoot.Massless = false, false, false, true
+        for _, bone in rigRoot:GetDescendants() do
+            if bone:IsA("Bone") then bone.CFrame = bone.CFrame.Rotation + bone.CFrame.Position * k end
+        end
+        copy:SetAttribute("LPSkinned", true)
     end
     copy.WorldPivot = CFrame.new()
     copy.Name = speciesId
