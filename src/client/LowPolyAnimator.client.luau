@@ -20,10 +20,18 @@ local NpcLowPoly = require(Shared.NpcLowPoly)
 local Clips = require(Shared.LowPolyClips)
 local Gait = require(Shared.LowPolyGait)
 local Config = require(Shared.Config)
+local CreatureRig = require(Shared.CreatureRig)
 if not LowPoly.active() then return end -- BD-1445: the flag, or an AlwaysOn species (the Compy also animates on the default line)
 local RIG = (Config :: any).DinoRigClipsEnabled == true -- BD-1217 rig follow-up (off = the procedural poses exactly as before)
 
 local RANGE, REMOTE_STEP, RUN_SPEED = 80, 1 / 20, 24
+-- creature rig pipeline: a skinned rig (CreatureRig) this close to the camera steps every frame. At 20 Hz a planted foot rides forward
+-- with the body between steps and snaps back (Studio 2026-12-15: the feet slid at the body's own speed).
+local SKIN_NEAR = 45
+local function everyFrame(rig: any, root: BasePart): boolean
+    local camera = workspace.CurrentCamera
+    return rig.bones and camera ~= nil and (camera.CFrame.Position - root.Position).Magnitude <= SKIN_NEAR or false
+end
 local rigs: {[Model]: any} = {}
 local out, actOut, ctx = Pose.new(), Pose.new(), Pose.newCtx()
 local clipOut = Clips.new()
@@ -214,6 +222,7 @@ end
 
 local function collect(visual: Model): {any}
     local list = {}
+    if visual:GetAttribute("LPSkinned") == true then return list end -- bones pose it (CreatureRig), never the part welds
     for _, part in visual:GetDescendants() do
         local weld = if part:IsA("MeshPart") then part:FindFirstChild("ResourceWeld") else nil
         if weld and weld:IsA("Weld") then
@@ -265,6 +274,17 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
     local ease = math.min(1, dt * 8)
     rig.speed = rig.speed + (speed01 - rig.speed) * ease -- ease in/out
     rig.ground = (rig.ground or 0) + (planar - (rig.ground or 0)) * ease -- the same easing in studs/s, uncapped
+    -- creature rig pipeline (owner 2026-12-15): a skinned model is posed through its Bones (IK feet, sneak blend); retried each second
+    -- while its bones stream in
+    if rig.bones == nil and rig.visual:GetAttribute("LPSkinned") == true and now >= (rig.bonesAt or 0) then
+        rig.bonesAt = now + 1
+        rig.bones = CreatureRig.attach(rig.visual, rig.height)
+    end
+    if rig.bones then
+        local owner = npc or rig.character or rig.visual.Parent
+        CreatureRig.step(rig.bones, now, dt, amp, planar, owner ~= nil and owner:GetAttribute("LabStalk") == true)
+        return
+    end
     -- planted feet (owner 2026-12-14 "they slide"): the cadence follows the ground speed and the leg length, not one tempo for every dino
     if rig.legLen == nil then rig.legLen = Gait.legLength(rig.parts) end
     local rate = if rig.speed > 0.01 then Gait.stepRate(rig.ground, rig.speed, rig.legLen, rig.class, RIG and rig.class ~= "Water") else 0
@@ -409,7 +429,7 @@ RunService.Heartbeat:Connect(function(dt)
             apply(rig, now, dt, amp)
         elseif camera and (camera.CFrame.Position - root.Position).Magnitude <= RANGE then
             rig.acc += dt
-            if rig.acc >= REMOTE_STEP then apply(rig, now, rig.acc, amp) rig.acc = 0 end
+            if rig.acc >= REMOTE_STEP or everyFrame(rig, root) then apply(rig, now, rig.acc, amp) rig.acc = 0 end
         end
     end
 end)
@@ -447,7 +467,7 @@ RunService.Heartbeat:Connect(function(dt)
         end
         if camera and (camera.CFrame.Position - root.Position).Magnitude <= RANGE then
             rig.acc += dt
-            if rig.acc >= REMOTE_STEP then apply(rig, now, rig.acc, amp, model) rig.acc = 0 end
+            if rig.acc >= REMOTE_STEP or everyFrame(rig, root) then apply(rig, now, rig.acc, amp, model) rig.acc = 0 end
         end
     end
     end
@@ -545,7 +565,7 @@ RunService.Heartbeat:Connect(function(dt)
                 if (camera.CFrame.Position - root.Position).Magnitude > PEN_RANGE then continue end
                 penRoam(rig, center, half, now, dt, amp > 0, mates)
                 rig.acc += dt
-                if rig.acc >= REMOTE_STEP then apply(rig, now, rig.acc, amp, model) rig.acc = 0 end
+                if rig.acc >= REMOTE_STEP or everyFrame(rig, root) then apply(rig, now, rig.acc, amp, model) rig.acc = 0 end
             end
         end
     end

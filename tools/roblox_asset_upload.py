@@ -291,6 +291,8 @@ def parse_args(argv):
     ap.add_argument("--registry", default=str(DEFAULT_REGISTRY), help="registry JSON path (default docs/evidence/roblox-uploads.json)")
     ap.add_argument("--config", help="creator config JSON (default ~/.be-dino/roblox_upload.json, outside the repo)")
     ap.add_argument("--timeout", type=float, default=POLL_TIMEOUT, help="seconds to wait for each operation")
+    ap.add_argument("--group", type=int, help="upload into this group (the game's owner) instead of the configured creator: a group game's "
+                    "server can only LoadAsset models its own group owns")
     return ap.parse_args(argv)
 
 
@@ -301,7 +303,7 @@ def main(argv=None, environ=None, transport=http_request, sleep=time.sleep, out=
     try:
         if len(args.files) > MAX_FILES:
             raise UploadError("At most %d files per run (you gave %d)." % (MAX_FILES, len(args.files)))
-        creator = load_creator(environ, args.config)
+        creator = ("groupId", args.group) if args.group else load_creator(environ, args.config)
         checked = []
         for f in args.files:
             asset_type, ctype, size, digest = check_file(f)
