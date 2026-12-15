@@ -4670,5 +4670,55 @@
     "sha256": "a4f823fefe05c3481717b00d27281504a0d270cfe48a630af261a2fa5e46d241",
     "moderation": "Approved",
     "uploaded": "2026-12-15T02:17:46Z"
+  },
+  {
+    "assetId": "131517912717621",
+    "assetType": "Model",
+    "displayName": "world_art_v1_meadow_oak",
+    "file": "world_art_v1_meadow_oak.fbx",
+    "bytes": 519100,
+    "sha256": "dbddc960f731fbed65a804a5046f14f791fcd435e753b81c017bdcd4379c6675",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:54:23Z"
+  },
+  {
+    "assetId": "83879833880570",
+    "assetType": "Model",
+    "displayName": "world_art_v1_meadow_young",
+    "file": "world_art_v1_meadow_young.fbx",
+    "bytes": 489820,
+    "sha256": "7e900ad74e3d78fc4a8ab8b42b6885bbe8bcb55e9af6bab96e0f0a91afdb232d",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:54:36Z"
+  },
+  {
+    "assetId": "117574613721233",
+    "assetType": "Model",
+    "displayName": "world_art_v1_meadow_spread",
+    "file": "world_art_v1_meadow_spread.fbx",
+    "bytes": 504940,
+    "sha256": "387fa4dbed16c1ab36e6897d98035e869deecb5ff495ee9aecc84391cbe6bba2",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:54:48Z"
+  },
+  {
+    "assetId": "88607166802198",
+    "assetType": "Model",
+    "displayName": "world_art_v1_meadow_twisted",
+    "file": "world_art_v1_meadow_twisted.fbx",
+    "bytes": 517404,
+    "sha256": "4af0d5bdeb4bd20052c8c521cd098d03e30096fe9a761d65e10eb422aee0f377",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:54:58Z"
+  },
+  {
+    "assetId": "94470406584890",
+    "assetType": "Model",
+    "displayName": "world_art_v1_meadow_blossom",
+    "file": "world_art_v1_meadow_blossom.fbx",
+    "bytes": 545868,
+    "sha256": "a80a6ad2f835885e1f4c1ee0de56cb29dda2f7619a545e4aba07d4ee08f058be",
+    "moderation": "Approved",
+    "uploaded": "2026-12-15T02:55:13Z"
   }
 ]
