@@ -383,6 +383,8 @@ return table.freeze({
     -- plates bottom-left, potion timers bottom-right, LEAP and CHOMP squares bottom-centre, one toast lane above them, the middle box empty.
     -- Client presentation only. Off by default; ON in the playtest profile (tools/release_profiles.py).
     PhoneHudZonesEnabled = false,
+    SneakEnabled = false, -- Playtest-only: mobile toggle / held Shift, server-owned run state.
+    SneakSpeedMultiplier = 0.45, -- PROVISIONAL: 45% of current normal walk speed.
     -- BD-1245 (owner 2026-11-16 "game still looks empty"): true = with WorldV3Enabled, ToonWorldEnabled and VegetationV2Enabled the ground gets detail
     -- (Shared/WorldFill): a darker grass lip along the paths and soft grass / earth patches (terrain only), generated edge stones, pebbles and a log
     -- along each spoke, flower-and-grass patches (one mesh each) in the open grass; the single ground cover clumps are thinned to pay for them

@@ -282,7 +282,7 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
     end
     if rig.bones then
         local owner = npc or rig.character or rig.visual.Parent
-        CreatureRig.step(rig.bones, now, dt, amp, planar, owner ~= nil and owner:GetAttribute("LabStalk") == true)
+        CreatureRig.step(rig.bones, now, dt, amp, planar, owner ~= nil and (owner:GetAttribute("LabStalk") == true or (Config.SneakEnabled and owner:GetAttribute("Sneaking") == true)))
         return
     end
     -- planted feet (owner 2026-12-14 "they slide"): the cadence follows the ground speed and the leg length, not one tempo for every dino
@@ -331,6 +331,11 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
         elseif rigOn then Gait.bob(now + rig.seed, rig.phase, rig.speed, amp) else Pose.bob(now + rig.seed, rig.phase, rig.speed, amp, rig.class))
         * height -- BD-388: one shared translation for every part
     if amp > 0 and rig.rayParams then bob += hipDipFor(rig, now) end -- BD-556: the same lift for every part, so nothing slides
+    -- Older articulated land rigs use the existing authored sneak loop on upper-body
+    -- joints only. Keep the planted gait on the legs (no new foot sliding).
+    local sneakOn = Config.SneakEnabled and rig.character ~= nil and rig.character:GetAttribute("Sneaking") == true
+        and not rig.inAir and rig.class ~= "Water" and rig.class ~= "Fly" and phase ~= "defeat"
+    rig.sneakWeight = (rig.sneakWeight or 0) + ((if sneakOn then 1 else 0) - (rig.sneakWeight or 0)) * (1-math.exp(-5*dt))
     local cw = clipWeight(rig, now)
     local clipT = if cw > 0 then now - rig.clipAt else 0
     if cw > 0 then bob += Clips.sample(rig.clip, "root", 1, clipT, clipOut).bob * height * cw end -- BD-1217: the clip's whole-dino lift
@@ -357,6 +362,15 @@ local function apply(rig: any, now: number, dt: number, amp: number, npc: Model?
             out.pitch += clipOut.pitch
             out.yaw += clipOut.yaw
             out.roll += clipOut.roll
+        end
+        if rig.sneakWeight > 0.001 and (item.role == "head" or item.role == "neck" or item.role == "tail" or item.role == "arm") then
+            local cycle = if rig.speed > 0.01 then rig.phase / (2*math.pi) else 0
+            Clips.sampleCycle("sneak",item.role,item.side,cycle,clipOut)
+            local w = rig.sneakWeight * amp
+            out.pitch += clipOut.pitch * w
+            out.yaw += clipOut.yaw * w
+            out.roll += clipOut.roll * w
+            out.fwd += clipOut.fwd * height * w
         end
         if RIG then Gait.addFollow(rig.follow, item.role, amp, out) end
         if amp == 0 and item.role ~= "wing" then

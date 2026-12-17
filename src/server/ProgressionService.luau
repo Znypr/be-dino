@@ -259,7 +259,8 @@ function Service.start(repository)
                         local classX=if GameConfig.ClassMovementEnabled then ClassMovement.walkSpeed(ClassMovement.classForSpecies(player:GetAttribute("EquippedSpeciesId")))/GameConfig.WalkSpeed else 1 -- BD-246, flag off = 1
                         local oasisX=c:GetAttribute("OasisSpeedX") -- BD-1346: OasisService sets 1.15 while the desert drink runs, else nothing (exactly 1)
                         oasisX=if type(oasisX)=="number" and oasisX>=1 and oasisX<=1.5 then oasisX else 1
-                        h.WalkSpeed=GameConfig.WalkSpeed*classX*boostWalk*(if c:GetAttribute("RunState")=="Active" then speed*oasisX else 1) -- BD-1038: boostWalk is exactly 1 with the flag off
+                        local normalSpeed=GameConfig.WalkSpeed*classX*boostWalk*(if c:GetAttribute("RunState")=="Active" then speed*oasisX else 1) -- BD-1038: boostWalk is exactly 1 with the flag off
+                        if GameConfig.SneakEnabled then require(script.Parent.SneakService).applyWalkSpeed(c,h,normalSpeed) else h.WalkSpeed=normalSpeed end
                     end
                     c:SetAttribute("EquippedAuraId",p.equippedAura)
                     c:SetAttribute("EquippedTrailId",p.equippedTrail or "")

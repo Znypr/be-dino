@@ -436,6 +436,43 @@ function L.runPieces(layout: any): {{name: string, rect: Rect}}
     return list
 end
 
+-- Sneak: a separate touch action, preferably over Jump, with an 8 px gap and
+-- no overlap with the actual run HUD, reserved middle or the transient messages.
+function L.sneakPosition(layout: any): Rect?
+    if not layout.touch then return nil end
+    local W,H,jump = layout.W,layout.H,layout.jump
+    local w,h,gap = 84,48,8
+    local blockers = if layout.run2 then L.runPieces(layout) else L.persistent(layout)
+    for _, name in {"lane","middle","strip","tip","big","hint"} do
+        if layout[name] then table.insert(blockers,{name=name,rect=layout[name]}) end
+    end
+    local function fit(x:number,y:number): Rect?
+        local r = {x=math.floor(x),y=math.floor(y),w=w,h=h}
+        if r.x < W*0.67 or r.x+w > W-gap or r.y < gap or r.y+h > H-gap then return nil end
+        local padded = {x=r.x-gap,y=r.y-gap,w=w+2*gap,h=h+2*gap}
+        for _, piece in blockers do
+            if piece.rect and piece.rect.w > 0 and piece.rect.h > 0 and L.overlaps(padded,piece.rect) then return nil end
+        end
+        return r
+    end
+    local best = fit(math.clamp(jump.x+(jump.w-w)/2,0,math.max(0,W-w-gap)),jump.y-h-gap)
+    if best then return best end
+    best = fit(jump.x-w-gap,jump.y+(jump.h-h)/2)
+    if best then return best end
+    -- Narrow phones: find the nearest free right-side slot instead of covering another action.
+    local distance = math.huge
+    for y=gap,H-h-gap,4 do
+        for x=math.ceil(W*0.67),W-w-gap,4 do
+            local r=fit(x,y)
+            if r then
+                local d=(x+w/2-jump.x-jump.w/2)^2+(y+h/2-jump.y-jump.h/2)^2
+                if d<distance then best,distance=r,d end
+            end
+        end
+    end
+    return best
+end
+
 -- BD-1473: problems of a run HUD v2 layout (empty = fine): two run pieces touch (the thumbstick and the jump button are Roblox's, they may sit
 -- anywhere apart from each other), one is off the canvas (y < 0 = under Roblox's top-left buttons), the toast lane covers a piece, a
 -- top-centre message covers a stat row or a tile, on touch the hotbar row leaves the room between the thumbstick and the jump button, a
