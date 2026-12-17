@@ -90,6 +90,7 @@ require(script.Parent.FunnelService).start() -- BD-1166: first-session funnel in
 require(script.Parent.WelcomeBackService).start() -- BD-1168: "Your nest is ready!" at join; no-op while Config.WelcomeBackEnabled is false
 require(script.Parent.SocialServices).start() -- BD-1227/1228/1229/1233: friend bonus, badges, codes; each part is a no-op while its flag is false
 RunLifecycle.start()
+require(script.Parent.SneakService).start() -- owner 2026-12-17: playtest-only sneak input
 require(script.Parent.StarterRunService).start() -- BD-1163: the first run of a brand-new save starts by itself; no-op while Config.StarterRunEnabled is false
 CollectionService.start(ProfileRepository, Dinosaur)
 ChestService.start(ProfileRepository)

@@ -67,6 +67,20 @@ end
 for _, c in Phones do run(c[1], c[2], true) end
 for _, c in Desktops do run(c[1], c[2], false) end
 for _, c in Tiny do run(c[1], c[2], true, true) end
+-- Sneak slot: use the actual playtest layout and verify its touch and blocking rules.
+for _, c in Phones do
+    local lay = L.compute({W=c[1],H=c[2],touch=true,tiles=3,chomp=false,timers=3,inset=36,calm=true,runHud=true,slots=5})
+    local r=L.sneakPosition(lay)
+    check(r ~= nil, "sneak slot on "..c[1].."x"..c[2])
+    if r then
+        check(r.w>=44 and r.h>=44 and r.x>=0 and r.y>=0 and r.x+r.w<=c[1] and r.y+r.h<=c[2], "sneak touch floor / bounds")
+        for _, other in L.runPieces(lay) do check(not L.overlaps(r,other.rect), "sneak overlaps "..other.name) end
+        for _, name in {"middle","lane","strip","tip","big"} do
+            if lay[name] then check(not L.overlaps(r,lay[name]), "sneak overlaps "..name) end
+        end
+    end
+end
+check(L.sneakPosition(L.compute({W=1279,H=684,touch=false,tiles=3,chomp=false,runHud=true})) == nil,"no desktop sneak button")
 check(L.textSize(2.8, 444, true) >= 19 and L.textSize(4.4, 444, true) > L.textSize(3.2, 444, true), "phone text floor and counter > timer")
 check(L.timeLeft(179) == "3 min left" and L.timeLeft(40) == "40 s left", "kid timer words")
 local a, b = L.bannerWords("clear", "Clear", 240)
@@ -113,6 +127,14 @@ def source_checks():
         errors.append('Toasts use the lane only with the flag')
     if 'if b:GetAttribute("PhoneHudOwned") == true then continue end' not in read('src/client/RailRun.luau'):
         errors.append('RailRun must skip a button the phone HUD owns')
+    sneak_client = read('src/client/SneakInput.client.luau')
+    sneak_server = read('src/server/SneakService.luau')
+    if 'button.Activated:Connect' not in sneak_client or 'SneakButtonRect' not in sneak_client:
+        errors.append('sneak toggle must use the responsive phone action')
+    if 'character:GetAttribute("RunId") ~= runId' not in sneak_server or 'typeof(on) ~= "boolean"' not in sneak_server:
+        errors.append('sneak intent must validate the current run and boolean')
+    if 'Service.applyWalkSpeed(character, humanoid, normalSpeed)' not in sneak_server:
+        errors.append('sneak state must update the server speed')
     return errors
 
 

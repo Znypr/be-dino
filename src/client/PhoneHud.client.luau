@@ -769,6 +769,10 @@ local function layout()
         local r = item.rect
         gui:SetAttribute("PhoneHud_" .. item.name, Rect.new(r.x, r.y, r.x + r.w, r.y + r.h))
     end
+    if Config.SneakEnabled then
+        local sneak = if inRun then L.sneakPosition(lay) else nil
+        gui:SetAttribute("SneakButtonRect", if sneak then Rect.new(sneak.x,sneak.y,sneak.x+sneak.w,sneak.y+sneak.h) else nil)
+    end
     if RunHud then RunHud.layout(lay) end -- BD-1467: the card, the event line and the DINOS chip follow the same layout
 end
 local queued = false
