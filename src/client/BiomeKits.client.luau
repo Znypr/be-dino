@@ -13,7 +13,17 @@ local Config = require(Shared:WaitForChild("Config"))
 local Veg = require(Shared:WaitForChild("VegetationV2"))
 local Rotation = require(Shared:WaitForChild("BiomeRotation"))
 local Kit = require(Shared:WaitForChild("WorldKitData"))
+-- Owner 2026-12-14/16 (biome palettes): each leafy kit mesh shows one of a few recoloured copies of its own texture, picked per plant by
+-- position (Shared/VegPalette, ids in Shared/VegPaletteTextures). A key or biome without ids keeps the mesh's own texture.
+local Palette = require(Shared:WaitForChild("VegPalette"))
+local PaletteTextures = require(Shared:WaitForChild("VegPaletteTextures"))
 if not Veg.enabled(Config) or not Rotation.enabled(Config) then return end
+
+-- the palette texture for kit mesh `key` in `biome` at `pos` (local only; the server's part keeps its own TextureID)
+local function paint(part: MeshPart, key: string, biome: string, pos: Vector3)
+    local tex = Palette.textureFor(PaletteTextures, key, biome, pos.X, pos.Z)
+    if tex then part.TextureID = tex end
+end
 
 local BATCH = 120 -- slots re-skinned per frame (about 1,500 slots: the swap finishes in well under a second, inside the storm)
 local MESH = "BiomeKitMesh"
@@ -76,6 +86,7 @@ local function apply(slot: Slot, biome: string)
     mesh.Size = meshSize(key, slot.id, template) * slot.scale
     mesh.Anchored, mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = true, false, false, false, true
     mesh.Color = Color3.new(1, 1, 1)
+    paint(mesh, key, biome, slot.pos)
     -- BD-1390: sink = the share of the height set into the ground (a piece whose base is a rock plate grows out of the ground instead)
     local sink = (Veg.Assets[key] :: any).sink or 0
     mesh.CFrame = model:GetPivot() * CFrame.new(0, mesh.Size.Y * (.5 - sink), 0)
@@ -134,6 +145,10 @@ local function track(item: Instance)
     local meadowSwap = Veg.kitVisual("meadow", item.Name, roll, layer, zoneName) ~= nil
     local slot: Slot = {model = item, id = item.Name, roll = roll, layer = layer, scale = scale, applied = if only or meadowSwap then "" else "meadow", pos = item:GetPivot().Position, only = only, zone = zoneName}
     table.insert(slots, slot)
+    -- the slot's own (meadow) look: the server's veg2 mesh, tagged GeneratedMesh = its kit key, gets its meadow palette copy (hidden elsewhere)
+    local own = item:GetAttribute("GeneratedMesh")
+    local part = item:FindFirstChildWhichIsA("MeshPart")
+    if type(own) == "string" and part then paint(part, own, "meadow", slot.pos) end
     if current ~= "meadow" or only or meadowSwap then apply(slot, current) end
 end
 
