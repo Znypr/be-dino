@@ -65,11 +65,16 @@ function WildCatchService.start()
     local NpcLowPoly = require(ReplicatedStorage.Shared.NpcLowPoly)
     local HitRadius = require(script.Parent.HitRadius)
     local PrivateState = require(script.Parent.PrivateState)
-    local W = Rules.Config
+    local curveV2 = (Config :: any).ProgressionCurveV2Enabled == true
+    local W = if curveV2 then Rules.DenseConfig else Rules.Config
     -- BD-1421 (docs/261 slice 2): rarity, announced rare spawns, the race and the starter herd, only while this second flag is on.
     -- Off = every branch below that reads `rareOn` is skipped and the herd is exactly slice 1.
     local rareOn = (Config :: any).WildRareSpawnsEnabled == true
     local Rare = if rareOn then require(ReplicatedStorage.Shared.WildRareRules) else nil :: any
+    local function requirement(species: string, word: string, rarity: string?, scale: number): number
+        if curveV2 then return Rules.requirementV2(species, word, Config.SpeciesRarities, rarity) end
+        return Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, scale))
+    end
     local secretReady: {string} = {}
     if rareOn and Config.SecretSpeciesEnabled == true then
         local ok, ids = pcall(function() return require(ReplicatedStorage.Shared.SecretSpeciesConfig).readyIds() end)
@@ -128,7 +133,7 @@ function WildCatchService.start()
         local biome = if featuredOn then rotationBiome() else nil
         return Rules.pickSpecies(pool, if biome then Rotation.Featured[biome] else nil, rng:NextNumber()) :: string
     end
-    local byTier = Rules.speciesByTier(Config.SpeciesOrder, Config.SpeciesRarities)
+    local byTier = if curveV2 then Rules.speciesByTierV2(Config.SpeciesOrder, Config.SpeciesRarities) else Rules.speciesByTier(Config.SpeciesOrder, Config.SpeciesRarities)
     local folder = Instance.new("Folder")
     folder.Name = Rules.FolderName
     folder.Parent = workspace
@@ -288,7 +293,7 @@ function WildCatchService.start()
                 local runId = character:GetAttribute("RunId")
                 local active = character:GetAttribute("RunState") == "Active" and humanoid.Health > 0 and typeof(runId) == "string"
                 local number = Rules.playerNumber(character:GetAttribute("SpeciesId"), Rules.playerWord(character:GetAttribute("BigDinosaur"),
-                    character:GetAttribute("SizeTag")), character:GetAttribute("GrowthScore"), Config, HubScale) -- BD-1452: the one shared helper (BD-1419: drawn growth)
+                    character:GetAttribute("SizeTag")), character:GetAttribute("GrowthScore"), Config, HubScale, character:GetAttribute("CatchRarity")) -- BD-1452: the one shared helper (BD-1419: drawn growth)
                 table.insert(list, {player = player, character = character, runId = runId, active = active, number = number,
                     x = root.Position.X, y = root.Position.Y, z = root.Position.Z, speed = humanoid.WalkSpeed,
                     radius = math.clamp(HitRadius.of(character), 0, 14)})
@@ -334,6 +339,7 @@ function WildCatchService.start()
                                 player:SetAttribute("WildBeamPauseUntil", Rare.cooldownUntil(workspace:GetServerTimeNow())) -- no beam for 5 min
                             end
                             local kept: any = {speciesId = w.species, sizeTag = w.word, n = #list + 1}
+                            if curveV2 then kept.rarity = w.rarity end
                             if traitsOn and w.traits then -- BD-1465: the caught copy keeps its traits (checked again at settlement)
                                 kept.stage, kept.shiny, kept.mutationId, kept.genes = w.traits.stage, w.traits.shiny, w.traits.mutationId, w.traits.genes
                             end
@@ -432,25 +438,26 @@ function WildCatchService.start()
         if rareOn then -- BD-1421: roll the rarity first; an announced one goes to a fair random spot (s3.2)
             local alive = 0
             for _, w in wilds do if w.announced then alive += 1 end end
-            local rarity = Rare.limitAlive(Rare.roll(rng:NextNumber(), #secretReady > 0, boosted(Rare.Weights)), alive) -- BD-1465: weather boost
+            local rolled = Rare.roll(rng:NextNumber(), #secretReady > 0, if curveV2 then Rules.WeightsV2 else boosted(Rare.Weights))
+            local rarity = if curveV2 and Rare.isAnnounced(rolled) and alive >= Rare.Config.MaxAnnouncedAlive then "common" else Rare.limitAlive(rolled, alive)
             if Rare.isAnnounced(rarity) then
                 local numbers = {}
                 for _, a in active do table.insert(numbers, a.number) end
                 local scale = wildSpawnScale()
                 local species = if rarity == "secret" then secretReady[rng:NextInteger(1, #secretReady)] else nil
                 if species == nil then
-                    local pool = byTier[Rare.SpeciesTier[rarity]]
+                    local pool = byTier[if curveV2 then Rules.CatchRankV2[rarity] else Rare.SpeciesTier[rarity]]
                     if not pool or #pool == 0 then return end
                     species = pickFrom(pool) -- BD-1465: featured x2 (flag off = the uniform pick as before)
                 end
                 local base = Rules.baseNumber(species, Config.SpeciesRarities)
-                local word = Rare.bandWord(base * scale, Rare.median(numbers), Rules.Words, Rules.Multiplier)
-                local number = Rules.display(Rules.sizeNumber(base, word, scale))
+                local word = if curveV2 then "normal" else Rare.bandWord(base * scale, Rare.median(numbers), Rules.Words, Rules.Multiplier)
+                local number = requirement(species, word, rarity, scale)
                 local colour = if rarity == "mythic" then Rare.mythicColour(rng:NextNumber()) else nil
                 local limit = terrain.half - Npc.Config.SpawnEdgeMargin
                 for _ = 1, Rare.Config.PlaceTries do
                     local x, z = rng:NextNumber(-limit, limit), rng:NextNumber(-limit, limit)
-                    if pointOk(x, z) and not Npc.inSafeZone(x, z) and Rare.farFromAll(x, z, playerPts) and Rules.spawnAllowed(x, z, wildPts, playerPts) then
+                    if pointOk(x, z) and not Npc.inSafeZone(x, z) and Rare.farFromAll(x, z, playerPts) and Rules.spawnAllowed(x, z, wildPts, playerPts, curveV2) then
                         build(species :: string, word, number, x, z, rarity, colour)
                         return
                     end
@@ -462,13 +469,13 @@ function WildCatchService.start()
             for _ = 1, 8 do
                 local a, r = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(W.SpawnRingMin, W.SpawnRingMax)
                 local x, z = p.x + math.cos(a) * r, p.z + math.sin(a) * r
-                if pointOk(x, z) and Rules.spawnAllowed(x, z, wildPts, playerPts) then
-                    local tier = Rare.SpeciesTier[rarity]
+                if pointOk(x, z) and Rules.spawnAllowed(x, z, wildPts, playerPts, curveV2) then
+                    local tier = if curveV2 then Rules.CatchRankV2[rarity] else Rare.SpeciesTier[rarity]
                     local pool = byTier[tier]
                     if pool and #pool > 0 then
                         local species = pickFrom(pool)
                         local word = Rules.rollWord(biomeAt(x, z), tier, rng:NextNumber())
-                        local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, wildSpawnScale()))
+                        local number = requirement(species, word, rarity, wildSpawnScale())
                         build(species, word, number, x, z, rarity, nil)
                     end
                     return
@@ -481,13 +488,13 @@ function WildCatchService.start()
         for _ = 1, 8 do
             local a, r = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(W.SpawnRingMin, W.SpawnRingMax)
             local x, z = p.x + math.cos(a) * r, p.z + math.sin(a) * r
-            if pointOk(x, z) and Rules.spawnAllowed(x, z, wildPts, playerPts) then
+            if pointOk(x, z) and Rules.spawnAllowed(x, z, wildPts, playerPts, curveV2) then
                 local tier = Rules.rollTier(rng:NextNumber(), boosted(Rules.TierWeights)) -- BD-1465: weather boost (off = nil = as before)
                 local pool = byTier[tier]
                 if pool and #pool > 0 then
                     local species = pickFrom(pool)
                     local word = Rules.rollWord(biomeAt(x, z), tier, rng:NextNumber())
-                    local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, wildSpawnScale()))
+                    local number = requirement(species, word, nil, wildSpawnScale())
                     build(species, word, number, x, z)
                 end
                 return
@@ -517,7 +524,7 @@ function WildCatchService.start()
                 if walkOk(spot.x, spot.z) then
                     local species = plan[i].species or pool[rng:NextInteger(1, #pool)]
                     local word = plan[i].word
-                    local number = Rules.display(Rules.sizeNumber(Rules.baseNumber(species, Config.SpeciesRarities), word, scale))
+                    local number = requirement(species, word, "common", scale)
                     if build(species, word, number, spot.x, spot.z, "common", nil) then placed += 1 end
                 end
             end

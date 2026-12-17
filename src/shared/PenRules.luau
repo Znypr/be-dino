@@ -21,8 +21,9 @@ function R.spots(value: any): number
     return math.clamp(math.floor(value), R.StartPens, R.MaxPens)
 end
 -- The price of the next spot, nil at MaxPens.
-function R.nextSpotPrice(spots: number): number?
-    return R.SpotPrices[spots + 1]
+function R.nextSpotPrice(spots: number, curveV2: any?): number?
+    local price = R.SpotPrices[spots + 1]
+    return if price and curveV2 == true then price * 30 else price
 end
 function R.spotPriceText(price: number): string -- the prompt's object line
     return string.format("%d crystals", math.max(0, math.floor(price)))
@@ -42,7 +43,12 @@ function R.shortNumber(n: number): string
     return (string.gsub(s, "%.0([KM])$", "%1"))
 end
 -- The rate under the owner's name over the pen (the game counts per minute, like every other pen number).
-function R.rateShortText(perMinute: number): string
+function R.rateShortText(perMinute: number, curveV2: any?): string
+    if curveV2 == true then
+        local n = math.max(0, perMinute / 60)
+        if n >= 1000 then return R.shortNumber(n) .. "/s" end
+        return (string.gsub(string.format("%.1f", n), "%.0$", "")) .. "/s"
+    end
     return R.shortNumber(perMinute) .. "/min"
 end
 -- "buy" | "locked" | "max" from the next price (nil at MaxPens) and the crystals the player has.
@@ -87,6 +93,9 @@ end
 R.RarityNames = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret"}
 R.BaseIncome = {1, 2, 5, 12, 30, 75, 150}
 R.SecretRank = 7
+R.BaseIncomeV2 = {30, 120, 480, 1920, 7680, 30720, 122880} -- per minute, .5 / 2 / 8 / 32 / 128 / 512 / 2048 per second
+R.SizeTwentiethsV2 = {tiny = 16, micro = 16, small = 18, normal = 20, big = 27, gigantic = 40, giant = 40, titan = 50, colossal = 60, jurassic = 60}
+R.EquipBestId = "@equip-best" -- reserved command, never an identity id
 
 -- s5.2 size word multiplier, in QUARTERS so the product stays exact integer math (Tiny x0.5 .. Jurassic x2)
 R.SizeQuarters = {tiny = 2, small = 3, normal = 4, big = 5, gigantic = 6, jurassic = 8}
@@ -115,6 +124,17 @@ function R.income(dino: any): number
     if type(dino) ~= "table" then return 0 end
     local num = R.BaseIncome[rank(dino.rarity)] * R.SizeQuarters[R.sizeWord(dino)]
     local den = 4
+    if dino.balanceV2 == true then
+        local size = (R.SizeTwentiethsV2[dino.sizeTag] or R.SizeTwentiethsV2[R.sizeWord(dino)]) / 20
+        local traits = 1
+        if dino.shiny == true then traits *= 2 end
+        if type(dino.mutationId) == "string" and dino.mutationId ~= "" then traits *= 1.5 end
+        local stage = R.StageMul[if type(dino.stage) == "string" then dino.stage else "base"] or R.StageMul.base
+        traits *= stage[1] / stage[2]
+        -- Diminishing trait returns: a fully upgraded lower rarity cannot overtake the next rarity's weakest size.
+        local multiplier = size + (3.15 - size) * (1 - 1 / traits)
+        return math.max(1, math.floor(R.BaseIncomeV2[rank(dino.rarity)] * multiplier + 1e-8))
+    end
     if dino.shiny == true then num *= R.ShinyMul[1] den *= R.ShinyMul[2] end
     if type(dino.mutationId) == "string" and dino.mutationId ~= "" then num *= R.MutationMul[1] den *= R.MutationMul[2] end
     local stage = R.StageMul[if type(dino.stage) == "string" then dino.stage else "base"] or R.StageMul.base
@@ -317,7 +337,8 @@ function R.statusText(status: any): string
 end
 
 -- Kid words (docs/266 s9): one number, no multipliers on screen.
-function R.rateText(perMinute: number): string
+function R.rateText(perMinute: number, curveV2: any?): string
+    if curveV2 == true then return "+" .. R.rateShortText(perMinute, true) end
     return string.format("+%d / min", math.max(0, math.floor(perMinute)))
 end
 function R.collectText(crystals: number): string

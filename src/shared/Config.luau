@@ -474,6 +474,7 @@ return table.freeze({
     -- false = nothing is created and settlement is exactly as before. Pinned off in the default profile, ON in the playtest profile
     -- (docs/157). Free, no Robux.
     WildCatchEnabled = false,
+    ProgressionCurveV2Enabled = false, -- playtest-only: independent catch strength, rarity income and increased wild/food density
     -- BD-1430 (docs/266 slice 1, OWNER 2026-12-10 "you dont gain crystals from runs, but you can put your dinos into a pen"): true = each
     -- player gets a home plot in the cave hub with 4 pens; the 4 best dinos fill them by themselves and earn crystals over time by the
     -- PenRules income table (rarity x size word x traits, PROVISIONAL), up to 4 h while nobody collects; an amber crystal heap grows in each
@@ -869,7 +870,7 @@ return table.freeze({
     DuplicateSettlementProbe = false,
 
     -- BD-120 owner admin panel (docs/79). Runtime-only overrides, never saved to profiles.
-    -- Admins: the experience's user creator, rank 255 of its group creator, unpublished Studio, or AdminUserIds.
+    -- Admins: the experience's user creator, rank 255 of its group creator, or explicit AdminUserIds (including Studio).
     AdminPanelEnabled = true,
     AdminUserIds = {}, -- extra Roblox UserIds (numbers); empty by default
 })

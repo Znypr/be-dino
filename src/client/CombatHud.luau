@@ -154,6 +154,11 @@ function Hud.attach(ctx: any)
     -- devices; on desktop a small "F" chip in the corner. PLACEHOLDER text button until BD-248 art.
     local biteButton = ctx.button(ctx.timers, "CHOMP", 146, 0, 140, 60, C.accent, bite)
     biteButton.Name = "BiteButton"
+    local attackIcon = Theme.icon(biteButton, "bite")
+    if attackIcon then
+        biteButton.Text = ""
+        attackIcon.Position, attackIcon.Size = UDim2.new(.5, -20, 0, 3), UDim2.fromOffset(40, 40)
+    end
     biteButton.Visible = not hideButtons -- BD-1389
     local pill = biteButton:FindFirstChildOfClass("UICorner")
     if pill then pill.CornerRadius = UDim.new(0, 28) end

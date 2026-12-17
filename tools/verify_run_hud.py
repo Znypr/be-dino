@@ -233,7 +233,7 @@ print("Run HUD checks passed (" .. #Canvases .. " canvases)")
 '''
 
 MUTANTS = {
-    'number ignores the word': ('return Wild.playerNumber(speciesId, Wild.playerWord(big, sizeTag), growth, cfg, hub)', 'return Wild.playerNumber(speciesId, "normal", growth, cfg, hub)'),
+    'number ignores the word': ('return Wild.playerNumber(speciesId, Wild.playerWord(big, sizeTag), growth, cfg, hub, rarity)', 'return Wild.playerNumber(speciesId, "normal", growth, cfg, hub, rarity)'),
     'plus zero': ('gained < 1 or', 'gained < 0 or'),
     'eggs at zero': ('eggs == eggs and eggs >= 1', 'eggs == eggs and eggs >= 0'),
     'fill never trims': ('        if i > n then break end\n', ''),
@@ -368,7 +368,7 @@ def source_checks():
         errors.append('RunHud: the strip, slots and banners show only in a run (never in the hub or the cave homes room)')
     client = read('src/client/RunHud.luau')
     for needle, why in (
-        ('return Rules.number(c:GetAttribute("SpeciesId"), c:GetAttribute("BigDinosaur"), c:GetAttribute("SizeTag"), c:GetAttribute("GrowthScore"), Config, HubScale)', 'the size number comes from RunHudRules.number (= playerNumber)'),
+        ('return Rules.number(c:GetAttribute("SpeciesId"), c:GetAttribute("BigDinosaur"), c:GetAttribute("SizeTag"), c:GetAttribute("GrowthScore"), Config, HubScale, c:GetAttribute("CatchRarity"))', 'the size number comes from RunHudRules.number (= playerNumber)'),
         ('caught = Rules.parseCatch(c:GetAttribute("WildCatchNote"))', 'the hotbar fills from the server catch notes'),
         ('filled = Rules.fill(filled, c:GetAttribute("WildCatchCount"), nil)', 'the carried count trims the hotbar'),
         ('while waiting[1] and Rules.place(filled, waiting[1]) do table.remove(waiting, 1) end', 'a note that came before its count still names its slot'),

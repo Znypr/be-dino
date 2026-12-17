@@ -123,6 +123,7 @@ function ProfileRepository.listDinosaurs(player: Player, cursor: number?, limit:
             -- BD-1465: only a plain (base) caught copy can be equipped by its word (WildCatchRules.ownsCaughtWord); a caught Gold copy shows no word
             sizeTag = if (Config :: any).WildCatchEquipSizeEnabled == true and type(d.sizeTag) == "string" and (d.stage == nil or d.stage == "base") then d.sizeTag else nil,
             inPen = if pens and pens.inPen[d.instanceId] then true else nil, penIncome = if pens then pens.income[d.instanceId] else nil,
+            catchRank = if (Config :: any).ProgressionCurveV2Enabled == true then require(game:GetService("ReplicatedStorage").Shared.WildCatchRules).rankV2(d.speciesId, Config.SpeciesRarities, d.catchRarity) else nil,
             wildShiny = if wild and wild.shiny == true then true else nil, wildMutationId = wildMutation})
     end
     local nextCursor = if #entries > size then entries[size].sequence else nil

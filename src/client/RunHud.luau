@@ -134,7 +134,7 @@ local function drawSlot(i: number, pop: boolean)
         ui.name.Text = ""
         return
     end
-    local rank = Rules.slotRank(if s.species then (Config.SpeciesRarities :: any)[s.species] else nil)
+    local rank = Rules.slotRank(if s.species then (if (Config :: any).ProgressionCurveV2Enabled == true then Wild.rankV2(s.species, Config.SpeciesRarities, nil) else (Config.SpeciesRarities :: any)[s.species]) else nil, (Config :: any).ProgressionCurveV2Enabled)
     ui.rim.Color, ui.rim.Transparency, ui.rim.Thickness = Theme.RarityColors[rank] or Color3.new(1, 1, 1), 0, 3
     if s.species then
         local view = Preview.add(ui.holder, s.species, "base")
@@ -335,7 +335,7 @@ end
 
 local function numberNow(c: Model?): number
     if not c then return 0 end
-    return Rules.number(c:GetAttribute("SpeciesId"), c:GetAttribute("BigDinosaur"), c:GetAttribute("SizeTag"), c:GetAttribute("GrowthScore"), Config, HubScale)
+    return Rules.number(c:GetAttribute("SpeciesId"), c:GetAttribute("BigDinosaur"), c:GetAttribute("SizeTag"), c:GetAttribute("GrowthScore"), Config, HubScale, c:GetAttribute("CatchRarity"))
 end
 
 local function watchCharacter(c: Model)
@@ -387,7 +387,7 @@ local function watchCharacter(c: Model)
         while waiting[1] and Rules.place(filled, waiting[1]) do table.remove(waiting, 1) end
         for i = 1, Rules.Slots do drawSlot(i, i <= #filled) end -- a slot pops only when what it shows changed
         if caught then
-            local banner = Rules.catchBanner((Config.SpeciesRarities :: any)[caught.species])
+            local banner = Rules.catchBanner(if (Config :: any).ProgressionCurveV2Enabled == true then Wild.rankV2(caught.species, Config.SpeciesRarities, nil) else (Config.SpeciesRarities :: any)[caught.species], (Config :: any).ProgressionCurveV2Enabled)
             if banner then M.big(banner) end
         end
     end

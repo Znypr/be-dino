@@ -30,6 +30,7 @@ function VisualTestService.start(dinosaur)
     preview.Parent = folder
 
     preview.OnServerEvent:Connect(function(player: Player, speciesId, gold, restore, ...)
+        if player:GetAttribute("IsAdmin") ~= true then return end
         if select("#", ...) ~= 0 then return end
         if typeof(restore) ~= "boolean" then return end
 

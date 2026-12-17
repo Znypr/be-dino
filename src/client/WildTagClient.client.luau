@@ -415,7 +415,7 @@ local function step()
         lastCount = n
     end
     local mine = Rules.playerNumber(character:GetAttribute("SpeciesId"), Rules.playerWord(character:GetAttribute("BigDinosaur"),
-        character:GetAttribute("SizeTag")), character:GetAttribute("GrowthScore"), Config, HubScale) -- BD-1452: the one shared helper (BD-1419: drawn growth)
+        character:GetAttribute("SizeTag")), character:GetAttribute("GrowthScore"), Config, HubScale, character:GetAttribute("CatchRarity")) -- BD-1452: the one shared helper (BD-1419: drawn growth)
     local me = root.Position
     folder = folder or workspace:FindFirstChild(Rules.FolderName)
     local greens = {}

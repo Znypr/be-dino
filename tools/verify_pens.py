@@ -349,6 +349,25 @@ check(R.sameIds(R.fill(cands, 3, {"gone", "c"}, {"gone2"}), {"c", "a", "d"}), "f
 check(R.sameIds(R.fill(cands, 2, {"c", "e", "b"}, nil), {"c", "e"}), "fill: at most `count` picks")
 check(R.PenFullText == "Pen is full! Take one out first." and R.MaxPenOut == 200, "pen_full kid line (LEAD 2026-12-13), out list cap 200")
 fresh()
+NOW = 390000
+Repo.refreshPens(player)
+store.data.dinosaurIdentity.instances["k/d:7"] = inst("tyrannosaurus")
+for _, id in {"k/d:1", "k/d:2", "k/d:3", "k/d:4"} do Repo.setPenDino(player, id, true) end
+local oldWrites = store.writes
+local bestOk, bestStatus = Repo.setPenDino(player, R.EquipBestId, true)
+check(bestOk and bestStatus == "applied" and store.writes == oldWrites + 1 and #store.data.pens == 4 and table.find(store.data.pens, "k/d:7") ~= nil, "atomic Equip Best replaces full pen using entire herd")
+check(#store.data.penPicks == 0 and #store.data.penOut == 0, "atomic best clears manual picks and exclusions")
+oldWrites = store.writes
+bestOk, bestStatus = Repo.setPenDino(player, R.EquipBestId, true)
+check(bestOk and bestStatus == "unchanged" and store.writes == oldWrites, "best replay does not write again")
+check(R.income({rarity = 6, balanceV2 = true}) == 30720, "mythic V2 normal rate")
+for rank = 1, 6 do
+    local maxed = R.income({rarity = rank, sizeTag = "jurassic", shiny = true, mutationId = "bloodmoon", stage = "diamond", balanceV2 = true})
+    local nextTiny = R.income({rarity = rank + 1, sizeTag = "tiny", balanceV2 = true})
+    check(maxed < nextTiny, "even a maxed lower rarity earns less than the weakest higher rarity")
+end
+check(R.income({rarity = 1, sizeTag = "titan", shiny = true, balanceV2 = true}) < R.income({rarity = 5, sizeTag = "giant", balanceV2 = true}), "shiny titan common below legendary giant")
+fresh()
 NOW = 400000
 Repo.refreshPens(player) -- opens: k/d:6, 5, 1, 2 (rate 14) and the gift
 check(store.data.penPicks == nil and store.data.penOut == nil, "pick lists are lazy: an untouched save never gets them")

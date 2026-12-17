@@ -134,6 +134,13 @@ assert(R.bump(87.4, 86.6, 0, 0) == "same", "unrounded 87.4 vs 86.6 does not catc
 assert(not R.canCatch(0 / 0, 1) and not R.canCatch(1, math.huge) and R.tagColour(nil, 5) == "white", "junk never catches")
 -- owner examples (docs/261)
 assert(R.display(R.sizeNumber(65, "normal", 1)) == 65, "a new Normal Compy is 65")
+assert(R.requirementV2("tyrannosaurus", "normal", RARITIES, "common") == 30000, "T-Rex is always mythic")
+assert(R.requirementV2("compy", "jurassic", RARITIES, "common") == 90, "Jurassic common needs 90")
+assert(R.requirementV2("compy", "jurassic", RARITIES, nil) < R.requirementV2("stegosaurus", "tiny", RARITIES, nil), "rarity dominates size")
+assert(R.playerNumber("compy", "normal", 100, {SpeciesRarities = RARITIES, ProgressionCurveV2Enabled = true, GrowthPerFood = .1}, H) == 1030, "catch strength grows with food independent of drawn cap")
+local fixedPools = R.speciesByTierV2({"tyrannosaurus", "spinosaurus", "mosasaurus"}, RARITIES)
+assert(#fixedPools[6] == 1 and fixedPools[6][1] == "tyrannosaurus" and #fixedPools[5] == 2, "one canonical spawn tier per species")
+assert(R.DenseConfig.WildMax == 80 and R.DenseConfig.NearCap == 16, "dense catch caps")
 assert(R.display(R.sizeNumber(105, "small", 1)) == 74, "Small T-Rex 74")
 assert(R.display(R.sizeNumber(65, "big", 1)) == 78, "Big Compy is 78")
 assert(R.canCatch(75, 74) and not R.canCatch(74, 74), "BD-1428: Small T-Rex turns green at 75")
@@ -469,7 +476,7 @@ def static_checks():
     first = start.split('\n')[1].strip() if start else ''
     if first != 'if (Config :: any).WildCatchEnabled ~= true then return end':
         errors.append('WildCatchService.start must return at once while the flag is off (first line)')
-    for needle in ('Rules.bump(p.number, w.number, #list, 0)', 'w.caught = true', 'SetNetworkOwner(nil)', 'Rules.spawnAllowed(x, z, wildPts, playerPts)',
+    for needle in ('Rules.bump(p.number, w.number, #list, 0)', 'w.caught = true', 'SetNetworkOwner(nil)', 'Rules.spawnAllowed(x, z, wildPts, playerPts, curveV2)',
                    'Rules.farStep(', 'Rules.fleeStep(', 'character:SetAttribute("WildCatchCount", #list)',
                    # BD-1420 (owner "Shrink them too"): wild body AND number use the small-spawn factor, off = 1
                    'local scale = (Rules.Multiplier[word] or 1) * wildSpawnScale()', 'word, wildSpawnScale()))',

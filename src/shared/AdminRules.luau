@@ -71,8 +71,7 @@ export type Identity = {
 }
 function Rules.isAdmin(identity: Identity): boolean
     if not identity.enabled or typeof(identity.userId) ~= "number" then return false end
-    -- Unpublished Studio copies (GameId 0) include local test servers whose players have negative ids.
-    if identity.unpublishedStudio then return true end
+    -- Studio is not an identity. Local simulated clients and unlisted players get no admin access.
     if identity.userId <= 0 then return false end
     if identity.adminIds and table.find(identity.adminIds, identity.userId) then return true end
     if identity.creatorId <= 0 then return false end
