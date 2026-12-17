@@ -200,6 +200,7 @@ function Identity.catch(state, speciesId, origin, sizeTag, traits)
             mutationId = if type(traits.mutationId) == "string" and traits.mutationId ~= "" then traits.mutationId else nil,
             genes = if type(traits.genes) == "table" then copy(traits.genes) else nil}
         if next(wild) ~= nil then instance.wildTraits = wild end
+        if type(traits.rarity) == "string" then instance.catchRarity = traits.rarity end
     end
     state.instances[id] = instance
     return id

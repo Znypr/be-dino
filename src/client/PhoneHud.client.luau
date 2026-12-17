@@ -463,7 +463,7 @@ local tileList: {Owned} = {
 local cohesion = (Config :: any).HudCohesionEnabled == true
 local Cohesion = require(Shared:WaitForChild("HudCohesionRules"))
 local leap = adopt(pieces.leap, "square", (MOCK :: any)[Cohesion.abilityFill(cohesion, "leap")], "leap", nil, "LEAP")
-local chomp: Owned? = if bite then adopt(bite, "square", (MOCK :: any)[Cohesion.abilityFill(cohesion, "chomp")], "bite",(Slots.Images :: any).hud_bite, "CHOMP") else nil
+local chomp: Owned? = if bite then adopt(bite, "square", (MOCK :: any)[Cohesion.abilityFill(cohesion, "chomp")], "bite",(Slots.Images :: any).hud_bite, "") else nil
 for _, old in {pieces.crystal, pieces.eggPlate.Parent, pieces.sizeBar, pieces.hint, pieces.goal, railFrame, timerFrame} do park(old) end
 -- BD-1479: which right tile is which (HudV3Rules.tileShown), and the kit faces (docs/267: 2-tone gradient + dark outline)
 local tileDest: {[Owned]: string} = {}
@@ -745,6 +745,10 @@ local function layout()
         inner(own.holder :: Frame, {x = r.w * 0.08, y = r.h * 0.0, w = r.w * 0.84, h = r.h * 0.7}) -- v3: the mock's big icon (ref_compare edge layer)
         inner(own.word :: TextLabel, {x = 2, y = r.h * 0.66, w = r.w - 4, h = r.h * 0.3})
         ;(own.word :: TextLabel).TextSize = T.squareWord
+        if own == chomp then
+            ;(own.word :: TextLabel).Visible = false
+            inner(own.holder :: Frame, {x = r.w * .08, y = r.h * .08, w = r.w * .84, h = r.h * .84})
+        end
     end
     -- the toast lane (Toasts.luau) and the rects other HUD code keeps clear of
     local lane = lay.lane

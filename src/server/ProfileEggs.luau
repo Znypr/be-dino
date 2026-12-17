@@ -308,7 +308,7 @@ function ProfileRepository.commitRunSettlement(player: Player, runId: string, ca
                     -- is no tier and never raises it, exactly-once with the run id). Slice 6 boards flag only; off = today.
                     if slice6On then profileValue.metrics.rarest = math.max(profileValue.metrics.rarest, Config.SpeciesRarities[c.speciesId] or 0) end
                     if identityAvailable(profileValue.dinosaurIdentity) then
-                        DinosaurIdentity.catch(profileValue.dinosaurIdentity, c.speciesId, {kind = "catch", runId = runId, n = c.n}, c.sizeTag, if traitsOn then c else nil)
+                        DinosaurIdentity.catch(profileValue.dinosaurIdentity, c.speciesId, {kind = "catch", runId = runId, n = c.n}, c.sizeTag, if traitsOn or (Config :: any).ProgressionCurveV2Enabled == true then c else nil)
                     end
                 end
             end

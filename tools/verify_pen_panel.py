@@ -177,8 +177,8 @@ def guards(t):
         problems.append('PenPanel shows only off the island (PenRules.panelVisible)')
     if 'if MenuManager.screen() ~= "" then return false end' not in code:
         problems.append('PenPanel never shows over a menu')
-    if 'Pen.equipBestPlan(dinoRows(), spots())' not in code or 'pressOne(r.id, not r.inPen)' not in code:
-        problems.append('PenPanel: Equip Best is the PenRules plan, Equip / Unequip flip the row')
+    if 'setPen(Pen.EquipBestId, true)' not in code or 'pressOne(r.id, not r.inPen)' not in code:
+        problems.append('PenPanel: Equip Best is one server selection, Equip / Unequip flip the row')
     if 'if Config.PenPanelEnabled ~= true or Config.CrystalPensEnabled ~= true then return end' not in code:
         problems.append('PenPanel.start returns at once without both flags')
     if 'local body = if touch then 19 else 16' not in code or 'local small = if touch then 19 else 14' not in code:

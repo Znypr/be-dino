@@ -332,13 +332,54 @@ function FoodService.start(dinosaur,repository)
         workspace:SetAttribute("FoodLayerDropped", layerDropped)
     end
     workspace:SetAttribute("FoodCount", #foods)
-    workspace:SetAttribute("FoodSpawnStatus", if #foods > 0 then "Ready" else "No valid ground")
-    if #foods == 0 then warn("[Be Dino] Food placement failed: no valid terrain hits") end
     local previous = {}
     local windows = {} -- BD-611: per-player sliding displacement window (sustained speed); the per-tick check below only sees one step
     local grid = PointGrid.new(8)
     local hiddenFoods = {} -- foods waiting to respawn (small set), so the tick never walks all 2,400 just to look at readyAt
     for _, food in foods do local p = food.part.Position PointGrid.insert(grid, food, p.X, p.Z) end
+    -- Density pass: grow existing food patches without changing authored map coordinates or food value.
+    if (Config :: any).ProgressionCurveV2Enabled == true then
+        local authored = #foods
+        local densityRandom = Random.new(Config.FoodSeed + 173)
+        local goal = math.min(authored * 2, 7200) -- bounded first mobile performance trial
+        for i = 1, authored do
+            if #foods >= goal then break end
+            local anchor = foods[i]
+            local p = anchor.part.Position
+            for _ = 1, 8 do
+                local angle = densityRandom:NextNumber(0, 2 * math.pi)
+                local distance = densityRandom:NextNumber(3, 7)
+                local x, z = p.X + math.cos(angle) * distance, p.Z + math.sin(angle) * distance
+                if math.abs(x) > extent or math.abs(z) > extent then continue end
+                local crowded = false
+                PointGrid.query(grid, x, z, 2.8, function(other)
+                    local q = other.part.Position
+                    if (q.X-x)^2 + (q.Z-z)^2 < 2.8^2 then crowded = true end
+                end)
+                if crowded then continue end
+                local hit = workspace:Raycast(Vector3.new(x, Config.TerrainTop + 20, z), Vector3.new(0, -Config.TerrainTop - 60, 0), groundParams)
+                if not hit or hit.Material == Enum.Material.Water then continue end
+                local ground = groundAt(x, z)
+                if not ground then continue end
+                local sx = math.clamp(math.floor((x + extent) / sectorWidth), 0, Config.FoodSectorCount - 1)
+                local sz = math.clamp(math.floor((z + extent) / sectorWidth), 0, Config.FoodSectorCount - 1)
+                local kind = if densityRandom:NextNumber() < .75 then TYPES[1] else TYPES[2]
+                local pickup, visual = makePickup(kind, false, false, sx, sz, #foods + 1, densityRandom)
+                pickup.Position = ground + restOffset(pickup)
+                local food = {part = pickup, visual = visual, readyAt = 0, hidden = false, kind = kind, fixed = true}
+                showPlaced(pickup, visual)
+                table.insert(foods, food)
+                PointGrid.insert(grid, food, x, z)
+                break
+            end
+            if i % 64 == 0 then task.wait() end
+        end
+        workspace:SetAttribute("FoodCount", #foods)
+        workspace:SetAttribute("FoodDensityExtra", #foods - authored)
+        workspace:SetAttribute("FoodBallFallbacks", ballFallbacks)
+    end
+    workspace:SetAttribute("FoodSpawnStatus", if #foods > 0 then "Ready" else "No valid ground")
+    if #foods == 0 then warn("[Be Dino] Food placement failed: no valid terrain hits") end
     -- BD-1175: owner-only food. Empty unless StarterRunService asked for a trail (Config.StarterRunEnabled), so the default build never enters these loops.
     local ownedFoods = {}
     local function removeOwned(food)

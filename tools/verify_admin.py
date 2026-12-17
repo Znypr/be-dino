@@ -21,7 +21,7 @@ def module(path, requires=None):
 
 
 BODY = r'''
--- Authorization: user owner, group rank 255, explicit list, unpublished Studio; nobody when disabled.
+-- Authorization: user owner, group rank 255, explicit list; nobody when disabled.
 local function id(overrides)
  local t = {userId = 100, creatorType = "User", creatorId = 100, groupRank = nil, adminIds = {}, unpublishedStudio = false, enabled = true}
  for k, v in overrides do t[k] = v end
@@ -36,8 +36,10 @@ assert(Admin.isAdmin(id({creatorType = "Group", creatorId = 5, groupRank = 255})
 assert(not Admin.isAdmin(id({creatorType = "Group", creatorId = 5, groupRank = 254})), "group rank 254 is not admin")
 assert(not Admin.isAdmin(id({creatorType = "Group", creatorId = 5, groupRank = nil})), "failed rank lookup is not admin")
 assert(Admin.isAdmin(id({userId = 7, adminIds = {7}})), "listed id is admin")
-assert(not Admin.isAdmin(id({userId = -7, adminIds = {-7}})), "negative ids only in unpublished Studio")
-assert(Admin.isAdmin(id({userId = -1, creatorId = 0, unpublishedStudio = true})), "local Studio test server")
+assert(not Admin.isAdmin(id({userId = -7, adminIds = {-7}})), "negative ids never authorize")
+assert(not Admin.isAdmin(id({userId = -1, creatorId = 0, unpublishedStudio = true})), "local Studio test player is not admin")
+assert(not Admin.isAdmin(id({userId = 101, creatorId = 100, unpublishedStudio = true})), "Studio guest is not admin")
+assert(Admin.isAdmin(id({unpublishedStudio = true})), "Studio owner remains admin")
 assert(not Admin.isAdmin(id({userId = "100"})), "non-number id")
 
 -- Slider values are clamped, snapped and reject garbage.

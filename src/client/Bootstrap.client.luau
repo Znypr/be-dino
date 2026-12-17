@@ -877,10 +877,11 @@ RunService.Heartbeat:Connect(function(dt)
     if elapsed<.15 then return end elapsed=0
     local character=player.Character
     local state=if character then character:GetAttribute("RunState") else "Loading"
-    action.Text=if state=="Sanctuary" then (if action:GetAttribute("GoCue")==true then require(Shared.FtueRules).GoCueText else "Explore") elseif state=="Active" then "HOME" else "SAVING..."
+    action.Text=if state=="Sanctuary" then (if action:GetAttribute("GoCue")==true then require(Shared.FtueRules).GoCueText else "Explore") elseif state=="Active" then (if actionIcon then "" else "HOME") else "SAVING..."
     action.BackgroundColor3=if state=="Active" then C.red else C.accent
     if actionIcon then actionIcon.Visible=state=="Active" end
-    actionPadding.PaddingLeft=UDim.new(0,if actionIcon and state=="Active" then 52 else 6)
+    actionPadding.PaddingLeft=UDim.new(0,6)
+    if actionIcon then actionIcon.Position=UDim2.new(.5,-22,.5,-22) end
     actionPadding.PaddingRight=UDim.new(0,6)
     if active=="exit" and state~="Active" then close() end
     if character then

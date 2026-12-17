@@ -290,7 +290,7 @@ do
     sync()
 end
 UserInputService.InputBegan:Connect(function(input, processed)
-    if not processed and input.KeyCode == Enum.KeyCode.F2 then setOpen(not panel.Visible) end
+    if player:GetAttribute("IsAdmin") == true and not processed and input.KeyCode == Enum.KeyCode.F2 then setOpen(not panel.Visible) end
 end)
 player:GetAttributeChangedSignal("IsAdmin"):Connect(function()
     if player:GetAttribute("IsAdmin") ~= true then player:SetAttribute("AdminPanelRight", 0) gui:Destroy() end

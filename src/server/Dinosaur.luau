@@ -95,6 +95,7 @@ function Dinosaur.refreshForPlayer(character: Model, player: Player)
     if (Config :: any).WildCatchEquipSizeEnabled == true then -- BD-1448: the word in play (a caught word, else Normal / Big); kept on respawn
         character:SetAttribute("SizeTag", WildRules.playerWord(player:GetAttribute("EquippedBig") == true, player:GetAttribute("EquippedSizeTag")))
     end
+    if (Config :: any).ProgressionCurveV2Enabled == true then character:SetAttribute("CatchRarity", player:GetAttribute("EquippedCatchRarity")) end
     Dinosaur.render(character, desiredScale(character), speciesId, mutation)
 end
 

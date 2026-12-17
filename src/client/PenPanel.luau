@@ -49,7 +49,7 @@ local function dinoRows(): {any}
         if typeof(d) == "table" and typeof(d.speciesId) == "string" and typeof(d.instanceId) == "string" then
             local ranks = Config.SpeciesRarities
             table.insert(out, {id = d.instanceId, d = d, income = if typeof(d.penIncome) == "number" then d.penIncome else 0, inPen = d.inPen == true,
-                rank = if typeof(ranks) == "table" and typeof(ranks[d.speciesId]) == "number" then ranks[d.speciesId] else 1,
+                rank = if typeof(d.catchRank) == "number" then d.catchRank elseif typeof(ranks) == "table" and typeof(ranks[d.speciesId]) == "number" then ranks[d.speciesId] else 1,
                 name = (Config.SpeciesDisplayNames and Config.SpeciesDisplayNames[d.speciesId]) or d.speciesId})
         end
     end
@@ -89,17 +89,10 @@ end
 
 local function equipBest()
     if st.busy then Toasts.notify(Pen.PanelWords.Busy, nil, {kind = "warning"}) return end
-    local plan = Pen.equipBestPlan(dinoRows(), spots())
-    if #plan == 0 then return end
     st.busy = true
     task.spawn(function()
-        for _, step in plan do
-            local ok, status = setPen(step.id, step.inPen)
-            if not ok and status ~= "unchanged" then
-                Toasts.notify(Pen.statusText(status), nil, {kind = "warning"})
-                break
-            end
-        end
+        local ok, status = setPen(Pen.EquipBestId, true)
+        if not ok then Toasts.notify(Pen.statusText(status), nil, {kind = "warning"}) end
         st.busy = false
         reload()
     end)
@@ -204,7 +197,7 @@ fill = function()
     local titleLabel, storedLabel, rateLabel = parts.title :: TextLabel, parts.stored :: TextLabel, parts.rate :: TextLabel
     titleLabel.Text = Pen.activeText(view.active, view.spots)
     storedLabel.Text = Pen.storedText(view.stored)
-    rateLabel.Text = "Earning " .. Pen.rateText(view.rate)
+    rateLabel.Text = "Earning " .. Pen.rateText(view.rate, (Config :: any).ProgressionCurveV2Enabled)
     if #view.rows == 0 then
         local empty = K.Text(list, "Empty", Pen.PanelWords.Empty, body, "body")
         empty.Size = UDim2.new(1, -10, 0, lineH(body) * 2)
@@ -232,7 +225,7 @@ fill = function()
         name.TextXAlignment, name.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
         place(name, textX, 4, width - textX - btnW - 10, lineH(small))
         K.rarity(name, r.rank)
-        local income = K.Text(card, "Income", Pen.rateText(r.income), small, "income", card.ZIndex + 2)
+        local income = K.Text(card, "Income", Pen.rateText(r.income, (Config :: any).ProgressionCurveV2Enabled), small, "income", card.ZIndex + 2)
         income.TextXAlignment = Enum.TextXAlignment.Left
         place(income, textX, 4 + lineH(small), width - textX - btnW - 10, lineH(small))
         local act = K.Button(card, "Act", if r.inPen then "close" else "primary", if r.inPen then Pen.PanelWords.Unequip else Pen.PanelWords.Equip, small)

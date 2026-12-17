@@ -616,6 +616,16 @@ local function syncAttributes(player: Player, profile: any)
     local traits = if equippedPlain(profile) then nil else EggTraits.selected(collection[equippedId], equippedKey) -- BD-1000: the plain copy plays no traits
     player:SetAttribute("EquippedBig", traits ~= nil and traits.big)
     if (Config :: any).WildCatchEquipSizeEnabled == true then player:SetAttribute("EquippedSizeTag", equippedSizeTag(profile)) end -- BD-1448
+    if (Config :: any).ProgressionCurveV2Enabled == true then
+        local rarity = nil
+        local word = equippedSizeTag(profile)
+        local identity = profile.dinosaurIdentity
+        if word and identityAvailable(identity) and wildRules().ownsCaughtInstance(identity.instances, equippedId, word, profile.equippedWildInstance) then
+            rarity = identity.instances[profile.equippedWildInstance].catchRarity
+        end
+        if profile.equippedSecret ~= nil then rarity = "secret" end
+        player:SetAttribute("EquippedCatchRarity", rarity)
+    end
     player:SetAttribute("EquippedShiny", traits ~= nil and traits.shiny)
     player:SetAttribute("EquippedGenesJson",HttpService:JSONEncode(if traits then traits.genes else nil))
     player:SetAttribute("AccountLevel",ProgressionRules.level(progress))

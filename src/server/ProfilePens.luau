@@ -36,12 +36,20 @@ end
 -- (its id, its catch size word). Without it: one per grouped copy, id "c:<bucket>#<n>" (at most MaxPens per bucket, enough to fill every pen).
 local function ownedDinos(profile: any): {[string]: any}
     local out = {}
+    local balanceV2 = (Config :: any).ProgressionCurveV2Enabled == true and profile.penBalanceVersion == 2
     local identity = profile.dinosaurIdentity
     if identityAvailable(identity) and type(identity.instances) == "table" then
         for id, d in identity.instances do
             if type(id) == "string" and type(d) == "table" and type(d.speciesId) == "string" then
                 out[id] = {id = id, speciesId = d.speciesId, rarity = rarityOf(d.speciesId), sizeTag = d.sizeTag, big = d.big == true,
-                    shiny = d.shiny == true, mutationId = d.mutationId, stage = d.stage}
+                    shiny = d.shiny == true, mutationId = d.mutationId, stage = d.stage, balanceV2 = balanceV2}
+                if balanceV2 then
+                    local w = if type(d.wildTraits) == "table" then d.wildTraits else {}
+                    local Wild = require(ReplicatedStorage.Shared.WildCatchRules)
+                    out[id].rarity = if out[id].rarity == rules().SecretRank then rules().SecretRank else Wild.rankV2(d.speciesId, Config.SpeciesRarities, nil)
+                    out[id].shiny = out[id].shiny or w.shiny == true
+                    if type(w.mutationId) == "string" and w.mutationId ~= "" then out[id].mutationId = w.mutationId end
+                end
             end
         end
         return out
@@ -52,7 +60,10 @@ local function ownedDinos(profile: any): {[string]: any}
         for n = 1, math.min(max, math.floor(count)) do
             local id = string.format("c:%s/%s#%d", speciesId, key, n)
             out[id] = {id = id, speciesId = speciesId, rarity = rarityOf(speciesId), big = traits.big == true, shiny = traits.shiny == true,
-                mutationId = traits.mutationId, stage = traits.stage}
+                mutationId = traits.mutationId, stage = traits.stage, balanceV2 = balanceV2}
+            if balanceV2 and out[id].rarity ~= rules().SecretRank then
+                out[id].rarity = require(ReplicatedStorage.Shared.WildCatchRules).rankV2(speciesId, Config.SpeciesRarities, nil)
+            end
         end
     end
     for speciesId, entry in profile.collection or {} do
@@ -125,7 +136,7 @@ function ProfileRepository.penView(player: Player): any?
     for i, d in s.dinos do incomes[i] = if d then R.income(d) else 0 end
     -- slice 3 (docs/266 s6.1 B): the next spot's price and whether the cached crystals afford it (the sign line and the prompt; the buy
     -- itself re-checks the stored crystals)
-    local price = R.nextSpotPrice(s.spots)
+    local price = R.nextSpotPrice(s.spots, profile.penBalanceVersion == 2 and (Config :: any).ProgressionCurveV2Enabled == true)
     local crystals = if type(profile.progression) == "table" and type(profile.progression.crystals) == "number" then profile.progression.crystals else 0
     return {ids = s.ids, dinos = s.dinos, incomes = incomes, rate = s.rate, claimAt = claimAt, heap = R.earned(s.rate, seconds), perPen = perPen, full = s.full,
         spots = s.spots, nextPrice = price, canBuy = price ~= nil and crystals >= price,
@@ -150,6 +161,18 @@ local function penTransaction(player: Player, collect: boolean): (boolean, strin
             local s = penState(profile)
             local claimAt = if type(profile.penClaimAt) == "number" and profile.penClaimAt == profile.penClaimAt then profile.penClaimAt else nil
             local changed = false
+            -- First V2 refresh pays old-rate accrual before switching; never retroactively multiply a saved heap.
+            if (Config :: any).ProgressionCurveV2Enabled == true and profile.penBalanceVersion ~= 2 then
+                local paid = if claimAt then R.earned(s.rate, R.elapsed(claimAt, now)) else 0
+                if paid > 0 then
+                    local progress = shared.ProgressionRules.upgrade(profile)
+                    progress.crystals = math.min(shared.ProgressionConfig.MaxCrystals, progress.crystals + paid)
+                    credit = paid
+                end
+                profile.penBalanceVersion = 2
+                claimAt, changed = now, true
+                s = penState(profile)
+            end
             if claimAt == nil then
                 -- first pen transaction for this profile: the pens open now, nothing earned yet
                 claimAt = now
@@ -230,7 +253,7 @@ function ProfileRepository.buyPenSpot(player: Player, spot: number): (boolean, s
             if not isValidProfile(profile) then status = "invalid_profile" return nil end
             if not ownSession(profile) then leaseLost = true return nil end
             local spots = R.spots(profile.penSpots)
-            local price = R.nextSpotPrice(spots)
+            local price = R.nextSpotPrice(spots, profile.penBalanceVersion == 2 and (Config :: any).ProgressionCurveV2Enabled == true)
             if price == nil then status = "max_spots" return nil end
             if spot ~= spots + 1 then status = "stale" return nil end
             local progress = shared.ProgressionRules.upgrade(profile)
@@ -281,6 +304,8 @@ function ProfileRepository.setPenDino(player: Player, id: any, inPen: any): (boo
     if type(id) ~= "string" or #id < 1 or #id > 120 or type(inPen) ~= "boolean" then return false, "bad_request" end
     if not shared.admit(player, "penPick") then return false, "rate_limited" end -- a player press: the routine write budget (docs/151 s3)
     local R = rules()
+    local equipBest = id == R.EquipBestId
+    if equipBest and not inPen then return false, "bad_request" end
     local now = os.time()
     local status, leaseLost = "save_failed", false
     local ok, updated = retry("penPick", function()
@@ -289,10 +314,14 @@ function ProfileRepository.setPenDino(player: Player, id: any, inPen: any): (boo
             if not isValidProfile(profile) then status = "invalid_profile" return nil end
             if not ownSession(profile) then leaseLost = true return nil end
             local before = penState(profile)
-            if before.owned[id] == nil then status = "not_owned" return nil end
+            if not equipBest and before.owned[id] == nil then status = "not_owned" return nil end
             local picks, out = R.keepOwned(before.picks, before.owned), R.keepOwned(before.out, before.owned)
             local picked, wasOut = table.find(picks, id), table.find(out, id)
-            if inPen then
+            if equipBest then
+                -- Atomic best: clear manual exclusions and picks so fill ranks the entire owned inventory.
+                if #picks == 0 and #out == 0 and R.sameIds(before.ids, before.best) then status = "unchanged" return nil end
+                picks, out = {}, {}
+            elseif inPen then
                 if picked then status = "unchanged" return nil end
                 if #picks >= before.spots then status = "pen_full" return nil end
                 if wasOut then table.remove(out, wasOut) end

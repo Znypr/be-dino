@@ -5,6 +5,7 @@ return function(player: Player, open: (string) -> (), close: () -> (), active: (
     local tour = Instance.new("BindableFunction")
     tour.Name = "BeDinoScreenTour"
     tour.OnInvoke = function(name: string)
+        if player:GetAttribute("IsAdmin") ~= true then return "" end
         if name == "close" then close() else open(name) end
         return active()
     end

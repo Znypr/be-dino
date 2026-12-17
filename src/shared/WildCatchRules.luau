@@ -59,6 +59,15 @@ R.Config = table.freeze({
 })
 local C = R.Config
 
+-- Playtest economy: leave physical sizes and the legacy curve unchanged.
+R.CatchBaseV2 = {30, 125, 500, 2000, 7750, 30000, 125000}
+R.CatchSizeV2 = {tiny = .8, small = .9, normal = 1, big = 1.35, gigantic = 2, jurassic = 3}
+R.CatchRankV2 = {common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5, mythic = 6, secret = 7}
+R.WeightsV2 = {86, 11, 2.4, .5, .09, .009, .001}
+local dense = table.clone(C)
+dense.WildMax, dense.NearCap = 80, 16
+R.DenseConfig = table.freeze(dense)
+
 -- Species tier roll per spawn (docs/261 s3.1 weights, Common..Legendary only in slice 1; Mythic/Secret come with slice 2). PROVISIONAL.
 R.TierWeights = {70, 20, 7, 2.3, 0.6}
 
@@ -168,8 +177,31 @@ end
 -- BD-1452: THE size number of a player's dino, the one helper the server catch step (WildCatchService), the tags (WildTagClient) and
 -- the My Dinos card share so they can never drift: base x word x DRAWN growth (HubScaleRules.drawnGrowthScale, so SmallSpawnScale counts).
 -- cfg = Config (SpeciesRarities, SmallSpawnEnabled, SmallSpawnScale); hub = the HubScaleRules module, passed in so this file stays pure.
-function R.playerNumber(speciesId: any, word: any, growthScore: any, cfg: any, hub: any): number
+function R.rankV2(speciesId: any, rarities: any, spawnRarity: any): number
+    -- A species has ONE rarity. Tyrannosaurus is the Mythic; other tier-5 species stay Legendary.
+    if speciesId == R.KingSpecies then return 6 end
+    if spawnRarity == "secret" then return 7 end
+    local tier = if typeof(rarities) == "table" and typeof(speciesId) == "string" then rarities[speciesId] else nil
+    return if finite(tier) then math.clamp(math.floor(tier), 1, 7) else 1
+end
+
+function R.speciesByTierV2(order: any, rarities: any): {[number]: {string}}
+    local out = {{}, {}, {}, {}, {}, {}, {}}
+    for _, species in order do table.insert(out[R.rankV2(species, rarities, nil)], species) end
+    return out
+end
+
+function R.requirementV2(speciesId: any, word: any, rarities: any, spawnRarity: any): number
+    return R.display(R.CatchBaseV2[R.rankV2(speciesId, rarities, spawnRarity)] * (R.CatchSizeV2[word] or 1))
+end
+
+function R.playerNumber(speciesId: any, word: any, growthScore: any, cfg: any, hub: any, spawnRarity: any?): number
     local c = if typeof(cfg) == "table" then cfg else {}
+    if c.ProgressionCurveV2Enabled == true then
+        local growth = if finite(growthScore) then math.max(0, growthScore) else 0
+        local perFood = if finite(c.GrowthPerFood) and c.GrowthPerFood > 0 then c.GrowthPerFood else .1
+        return R.display(R.requirementV2(speciesId, word, c.SpeciesRarities, spawnRarity) + growth / perFood)
+    end
     local drawn = if typeof(hub) == "table" then hub.drawnGrowthScale(growthScore, c.SmallSpawnEnabled == true, c.SmallSpawnScale) else 1
     return R.display(R.sizeNumber(R.baseNumber(speciesId, c.SpeciesRarities), word, drawn))
 end
@@ -284,6 +316,7 @@ function R.settlementList(list: any, reason: any, traits: any, board: any): {any
                 local t = R.cleanTraits(c, traits.genesValid)
                 kept.stage, kept.shiny, kept.mutationId, kept.genes = t.stage, t.shiny, t.mutationId, t.genes
             end
+            if typeof(c.rarity) == "string" and R.CatchRankV2[c.rarity] then kept.rarity = c.rarity end
             if board == true then
                 kept.number = boardNumber(c.number)
                 kept.rare = if c.rare == true then true else nil
@@ -507,7 +540,8 @@ function R.countNear(x: number, z: number, points: any, radius: number): number
 end
 
 -- wilds / players = lists of {x, z}. Returns ok, reason.
-function R.spawnAllowed(x: number, z: number, wilds: any, players: any): (boolean, string)
+function R.spawnAllowed(x: number, z: number, wilds: any, players: any, denseEnabled: any?): (boolean, string)
+    local C = if denseEnabled == true then R.DenseConfig else R.Config
     if #wilds >= C.WildMax then return false, "server_cap" end
     for _, p in players do
         local d = planar(x, z, p.x, p.z)

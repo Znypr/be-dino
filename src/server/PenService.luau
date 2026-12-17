@@ -450,7 +450,7 @@ function PenService.start(repository: any)
         if not view then return end
         if Config.PenPanelEnabled == true then PrivateState.set(player, "PenSpots", view.spots) end -- BD-1535: how many pens the panel shows ("n/4 Active"); display only
         plot.label.name.Text = player.DisplayName
-        plot.label.rate.Text = R.rateShortText(view.rate)
+        plot.label.rate.Text = R.rateShortText(view.rate, (Config :: any).ProgressionCurveV2Enabled)
         plot.label.rate.Size = UDim2.fromScale(0.07 * #plot.label.rate.Text, 1)
         plot.label.rateRow.Visible = true
         if not plot.label.head.Visible then

@@ -18,8 +18,8 @@ local R = {}
 
 -- ---------------------------------------------------------------- the size number
 -- THE number (BD-1452): word = WildCatchRules.playerWord(BigDinosaur, SizeTag); cfg = Config; hub = HubScaleRules.
-function R.number(speciesId: any, big: any, sizeTag: any, growth: any, cfg: any, hub: any): number
-    return Wild.playerNumber(speciesId, Wild.playerWord(big, sizeTag), growth, cfg, hub)
+function R.number(speciesId: any, big: any, sizeTag: any, growth: any, cfg: any, hub: any, rarity: any?): number
+    return Wild.playerNumber(speciesId, Wild.playerWord(big, sizeTag), growth, cfg, hub, rarity)
 end
 
 R.MergeSeconds = 0.45 -- rises closer than this become one "+N"
@@ -78,8 +78,8 @@ function R.slotName(name: any, maxChars: any): string
     return string.sub(text, 1, m - 1) .. "."
 end
 -- The slot border = the species rarity (Config.SpeciesRarities 1..5); unknown = Common.
-function R.slotRank(rank: any): number
-    return if typeof(rank) == "number" and rank == rank then math.clamp(math.floor(rank), 1, 5) else 1
+function R.slotRank(rank: any, curveV2: any?): number
+    return if typeof(rank) == "number" and rank == rank then math.clamp(math.floor(rank), 1, if curveV2 then 7 else 5) else 1
 end
 
 -- ---------------------------------------------------------------- the big banner
@@ -98,7 +98,9 @@ function R.bigPop(before: any, after: any, wordBefore: any, wordAfter: any, runn
     return nil
 end
 -- A catch of rank >= RareCatchRank: its rarity word ("EPIC!"); otherwise nil (the slot pop says it).
-function R.catchBanner(rank: any): string?
+function R.catchBanner(rank: any, curveV2: any?): string?
+    if curveV2 and rank == 6 then return "MYTHIC!" end
+    if curveV2 and rank == 7 then return "SECRET!" end
     if typeof(rank) ~= "number" or rank ~= rank then return nil end
     local r = math.clamp(math.floor(rank), 1, #R.RankWords)
     if r < R.RareCatchRank then return nil end
