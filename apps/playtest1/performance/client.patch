@@ -1,0 +1,273 @@
+--- a/LabEggPanel.luau
++++ b/LabEggPanel.luau
+@@ -246,4 +246,5 @@
+ 	while true do
+ 		task.wait(0.25)
++		if not gui.Enabled or not panel.Visible then continue end
+ 		local now = workspace:GetServerTimeNow()
+ 		for _, t in timers do
+@@ -254,15 +255,35 @@
+ 	end
+ end)
+--- other players' Hatch prompts never show for you
+-task.spawn(function()
+-	while true do
+-		task.wait(0.5)
+-		for _, f in workspace:GetChildren() do
+-			if f:IsA("Folder") and f.Name:sub(1, 8) == "LabNest_" and f.Name ~= "LabNest_" .. player.UserId then
+-				for _, pp in f:GetDescendants() do if pp:IsA("ProximityPrompt") then pp.Enabled = false end end
+-			end
+-		end
+-	end
++-- Watch other nests only. The server can enable a prompt after it replicates.
++local ownNest = "LabNest_" .. player.UserId
++local nests: {[Instance]: () -> ()} = {}
++local function watchNest(f: Instance)
++	if not f:IsA("Folder") or f.Name:sub(1,8) ~= "LabNest_" or f.Name == ownNest or nests[f] then return end
++	local prompts: {[Instance]: RBXScriptConnection} = {}
++	local function watch(obj: Instance)
++		if not obj:IsA("ProximityPrompt") or prompts[obj] then return end
++		local function hide()
++			if obj.Enabled then obj.Enabled = false end
++		end
++		prompts[obj] = obj:GetPropertyChangedSignal("Enabled"):Connect(hide)
++		hide()
++	end
++	local function drop(obj: Instance)
++		if prompts[obj] then prompts[obj]:Disconnect() prompts[obj] = nil end
++	end
++	local added = f.DescendantAdded:Connect(watch)
++	local removing = f.DescendantRemoving:Connect(drop)
++	nests[f] = function()
++		added:Disconnect()
++		removing:Disconnect()
++		for obj in prompts do drop(obj) end
++	end
++	for _, obj in f:GetDescendants() do watch(obj) end
++end
++workspace.ChildAdded:Connect(watchNest)
++workspace.ChildRemoved:Connect(function(f)
++	if nests[f] then nests[f]() nests[f] = nil end
+ end)
++for _, f in workspace:GetChildren() do watchNest(f) end
+ 
+ local data: {any} = {}
+--- a/LowPolyAnimator.luau
++++ b/LowPolyAnimator.luau
+@@ -467,7 +467,16 @@
+ -- Wild NPC rigs, 20 Hz within RANGE (like remote players). Nothing runs while the folder is absent (CombatEnabled false).
+ local npcRigs: {[Model]: any} = setmetatable({}, {__mode = "k"}) :: any
++-- Gather nearby candidates at 8 Hz. Keep the exact range and animation cadence
++-- below, including every-frame action poses. Rebuild immediately on camera jumps.
++local nearbyNpcs = {}
++local lastScanPosition = Vector3.zero
++local scanFolder: Instance? = nil
++local nextNpcScan = 0
+ RunService.Heartbeat:Connect(function(dt)
+     local folder = workspace:FindFirstChild("BeDinoNpcs")
+-    if not folder then return end
++    if not folder then
++        if scanFolder then table.clear(nearbyNpcs) scanFolder = nil end
++        return
++    end
+     local camera = workspace.CurrentCamera
+     if not camera then return end
+@@ -475,8 +484,16 @@
+     local now = os.clock()
+     local amp = if Theme.MotionEnabled then 1 else 0
+-    for _, model in folder:GetChildren() do
+-        -- Only resolve visuals and build rigs inside the animation radius.
+-        local root = model:FindFirstChild("HumanoidRootPart")
+-        if not root or not root:IsA("BasePart") or (cameraPosition - root.Position).Magnitude > RANGE then continue end
++    if folder ~= scanFolder or now >= nextNpcScan or (cameraPosition - lastScanPosition).Magnitude > 12 then
++        table.clear(nearbyNpcs)
++        scanFolder, lastScanPosition, nextNpcScan = folder, cameraPosition, now + 0.125
++        for _, model in folder:GetChildren() do
++            local root = model:FindFirstChild("HumanoidRootPart")
++            if root and root:IsA("BasePart") and (cameraPosition - root.Position).Magnitude <= RANGE + 24 then
++                nearbyNpcs[model] = root
++            end
++        end
++    end
++    for model, root in nearbyNpcs do
++        if model.Parent ~= folder or root.Parent ~= model or (cameraPosition - root.Position).Magnitude > RANGE then continue end
+         local visual = if model:IsA("Model") and model:GetAttribute("NpcLowPoly") == true then model:FindFirstChild("NpcVisual") else nil
+         if not visual or not visual:IsA("Model") or model:GetAttribute("NpcFading") == true then continue end
+--- a/PenMachineArt.luau
++++ b/PenMachineArt.luau
+@@ -17,4 +17,9 @@
+  local function vec(v) return Vector3.new(unpack(v)) end
+  local diameter=.47
++ local order={ {1,3,4,5}, {15,6,8,7}, {11,12,9,10} }
++ local usedClassic={}
++ for _,row in order do
++  for _,id in row do if id>12 then usedClassic[id-12]=true end end
++ end
+  local classic={}; local samples={}
+  local function makeTreats()
+@@ -50,21 +55,22 @@
+    for j,color in colors do
+     local tex=assert(A:CreateEditableImage({Size=Vector2.new(256,128)}))
+-    local buf=buffer.create(256*128*4)
+-    local pal={}
+-    for k=0,7 do
+-     local value=255*16777216
+-     for ci,h in {255,233,176} do
+-      value+=math.round((color[ci]^2.2*(1-k/7)+h^2.2*k/7)^(1/2.2))*256^(ci-1)
++    if usedClassic[i] then
++     local buf=buffer.create(256*128*4)
++     local pal={}
++     for k=0,7 do
++      local value=255*16777216
++      for ci,h in {255,233,176} do
++       value+=math.round((color[ci]^2.2*(1-k/7)+h^2.2*k/7)^(1/2.2))*256^(ci-1)
++      end
++      pal[k]=value
+      end
+-     pal[k]=value
+-    end
+-    local offset=0
+-    for pos=1,#mask,2 do
+-     local n=tonumber(mask:sub(pos,pos+1),16)
+-     local px=pal[math.floor(n/32)]
+-     for l=0,n%32 do buffer.writeu32(buf,offset,px) offset+=4 end
+-    end
+-    classic[i][j]=buf
+-    tex:WritePixelsBuffer(Vector2.zero,tex.Size,buf)
++     local offset=0
++     for pos=1,#mask,2 do
++      local n=tonumber(mask:sub(pos,pos+1),16)
++      local px=pal[math.floor(n/32)]
++      for l=0,n%32 do buffer.writeu32(buf,offset,px) offset+=4 end
++     end
++     classic[i][j]=buf
++    end
+     local copy=p:Clone()
+     copy.TextureContent=Content.fromObject(tex)
+@@ -309,5 +315,4 @@
+ local current=3
+ local tierData=pages[current]
+-local order={ {1,3,4,5}, {15,6,8,7}, {11,12,9,10} }
+ local function source(slot)
+  local id=order[current][slot]
+@@ -683,6 +688,7 @@
+ end
+ local gummyBase={}
+-local function drawSet()
+- for slot=1,4 do
++-- Only the equipped food is cloned into the dispenser and tray.
++local function drawSet(slot)
++ do
+    local group,i=source(slot)
+    local entry=(pages[group] or pages[2])[i]
+@@ -900,5 +906,5 @@
+  local finishButtons={}
+ local bodies={}
+-local original,ink
++local ink
+ local extent=Vector2.new(1024,512)
+ for _,m in models do
+@@ -908,10 +914,10 @@
+    if p:IsA("MeshPart") and p.TextureContent.Object then
+     ink=p.TextureContent.Object
+-    original=ink:ReadPixelsBuffer(Vector2.zero,extent)
+-   end
+-  end
+- end
+-end
+-local maps={}
++
++   end
++  end
++ end
++end
++
+ local function finish(index)
+  for p,base in bodies do
+@@ -921,16 +927,16 @@
+  end
+  if ink then
+-  if not maps[index] then
+-   local data=buffer.create(buffer.len(original))
++  do
++   -- This fixed finish is applied once. Reuse the readback buffer in place.
++   local data=ink:ReadPixelsBuffer(Vector2.zero,extent)
+    
+    for i=0,buffer.len(data)-4,4 do
+-    local tone=buffer.readu8(original,i+1)>160 and .67 or .83
++    local tone=buffer.readu8(data,i+1)>160 and .67 or .83
+     tone+=(1-tone)*(index-1)*.25
+-    for j=0,2 do buffer.writeu8(data,i+j,math.round(buffer.readu8(original,i+j)*tone)) end
++    for j=0,2 do buffer.writeu8(data,i+j,math.round(buffer.readu8(data,i+j)*tone)) end
+     buffer.writeu8(data,i+3,255)
+    end
+-   maps[index]=data
+-  end
+-  ink:WritePixelsBuffer(Vector2.zero,extent,maps[index])
++   ink:WritePixelsBuffer(Vector2.zero,extent,data)
++  end
+  end
+  for j,o in finishButtons do
+@@ -948,12 +954,16 @@
+  local active
+  local api={}
++ local visible=false
++ local lastView
+  function api.place(index,frame,tier)
+   for i,m in all do m.Parent=nil end
++  visible=false lastView=nil
+   active=all[index]
+   active:PivotTo(frame)
+   models={[index]=active}
+   current=math.ceil(tier/4) tierData=pages[current]
+-  drawSet()
+-  chooseFood((tier-1)%4+1)
++  local slot=(tier-1)%4+1
++  drawSet(slot)
++  chooseFood(slot)
+   for _,o in active:GetDescendants() do if o:IsA("BasePart") then o.CanQuery=false end end
+   active.Parent=workspace
+@@ -1033,5 +1043,5 @@
+ local softTime,softStep=0,0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+- if not active or not active.Parent or (cam.CFrame.Position-active.Globe.Position).Magnitude>80 or not ((previewing and overview) or (current==2 and (previewing or setFood>=3))) then return end
++ if not visible or not active or not active.Parent or not ((previewing and overview) or (current==2 and (previewing or setFood>=3))) then return end
+  softStep+=dt
+  if softStep<.032 then return end
+@@ -1057,5 +1067,5 @@
+ local phaseTime,stepTime,cycle=0,0,0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+- if not active or not active.Parent or (cam.CFrame.Position-active.Globe.Position).Magnitude>80 or current~=3 or (not previewing and (not showFX or setFood==0 or setFood==4)) then return end
++ if not visible or not active or not active.Parent or current~=3 or (not previewing and (not showFX or setFood==0 or setFood==4)) then return end
+  phaseTime+=dt
+  stepTime+=dt
+@@ -1101,5 +1111,5 @@
+ local now,elapsed=0,0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+- if not active or not active.Parent or (cam.CFrame.Position-active.Globe.Position).Magnitude>80 or current~=3 or previewing or setFood==3 or not showFX then return end
++ if not visible or not active or not active.Parent or current~=3 or previewing or setFood==3 or not showFX then return end
+  elapsed+=dt
+  if elapsed<1/30-.001 then return end
+@@ -1111,5 +1121,5 @@
+ local pending=0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+- if not active or not active.Parent or (cam.CFrame.Position-active.Globe.Position).Magnitude>80 or current~=3 or not (previewing or setFood==4 ) then return end
++ if not visible or not active or not active.Parent or current~=3 or not (previewing or setFood==4 ) then return end
+  t+=dt
+  pending+=dt
+@@ -1127,8 +1137,13 @@
+   if not active then return end
+   cam=workspace.CurrentCamera
++  if not cam then visible=false return end
+   local c=active.Globe.Position
+-  local d=math.max(2,(cam.CFrame.Position-c).Magnitude)
++  local view=cam.CFrame
++  local d=math.max(2,(view.Position-c).Magnitude)
++  visible=d<80 and (c-view.Position):Dot(view.LookVector)>-4
++  if not visible or lastView==view then return end
++  lastView=view
+   local p=active["Glass edge"]
+-  if d<80 then
++  do
+    local scale=(1-.21/d)/math.sqrt(1-(1.785/d)^2)
+    p.Size=V(3.57*scale,3.57*scale,p.Size.Z)
