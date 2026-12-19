@@ -25,6 +25,9 @@ function M.attach(slot, root, visual, scale, enabled, mixer, reveal)
     folder.Name = "LocalMutationAura"
     local self = {alive=true}
     local step
+    local elapsed, averageCost = 0, 0
+    local played = false
+    local humanoid = root.Parent:FindFirstChildOfClass("Humanoid")
     local worker
     local function fail(message)
         warn("Falling back to standard mutation visuals", message)
@@ -41,17 +44,37 @@ function M.attach(slot, root, visual, scale, enabled, mixer, reveal)
         if not self.alive then return false end
         if not enabled() then Audio.stop() end
         if not step then return false end
+        -- Detach the entire hierarchy, including lights and emitters, outside the view.
+        local camera=workspace.CurrentCamera
+        if not camera then return true end
+        local screen=camera:WorldToViewportPoint(root.Position)
+        local size=camera.ViewportSize
+        local radius=10*currentScale
+        local margin=radius*size.Y/(2*math.max(screen.Z,0.1)*math.tan(math.rad(camera.FieldOfView)*.5))
+        if screen.Z < -radius or screen.Z > 100*currentScale or
+            screen.X < -margin or screen.X > size.X+margin or screen.Y < -margin or screen.Y > size.Y+margin then
+            if folder.Parent then folder.Parent=nil end
+            return true
+        end
+        -- Heartbeat already caps this at 30 Hz. Ease back under load and at distance.
+        elapsed+=dt
+        local far=screen.Z>40*currentScale
+        local interval=if far then 1/10 elseif averageCost>.001 then 1/15 else 0
+        if folder.Parent and elapsed<interval then return true end
+        local started=os.clock()
         local facing=root.CFrame.LookVector
         local flat=Vector3.new(facing.X,0,facing.Z)
         if flat.Magnitude<.001 then flat=-Vector3.zAxis end
-        local humanoid=root.Parent:FindFirstChildOfClass("Humanoid")
         local height=if humanoid then humanoid.HipHeight+root.Size.Y/2 else 1.7*currentScale
         local feet=root.Position-Vector3.yAxis*height
-        local ok,err=pcall(step,dt,feet,flat.Unit)
+        local ok,err=pcall(step,math.min(elapsed,.15),feet,flat.Unit)
+        elapsed=0
+        averageCost+=.12*(os.clock()-started-averageCost)
         if not ok then fail(err) return false end
         if not folder.Parent then
             folder.Parent=workspace
-            if reveal then Audio.play(slot,enabled,mixer) end
+            if reveal and not played then Audio.play(slot,enabled,mixer) end
+            played=true
         end
         return true
     end

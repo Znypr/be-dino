@@ -1,7 +1,8 @@
 -- RaptorMagic v76. Build only the local mutation, in a detached folder until ready.
-local Assets=game:GetService("AssetService")
-local sheets={}
-local static={}
+local atlas=require(script.Parent.Textures)
+local mask=atlas.rect
+local sheets={[5]=atlas.Glow}
+local abs=math.abs
 local function build(slot,container,visual,scale)
 local camera=workspace.CurrentCamera
 
@@ -10,6 +11,10 @@ local sin,cos,pi=math.sin,math.cos,math.pi
 local L=game.Lighting
 local function new(kind,parent,props)
  local o=Instance.new(kind)
+ if kind=="ImageLabel" and type(props.ImageContent)=="table" then
+  atlas.apply(o,props.ImageContent)
+  props.ImageContent=nil
+ end
  for k,v in props or {} do o[k]=v end
  o.Parent=parent
  return o
@@ -19,7 +24,7 @@ local function anchor(pos,size)
 end
 local white=C(255,255,255)
 local colors={C(177,70,251),C(255,195,63),C(234,18,40),C(128,244,105),C(135,226,255),C(46,102,255),C(255,123,14),C(0,193,241),C(255,61,134)}
-local names={"Eventide","Still Hour","Null Plume","Gale Crown","Rime Bloom","Stormbreak","Solar Eruption","Tidal Spiral","Sakura Reverie"}
+local names={"Eventide","Still Hour","Null Plume","Gale Crown","Rime Bloom","Stormbreak","Solar Eruption","Tidal Spiral","Sakura Reverie"} -- kidtext-ok: internal effect names, including the approved Null Plume
 local function seq(a,b,c,d)
  return NumberSequence.new({NumberSequenceKeypoint.new(0,a),NumberSequenceKeypoint.new(.18,b),NumberSequenceKeypoint.new(.65,c),NumberSequenceKeypoint.new(1,d)})
 end
@@ -29,56 +34,6 @@ for k,id in {fire="fire_main.dds",mist="smoke_main.dds",star="sparkles_main.dds"
 end
 -- Periodic noise sampled around a circle gives a seamless 16-frame cycle.
 local N=144
-for _,style in {5} do
- if sheets[style] then continue end
- local side=N*4
- local im=assert(Assets:CreateEditableImage({Size=Vector2.new(side,side)}))
- local pixels=buffer.create(side*side*4)
- for f=0,15 do
-  local a=f*pi/8
-  local dx,dz=.51*cos(a),.51*sin(a)
-  for y=0,N-1 do
-   local h=y/N
-   local v=h*2-1
-   for x=0,N-1 do
-    local u=x/N*2-1
-    local n=math.noise(u*3+dx,v*2+dz,1.3)+.46*math.noise(u*9,v*7+dx,dz)
-    local fleck=math.noise(u*27,v*27+dx,dz)
-    local d=math.sqrt(u*u+(v-.15)^2)
-    local alpha,light=0,1
-    if style==1 then
-     local r=d+.22*n+.1*fleck
-     alpha=math.clamp((.88-r)*3,0,1)*math.clamp(1.1-d,0,1)
-     light=math.clamp((.76-r)*3,.08,1)
-     if fleck>.405 and r>.48 and r<.86 then alpha=.72 light=.032 end
-    elseif style==2 then
-     local w=(1-v*v)*(.3+.23*v)
-     local px=u+.16*sin(7*h+a)+.08*sin(15*h-a)+n*.16
-     local r=w-math.abs(px)+.12*n
-     alpha=math.clamp(55*r,0,1)
-     light=math.clamp(.56+r*2,0,1)
-    elseif style==4 then
-     local warp=v+.18*sin(5*u+a)+.09*sin(9*u-a)+.06*n
-     local width=math.max(.02,1-u*u)
-     alpha=math.exp(-5*warp*warp/width)*width^.56
-     light=.68+.28*cos(7*warp+u*3+a)
-    elseif style==5 then
-     local r=d+.046*n+.025*sin(8*u+a)
-     alpha=math.clamp(1.05-r,0,1)^1.42
-     light=math.clamp(1.14-r*.52,.24,1)
-    else
-     alpha=math.exp(-5*d*d)+math.exp(-100*(u*u+v*v))*.82
-    end
-    alpha=math.clamp(alpha,0,1)*math.clamp((1-math.max(math.abs(u),math.abs(v)))*8,0,1)
-    local ix=(f%4)*N+x+side*(math.floor(f/4)*N+y)
-    buffer.writeu32(pixels,ix*4,65793*math.floor(light*255)+16777216*math.floor(255*alpha))
-   end
-  end
-  if f%4==3 then task.wait() end
- end
- im:WritePixelsBuffer(Vector2.zero,Vector2.new(side,side),pixels)
- sheets[style]=Content.fromObject(im)
-end
 local function sprite(r,bone,style,width,height,offset,phase)
  local gui=new("BillboardGui",r.root,{Adornee=r.root,Size=UDim2.fromScale(width,height),LightInfluence=0,Brightness=1.85,ClipsDescendants=false})
  local img=new("ImageLabel",gui,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=sheets[style],ImageRectSize=Vector2.new(N,N)})
@@ -162,575 +117,14 @@ do
 end
 
 local cycling=false
-local painters={}
-local masks2={}
-local function mask(key)
- if masks2[key] then return masks2[key] end
- if not painters[key] then return nil end
- if not static[key] then static[key]=painters[key]() end
- return static[key]
-end
-local function art(name,n,fn)
- painters[name]=function()
- n=math.min(n,384)
- local im=assert(Assets:CreateEditableImage({Size=Vector2.new(n,n)}))
- local buf=buffer.create(n*n*4)
- for y=0,n-1 do
-  if y%24==0 then task.wait() end
-  for x=0,n-1 do
-  local u,v=x*2/n-1,y*2/n-1
-  local d=math.sqrt(u*u+v*v)
-  local alpha,light=fn(u,v,d,math.atan2(v,u))
-  buffer.writeu32(buf,4*(x+y*n),65793*math.floor(math.clamp(light or 1,0,1)*255)+16777216*math.floor(math.clamp(alpha,0,1)*255))
- end end
- im:WritePixelsBuffer(Vector2.zero,Vector2.new(n,n),buf)
- return Content.fromObject(im)
- end
-end
--- Break up each mark at two scales and feather the core into a wider halo.
-local exp,abs=math.exp,math.abs
-local function silk(q,w)
- return .68*exp(-(q/w)^2)+.32*exp(-abs(q)/(w*4))
-end
-local function grain(x,y)
- return math.noise(4*x,4*y,.8)+.38*math.noise(13*x,13*y,1.9)+.16*math.noise(x*38,y*38,4)
-end
-art("timeGlint",96,function(x,y,d)
- local light=exp(-d*d*13)*.45+exp(-d*d*105)
- local ray=exp(-abs(x)*33-abs(y)*3)+exp(-abs(y)*36-abs(x)*4)
- return (light+ray)*math.clamp((1-d)*4,0,1)
-end)
-art("dial",512,function(x,y,d,a)
- local n=grain(x,y)
- local k=a*30/pi
- local major=math.floor(k+.5)%5==0
- local tick=abs(k-math.floor(k+.5))
- local arc=silk(d-.867,.006)+.56*silk(d-.805,.004)
- local marks=silk(tick,major and .097 or .045)*exp(-((d-.759)/(major and .067 or .024))^4)
- return (arc+marks+.14*exp(-((d-.81)/.09)^2))*math.clamp(.58+n*.57+.29*cos(a*3),.12,1)
-end)
-art("wheel",384,function(x,y,d,a)
- local n=grain(x,y)
- local k=abs(sin(a*4))
- return (silk(d-.79,.009)+.63*silk(d-.67+.21*k,.007)+.63*silk(d-.9,.011)*k^7)*math.clamp(.58+n,.1,1)
-end)
--- Smoke is layered behind the silhouette. Warp the noise around an off-axis curl.
-do
- local function cloud(thin,k)
-  return function(x,y,d)
-   if d>=1 then return 0 end
-   local radius=(x-.16)^2+(y+.2)^2
-   local a=k*exp(-radius*3.1)
-   local u=(x-.16)*cos(a)-(y+.2)*sin(a)
-   local v=(x-.16)*sin(a)+(y+.2)*cos(a)
-   local q=math.noise(u*2.7,v*2.5,4.7)
-   u+=.26*q v+=.2*math.noise(v*3,u*3,2.1)
-   local n=math.noise(4*u,3*v,.37)+.44*math.noise(9*u,8*v,1.42)+.21*math.noise(19*u,16*v,5.6)+.09*math.noise(41*u,34*v,3.8)
-   local fade=math.clamp((1-d)*2.1,0,1)^1.6
-   if thin then
-    local ridge=u+.17*n-.16*sin(5*v)
-    return fade*(silk(ridge,.04)+.47*silk(ridge-.12,.022)+.18*silk(ridge,.19))
-   end
-   return fade*math.clamp(.56+n*1.35,0,1),.6+.34*n
-  end
- end
- art("umbra",256,cloud(false,2.4))
- art("umbra2",256,cloud(false,-1.45))
- art("wisp",256,cloud(true,2.65))
- art("wisp2",256,cloud(true,-1.3))
-end
-art("eclipse",384,function(x,y,d,a)
- local n=grain(x,y)
- local r=d+.042*n+.04*sin(a*3)
- local cloud=exp(-((r-.55)/.27)^2)
- local ridge=silk(r-.61,.024)*(.44+.37*sin(2*a+.7)+.33*n)
- local inner=silk(r-.53,.009)*(.22+.22*sin(3*a))
- return cloud*(.27+.38*n)+ridge+inner,math.clamp(.78+.46*n,.41,1)
-end)
--- Null Plume. Sweep tapered brush strokes into a distance field once.
--- Advect the field from the shoulder to the hooks, keeping the root pinned.
-local function makeInkWing()
- local W,H=360,216
- local size=Vector2.new(W,H)
- local im=assert(Assets:CreateEditableImage({Size=size}))
- masks2.mantle=Content.fromObject(im)
- local field=buffer.create(W*H*4)
- local pixels=buffer.create(W*H*4)
- local min,max,noise,clamp=math.min,math.max,math.noise,math.clamp
- for i=0,W*H-1 do buffer.writef32(field,i*4,50) end
- local function stroke(x0,y0,x1,y1,x2,y2,x3,y3,r)
-  for j=0,120 do
-   local f=j/120 local a=1-f
-   local x=x0*a^3+3*x1*f*a*a+3*x2*f*f*a+x3*f^3
-   local y=y0*a^3+3*y1*f*a*a+3*y2*f*f*a+y3*f^3
-   local width=.87*r*sin(pi*f)^.84*(1.22-.48*f)
-   local reach=math.ceil(width+29)
-   for iy=max(0,math.floor(y-reach)),min(H-1,math.ceil(y+reach)) do
-    local dy=(iy-y)^2
-    for ix=max(0,math.floor(x-reach)),min(W-1,math.ceil(x+reach)) do
-     local k=(iy*W+ix)*4
-     buffer.writef32(field,k,min(buffer.readf32(field,k),math.sqrt((ix-x)^2+dy)-width))
-    end
-   end
-  end
- end
- -- Four independent curves fold down at the ends. Narrow secondary hooks
- -- interrupt the underside without filling the open spaces between strokes.
- stroke(341,189,263,174,276,-27,87,38,21)
- stroke(340,189,224,132,89,-41,42,128,24)
- stroke(340,189,196,160,91,36,82,168,17)
- stroke(340,189,218,162,165,116,124,186,8)
- stroke(335,186,289,160,324,113,267,99,10)
- stroke(292,143,225,65,215,19,161,53,14)
- stroke(221,116,182,76,151,64,126,91,14)
- stroke(224,110,179,93,196,121,147,100,16)
- stroke(244,136,207,114,213,147,178,121,10)
- stroke(158,82,132,49,116,72,93,85,10)
- stroke(155,133,126,114,106,108,97,135,6)
- stroke(235,162,196,149,201,129,160,152,8)
- stroke(244,47,215,22,184,8,147,18,3)
- stroke(81,50,45,59,24,80,22,111,2.7)
- stroke(122,130,101,135,100,159,108,172,3)
- -- Hollow out the trailing edge so the barbs read separately at a distance.
- for _,cut in {{147,99,23,12},{177,110,27,11},{226,79,16,10},{167,157,16,9}} do
-  local cx,cy,rx,ry=table.unpack(cut)
-  for y=cy-ry-6,cy+ry+6 do
-   for x=cx-rx-9,cx+rx+6 do
-    local k=4*(y*W+x)
-    local gap=ry*(1-math.sqrt(((x-cx)/rx)^2+((y-cy)/ry)^2))
-    if x<cx then gap=math.max(gap,ry*.68-abs(y-cy)-.018*(x-cx)^2) end
-    buffer.writef32(field,k,max(gap,buffer.readf32(field,k)))
-   end
-  end
- end
- local frame
- return function(t)
-  local tick=math.floor(t*22)
-  if frame==tick then return end
-  frame=tick
-  for x=0,W-1 do
-   local f=clamp((331-x)/276,0,1)
-   local u=x+t*45
-   local shift=f*(7*sin(x*.029+t*2.7)+4*sin(.065*x+t*4))
-   for y=0,H-1 do
-    local n=noise(u*.033,y*.056,t*.27)
-    local v=noise(u*.077,y*.147,t*.52)
-    local sy=clamp(math.floor(y+shift+(4*n+1.15*v)*f+.5),0,H-1)
-    local sx=clamp(math.floor(x+f*(5*n+1.2*v)+.5),0,W-1)
-    local d=buffer.readf32(field,4*(sy*W+sx))+v*.85+n*.95
-    if d>=29 then
-     buffer.writeu32(pixels,4*(y*W+x),0)
-     continue
-    end
-    local ink=clamp(.65-d,0,1)
-    local halo=clamp(1-d/27,0,1)
-    local rim=clamp(1-abs(d+.35)*.86,0,1)*clamp(.34+n*1.6+v,0,1)
-    local seam=abs(sy-(184+(sx-334)*.49+4*n+1.7*v))
-    local vein=clamp(1.05-seam,0,1)*clamp((sx-149)*.028,0,1)
-    local light=ink*(.051+.048*abs(n)+rim*.83+vein+.14*exp(-abs(d+3+5*n)*1.6))+(1-ink)*(.78+.18*v)
-    local alpha=ink+(1-ink)*halo^2*clamp(.54+n*.81+v*.24,0,1)
-    alpha*=clamp(min(x,W-1-x,y,H-1-y)/14,0,1)
-    buffer.writeu32(pixels,4*(y*W+x),65793*math.floor(min(1,light)*255)+16777216*math.floor(alpha*255))
-   end
-  end
-  im:WritePixelsBuffer(Vector2.zero,size,pixels)
- end
-end
-art("quill",192,function(x,y)
- local f=(x+1)*.5
- local v=y-.43*sin(5*f)+.16*sin(8*f)+grain(x,y)*.065
- local d=abs(v)-.166*sin(pi*f)^1.5
- return sin(pi*f)^.6*(math.clamp(.55-d*38,0,1)+.46*silk(d,.055)),d<0 and .035 or .97
-end)
-art("glint",256,function(x,y)
- local d=y+.068*sin(x*9)+.085*grain(x,y)
- return (1-x*x)^1.4*silk(d,.048)+exp(-(x*x*195+y*y*9))
-end)
--- Gale Crown: orbiting leaves and crown facets.
-art("petal",128,function(x,y)
- local v=y-.18*(1-x*x)
- local w=.43*(1-x*x)
- local inside=math.clamp((w-abs(v))*30,0,1)
- return (inside*(.64+.23*sin(5*v))+.4*silk(v,.028)+.19*silk(v,.36))*(1-x^8)
-end)
-art("spire",160,function(x,y)
- local v=(.79-y)/1.59
- local w=math.max(.001,math.min(.115+1.94*v,.53*(1-v)+.086*exp(-((v-.24)/.11)^2)))
- local inside=math.clamp((w-abs(x))*48,0,1)
- local edge=silk(abs(x)-w,.021)
- local fade=math.clamp(v*24,0,1)*math.clamp((1-v)*42,0,1)
- local facet=.49+.24*math.tanh((x-.055*v)*23)+.22*v
- return fade*(inside*facet+.75*edge+.37*silk(x-.055*v,.022)+.17*silk(v-.24-.22*x,.026)*inside)+.17*exp(-4*x*x-3*y*y)
-end)
-art("crownGem",96,function(x,y)
- local q=abs(x)*1.8+abs(y)
- return math.clamp((.78-q)*20,0,1)+.52*silk(q-.73,.055)+.37*exp(-3*q*q)
-end)
--- Feather the edge of each element into its surrounding mist.
-art("rime",320,function(x,y,d,a)
- local w=(a+pi/6)%(pi/3)-pi/6
- local u,v=d*cos(w),abs(d*sin(w))
- local line=silk(v,.013)*math.clamp((.9-u)*14,0,1)
- for k=1,3 do
-  local t=u-.17*k
-  line+=silk(v-.83*t,.015)*math.clamp(t*40,0,1)*math.clamp((.23-t)*24,0,1)
- end
- return line+.28*exp(-5*d*d)+.64*exp(-110*d*d)
-end)
--- Rime Bloom: a sixfold floor seal, a travelling crest, and banks of cold vapour.
-art("iceSeal",512,function(x,y,d,a)
- local w=(a+pi/6)%(pi/3)-pi/6
- local u,v=d*cos(w),abs(d*sin(w))
- local edge=math.clamp((1-d)*16,0,1)
- local hot=(.5+.5*cos(6*a))^9
- local rings=silk(d-.827,.005)*(.59+.14*hot)+silk(d-.756,.003)*.29
- local ray=(silk(v,.009)+.38*silk(v,.043)+.14*silk(v,.105))*math.clamp((.92-u)*14,0,1)
- local branch=0
- for k=1,3 do
-  local q=u-.22-.138*k
-  branch+=silk(v-.94*q,.005)*math.clamp(q*40,0,1)*math.clamp((.17-q)*40,0,1)
- end
- local facet=silk(u-.63,.003)*(.4+.26*cos(a*12))
- local spark=silk(v,.008)*silk(d-.83,.092)+silk(d-.83,.012)*silk(v,.055)
- return edge*(rings+.46*facet+.25*branch+.38*ray+.14*exp(-65*d*d)+.32*spark+.085*silk(d-.81,.074))
-end)
--- Single tapered streak with a broad diffusion skirt and a white-hot leading edge.
-art("iceRay",192,function(x,y)
- local f=(x+1)*.5
- local head=exp(-((f-.78)/.108)^2)
- local fade=math.clamp((1-f)*6,0,1)*math.clamp((1-abs(y))*5,0,1)*f
- local core=silk(y,.035+.065*f+.06*head)
- return fade*((.72+.94*head)*core+.24*silk(y,.31)+.37*head*silk(y,.49))
-end)
-art("iceWake",384,function(x,y,d,a)
- local u=(a+.45)%(2*pi)
- local taper=math.max(0,sin(u*.81))^1.8
- local tip=exp(-((u-2.65)/.36)^2)
- local q=d-.81
- local core=silk(q,.002+.017*taper+.012*tip)
- return math.clamp((1-d)*12,0,1)*((.81*taper+1.6*tip)*core+.43*silk(q,.065)*(taper+tip)+.56*taper*silk(q+.057+.028*sin(3*u),.005))
-end)
-art("coldFog",224,function(x,y,d)
- local n=grain(x*.7,y*.86)
- local curl=grain(x+.26*n,y+.23*sin(x*4)+.11*n)
- return math.clamp((1-d)*2.1,0,1)^2*math.clamp(.43+.61*n+.47*curl,0,1),.82+.24*curl
-end)
-art("frost",256,function(x,y)
- local f=(1-y)*.5
- local v=x-.23*f*f+.06*grain(x,y)
- local w=math.max(.001,math.min(.36*(1-f),.62*f)*1.5)
- local edge=abs(v)-w
- local fade=math.clamp(f*6,0,1)*math.clamp((.95-f)*18,0,1)
- local facet=math.clamp(-edge*32,0,1)*(.33+.29*math.clamp(v*16,0,1))
- local light=.74*silk(edge,.012)+.67*silk(v+.4*w,.014)+.45*silk(v,.19)
- return fade*(facet+light+.55*exp(-40*(v*v+(f-.82)^2)))
-end)
-art("arcflash",128,function(x,y,d)
- return exp(-d*5)+.87*silk(x,.021)*(1-y*y)^3+.74*silk(y,.018)*(1-x*x)^3
-end)
-art("Cinder",64,function(x,y,d)
- return math.clamp((1-d)*5,0,1)*(.97*exp(-52*(x*x+y*y*.49))+.34*exp(-6*d*d))
-end)
-art("SolarDisc",512,function(x,y,d,a)
- local v=d-.63
- if v>.35 then return 0 end
- local n=grain(x*1.72,y*1.72)
- if v<0 then
-  local photosphere=.069+.083*d+.085*n+.067*math.max(0,y+.24)
-  return 1,photosphere+.33*exp(v*18)+.87*exp(v*134)
- end
- local jets=math.max(0,math.noise(cos(a+.47*v)*13,sin(a+.47*v)*13,v*6)+.42*n+.2)
- local flame=math.clamp((jets*.21-v)*12,0,1)
- return (1.38*exp(-v*56)+.6*exp(-v*11)+flame*.49+.11*n)*math.clamp((.35-v)*6,0,1),.59+.45*exp(-v*22)+.22*n
-end)
-art("SolarEdge",448,function(x,y,d,a)
- local n=grain(x*2,y*2)
- local v=d-.63
- return silk(v,.005)*1.25+.39*silk(v,.034)+.42*silk(v-.048-.061*n,.009)*math.clamp(n+.39,0,1)
-end)
--- Solar mix from FireStudy. One texture update feeds all seven flame anchors.
 local solarMix={
  {-1.32,2.1,3.38,-28,7},{1.57,-.48,3.76,51,8},{-1.87,.55,2.5,-64,8},
  {-1.78,-.46,2.14,-109,8},{-4.03,-2.75,1.94,-47,5},{4.03,-2.75,1.94,47,5},{2.84,-2.43,1.41,33,5}
 }
-local function makeSolarHeat()
- local im=assert(Assets:CreateEditableImage({Size=Vector2.new(336,128)}))
- local buf=buffer.create(336*128*4)
- for _,name in {"SunPlume","SunCurl","SunWisp"} do masks2[name]=Content.fromObject(im) end
- local noise,clamp=math.noise,math.clamp
- local palette,lastHue,lastFrame={},nil,nil
- return function(t,hue)
-  local frame=math.floor(t*26)
-  if frame==lastFrame and hue==lastHue then return end
-  if hue~=lastHue then
-   for i=0,255 do
-    local h=i/255
-    local col=C(math.floor(236+19*h),math.floor(26+216*h),math.floor(4+103*h^3))
-    local H,S,B=col:ToHSV()
-    col=Color3.fromHSV((H+hue/360)%1,S,B)
-    palette[i]=math.round(255*col.R)+256*math.round(255*col.G)+65536*math.round(255*col.B)
-   end
-   lastHue=hue
-  end
-  lastFrame=frame
-  for k=1,3 do
-   local ground=k==3
-   local time=t+(ground and 15.65 or 0)
-   local drift=sin(time*2)
-   local wobble=.28*sin(time*4)
-   for y=2,122 do
-    local h=(123-y)/122
-    local u=h-time*.82
-    local bend=k==1 and -.0416 or k==2 and (-.47+.9*h+.17*sin(5*h))*1.04 or -.52+1.24*h^.72-.23*sin(7*h)
-    local dx=bend+(.035+.145*h)*sin(9*u+drift)+h*.086*sin(17*u-time)
-    local w=(.28*(1-h)^.81+.022)*(ground and .72 or 1)
-    local fade=clamp(h*11,0,1)*clamp((1-h)*9,0,1)
-    local fork=.29*sin(3.9*h+wobble)
-    local start=4*(336*y+(k-1)*112)
-    for x=0,111 do
-     local v=x/56-1-dx
-     local n=noise(v*3.4,u*4,time*.54)+.45*noise(v*9,u*9,time*.85)+.17*noise(v*19,u*18,time)
-     local q=v+(ground and .134 or .138)*n
-     local branch=abs(abs(q)-fork-.06*sin(12*u+v*5))
-     local fuel=math.max(w-abs(q),.48*w-branch)+n*(.13+.12*h)-.04*h
-     if ground then fuel+=.057*sin(14*u+q*7)-.034 end
-     local hot=ground and fuel*4.65+.27-.42*h+.13*sin(11*u+v*5) or fuel*4.4+.22-.41*h+.15*sin(11*u+v*5)
-     local alpha=fade*clamp((1-abs(x/56-1))*10,0,1)*(clamp(.65+fuel*12,0,1)+.23*exp(-abs(fuel)*8))
-     buffer.writeu32(buf,start+4*x,palette[math.floor(255*clamp(hot,0,1))]+16777216*math.floor(255*clamp(alpha,0,1)))
-    end
-   end
-  end
-  im:WritePixelsBuffer(Vector2.zero,im.Size,buf)
- end
-end
-art("spray",256,function(x,y,d)
- local n=grain(x,y)
- local v=y-.44*sin(3*x)-.12*n
- return (1-x*x)^1.55*(.57*silk(v,.18)+.71*silk(v+.18,.034)+.41*silk(v+.31,.014))
-end)
--- Additional floor motifs use polar coordinates so the rings stay seamless in motion.
 local floorStyle={
  [3]={"PlumeCuts",-23,3}, [4]={"WindLeaves",32,4},
  [6]={"StormRing",-29,6}, [7]={"SunWheel",18,8}, [8]={"TidePool",-22,3}
 }
--- An ink wake around a fractured, still legible red hairline.
-art("PlumeCuts",768,function(x,y,d,a)
- if d<.44 or d>.99 then return 0 end
- local n=grain(x*2,y*2)
- local q=d-.746
- local f=(a*3/(2*pi)+.5)%1-.5
- local stroke=q+.185*f+.009*n+.014*sin(11*a)
- local blade=math.clamp(1-abs(stroke)/(.049+.023*n+.018*sin(19*a)),0,1)
- local hair=silk(q+.0024*n,.0039)*(.65+.25*cos(a*3)+.19*sin(a*7))
- local shred=silk(stroke-.054+.029*sin(12*a),.008)*(.53+.33*n)
- local torn=abs(q-.18*f+.031*n+.011*sin(21*a))
- local shadow=math.clamp((.053+.033*n+.03*sin(a*12)-torn)*70,0,1)
- local wake=math.clamp((blade*1.92+shred+shadow)*(.91+.46*n),0,1)
- local glow=.15*exp(-abs(q)*54)
- local line=hair+glow+.065*silk(stroke,.004)
- return math.max(wake,line),math.clamp(.027+line*1.58,.025,1)
-end)
--- A2: a turbulent boundary with a soft interior and fine, broken filaments.
--- Alternate curl direction around the rim so adjoining wisps never read as stamps.
-for k=1,3 do
- art("AshVeil"..k,192,function(x,y,d)
-  if d>=1 then return 0 end
-  local noise=math.noise
-  local u,v=x+.16*sin(y*4+k),y+.14*sin(x*5-k)
-  local a=(k==2 and -1 or 1)*(1.12+.21*k)*exp(-3.1*(u*u+v*v))
-  u,v=u*cos(a)-v*sin(a),u*sin(a)+v*cos(a)
-  u+=.32*noise(2.6*u,2.1*v,k+.34)
-  v+=.28*noise(3*u,2.8*v,k+.82)
-  local n=noise(3*u,2.7*v,k+.7)+.39*noise(7*u,8*v,k)+.17*noise(17*u,19*v,k+.6)+.072*noise(41*u,36*v,k)
-  local ridge=abs(n+.06)
-  local edge=exp(-ridge*11)
-  local body=math.clamp(.43+1.6*n,0,1)
-  local fade=(1-d*d)^2
-  return fade*(.14+.52*body+.32*edge),.45+.32*edge+.2*body
- end)
-end
-art("NullFlare",192,function(x,y)
- local f=math.max(0,1-abs(x))
- local cut=y+.038*sin(x*11)+.017*grain(x,y)
- return f^.65*(.8*silk(cut,.12)+.48*exp(-abs(cut)*2.65))+.32*exp(-x*x*10-y*y*2)
-end)
-art("NullSlash",192,function(x,y)
- local f=math.max(0,1-abs(x))
- local cut=y+.038*sin(x*11)+.017*grain(x,y)
- local blade=math.clamp((.066*f+.075*f^6-abs(cut))*40+.4,0,1)
- local barb=silk(cut+.16-.38*x,.038)*math.max(0,1-abs(x+.06)*3)
- return blade*math.clamp(2*f-.46,0,1)+.9*barb+.12*silk(cut,.11)*f
-end)
-art("WindLeaves",768,function(x,y,d,a)
- if d>.945 or d<.24 then return 0 end
- local f=abs((a*2/pi+.5)%1-.5)
- local v=d-.69
- local rings=.88*silk(d-.816,.0041)+.72*silk(v,.0038)
- local dx=.69*(.5-f)*pi*.5
- local r=math.sqrt(v*v+dx*dx)
- local node=math.clamp((.054-r)*290,0,1)+.34*exp(-(r/.10)^2)+.55*silk(r-.054,.004)
- local function leaf(u,q,w)
-  if u<=0 or u>=1 then return 0 end
-  local width=w*sin(pi*u)^.85
-  return math.clamp((width-abs(q))*270,0,1)*(.87-.61*silk(q,.0037))
- end
- -- Sprigs straddle the inner hoop, with a central spear and short trailing leaves.
- local u=(f-.008)/.126
- local sprig=leaf(u,v+.103*u+.009*sin(u*pi),.038)
- sprig+=leaf(-v/.164,f*.96,.036)*.93
- sprig+=leaf(f/.089,v-.058*f/.089,.024)*.66
- local stem=.51*silk(v+.093*sin(f*2*pi),.0028)*math.max(0,1-f*3)
- local bud=leaf(v/.109,dx,.027)+leaf((dx-.042)/.117,v+.047*sin((dx-.042)*24),.023)
- local trail=0
- if d<.68 and d>.26 then
-  local t=(.68-d)/.42
-  local q=(.5-f)*d*pi*.5-.16*t-.037*sin(2*pi*t)
-  trail=(.58*silk(q,.0035)+.19*silk(q,.015))*(1-t)^.57
-  trail+=.57*leaf((t-.18)/.23,q+.024*sin((t-.18)*pi/.23),.017)
-  trail+=.47*leaf((t-.48)/.25,q-.03*sin((t-.48)*pi/.25),.014)
- end
- local hook=math.sqrt((f-.161)^2+(v+.045)^2)
- local tendril=.39*silk(hook-.03-.008*sin(3*math.atan2(v+.045,f-.161)),.003)
- return rings+node+.84*sprig+stem+.72*bud+trail+tendril
-end)
-art("LeafLight",128,function(x,y,d)
- return .88*exp(-d*d*6)+.36*exp(-d*d*3)+.36*silk(d-.36,.025)
-end)
--- Short contact flashes are projected onto the grass at each planted foot.
--- Six contact points, with a broken outer discharge and a thin inner conductor.
-art("StormRing",640,function(x,y,d,a)
- if d<.24 or d>.965 then return 0 end
- local f=(a*3/pi+.5)%1-.5
- local q=d-.724
- local n=grain(x*3,y*3)
- local jitter=.047*n+.012*sin(41*a)+.006*sin(83*a)
- local fork=q-.073-jitter
- local surge=math.max(0,cos(a*6))^10
- local rim=.88*silk(q,.0055)+.2*silk(q,.031)
- local inner=.47*silk(q+.117+.018*sin(a*12),.004)*(.68+.32*cos(a*6))
- local wire=silk(fork,.006)*(.5+.41*cos(a*6+1.6)+.17*surge)
- local split=.45*silk(fork+.043+.069*n,.004)*math.max(0,sin(a*12))
- local spark=silk(f+.042*q+.033*n*abs(q),.008)*exp(-abs(q)*12)
- local flash=exp(-q*q*155-f*f*138)
- return rim+inner+wire+split+spark+.8*flash+.08*exp(-abs(q)*5)
-end)
-art("StormCircuit",192,function(x,y,d)
- return silk(y+.022*grain(x,y),.027)*math.max(0,1-abs(x))^1.25+.71*exp(-d*6)
-end)
-art("SunWheel",768,function(x,y,d,a)
- if d<.32 or d>.98 then return 0 end
- local f=(a*4/pi+.5)%1-.5
- local n=grain(x*2,y*2)
- local v=d-.73
- local flare=math.max(0,cos(a*8))^12
- local rim=.95*silk(v,.0046)+.17*silk(v,.027)
- local corona=.44*silk(v-.067-.062*n-.018*sin(19*a),.004)*math.clamp(.56+n,0,1)
- local hair=.38*silk(v+.058-.054*cos(a*8),.0035)
- local inner=.38*silk(d-.51,.004)*math.clamp(.55+n*2,0,1)
- local notch=.56*silk(f,.016)*silk(d-.51,.059)
- local haze=.17*silk(v,.097)*math.max(.15,.55+n)
- return rim+hair+inner+notch+corona+haze+.42*flare*silk(v,.023)
-end)
-art("SunStar",192,function(x,y,d)
- local spike=silk(y,.009+.035*(1-abs(x))^9)*(1-abs(x))^.8
- local cross=silk(x,.011+.021*(1-abs(y))^8)*(1-abs(y))^2
- return math.clamp((1-d)*7,0,1)*(1.56*spike+cross+.33*exp(-60*d*d)+.085*exp(-8*d*d))
-end)
--- Three curling breakers and a finer, independent undertow.
--- Reflected light fading into deep water. The caustic nets drift at separate speeds.
-art("Refraction",320,function(x,y,d)
- if d>=1 then return 0 end
- local u=x+.19*sin(4*y+x)+.05*sin(11*y-3*x)
- local v=y+.14*sin(5*x-3*y)+.034*sin(12*x+7*y)
- local n=math.noise(3*u,3*v,.61)
- local folds=abs(sin(10*u+3*v)+sin(11*v-2*u)+.62*cos(6*u-9*v)+n)
- return (1-d*d)^1.55*(.76*silk(folds,.072)+.2*silk(folds,.32))
-end)
-art("Sunshaft",128,function(x,y,d)
- if abs(y)>=1 then return 0 end
- local q=x/(.67+.27*y)
- return (1-y*y)^2*(.68*exp(-q*q*4)+.24*silk(q+.31,.055)+.14*silk(q-.54,.12))
-end)
-art("Bubble",80,function(x,y,d)
- if d>.97 then return 0 end
- local rim=silk(d-.68,.057)*(.31+.62*abs(y))
- return rim+.94*exp(-47*((x+.31)^2+(y+.41)^2))+.4*exp(-46*((x-.16)^2+(y-.53)^2))+.08*exp(-d*d*3)
-end)
-art("TidePool",640,function(x,y,d,a)
- if d<.3 or d>.965 then return 0 end
- local f=(a*1.5/pi+.5)%1-.5
- local n=grain(x*2,y*2)
- local q=d-.746
- local u=f*1.52
- local v=q+.06
- local dist=math.sqrt(u*u+v*v)
- local theta=(math.atan2(v,u)+pi)/(2*pi)
- local hook=dist-.026-.157*theta
- local cutoff=math.clamp((.23-dist)*12,0,1)
- local curl=(1.03*silk(hook,.009)+.35*silk(hook+.031,.021))*cutoff
- local crest=q+.093+.112*sin(3*a+.32)+.01*n
- local wave=(.87*silk(crest,.008)+.26*silk(crest+.041,.019)+.41*silk(crest+.08,.005))*(.62+.38*cos(3*a+1))
- local rim=.86*silk(q,.0048)+.22*silk(q,.029)
- local foam=silk(crest+.026*n,.025)*math.clamp(n*2+.18,0,1)
- local glint=exp(-q*q*550-f*f*850)
- return rim+curl+wave+foam+.86*glint+.37*silk(q-.055-.022*sin(9*a),.004)*(.5+.5*cos(a*3))
-end)
-art("Undertow",448,function(x,y,d,a)
- if d>.64 or d<.12 then return 0 end
- local f=((a-4.9*d)*1.5/pi+.5)%1-.5
- local m=sin(pi*(d-.12)/.52)^1.2
- return m*(.76*silk(f,.012)+.23*silk(f+.046,.025)+.45*silk(f-.085,.004))+.38*silk(d-.51,.006)
-end)
--- Bake translucent wind folds once. The spine is expressed in the local
--- chord frame so the two ends can follow independent world-space anchors.
-local function paintFold(name,left)
- local im=assert(Assets:CreateEditableImage({Size=Vector2.new(640,384)}))
- local buf=buffer.create(640*384*4)
- local taps={0,4,2560,2564}
- local function point(u)
-  if left then return 7.66*u,.54*sin(2*pi*u-3.5)*sin(pi*u)^.68-.74*u^9 end
-  -- Match the entry slope to the elliptical return at the bottom of the curl.
-  if u<.6 then
-   local h=u/.6
-   return 5.21*h-.14*h*h*(1-h),-.28*sin(pi*h)^2-.22*h*(1-h)
-  end
-  local a=(u-.6)*3.94/.4
-  local radius=1-.39*(u-.6)
-  return 5.21+1.37*radius*sin(a),.92-.92*radius*cos(a)
- end
- for k=1,959 do
-  local u=k/960
-  local x,y=point(u)
-  local X,Y=point(u+.0001)
-  local dx,dy=X-x,Y-y
-  local mag=math.sqrt(dx*dx+dy*dy)
-  dx/=mag dy/=mag
-  local width=(.42+.15*cos(13*u+.15)+.09*sin(24*u))*sin(pi*u)^.65
-  if not left then width*=.64 end
-  local fade=math.min(1,u*7,(1-u)*6)
-  for h=-80,80 do
-   local v=h/(80*width)
-   local q=v-.62*sin(10*u+.8)
-   local inside=math.clamp((1-abs(v))*12,0,1)
-   local alpha=inside*(.089+.31*exp(-((v+.68)/.44)^2)+.18*exp(-(q/.36)^2))
-   alpha+=.46*exp(-((abs(v)-.97)/.041)^2)+.23*exp(-(q/.066)^2)+.14*exp(-(v/1.26)^2)
-   local X=math.floor(80*x-h*dy+13)
-   local Y=math.floor(192-80*y-h*dx)
-   if X>=0 and X<639 and Y>=0 and Y<383 then
-    local strength=math.floor(math.min(1,alpha*fade)*255)
-    local idx=4*(X+640*Y)
-    for _,off in taps do
-     if buffer.readu8(buf,idx+off+3)<strength then buffer.writeu32(buf,idx+off,16777215+strength*16777216) end
-    end
-   end
-  end
- end
- im:WritePixelsBuffer(Vector2.zero,im.Size,buf)
- masks2[name]=Content.fromObject(im)
- task.wait()
-end
-if slot==8 then paintFold("Swell",true)
-paintFold("Curl",false) end
 -- Crossfire 38. Snap and Loop retain their audition settings at default power.
 -- Creator Store decals 14329059840 and 9968322633.
 local function crossfire(r)
@@ -857,13 +251,13 @@ for i,r in rigs do
  elseif i==7 then
   for j=1,26 do layer(r,"Cinder",j) end
   layer(r,"SolarDisc",1) layer(r,"SolarEdge",1)
-  r.updateHeat=makeSolarHeat()
+  r.flames={}
   for j,spec in solarMix do
    layer(r,j==1 and "SunPlume" or j<=4 and "SunCurl" or "SunWisp",j)
    local img=r.layers[#r.layers][2]
    local mirror=j>1 and spec[4]<0
    local column=j==1 and 0 or j<=4 and 1 or 2
-   img.ImageRectOffset=Vector2.new(112*(column+(mirror and 1 or 0)),0)
+   r.flames[j]={img,112*(column+(mirror and 1 or 0))}
    img.ImageRectSize=Vector2.new(mirror and -112 or 112,128)
   end
   for j=1,8 do layer(r,"arcflash",j) end
@@ -888,8 +282,9 @@ for i,r in rigs do
     layer(r,"AshVeil"..(1+j%3),j)
     r.layers[#r.layers].backMist=true
    end
-   r.flowInk=makeInkWing()
+
    layer(r,"mantle",1)
+   r.layers[#r.layers][2].ImageRectSize=Vector2.new(360,216)
    for j=1,8 do layer(r,"quill",j) end
    -- Eye overlay omitted on arbitrary species.
   else
@@ -931,7 +326,7 @@ for i,r in rigs do
    mark.gui.Brightness=1.57
    mark.inner=mark.img:Clone()
    mark.inner.Name="Undertow"
-   mark.inner.ImageContent=mask("Undertow")
+   atlas.apply(mark.inner,mask("Undertow"))
    mark.inner.Parent=mark.gui
   end
   mark.speed=style[2]
@@ -944,7 +339,7 @@ for i,r in rigs do
    for k,ray in mark.rays do
     local flare=ray:Clone()
     flare.Name="CrimsonBloom"
-    flare.ImageContent=mask("NullFlare")
+    atlas.apply(flare,mask("NullFlare"))
     flare.Parent=mark.gui
     mark.flares[k]=flare
     ray.ZIndex=3
@@ -1145,7 +540,7 @@ local function gale(r,t,hit,charge,crown)
    gui.StudsOffsetWorldSpace=(origin+delta*.5)*scale
    gui.Size=UDim2.fromScale(math.max(wide,.12)*scale,(4.6-.41*l+.37*sin(f+.6))*scale)
    img.Rotation=-math.deg(math.atan2(y*direction,x*direction))
-   img.ImageRectOffset=Vector2.new(direction<0 and 640 or 0,0)
+   img.ImageRectOffset=mask(j%2==1 and "Swell" or "Curl").offset+Vector2.new(direction<0 and 640 or 0,0)
    img.ImageRectSize=Vector2.new(direction*640,384)
    img.ImageTransparency=1-math.min(1,r.power*r.detail*(l==0 and .94 or l==1 and .51 or .21)*math.min(1,wide*.42))
    img.ImageColor3=r.color:Lerp(white,l==0 and .42 or .12)
@@ -1174,41 +569,6 @@ end
 -- Each breaker has an independent phase. Tangents join the base, face and curling lip.
 -- Sakura Reverie. Separate petal and stamen masks let gold stay warm when the hue changes.
 local function sakura(r)
- local function flower(x,y,d,a,floor)
-  if d>.99 then return 0 end
-  local u=abs(((a+pi*.5)*2.5/pi+.5)%1-.5)*2
-  local edge=floor and .99-.112*exp(-u*24)-.35*u^1.36-.47*u^4 or .94-.108*exp(-u*15)-.12*u*u-.64*u^6
-  local v=edge-d
-  local rim=silk(v,floor and .006 or .022)
-  local vein=silk(sin((u+.029*sin(d*7+u*5))*14),.12)
-  local fill=sat(55*v)
-  if floor then
-   return rim+.34*silk(v,.032)+fill*(.057+.175*d+.24*vein+.14*silk(u,.05)+.27*exp(-d*7))
-  end
-  return rim*.7+fill*(.46+.48*d+.12*vein+.16*exp(-d*4))
- end
- art("SakuraSeal",640,function(x,y,d,a) return flower(x,y,d,a,true) end)
- art("SakuraBloom",128,function(x,y,d,a) return flower(x,y,d,a,false) end)
- art("SakuraGold",448,function(x,y,d,a)
-  if d>.65 then return 0 end
-  local f=(a+pi*.5)*2.5/pi
-  local v=((f+.5)%1-.5)*10
-  local n=math.floor(v+.5)
-  local len=.56-.07*abs(n)+.058*cos(n*4.3)
-  local q=(v-n)*d
-  local point=math.sqrt((len-d)^2+q*q*.41)
-  local ray=abs(n)<4 and d<len and silk(q,.005)*.66 or 0
-  return ray+1.6*silk(point,.019)+.44*silk(point,.036)+1.4*exp(-d*16)
- end)
- art("SakuraPetal",80,function(x,y,d)
-  local f=(x+.91)/1.82
-  if f<=0 or f>=1 then return 0 end
-  local w=sin(pi*f)^.81*(.24+.52*f)
-  local q=abs(y+.25*sin(4*f))
-  local v=w-q
-  return .72*silk(v,.045)+sat(v*18)*(.42+.47*f+.27*silk(q,.035))
- end)
- -- Coordinates in the arch's local camera plane. The tips are joined to the same spline as the flowers.
  local P=Vector2.new
  local paths={
   {1,{{-.6,-1.62},{-2.28,-1.24},{-3.82,-.47},{-5.06,.08},{-5.47,1.08},{-4.91,2.46},{-3.78,3.33},{-2.04,3.7},{-.25,3.63},{1.37,3.95},{2.92,3.61},{4.32,3.55},{5.45,3.89}}},
@@ -1222,52 +582,17 @@ local function sakura(r)
   {.18,{{2.55,3.7},{3.35,4.02},{4.33,4.28}}},
   {.13,{{3.76,3.53},{4.38,3.05},{5.04,3.13}}}
  }
- local W,H=896,576
- local image=assert(Assets:CreateEditableImage({Size=P(W,H)}))
- local pixels=buffer.create(W*H*4)
+
  local buds={}
- local function dot(x,y,rad,tone)
-  local n=math.ceil(rad+1)
-  for yy=math.max(0,math.floor(y)-n),math.min(H-1,math.floor(y)+n) do
-   for xx=math.max(0,math.floor(x)-n),math.min(W-1,math.floor(x)+n) do
-    local cov=sat(rad+.63-math.sqrt((xx-x)^2+(yy-y)^2))
-    local idx=4*(xx+W*yy)
-    if cov>0 and cov*tone>buffer.readu8(pixels,idx)/255*buffer.readu8(pixels,idx+3)/255 then
-     buffer.writeu32(pixels,idx,65793*math.floor(255*tone)+16777216*math.floor(255*cov))
-    end
-   end
-  end
- end
  for h,path in paths do
-  local nodes={}
-  for k,q in path[2] do nodes[k]=P(q[1],q[2]) end
+  local nodes=path[2]
   for k=1,#nodes-1 do
-   local a,b=nodes[k],nodes[k+1]
-   local da=(b-(nodes[k-1] or a))*.42
-   local db=((nodes[k+2] or b)-a)*.42
-   local n=math.ceil((a-b).Magnitude*95)
-   for m=0,n do
-    local u=m/n
-    local q=a:Lerp(b,u*u*(3-2*u))+da*(u*(1-u)^2)-db*(u*u*(1-u))
-    local f=(k-1+u)/(#nodes-1)
-    local x,y=448+q.X*64,352-q.Y*64
-    local w=path[1]*(1-f)^1.2*(h==1 and 21*sat(f*8) or 13)+.27
-    w*=1+.14*sin(43*f)+.09*sin(71*f)
-    dot(x,y,w,.23)
-    local tangent=6*u*(1-u)*(b-a)+(1-u)*(1-3*u)*da+u*(3*u-2)*db
-    local normal=P(tangent.Y,tangent.X).Unit
-    for j=-2,2 do
-     local shift=w*(j*.49+.21*sin(f*46+j)+.115*sin(f*78-j)+.046*sin(f*163+j))
-     dot(x+normal.X*shift,y+normal.Y*shift,.36+w*(abs(j)==2 and .073 or .024),.34+.57*abs(j)*.5+.085*sin(f*33+j))
-    end
-    if m==n and (h~=1 or k>=5) then
-     table.insert(buds,{q,h==1 and 1.1+.26*sin(k*4) or k==#nodes-1 and .39 or .76+.19*sin(h*2+k)})
-    end
+   if h~=1 or k>=5 then
+    local q=nodes[k+1]
+    table.insert(buds,{P(q[1],q[2]),h==1 and 1.1+.26*sin(k*4) or k==#nodes-1 and .39 or .76+.19*sin(h*2+k)})
    end
   end
  end
- image:WritePixelsBuffer(Vector2.zero,P(W,H),pixels)
- masks2.SakuraWood=Content.fromObject(image)
  local U=UDim2.fromScale
  local function label(parent,key,x,y,w,h,z)
   return new("ImageLabel",parent,{Name=key,ImageContent=mask(key),AnchorPoint=P(.5,.5),Position=U(x,y),Size=U(w,h),ZIndex=z or 1,BackgroundTransparency=1})
@@ -1312,34 +637,7 @@ local function sakura(r)
  end
  local wisps={}
  for k=1,3 do
-  local w,h=768,288
-  local im=assert(Assets:CreateEditableImage({Size=P(w,h)}))
-  local buf=buffer.create(w*h*4)
-  for n=1,1399 do
-   local u=n/1400
-   local x,y=path(u)
-   local xx,yy=path(u+.0001)
-   local dx,dy=xx-x,yy-y
-   local length=math.sqrt(dx*dx+dy*dy)
-   dx/=length dy/=length
-   local lift=sin(pi*u)^.61
-   local shift=(k-2)*.27*sin(u*10+k)*lift
-   local width=(.29+.12*sin(14*u+k)+.065*sin(25*u+2*k))*lift*(k==2 and 1 or .59)
-   for j=-32,32 do
-    local q=j/60
-    local z=q/width
-    local X=math.floor(384+60*(x-(q+shift)*dy))
-    local Y=math.floor(198-60*(y+(q+shift)*dx))
-    if X>=0 and X<w and Y>=0 and Y<h then
-     local a=(.26*exp(-z*z*1.25)+.53*silk(z-.64*sin(12*u+k),.08)+.19*silk(z+.73,.054))*lift
-     local index=4*(X+Y*w)
-     if a*255>buffer.readu8(buf,index+3) then buffer.writeu32(buf,index,16777215+16777216*math.floor(a*255)) end
-    end
-   end
-  end
-  im:WritePixelsBuffer(Vector2.zero,P(w,h),buf)
   local key="PetalCurrent"..k
-  masks2[key]=Content.fromObject(im)
   wisps[k]=label(gust,key,.5,.5,1,1,1)
  end
  local stream={}
@@ -1833,7 +1131,15 @@ local function motion(i,r,dt)
   r.breakers(t,unit,hit,charge,view)
  end
  if i==6 then r.crossfire(view,unit,t,hit,charge) end
- if i==7 and r.show.G and r.power*r.detail>0 then r.updateHeat(t,r.hue) end
+ if r.flames then
+  local frame=math.floor(t*22)%24
+  if frame~=r.fireFrame then
+   r.fireFrame=frame
+   for _,strip in r.flames do
+    strip[1].ImageRectOffset=Vector2.new(frame%3*336+strip[2],math.floor(frame/3)*128)
+   end
+  end
+ end
  local solarLift=i==7 and math.max(0,-view.LookVector.Y-.28)*1.95 or 0
  local crown
  if i==4 then
@@ -2052,7 +1358,12 @@ local function motion(i,r,dt)
    img.ImageColor3=r.color:Lerp(C(15,1,6),j%4==0 and .85 or .07)
    opacity=sin(pi*f)^.82*(.58+.17*sin(j*4+t*.84)+.13*hit)*r.density
   elseif kind=="mantle" then
-   if r.show.D and r.power*r.detail>0 then r.flowInk(t) end
+   -- Ping-pong preserves continuity at both ends of the wing flutter.
+   local frame=7-abs(7-math.floor(t*12)%14)
+   if frame~=r.wingFrame then
+    img.ImageRectOffset=Vector2.new(frame%2*360,math.floor(frame/2)*216)
+    r.wingFrame=frame
+   end
    w=7.95+hit*.9-charge*.44 h=w*.60
    local shoulder=r.skins[1].bones[4].TransformedWorldCFrame.Position+V(0,.49,0)*unit
    p.world=shoulder+(view.UpVector*(h*.347)-view.RightVector*(w*.425))*unit*r.size
@@ -2133,7 +1444,7 @@ end
 local ANIME=require(script.Parent.AnimePass)
 -- Use Eventide’s shared emitter template for floor mist.
 if slot~=1 then rigs[1]={root=new("Folder",container),color=colors[1],magnification=1} end
-local animeStep=ANIME.setup({rigs=rigs,new=new,C=C,V=V,masks=masks,Assets=Assets,white=white})
+local animeStep=ANIME.setup({rigs=rigs,new=new,C=C,V=V,masks=masks,white=white})
 
 if slot~=1 then
  rigs[slot].template=rigs[1]
@@ -2171,7 +1482,7 @@ if purpleFloor then
      e.Speed=NumberRange.new(.5*scale,1.2*scale)
     end
     if (i==3 or i==6) and #r.groundSmoke%2==0 then
-     e.TextureContent=#r.groundSmoke%4==0 and mask("umbra") or mask("umbra2")
+     e.TextureContent=#r.groundSmoke%4==0 and atlas.Fog or atlas.FogB
      e.RotSpeed=NumberRange.new(-38,38)
     end
     if i==4 or i==8 then e.LightEmission=i==4 and .57 or .53 end
@@ -2190,7 +1501,10 @@ return function(dt,feet,forward)
  r.pos=feet
  root.Position=feet
  r.basis=CFrame.lookAt(feet,feet+forward)*CFrame.Angles(0,math.pi/2,0)
- for k,b in bones do b.CFrame=r.basis.Rotation*cf3(V(table.unpack(pose[k]))*scale) end
+ if not r.facing or r.facing:Dot(forward)<.99999 then
+  r.facing=forward
+  for k,b in bones do b.CFrame=r.basis.Rotation*cf3(V(table.unpack(pose[k]))*scale) end
+ end
  motion(slot,r,dt)
  if r.soft then animeStep(slot,r,dt) end
 end
