@@ -11,11 +11,17 @@ Badge.MinTextSize = 14
 Badge.Height = 22
 local INK = Color3.fromRGB(26, 28, 38)
 
--- BD-190: the 128 px icon (AssetSlots.Images.mutation_<id>, a Blender render with its own light rim) replaces the plain dot. While the
--- slot is empty (nothing uploaded yet) this returns nil and every caller keeps the colour dot, so nothing changes until upload.
+-- Use the selected event variant on the equipped mutation. Other entries keep their primary art.
 function Badge.iconImage(mutationId: any): string?
     local look = Look.get(mutationId)
     if not look then return nil end
+    local player = game:GetService("Players").LocalPlayer
+    local character = player and player.Character
+    if character and character:GetAttribute("EventMutationId") == look.id and character:GetAttribute("MutationAuraVariant") == 2 then
+        local magic = require(script.Parent.MutationAuras.Controller)
+        local slot = magic.slot(look.id, character)
+        if slot and magic.alternateIcons[slot] then return magic.alternateIcons[slot] end
+    end
     return AssetSlots.image("mutation_" .. look.id)
 end
 Badge.IconSize = 22 -- icon px inside the chip (chip height); the dot stays 9 px
