@@ -18,7 +18,12 @@ local Guards=require(Shared.PhoneGuards) -- BD-507: cosmetic beam ceiling inside
 local Settings=require(Shared.SettingsModel)
 local Cave=require(script.Parent.CaveAtmosphere) -- BD-495: is this player inside the cave hub (phones draw no cosmetic glow light there)
 local MomentRim=require(script.Parent.MomentRim) -- BD-433: 1.5 s rim on the own dino when a mutation is revealed
+local Magic=require(script.Parent.MutationAuras.Controller)
+local Mixer=require(Shared.AudioMixer)
+local failed={}
+local function soundEnabled() return Theme.HatchSoundEnabled~=false end
 local function destroy(state)
+    if state.magic then state.magic:destroy() end
     for _,rig in state.rigs do rig:destroy() end
     if state.glints then state.glints.Destroy() end
     if state.visual and state.visual.Parent and state.mutationId~="" then -- restore the body colour
@@ -42,6 +47,7 @@ local elapsed=0
 RunService.Heartbeat:Connect(function(dt)
     elapsed+=dt
     if elapsed<1/30 then return end
+    local frameDt=elapsed
     elapsed=0
     local camera=workspace.CurrentCamera
     local keep={}
@@ -80,15 +86,19 @@ RunService.Heartbeat:Connect(function(dt)
             local scale=character:GetAttribute("VisualScale") or 1
             local mode=Settings.effects() -- BD-265: Settings Effects Full / Lite / Off
             local detail=Lod.detail(mode,"mutation",distance[player],own,count,fullDinos) -- never "none" here: visible() passed; Off drops aura/trail in add()
+            local slot=if own and device=="desktop" and mode=="full" and Theme.MotionEnabled and visual and visual:IsA("Model") then Magic.slot(mutationId,character) else nil
+            if slot and failed[slot] then slot=nil end
             local state=states[player]
-            if not state or state.root~=root or state.auraId~=auraId or state.trailId~=trailId or state.mutationId~=mutationId or state.shiny~=shiny or state.visual~=visual or state.motion~=Theme.MotionEnabled or state.detail~=detail or state.mode~=mode or state.hubPhone~=hubPhone then
+            if not state or state.slot~=slot or (slot and math.abs(scale-state.builtScale)>.2*state.builtScale) or state.root~=root or state.auraId~=auraId or state.trailId~=trailId or state.mutationId~=mutationId or state.shiny~=shiny or state.visual~=visual or state.motion~=Theme.MotionEnabled or state.detail~=detail or state.mode~=mode or state.hubPhone~=hubPhone then
+                local reveal=slot and (lastOwnMutation~=mutationId or (state and state.slot~=slot))
                 if state then destroy(state) end
                 if own then
                     -- BD-433: a NEW event mutation on the own dino is "revealed": one 1.5 s rim (MomentRim owns Full / Lite / Off, Reduce Motion, the budget).
                     if lastOwnMutation~=nil and mutationId~="" and mutationId~=lastOwnMutation then pcall(MomentRim.play,character,{mutationId=mutationId}) end
                     lastOwnMutation=mutationId
                 end
-                state={root=root,auraId=auraId,trailId=trailId,mutationId=mutationId,shiny=shiny,visual=visual,scale=scale,motion=Theme.MotionEnabled,detail=detail,mode=mode,hubPhone=hubPhone,rigs={}}
+                state={slot=slot,builtScale=scale,root=root,auraId=auraId,trailId=trailId,mutationId=mutationId,shiny=shiny,visual=visual,scale=scale,motion=Theme.MotionEnabled,detail=detail,mode=mode,hubPhone=hubPhone,rigs={}}
+                if slot then state.magic=Magic.attach(slot,root,visual,scale,soundEnabled,Mixer,reveal) end
                 local reduce=not Theme.MotionEnabled
                 -- A second or third rig on the same dino always uses the lite layer count so the combined look stays inside one budget.
                 local function add(kind: string,item: any)
@@ -104,6 +114,7 @@ RunService.Heartbeat:Connect(function(dt)
                     if rigDetail=="none" then return end
                     local rig=Rig.attach(root,kind,item,{reduce=reduce,detail=rigDetail,device=device})
                     rig.budgetCost=Rig.cost(kind,item,{reduce=reduce,detail=rigDetail,device=device})
+                    if kind=="mutation" then state.standard=rig end
                     table.insert(state.rigs,rig)
                 end
                 add("aura",Rules.item(Config.Auras,auraId))
@@ -123,6 +134,20 @@ RunService.Heartbeat:Connect(function(dt)
             end
             local velocity=root.AssemblyLinearVelocity
             local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude>1
+            if state.magic then
+                local active=state.magic:update(frameDt,scale)
+                if active and state.standard then
+                    local index=table.find(state.rigs,state.standard)
+                    if index then table.remove(state.rigs,index) end
+                    state.standard:destroy()
+                    state.standard=nil
+                elseif not state.magic.alive then
+                    failed[slot]=true
+                    destroy(state)
+                    states[player]=nil
+                    continue
+                end
+            end
             for _,rig in state.rigs do rig:update(scale,os.clock(),moving) end
         end
     end
