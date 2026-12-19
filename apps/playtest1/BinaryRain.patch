@@ -1,0 +1,142 @@
+--- a/LabConfig.luau
++++ b/LabConfig.luau
+@@ -359,2 +359,4 @@
+ 	AuraBonus = {meadow = {}, tidal = {}, royal = {}},
++	-- Kept outside the public catalog, pass mappings and preview list.
++	BinaryRain = {id="binary_rain", name="Binary Rain", rarity="Mythic", color={53,255,42}, accent={175,255,172}},
+ 	ExtraAuras = {
+@@ -707,2 +709,3 @@
+ -- Lookup for valid equipped and preview IDs.
++Cfg.AuraBonus[Cfg.BinaryRain.id] = Cfg.BinaryRain
+ for _,a in Cfg.ExtraAuras do Cfg.AuraBonus[a.id] = a end
+--- a/LabServer.luau
++++ b/LabServer.luau
+@@ -2204,3 +2204,3 @@
+ 		for id, owned in s.owned.aura do
+-			if owned and PL.passes.paid(id) then S[p].owned.aura[id] = true end
++			if owned and (PL.passes.paid(id) or id==Cfg.BinaryRain.id) then S[p].owned.aura[id] = true end
+ 		end
+@@ -2490,2 +2490,3 @@
+ 	local verified = PL.passes.load(p, if type(data.owned) == "table" then data.owned else {aura={},trail={}})
++	if p.UserId==Cfg.OwnerUserId then verified.aura[Cfg.BinaryRain.id]=true end
+ 	if closing or p.Parent ~= Players then
+--- a/LabClient.luau
++++ b/LabClient.luau
+@@ -1050,3 +1050,3 @@
+ 	local function show(index)
+-		panel.Size=UDim2.fromOffset(306,387)
++		panel.Size=UDim2.fromOffset(306,if index==8 then 427 else 387)
+ 		fit()
+@@ -1066,3 +1066,3 @@
+ 	do
+-		local gifts=rect(panel,"Gifts",12,81,282,298)
++		local gifts=rect(panel,"Gifts",12,81,282,338)
+ 		gifts.Visible=false
+@@ -1124,5 +1124,7 @@
+ 		end
+-		local food,coins,aura
++		local food,coins,aura,binary,serverGift
+ 		local function selectKind(id)
+ 			kind=id syncEgg()
++			binary.TextColor3=if id=="binary" then teal else ink
++			serverGift.TextColor3=if id=="binaryServer" then teal else ink
+ 			food.TextColor3=if id=="food" then teal else ink
+@@ -1147,10 +1149,13 @@
+ 		end
+-		summary=label(gifts,"",0,232,282,21,12,gold)
+-		confirm=button(gifts,"Confirm","Review gift",0,258,282,36,function()
+-			if not selected or selected.Parent~=Players then summary.Text="Select a player first" return end
++		binary=button(gifts,"BinaryPlayer","Binary · player",0,234,138,31,function() selectKind("binary") end)
++		serverGift=button(gifts,"BinaryServer","Binary · server",144,234,138,31,function() selectKind("binaryServer") end)
++		summary=label(gifts,"",0,270,282,21,12,gold)
++		confirm=button(gifts,"Confirm","Review gift",0,295,282,36,function()
++			local all=kind=="binaryServer"
++			if not all and (not selected or selected.Parent~=Players) then summary.Text="Select a player first" return end
+ 			if kind=="egg" and rank>cap() then summary.Text="They need to catch a dino first" return end
+ 			if not armed or os.clock()>armed then
+-				summary.Text=if kind=="food" then "10 food" elseif kind=="crystals" then "25 crystals" elseif kind=="egg" then eggName() else PC.Auras[choice].name.." · 2 min"
++				summary.Text=if all then "Permanent · everyone loaded here" elseif kind=="binary" then "Binary Rain · permanent" elseif kind=="food" then "10 food" elseif kind=="crystals" then "25 crystals" elseif kind=="egg" then eggName() else PC.Auras[choice].name.." · 2 min"
+ 				armed=os.clock()+8
+-				confirm.Text="Confirm  ·  @"..selected.Name
++				confirm.Text=if all then "Confirm Binary Rain · server" else "Confirm  ·  @"..selected.Name
+ 				confirm.BackgroundColor3=gold
+@@ -1160,3 +1165,3 @@
+ 			end
+-			send("gift",{userId=selected.UserId,kind=kind,rank=if kind=="egg" then rank else nil,aura=PC.Auras[choice].id})
++			send("gift",{userId=if all then nil else selected.UserId,kind=kind,rank=if kind=="egg" then rank else nil,aura=PC.Auras[choice].id})
+ 			disarm()
+@@ -1164,2 +1169,4 @@
+ 		local function refreshSummary()
++			if kind=="binaryServer" then summary.Text="Binary Rain · this server" return end
++			if kind=="binary" then summary.Text=if selected then "Binary Rain → @"..selected.Name else "" return end
+ 			local name=if kind=="food" then "10 food" elseif kind=="crystals" then "25 crystals" elseif kind=="egg" then eggName() else PC.Auras[choice].name
+@@ -2061,3 +2068,6 @@
+ 	local startAvatarEffects = require(script:WaitForChild("AvatarAuras"):WaitForChild("Driver"))
+-	local stopAvatarEffects = startAvatarEffects(Rig, PC, dinoRigs)
++	local catalog = table.clone(PC)
++	catalog.Auras = table.clone(PC.Auras)
++	table.insert(catalog.Auras, Cfg.BinaryRain)
++	local stopAvatarEffects = startAvatarEffects(Rig, catalog, dinoRigs)
+ 	if stopAvatarEffects then script.Destroying:Connect(stopAvatarEffects) end
+--- a/LabAvatarShop.luau
++++ b/LabAvatarShop.luau
+@@ -115,2 +115,30 @@
+ 	end
++	-- No placeholder, price or purchase button for non-owners.
++	local secret=cfg.BinaryRain
++	local card,action,caption
++	table.insert(refresh,function()
++		if not has(secret.id) then
++			if card then card:Destroy() card=nil end
++			return
++		end
++		if not card then
++			local green=rgb(100,255,119)
++			card=panel(cards,px(0,0),px(300,130),{rgb(13,60,37),rgb(7,15,20)})
++			card.Name=secret.id
++			card.LayoutOrder=#items+1
++			card.UIStroke.Color=green
++			for i,bits in {"0110","1011","0101","1100"} do
++				title(card,bits,6,9+(i-1)*27,95,26,22,if i%2==0 then green else rgb(41,175,88))
++			end
++			title(card,secret.name,105,6,186,32,23,Color3.new(1,1,1))
++			title(card,"OWNER GIFT",105,39,186,26,15,green)
++			action,caption=priceBar(card,px(110,74),px(178,46),lime)
++			action.Name="Action"
++			action.Activated:Connect(function()
++				if has(secret.id) then click() cmd:FireServer("equip","aura",secret.id) end
++			end)
++		end
++		local on=player.Character and player.Character:GetAttribute("EquippedAuraId")==secret.id
++		caption.Text=if on then "Take Off" else "Equip"
++	end)
+ 	return classic
+--- a/LabOwnerGifts.luau
++++ b/LabOwnerGifts.luau
+@@ -14,2 +14,26 @@
+   local uid,kind=request.userId,request.kind
++  if kind=="binary" or kind=="binaryServer" then
++   local id=ctx.Cfg.BinaryRain.id
++   local function grant(target)
++    if not target or target==sender then return false end
++    local state=ctx.loaded(target)
++    if not state or state.owned.aura[id] then return false end
++    state.owned.aura[id]=true
++    ctx.publish(target)
++    ctx.toast(target,"Gift from @"..sender.Name.." · Binary Rain unlocked in Auras")
++    return true
++   end
++   if kind=="binaryServer" then
++    local count=0
++    for _,target in ctx.players:GetPlayers() do
++     if grant(target) then count+=1 end
++    end
++    ctx.toast(sender,"Binary Rain · "..count.." new gifts in this server")
++   elseif type(uid)=="number" and uid%1==0 and math.abs(uid)<=9007199254740991 then
++    local target=ctx.players:GetPlayerByUserId(uid)
++    if grant(target) then ctx.toast(sender,"Sent Binary Rain to @"..target.Name)
++    else ctx.toast(sender,"Already owned or player unavailable") end
++   end
++   return
++  end
+   if type(uid)~="number" or uid%1~=0 or math.abs(uid)>9007199254740991 or uid==sender.UserId then return end
