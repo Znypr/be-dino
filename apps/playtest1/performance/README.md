@@ -27,3 +27,23 @@ Apply `world.patch` after `client.patch`. Reverse in the opposite order. The sec
 - Tested 120 replicas each of three jungle kits and one rock kit using proxy parts with the templates' sizes and transforms. All 6,600 part transforms, sizes and collision flags matched within 0.001 for geometric comparisons. Actual MeshPart physics cost is unmeasured.
 - A simulated 24 FPS interval reduced the weather area from 140 × 140 to 100 × 100 and scaled requested particle rates by 10000/19600. At 60 FPS the original rates returned. Disabled weather faded to zero. This is a timing test, not device performance evidence.
 - The second pass is in Edit only. Check the first biome swap, fence shading, all dispenser tiers and weather transitions in a fresh play session.
+
+## Third pass
+
+Apply `crowds.patch` last and reverse it first. It targets ServerScriptService.BiomeVeg and ReplicatedStorage.LabFx.FxRig. Export as BiomeVeg.luau and FxRig.luau. Keep the Shared.EffectsLod dependency from the place.
+
+The lightweight effect update checks camera distance every 0.15 seconds. Remote rigs sleep beyond 192 studs on desktop and tablet or 92 studs for the phone profile. They wake within 180 or 80 respectively. The local character bypasses this distance check. Sleep keeps the rig allocated and stops dynamic work, including trails and emitters. Cleanup releases owned children before attachments and skips already destroyed objects.
+
+Desktop Studio tests used the Playtest modules in a separate local place. Each simulated pair had a remote avatar with a lightweight shop aura and trail, plus a wild dino with a lightweight mutation. The driver harness supplied simulated equipment and 30 Hz timestamps. Each figure is the median of three 90-update means after 35 warm-up updates, in milliseconds per driver update.
+
+| Pairs | Nearby | Before | After |
+| --- | --- | --- | --- |
+| 10 | 10 | 0.177 | 0.140 |
+| 40 | 40 | 0.722 | 0.548 |
+| 40 | 6 | 0.658 | 0.137 |
+| 80 | 6 | 1.754 | 0.226 |
+
+- All 560 enabled components returned in the largest test. Cleanup left zero anchors. A separate pooled reuse test failed after 240 releases on the old code and completed 2,400 with the patch, including roots destroyed before cleanup.
+- Compared beam widths and curves, trail endpoints and emitter properties over 3,600 near-range updates across three simulated device profiles. This does not measure rendered frames, networking or real phone load.
+- Tested the grid lookup against the old search on 2,604 plant and bush positions from Edit. All nearest-anchor results agreed. The isolated search took 67.8 ms before and 2.0 ms after. This work runs when resolving uncached spots.
+- Five simulated biome cycles used folder stand-ins and the map's spot counts. Four non-meadow caches built once, then total instance count remained steady. These are lifecycle checks only. Live server timings and hardware memory measurements remain unverified.
