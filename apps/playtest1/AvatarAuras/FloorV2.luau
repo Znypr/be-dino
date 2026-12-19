@@ -44,8 +44,8 @@ function M.rising(i,part,s,new,masks)
   end
  elseif name=="green" then
   -- thin vertical light pillars with bright tips that travel up
-  for k=1,20 do
-   local a=rng:NextNumber(0,2*pi)
+  for k=1,11 do
+   local a=(k+rng:NextNumber(-.28,.28))*2*pi/11
    local rr=({R*.8/.8,R*.73/.8,rng:NextNumber(.3,1.05)*R})[rng:NextInteger(1,3)]
    local h=rng:NextNumber(1.5,7)*s
    local p=V(math.cos(a)*rr,0,math.sin(a)*rr)
@@ -69,16 +69,26 @@ function M.rising(i,part,s,new,masks)
   -- bright arc sweeping up out of the ring + purple smoke drifting off the ring sides
   beam(V(-R,.1,0),V(R*.95,R*.9,-R*.2),.12*s,.02*s,col(1),col(.8),NS({KP(0,.6),KP(.15,0),KP(.85,0),KP(1,1)}),-R*.9,-R*.5)
   beam(V(-R,.1,0),V(R*.95,R*.9,-R*.2),.7*s,.15*s,col(.6),col(.5),NS({KP(0,.9),KP(.2,.7),KP(.85,.7),KP(1,1)}),-R*.9,-R*.5)
+  M.mist(part,s,new,masks,col)
+ end
+ return function(tm) for _,f in upd do f(tm) end end
+end
+
+-- Build the shared ground mist directly on the destination rig.
+function M.mist(part,s,new,masks,col)
+ local V,NS,KP=Vector3.new,NumberSequence.new,NumberSequenceKeypoint.new
+ local R=4.2*s
+ local anchors={}
   for k=1,8 do
    local a=k/8*2*pi
    local at=new("Attachment",part,{Position=V(math.cos(a)*R,.1,math.sin(a)*R)})
+   anchors[k]=at
    new("ParticleEmitter",at,{TextureContent=masks.mist,LightEmission=.8,LightInfluence=0,Brightness=2,Rate=4,
     Lifetime=NumberRange.new(1,1.6),Speed=NumberRange.new(.5,1.2),EmissionDirection=Enum.NormalId.Top,SpreadAngle=Vector2.new(60,60),
     Acceleration=V(math.sin(a)*1.5,.8,-math.cos(a)*1.5),Drag=.6,Size=NS({KP(0,.8*s),KP(1,2.2*s)}),Transparency=NS({KP(0,1),KP(.25,.45),KP(1,1)}),
     Color=ColorSequence.new(col(.6),col(.3)),Rotation=NumberRange.new(0,360),RotSpeed=NumberRange.new(-30,30)})
   end
- end
- return function(tm) for _,f in upd do f(tm) end end
+ return anchors
 end
 
 return M

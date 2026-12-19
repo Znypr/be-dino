@@ -61,52 +61,65 @@ local pos=Vector3.zero
 local root=anchor(pos)
 root.Name=names[slot]
 local bones={}
-for k,v in pose do bones[k]=new("Bone",root,{CFrame=cf3(V(table.unpack(v))*scale)}) end
+-- Only the sockets used by particles, cards or a limb path need instances.
+local compact=slot==3 or slot==4 or slot>=6
+local arcSteps=6
+local coreCount=4*arcSteps
+for k,v in pose do
+ if k==1 or k==7 or k==8 or k==10 or k==16 or k==19 then continue end
+ if compact and slot~=6 and (k==9 or k==11) then continue end
+ bones[k]=new("Bone",root,{CFrame=cf3(V(table.unpack(v))*scale)})
+end
 do
  local i=slot
  local r={magnification=scale,basis=CFrame.identity,skins={{bones=bones}},root=root,pos=pos,bodyLight=1,particles={},show={A=true,B=true,C=true,D=true,E=true,F=true},lines={},power=1,speed=1,size=1,density=1,hue=0,time=0}
  rigs[i]=r
  r.cards={} r.alt=i~=2 r.bits={}
  local head=bones[6]
- for j,k in {2,3,4,5,6,12,13,14,15,17,20,18,21} do
+ -- Keep a glow on each major region without stacking cards at the same joints.
+ local sockets=if compact then {2,4,5,6,12,14,15,17,20,18,21} else {2,3,4,5,6,12,13,14,15,17,20,18,21}
+ for j,k in sockets do
   local w=k==6 and 4.35 or k>=14 and 2.45 or 3.4
   sprite(r,bones[k],5,w,w*1.25,V(0,.27,0),j*7)
  end
- for j,point in {V(2.94,3.83,0),V(2.05,4.04,0),V(2.72,3.42,0)} do
-  sprite(r,head,5,2.64,2.54,Vector3.zero,11*j)
-  r.cards[#r.cards].localOffset=head.WorldCFrame:PointToObjectSpace(r.basis* (point*scale))
- end
- for _,k in {9,11,18,21} do
-  sprite(r,bones[k],5,2.15,2.26,V(.19,.04,0),k*3)
+ if not compact then
+  for j,point in {V(2.94,3.83,0),V(2.05,4.04,0),V(2.72,3.42,0)} do
+   sprite(r,head,5,2.64,2.54,Vector3.zero,11*j)
+   r.cards[#r.cards].localOffset=head.WorldCFrame:PointToObjectSpace(r.basis* (point*scale))
+  end
+  for _,k in {9,11,18,21} do
+   sprite(r,bones[k],5,2.15,2.26,V(.19,.04,0),k*3)
+  end
  end
  r.edge=new("Highlight",root,{Adornee=visual,DepthMode=Enum.HighlightDepthMode.Occluded})
  r.light=new("PointLight",new("Attachment",root,{Position=V(0,1.45,0)*scale}),{Range=8*scale})
  local back=new("Attachment",root,{Name=i==5 and "RimeBacklight" or i==2 and "StillHourBacklight" or i==1 and "EventideBacklight" or names[i].."Backlight"})
  r.backlight=new("PointLight",back,{Name="C",Range=5.65*scale,Shadows=false,Brightness=0})
- local ring=emit(r,root,"halo",2,7,.01,.23,0)
- ring.Orientation=Enum.ParticleOrientation.VelocityPerpendicular
- ring.Size=NumberSequence.new(2,8)
- ring.ZOffset=.04
- r.ring=ring
- if i>=3 then ring.Enabled=false end
+ if i<=2 then
+  local ring=emit(r,root,"halo",2,7,.01,.23,0)
+  ring.Orientation=Enum.ParticleOrientation.VelocityPerpendicular
+  ring.Size=NumberSequence.new(2,8)
+  ring.ZOffset=.04
+  r.ring=ring
+ end
  for _,k in {2,3,5,6,12,13,14,15,17,20,18,21} do
   local node=bones[k]
   if i==1 then
    local curl=emit(r,node,"arc",i==1 and 2 or 1,2.22,1.56,i==1 and .57 or .74,30)
    curl.ZOffset=-.48 curl.LightEmission=.53 curl.RotSpeed=NumberRange.new(-95,95)
   end
-  if i~=8 then
+  if i~=8 and k~=18 and k~=21 then
   local brightMist=i==2 or i==5 or i==7
   local mist=emit(r,node,"mist",i==1 and 7 or 5,i==1 and 3.67 or brightMist and 4.2 or 3.36,1.46,i==1 and .77 or i==7 and .86 or .89,26)
   mist.ZOffset=-.49 mist.LightEmission=.32
   if brightMist then mist.Brightness=1.45 end
-  if k==18 or k==21 then mist.Enabled=false end
   end
   if i==7 then
    local ember=emit(r,node,"fire",2,1.26,2.52,.83,19)
    ember.ZOffset=-.65 ember.Acceleration=V(0,2,0)
   end
-  if i>2 then
+  -- Skip overlapping spark emitters along the torso and tail.
+  if i>2 and (not compact or (k~=3 and k~=5 and k~=13 and k~=14)) then
   local dust=emit(r,node,(i==4) and "star" or "shard",i==4 and 1 or 3,(i==4) and .23 or .085,2.35,.17,36)
   if i==9 then dust.Acceleration=V(.23,.48,0) dust.LightEmission=1 end
   if i==5 then dust.Acceleration=V(.65,-6,0) end
@@ -248,7 +261,9 @@ for i,r in rigs do
    table.insert(r.skids,foot)
   end
   -- Eye overlay omitted on arbitrary species.
-  for j=1,20 do layer(r,"AshVeil"..(1+j%3),j) end
+  for j=1,20 do
+   if j%4~=0 then layer(r,"AshVeil"..(1+j%3),j) end
+  end
  elseif i==7 then
   for j=1,26 do layer(r,"Cinder",j) end
   layer(r,"SolarDisc",1) layer(r,"SolarEdge",1)
@@ -263,7 +278,7 @@ for i,r in rigs do
   end
   for j=1,8 do layer(r,"arcflash",j) end
  elseif i==10 then
-  for j=1,24 do
+  for j=1,16 do
    layer(r,"AshVeil"..(1+j%3),j)
    r.layers[#r.layers].isVeil=true
   end
@@ -272,7 +287,7 @@ for i,r in rigs do
  elseif i==8 then
   for j=1,2 do layer(r,"Refraction",j) end
   for j=1,7 do layer(r,"Sunshaft",j) end
-  for j=1,24 do layer(r,"Bubble",j) end
+  for j=1,13 do layer(r,"Bubble",j) end
   for j=13,20 do
    layer(r,"AshVeil"..(1+j%3),j)
    r.layers[#r.layers].isVeil=true
@@ -295,7 +310,10 @@ for i,r in rigs do
    -- Eye overlay omitted on arbitrary species.
   else
    r.band={} r.silk={} r.fabric={}
-   for j=1,20 do r.band[j]=beam(r.root,.04) end
+   -- Four cubic quarters share endpoints on the crown ellipse.
+   local anchors={}
+   for j=1,4 do anchors[j]=new("Attachment",r.root) end
+   for j=1,4 do r.band[j]=beam(r.root,.04,anchors[j],anchors[j%4+1]) end
    for j=1,8 do layer(r,"spire",j) end
    layer(r,"crownGem",1)
    for j=1,12 do layer(r,"petal",j) end
@@ -354,17 +372,17 @@ for i,r in rigs do
   r.mark=mark
  end
  if i==6 then
-  -- Core and fringe share a polyline. Each limb needs just thirteen anchors.
+  -- Core and fringe share a polyline. Each limb uses one shared chain.
   r.paths={}
   for limb=1,4 do
    local path={}
    r.paths[limb]=path
-   for n=0,12 do
+   for n=0,arcSteps do
     path[n]=new("Attachment",r.root)
     if n>0 then
-     local j=(limb-1)*12+n
+     local j=(limb-1)*arcSteps+n
      r.lines[j]=beam(r.root,.04,path[n-1],path[n])
-     r.lines[j+48]=beam(r.root,.04,path[n-1],path[n])
+     r.lines[j+coreCount]=beam(r.root,.04,path[n-1],path[n])
     end
    end
   end
@@ -415,7 +433,7 @@ local function refresh(i)
  if r.backlight then r.backlight.Color=c:Lerp(white,i==3 and .055 or .24) end
  for _,p in r.cards do
   p[2].ImageColor3=c
-  p[2].ImageTransparency=1-math.min(1,r.power*(i==9 and .175 or i==8 and .315 or i==6 and .205 or i==3 and .081 or i==7 and .215 or i==5 and .32 or .39))
+  p[2].ImageTransparency=1-math.min(1,r.power*(compact and 1.24 or 1)*(i==9 and .175 or i==8 and .315 or i==6 and .205 or i==3 and .081 or i==7 and .215 or i==5 and .32 or .39))
  end
  for _,p in r.particles do
   local e,rate,z,_,a=table.unpack(p)
@@ -470,7 +488,7 @@ local function refresh(i)
   b.Color=ColorSequence.new(c,c:Lerp(white,.82))
   b.Transparency=NumberSequence.new(1-math.min(1,r.power*(i==1 and .45 or .78)))
   if i==6 then
-   local core=index<=48
+   local core=index<=coreCount
    b.Segments=1
    b.Color=ColorSequence.new(core and c:Lerp(white,.81) or c)
    b.Transparency=NumberSequence.new(1-math.min(1,r.power*(core and .89 or .15)))
@@ -536,12 +554,15 @@ local function gale(r,t,hit,charge,crown)
  local u=math.clamp((cycle%1)*6/1.35,0,1)
  r.turn=pi*(math.floor(cycle)%2+u^3*(10+u*(-15+6*u)))
  local scale=r.size
- local function ring(a) return crown+V(.74*cos(a),.04*cos(a),.65*sin(a))*scale end
  for j,b in r.band do
   b.Enabled=r.show.D and r.power*r.detail>0
   if b.Enabled then
-   b.Attachment0.Position=ring((j-1)*pi/10)
-   b.Attachment1.Position=ring(j*pi/10)
+   local a=(j-1)*pi/2
+   local p=crown+V(.74*cos(a),.04*cos(a),.65*sin(a))*scale
+   local tangent=V(-.74*sin(a),-.04*sin(a),.65*cos(a))*scale
+   b.Attachment0.CFrame=CFrame.fromMatrix(p,tangent.Unit,Vector3.yAxis:Cross(tangent).Unit)
+   b.CurveSize0=.552285*tangent.Magnitude
+   b.CurveSize1=.552285*scale*(j%2==1 and .74108 or .65)
    b.Width0=.042*scale b.Width1=b.Width0
   end
  end
@@ -642,7 +663,7 @@ local function sakura(r)
   end
  end
  local drift={}
- for j=1,36 do
+ for j=1,22 do
   local g=board("DriftingPetal",2.15)
   drift[j]={g,label(g,"SakuraPetal",.5,.5,1,1)}
  end
@@ -665,7 +686,7 @@ local function sakura(r)
   wisps[k]=label(gust,key,.5,.5,1,1,1)
  end
  local stream={}
- for j=1,45 do
+ for j=1,30 do
   local full=j%8==0
   local f=label(gust,full and "SakuraBloom" or "SakuraPetal",.5,.5,.01,.01,2)
   if full then label(f,"SakuraGold",.5,.5,.69,.69,3).ImageColor3=C(255,182,72) end
@@ -754,7 +775,7 @@ local function sakura(r)
    g.Enabled=r.show.H and alpha>.006
    if not g.Enabled then continue end
    local loc
-   if j<=20 then
+   if j<=12 then
     local x=4.97*sin(j*5.2)+.92*sin(j+f*6)+1.55*f
     loc=at(x+.86*hit*sin(j),3.93-6.57*f+.25*sin(t*2+j))
    else
@@ -763,7 +784,7 @@ local function sakura(r)
     loc=r.pos+V(radius*cos(a),.34+1.94*f+.4*sin(2*a),radius*sin(a))*scale
    end
    local d=(.31+.25*(.5+.5*sin(j*17)))*(.85+.26*hit)
-   place(g,loc,d,d*(.15+.62*abs(sin(t*2.8+j))),j<=20 and 1.4 or .07)
+   place(g,loc,d,d*(.15+.62*abs(sin(t*2.8+j))),j<=12 and 1.4 or .07)
    img.Rotation=(t*81+j*139+42*sin(2*t+j))%360
    img.ImageColor3=pink
    img.ImageTransparency=1-alpha
@@ -797,6 +818,7 @@ if slot==10 then
   trace(a,.224,0,.248,.007,0)
   trace(a,.35,0,.028,.028,0)
   if j%2==0 then trace(a,.093,0,.009,.194,0) end
+  if j%2==1 then continue end
   for _,side in {-1,1} do
    trace(a,.16,.026*side,.12,.005,0)
    trace(a,.244,.05*side,.07,.005,45*side)
@@ -807,23 +829,41 @@ if slot==10 then
  local function board(name,b)
   return new("BillboardGui",r.root,{Name=name,Adornee=r.root,LightInfluence=0,Brightness=b,ClipsDescendants=false})
  end
- for j=1,12 do
+ for j=1,9 do
   local g=board("BinaryMist",1.65)
   local im=new("ImageLabel",g,{ImageContent=mask("umbra"),Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
   fog[j]={g,im}
  end
- for j=1,20 do
+ -- One nine-line label per stream. Cache the fades and digit changes rather
+ -- than updating each glyph on every heartbeat.
+ local count=16
+ local frames={}
+ for tick=0,31 do
+  local rows={}
+  for k=9,1,-1 do
+   local bit=sin(k*57+tick*2.15)>0 and "1" or "0"
+   local fade=math.max(0,(k-1)*.105)
+   rows[#rows+1]=string.format('<font transparency="%.3f">%s</font>',fade,bit)
+  end
+  frames[tick]=table.concat(rows,"\n")
+ end
+ for j=1,count do
   local g=board("BinaryStream",2.3)
   local trail=new("ImageLabel",g,{Name="Trail",ImageContent=mask("AshVeil"..(1+j%3)),BackgroundTransparency=1,
    AnchorPoint=Vector2.new(.5,1),Position=UDim2.fromScale(.5,1),Size=UDim2.fromScale(3.2,1.16)})
+  local digits=new("TextLabel",g,{ZIndex=2,Font=Enum.Font.Code,TextScaled=true,RichText=true,
+   BackgroundTransparency=1,Text="",TextColor3=r.color:Lerp(white,.16),Size=UDim2.fromScale(1,1)})
+  local h=.43+.18*(j*.754%1)
+  g.Size=UDim2.fromScale(h*r.magnification,9*h*r.magnification)
+  streams[j]={gui=g,digits=digits,trail=trail,height=h}
+ end
+ -- Six simultaneous impacts cover 37% of a cycle at 16 evenly spaced phases.
+ local impacts={}
+ local duration=.37
+ for j=1,math.ceil(count*duration) do
   local puff=board("ImpactMist",2.35)
   local cloud=new("ImageLabel",puff,{ImageContent=mask("AshVeil"..(1+j%3)),Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
-  local digits={}
-  for k=1,9 do
-   digits[k]=new("TextLabel",g,{ZIndex=2,Font=Enum.Font.Code,TextScaled=true,BackgroundTransparency=1,
-    Text=(j*k+j+math.floor(k*1.6))%2==0 and "0" or "1",Size=UDim2.fromScale(1,1/9),Position=UDim2.fromScale(0,1-k/9)})
-  end
-  streams[j]={g,digits,plane(r,"BinaryRipple","Undertow",3),-1,trail,puff,cloud}
+  impacts[j]={plane(r,"BinaryRipple","Undertow",3),puff,cloud}
  end
  r.binary=function(t,unit,hit,charge,view,place)
   local scale=unit*r.size
@@ -849,42 +889,41 @@ if slot==10 then
    place(g,r.pos+(right*x+V(0,y,0))*scale,w,w*.96,2.7+j*.07)
    im.Rotation=j*73+t*(j%2==0 and 11 or -13)
    im.ImageColor3=j%3==0 and c:Lerp(C(0,5,2),.78) or c
-   im.ImageTransparency=1-sat(strength*(.68+.2*charge)*sin(pi*f)^.65)
+   im.ImageTransparency=1-sat(strength*(.82+.2*charge)*sin(pi*f)^.65)
   end
+  local cycle=t*.49
   for j,p in streams do
-   local g,digits,ripple=p[1],p[2],p[3]
-   local active=j<=math.round(20*r.density) and strength>0
-   local phase=t*(.48+.07*sin(j*17.53))+j*.137
+   local g,digits,trail=p.gui,p.digits,p.trail
+   local phase=cycle+j*7/count
    local f=phase%1
-   local x=(j%2==0 and 1 or -1)*(.46+.602*((math.ceil(j/2)*7)%10))
+   local x=(j%2==0 and 1 or -1)*(.46+.77*((math.ceil(j/2)*5)%8))
    local z=abs(x)>3.4 and -2.4 or .72+1.2*(j*.71%1)
    if abs(x)>5 then z=-.6 end
    local origin=r.pos+(right*x*(1+z*.055)+back*z)*scale
-   local h=.43+.18*(j*.754%1)
+   local h=p.height
    local y=(.76-f)*11.5
-   g.Enabled=active and r.show.G
+   -- Fade the column at contact without letting the label sink under the grass.
+   g.Enabled=r.show.G and strength>0 and y> -1.35
    if g.Enabled then
-    g.StudsOffsetWorldSpace=origin-r.pos+V(0,(y+4.5*h)*scale,0)
-    g.Size=UDim2.fromScale(h*scale,9*h*scale)
-    local trail=p[5]
+    local bottom=math.max(y,0)
+    g.StudsOffsetWorldSpace=origin-r.pos+V(0,(bottom+4.5*h)*scale,0)
     trail.ImageColor3=c:Lerp(C(0,40,18),.24)
     trail.Rotation=3*sin(t*3+j)
     trail.ImageTransparency=1-sat(strength*(.68+.065*hit)*sat((y+1.2)/1.4)*sat((8.8-y)/3.3))
-    local tick=math.floor(phase*12)
-    for k,o in digits do
-     if tick~=p[4] then o.Text=sin(j*37+k*57+tick*2.15)>0 and "1" or "0" end
-     o.TextColor3=k==1 and bright or c
-     local height=y+(k-.5)*h
-     o.TextTransparency=1-sat(strength*(1.24-k*.101+.18*hit)*sat(height*3)*sat(9-height))
-    end
-    p[4]=tick
+    local tick=math.floor(phase*12)%32
+    if tick~=p.tick then digits.Text=frames[tick] p.tick=tick end
+    digits.TextTransparency=1-sat(strength*(1+.18*hit)*sat((y+1.35)/1.55)*sat((8.8-y)/3.2))
    end
    local age=(f-.76)%1
-   ripple.gui.Enabled=active and r.show.H and age<.37
-   local puff,cloud=p[6],p[7]
-   puff.Enabled=ripple.gui.Enabled
-   if ripple.gui.Enabled then
-    local life=age/.37
+   if r.show.H and age<duration and strength>0 then
+    -- Assign by impact number so the same puff follows its ripple to expiry.
+    local index=(math.floor(phase-.76)*count-j*7)%#impacts+1
+    local pool=impacts[index]
+    pool.last=t
+    local ripple,puff,cloud=table.unpack(pool)
+    ripple.gui.Enabled=true
+    puff.Enabled=true
+    local life=age/duration
     place(puff,origin+V(0,.15+.58*life,0)*scale,1.15+1.8*life,1.05+life,0)
     cloud.ImageColor3=c
     cloud.Rotation=j*71+life*47
@@ -893,7 +932,13 @@ if slot==10 then
     ripple.part.Size=V(w,.018,w)
     ripple.part.CFrame=cf3(origin+V(0,.113,0))
     ripple.img.ImageColor3=bright
-    ripple.img.ImageTransparency=1-sat(strength*1.6*(1-age/.37))
+    ripple.img.ImageTransparency=1-sat(strength*1.6*(1-life))
+   end
+  end
+  for _,pool in impacts do
+   if pool.last~=t then
+    pool[1].gui.Enabled=false
+    pool[2].Enabled=false
    end
   end
  end
@@ -903,8 +948,8 @@ local function makeBreakers(r)
  -- Foam stock: create.roblox.com/store/asset/85447548589768 and /16375320960.
  local maps={WaterGlass="rbxassetid://82524747954151",FoamLace="rbxassetid://16375320922",
   WaterThread="rbxassetid://84468257631033",Wash="rbxasset://textures/particles/smoke_main.dds"}
- local function strip(name,texture)
-  local b=beam(r.root,.01)
+ local function strip(name,texture,previous)
+  local b=beam(r.root,.01,previous and previous.Attachment1)
   b.Name=name b.Segments=24 b.Texture=maps[texture]
   b.TextureMode=Enum.TextureMode.Wrap
   b.LightEmission=.76 b.LightInfluence=0
@@ -915,8 +960,11 @@ local function makeBreakers(r)
  for side=1,2 do
   local w={strips={},spray={},froth={}}
   for j,tex in {"Wash","WaterGlass","WaterThread","WaterThread","FoamLace","WaterGlass","WaterGlass","FoamLace"} do
+   -- Preserve wash, glass, filaments and both foam edges. Adjacent spans
+   -- have identical endpoint tangents, so share their attachments.
+   if j==4 or j==6 then continue end
    local lane={}
-   for k=1,3 do lane[k]=strip("Breaker"..side.."_"..j.."_"..k,tex) end
+   for k=1,3 do lane[k]=strip("Breaker"..side.."_"..j.."_"..k,tex,lane[k-1]) end
    w.strips[j]=lane
   end
   for k=1,3 do
@@ -938,7 +986,8 @@ local function makeBreakers(r)
  local offsets={0,.23,-.52,.62,.56,-.39,.02,.31}
  local spreads={2.3,1.37,.19,.16,.71,.65,1.21,.85}
  local alphas={.94,.76,.62,.65,.59,.77,.71,.45}
- for n=1,6 do eddy[n]=strip("AnkleCurrent","WaterGlass") end
+ local turns=4
+ for n=1,turns do eddy[n]=strip("AnkleCurrent","WaterGlass",eddy[n-1]) end
  local hue,deep,foam,aqua
  return function(t,unit,hit,charge,view)
   local scale=unit*r.size
@@ -1054,9 +1103,10 @@ local function makeBreakers(r)
   for j,b in eddy do
    b.Enabled=active
    if not active then continue end
-   local a,q=(j-1)/6,j/6
+   local a,q=(j-1)/turns,j/turns
    local function breadth(f) return .001+.89*scale*math.max(0,sin(pi*f))^.72 end
-   windSpan(b,spiral(a),spiral(a)+(spiral(a+.001)-spiral(a-.001))*28,spiral(q)-(spiral(q+.001)-spiral(q-.001))*28,spiral(q),breadth(a),breadth(q))
+   local function tangent(f) return (spiral(f+.001)-spiral(f-.001))/(.006*turns) end
+   windSpan(b,spiral(a),spiral(a)+tangent(a),spiral(q)-tangent(q),spiral(q),breadth(a),breadth(q))
    b:SetTextureOffset((t*1.08)%1)
    if configured then continue end
    b.Color=ColorSequence.new(aqua:Lerp(white,.33))
@@ -1499,7 +1549,7 @@ local function motion(i,r,dt)
   elseif p.isVeil then
    -- Keep roots on the grass in world space, including during camera orbit.
    local f=(t*(.33+.045*(j%4))+j*.618034)%1
-   local a=2*pi*j/24+.072*sin(j*6.92+t*.53)+.105*f
+   local a=2*pi*j/(i==10 and 16 or 24)+.072*sin(j*6.92+t*.53)+.105*f
    local radius=4.35+.23*cos(j*3.1)+.36*f
    if i==10 then radius+=.33+1.05*f end
    local lift=i==10 and (.32+.4*(j%3)) or j%3==0 and 1.26 or .49
@@ -1514,7 +1564,7 @@ local function motion(i,r,dt)
    opacity=sin(pi*f)^.82*(.58+.17*sin(j*4+t*.84)+.13*hit)*r.density
    if i==10 then
     w*=1.24
-    opacity*=1.42
+    opacity*=1.65
    end
   elseif kind=="mantle" then
    -- Ping-pong preserves continuity at both ends of the wing flutter.
@@ -1561,7 +1611,7 @@ local function motion(i,r,dt)
    local tip=hind and bones[limb==1 and 18 or 21].TransformedWorldCFrame.Position or joint-V(0,.61,0)*unit
    local tick=math.floor(t*10+limb*.32)
    local function arc(m)
-    local f=m/12
+    local f=m/arcSteps
     local angle=8.75*f+limb*2.7+t*4.85+.24*sin(m*4+tick)
     local radius=((hind and .64 or .40)+.12*sin(tick*3+m*11)+hit*.1)*unit*r.size
     return joint:Lerp(tip,f)+V(cos(angle)*radius,unit*(.46-.69*f+.12*sin(tick+m*4)),sin(angle)*radius)
@@ -1569,12 +1619,12 @@ local function motion(i,r,dt)
    local pulse=.63+.52*sin(limb*1.7+t*7)^2+hit*.72
    local base=pulse*unit*r.size*r.detail
    local previous
-   for n=0,12 do
+   for n=0,arcSteps do
     path[n].Position=arc(n)-r.pos
     local width=1+.5*sin(n*3+tick)
     if n>0 then
-     local j=(limb-1)*12+n
-     local core,fringe=r.lines[j],r.lines[j+48]
+     local j=(limb-1)*arcSteps+n
+     local core,fringe=r.lines[j],r.lines[j+coreCount]
      core.Width0=.041*base*previous core.Width1=.041*base*width
      fringe.Width0=.15*base*previous fringe.Width1=.15*base*width
     end
@@ -1616,17 +1666,9 @@ end
 -- ANIME PASS (2026-12-17): layered flame-tongue envelope per the owner's Anime Aura VFX Guide.
 -- 1 base glow (old cards, smaller and fainter), 2 rising flame tongues around the body, 3 tendrils/streaks, 4 sparks.
 local ANIME=require(script.Parent.AnimePass)
--- Use Eventide’s shared emitter template for floor mist.
-if slot~=1 then rigs[1]={root=new("Folder",container),color=colors[1],magnification=1} end
 local animeStep=ANIME.setup({rigs=rigs,new=new,C=C,V=V,masks=masks,white=white})
-
-if slot~=1 then
- rigs[slot].template=rigs[1]
- rigs[1]=nil
-end
-local purpleFloor=slot==1 and rigs[1].floor or rigs[slot].template.floor
-if purpleFloor then
- for i,r in rigs do
+do
+ local i,r=slot,rigs[slot]
   r.groundSmoke={}
   if i==4 and r.floor then
    local floor=r.floor.part
@@ -1639,20 +1681,23 @@ if purpleFloor then
    end
   end
   local scale=r.magnification
-  for _,source in purpleFloor.part:GetChildren() do
-   local template=source:IsA("Attachment") and source:FindFirstChildOfClass("ParticleEmitter")
-   if template then
-    local at=source
-    if i~=1 then
-     at=source:Clone()
-     at.Position=source.Position*scale*(i==7 and 1.16 or 1)+V(0,.05,0)
-     at.Parent=r.root
-    end
+  local anchors={}
+  if i==1 then
+   for _,at in r.floor.part:GetChildren() do
+    if at:IsA("Attachment") and at:FindFirstChildOfClass("ParticleEmitter") then table.insert(anchors,at) end
+   end
+  else
+   anchors=require(script.Parent.FloorV2).mist(r.root,scale,new,masks,function(t)
+    return r.color:Lerp(white,t)
+   end)
+  end
+  for _,at in anchors do
     local e=at:FindFirstChildOfClass("ParticleEmitter")
     e.Name="FloorSmoke"
     if i~=1 then
+     at.Position=at.Position*(i==7 and 1.16 or 1)+V(0,.05,0)
      e.Color=ColorSequence.new(r.color:Lerp(white,.27),r.color)
-     e.Acceleration=template.Acceleration*scale
+     e.Acceleration*=scale
      e.Speed=NumberRange.new(.5*scale,1.2*scale)
     end
     if (i==3 or i==6) and #r.groundSmoke%2==0 then
@@ -1661,14 +1706,11 @@ if purpleFloor then
     end
     if i==4 or i==8 then e.LightEmission=i==4 and .57 or .53 end
     table.insert(r.groundSmoke,{emitter=e,brightness=i==10 and .48 or i==6 and 1.65 or i==3 and .74 or i==7 and 1.25 or i==4 and .96 or i==9 and 1.15 or i==8 and .84 or 2,offset=at.Position,scale=scale,color=e.Color})
-   end
   end
   tuneGround(r)
- end
 end
 
 local r=rigs[slot]
-if r.template then r.template.root:Destroy() r.template=nil end
 r.cast=0
 return function(dt,feet,forward)
  camera=workspace.CurrentCamera

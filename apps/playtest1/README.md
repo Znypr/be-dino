@@ -37,3 +37,24 @@ Playtest 1 Studio save 223 adds the hidden cosmetic in slot 10. BinaryRain.patch
 Only the owner has access by default. In J → Gifts, choose a recipient and Binary · player, or choose Binary · server. Review and confirm to permanently grant the aura. The server targets loaded players in this instance and skips existing owners. No automatic join gifts. The card appears in the avatar shop only after ownership.
 
 Studio checks covered owner equip, isolated non-owner rejection, both gift scopes, duplicate and unloaded targets, inventory serialization and hidden card visibility. No live gifts were issued.
+
+## Full avatar renderer budget
+
+The comparison uses a separate local Studio place. The original renderer is from 0fcc8fcf. Both variants use the same local avatar. Counts include all descendants of the effect folder after initialization, excluding the avatar and the folder itself. Run CheckAuraBudget.luau from the test client with the renderer modules in ReplicatedStorage.Optimized.
+
+| Aura | Original objects | Updated objects | Original ms | Updated ms |
+| --- | ---: | ---: | ---: | ---: |
+| Eventide | 183 | 175 | 0.087 | 0.081 |
+| Still Hour | 172 | 164 | 0.065 | 0.061 |
+| Null Plume | 266 | 233 | 0.177 | 0.162 |
+| Gale Crown | 376 | 246 | 0.170 | 0.136 |
+| Rime Bloom | 188 | 179 | 0.105 | 0.103 |
+| Stormbreak | 362 | 249 | 0.230 | 0.187 |
+| Solar Eruption | 277 | 244 | 0.182 | 0.162 |
+| Tidal Spiral | 371 | 249 | 0.294 | 0.214 |
+| Sakura Reverie | 325 | 247 | 0.315 | 0.236 |
+| Binary Rain | 571 | 250 | 0.264 | 0.153 |
+
+Timing is the median CPU time of one scripted update in desktop Studio. Each variant ran twice in alternating order with 15 warmup steps and 150 measured steps per pass. The avatar position and facing changed at each step. Timing excludes rendering, setup, cleanup and the controller. It does not measure FPS, GPU time or device performance.
+
+Binary Rain uses 16 multiline labels and six reusable pairs of ripples and mist. Gale Crown uses curved quarters with shared endpoints. Stormbreak keeps both lightning layers with fewer segments. Tidal Spiral shares tangents and reduces overlapping water strips. Sakura retains the blossom arch with fewer particles along the moving paths.
