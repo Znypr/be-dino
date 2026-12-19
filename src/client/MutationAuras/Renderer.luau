@@ -40,8 +40,9 @@ local function sprite(r,bone,style,width,height,offset,phase)
  table.insert(r.cards,{gui,img,bone,offset,phase,width,height,style})
 end
 local rigs={}
-local function beam(root,width)
- local a,b=new("Attachment",root),new("Attachment",root)
+local function beam(root,width,a,b)
+ a=a or new("Attachment",root)
+ b=b or new("Attachment",root)
  return new("Beam",root,{Attachment0=a,Attachment1=b,FaceCamera=true,LightEmission=1,LightInfluence=0,Width0=width,Width1=width,Segments=10})
 end
 local function emit(r,parent,texture,rate,size,speed,alpha,spread)
@@ -347,7 +348,24 @@ for i,r in rigs do
   end
   r.mark=mark
  end
- for j=1,({0,0,17,0,0,96,20,0,0})[i] do r.lines[j]=beam(r.root,.04) end
+ if i==6 then
+  -- Core and fringe share a polyline. Each limb needs just thirteen anchors.
+  r.paths={}
+  for limb=1,4 do
+   local path={}
+   r.paths[limb]=path
+   for n=0,12 do
+    path[n]=new("Attachment",r.root)
+    if n>0 then
+     local j=(limb-1)*12+n
+     r.lines[j]=beam(r.root,.04,path[n-1],path[n])
+     r.lines[j+48]=beam(r.root,.04,path[n-1],path[n])
+    end
+   end
+  end
+ else
+  for j=1,({0,0,17,0,0,0,20,0,0})[i] do r.lines[j]=beam(r.root,.04) end
+ end
 end
 local function tuneGround(r)
  if not r.groundSmoke then return end
@@ -794,6 +812,10 @@ local function makeBreakers(r)
   waves[side]=w
  end
  local eddy={}
+ local configured=false
+ local offsets={0,.23,-.52,.62,.56,-.39,.02,.31}
+ local spreads={2.3,1.37,.19,.16,.71,.65,1.21,.85}
+ local alphas={.94,.76,.62,.65,.59,.77,.71,.45}
  for n=1,6 do eddy[n]=strip("AnkleCurrent","WaterGlass") end
  local hue,deep,foam,aqua
  return function(t,unit,hit,charge,view)
@@ -825,10 +847,10 @@ local function makeBreakers(r)
    local lip=width-(big and 3.55 or 1.65)-.87*curl
    local crown=height+.43*curl
    for j,lane in w.strips do
-    for _,b in lane do b.Enabled=active end
+    if not configured then for _,b in lane do b.Enabled=active end end
     if not active then continue end
-    local offset=({0,.23,-.52,.62,.56,-.39,.02,.31})[j]
-    local spread=({2.3,1.37,.19,.16,.71,.65,1.21,.85})[j]*(big and 1 or .73)
+    local offset=offsets[j]
+    local spread=spreads[j]*(big and 1 or .73)
     local wave=phase+j*.81
     local drift=offset+.17*sin(wave)
     local a=point(-.32,1.25+.29*sin(wave),1.39)
@@ -844,11 +866,12 @@ local function makeBreakers(r)
     windSpan(lane[2],b,b+tb,c-tc,c,wb,wc)
     windSpan(lane[3],c,c+tc,d+point(.19,.62+.35*curl,.1),d,wc,.002)
     local tint=(j==1 or j==7) and deep or (j==5 or j==8) and foam or aqua:Lerp(white,.24)
-    local alpha=({.94,.76,.62,.65,.59,.77,.71,.45})[j]
+    local alpha=alphas[j]
     local scroll=t*(.45+.063*j+.07*i)+.065*sin(phase)
     for k,line in lane do
-     line.TextureLength=(j==5 and 2.47 or j==8 and 3.79 or 3.91+.22*j)*scale
      line:SetTextureOffset((scroll-(k-1)*.34)%1)
+     if configured then continue end
+     line.TextureLength=(j==5 and 2.47 or j==8 and 3.79 or 3.91+.22*j)*scale
      line.Color=ColorSequence.new(tint)
      line.Brightness=j==5 and 1.52 or j==1 and 2.45 or 1.93
      local opacity=sat(power*alpha*(j==5 and k==1 and .18 or 1))
@@ -875,25 +898,29 @@ local function makeBreakers(r)
     local breaking=active and r.density>0
     if e.Enabled~=breaking then e.Enabled=breaking if not breaking then e:Clear() end end
     if breaking then
-     e.Color=ColorSequence.new(foam,aqua)
-     e.TimeScale=math.min(1,r.speed)
      e.Rate=(big and 9 or 6)*r.density*(.67+curl)
-     e.Speed=NumberRange.new(.46*scale,1.66*scale)
      e.Acceleration=(-view.RightVector*sign*2.9-Vector3.yAxis*6)*scale
-     e.Brightness=1.17*power
-     e.Size=NumberSequence.new((big and .98 or .72)*scale,.21*scale)
+     if not configured then
+      e.Color=ColorSequence.new(foam,aqua)
+      e.TimeScale=math.min(1,r.speed)
+      e.Speed=NumberRange.new(.46*scale,1.66*scale)
+      e.Brightness=1.17*power
+      e.Size=NumberSequence.new((big and .98 or .72)*scale,.21*scale)
+     end
     end
     local show=r.show.G and power>.005 and r.density>0
     if p.Enabled~=show then p.Enabled=show if not show then p:Clear() end end
     if show then
-     p.Color=ColorSequence.new(foam,aqua)
-     p.TimeScale=math.min(1,r.speed)
-     p.Brightness=2.36*power
      p.Rate=(big and 15 or 10)*r.density*(.5+1.34*(k==3 and curl or swell)+hit*2)
-     p.Speed=NumberRange.new(1.48*scale,3.83*scale)
      p.Acceleration=(view.RightVector*((k==1 and 1 or -1)*sign*2.76)-Vector3.yAxis*9.6)*scale
-     p.Size=seq(.028*scale,(k==2 and .29 or .19)*scale,.155*scale,0)
-     p.Transparency=seq(.4,.055,.23,1)
+     if not configured then
+      p.Color=ColorSequence.new(foam,aqua)
+      p.TimeScale=math.min(1,r.speed)
+      p.Brightness=2.36*power
+      p.Speed=NumberRange.new(1.48*scale,3.83*scale)
+      p.Size=seq(.028*scale,(k==2 and .29 or .19)*scale,.155*scale,0)
+      p.Transparency=seq(.4,.055,.23,1)
+     end
     end
    end
   end
@@ -908,10 +935,14 @@ local function makeBreakers(r)
    local a,q=(j-1)/6,j/6
    local function breadth(f) return .001+.89*scale*math.max(0,sin(pi*f))^.72 end
    windSpan(b,spiral(a),spiral(a)+(spiral(a+.001)-spiral(a-.001))*28,spiral(q)-(spiral(q+.001)-spiral(q-.001))*28,spiral(q),breadth(a),breadth(q))
+   b:SetTextureOffset((t*1.08)%1)
+   if configured then continue end
    b.Color=ColorSequence.new(aqua:Lerp(white,.33))
-   b.Brightness=1.85 b.TextureLength=2.7*scale b:SetTextureOffset((t*1.08)%1)
+   b.Brightness=1.85 b.TextureLength=2.7*scale
    b.Transparency=NumberSequence.new(1-sat(.76*power))
   end
+  -- Palette, size and visibility are fixed for the lifetime of this rig.
+  configured=true
  end
 end
 local function stormFloor(r,t,hit,unit)
@@ -1388,16 +1419,14 @@ local function motion(i,r,dt)
   img.ImageTransparency=1-sat(opacity*r.power*r.detail)
   if g.Enabled then place(g,p.world or point(x,y),w,h,depth) end
  end
- for j,b in r.lines do
-  b.Enabled=r.show[layerKeys[r.beamParts[j]]] and not (r.anime or (r.motifCast and (i==2 or i==3) and hit<.05))
-  if not b.Enabled then continue end
-  local a=j*2.4+t
-  local u,v,w,q=point(0,0),point(0,0),.05,0
-  if i==6 then
-   -- Two coincident paths per limb, a white filament and a diffuse blue fringe.
-   local k=(j-1)%48
-   local limb=math.floor(k/12)+1
-   local n=k%12
+ if i==6 then
+  local enabled=r.show[layerKeys[r.beamParts[1]]] and not r.anime
+  if enabled~=r.pathsEnabled then
+   for _,line in r.lines do line.Enabled=enabled end
+   r.pathsEnabled=enabled
+  end
+  if not enabled then return end
+  for limb,path in r.paths do
    local hind=limb<=2
    local bones=r.skins[1].bones
    local joint=bones[({17,20,9,11})[limb]].TransformedWorldCFrame.Position
@@ -1410,11 +1439,28 @@ local function motion(i,r,dt)
     return joint:Lerp(tip,f)+V(cos(angle)*radius,unit*(.46-.69*f+.12*sin(tick+m*4)),sin(angle)*radius)
    end
    local pulse=.63+.52*sin(limb*1.7+t*7)^2+hit*.72
-   local thick=(j>48 and .15 or .041)*pulse*unit*r.size*r.detail
-   b.Width0=thick*(1+.5*sin(n*3+tick)) b.Width1=thick*(1+.5*sin((n+1)*3+tick))
-   b.Attachment0.Position=arc(n)-r.pos b.Attachment1.Position=arc(n+1)-r.pos
-   continue
-  elseif i==7 then
+   local base=pulse*unit*r.size*r.detail
+   local previous
+   for n=0,12 do
+    path[n].Position=arc(n)-r.pos
+    local width=1+.5*sin(n*3+tick)
+    if n>0 then
+     local j=(limb-1)*12+n
+     local core,fringe=r.lines[j],r.lines[j+48]
+     core.Width0=.041*base*previous core.Width1=.041*base*width
+     fringe.Width0=.15*base*previous fringe.Width1=.15*base*width
+    end
+    previous=width
+   end
+  end
+  return
+ end
+ for j,b in r.lines do
+  b.Enabled=r.show[layerKeys[r.beamParts[j]]] and not (r.anime or (r.motifCast and (i==2 or i==3) and hit<.05))
+  if not b.Enabled then continue end
+  local a=j*2.4+t
+  local u,v,w,q=point(0,0),point(0,0),.05,0
+  if i==7 then
    local f=(t*.88+j*.618)%1
    local phi=j*2.4+t*.16
    local d=2.27+f*(1.55+hit*1.42)-charge*.81
