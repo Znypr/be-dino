@@ -10,6 +10,7 @@ local slots = {
     solar_eruption = 7,
     tidal_spiral = 8,
     sakura_reverie = 9,
+    binary_rain = 10,
 }
 function M.slot(id)
     return slots[id]

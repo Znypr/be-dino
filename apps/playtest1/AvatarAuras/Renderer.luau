@@ -23,8 +23,8 @@ local function anchor(pos,size)
  return new("Part",container,{Anchored=true,CanCollide=false,CanTouch=false,CanQuery=false,Transparency=1,Position=pos,Size=size or Vector3.one,Name="Emitter"})
 end
 local white=C(255,255,255)
-local colors={C(177,70,251),C(255,195,63),C(234,18,40),C(128,244,105),C(135,226,255),C(46,102,255),C(255,123,14),C(0,193,241),C(255,61,134)}
-local names={"Eventide","Still Hour","Null Plume","Gale Crown","Rime Bloom","Stormbreak","Solar Eruption","Tidal Spiral","Sakura Reverie"} -- kidtext-ok: internal effect names, including the approved Null Plume
+local colors={C(177,70,251),C(255,195,63),C(234,18,40),C(128,244,105),C(135,226,255),C(46,102,255),C(255,123,14),C(0,193,241),C(255,61,134),C(53,255,42)}
+local names={"Eventide","Still Hour","Null Plume","Gale Crown","Rime Bloom","Stormbreak","Solar Eruption","Tidal Spiral","Sakura Reverie","Binary Rain"} -- kidtext-ok: internal effect names, including the approved Null Plume
 local function seq(a,b,c,d)
  return NumberSequence.new({NumberSequenceKeypoint.new(0,a),NumberSequenceKeypoint.new(.18,b),NumberSequenceKeypoint.new(.65,c),NumberSequenceKeypoint.new(1,d)})
 end
@@ -262,6 +262,11 @@ for i,r in rigs do
    img.ImageRectSize=Vector2.new(mirror and -112 or 112,128)
   end
   for j=1,8 do layer(r,"arcflash",j) end
+ elseif i==10 then
+  for j=1,24 do
+   layer(r,"AshVeil"..(1+j%3),j)
+   r.layers[#r.layers].isVeil=true
+  end
  elseif i==9 then
   -- The arch and flower are built together after the beam helpers.
  elseif i==8 then
@@ -364,7 +369,7 @@ for i,r in rigs do
    end
   end
  else
-  for j=1,({0,0,17,0,0,0,20,0,0})[i] do r.lines[j]=beam(r.root,.04) end
+  for j=1,({0,0,17,0,0,0,20,0,0,0})[i] do r.lines[j]=beam(r.root,.04) end
  end
 end
 local function tuneGround(r)
@@ -487,7 +492,8 @@ local parts={
  {"Crest","Spine wake","Limb arcs","Eye tracer"},
  {"Solar eclipse","Eruptions","Ember glints","Heat sparks"},
  {"Breakers","Sea spray"},
- {"Branch","Blossoms","Falling petals","Flower wind"}
+ {"Branch","Blossoms","Falling petals","Flower wind"},
+ {"Rolling mist","Binary rain","Impacts"}
 }
 local cardPart={SolarDisc=1,SolarEdge=1,eclipse=1,dial=3,wheel=3,mantle=1,quill=2,glint=3,spire=1,crownGem=1,rime=1,frost=2,arcflash=3,SunPlume=2,SunCurl=2,SunWisp=2,spray=2}
 local layerKeys={"D","G","H","I","J"}
@@ -777,6 +783,122 @@ local function sakura(r)
  end
 end
 if slot==9 then rigs[9].sakura=sakura(rigs[9]) end
+if slot==10 then
+ local r=rigs[10]
+ local seal=plane(r,"BinaryCircuit","StormRing",3)
+ -- Eight chip traces on the shared luminous perimeter.
+ local function trace(a,x,y,w,h,angle)
+  new("Frame",seal.gui,{AnchorPoint=Vector2.new(.5,.5),BorderSizePixel=0,BackgroundColor3=r.color,
+   Position=UDim2.fromScale(.5+x*cos(a)-y*sin(a),.5+x*sin(a)+y*cos(a)),
+   Size=UDim2.fromScale(w,h),Rotation=math.deg(a)+angle,ZIndex=2})
+ end
+ for j=0,7 do
+  local a=j*pi/4
+  trace(a,.224,0,.248,.007,0)
+  trace(a,.35,0,.028,.028,0)
+  if j%2==0 then trace(a,.093,0,.009,.194,0) end
+  for _,side in {-1,1} do
+   trace(a,.16,.026*side,.12,.005,0)
+   trace(a,.244,.05*side,.07,.005,45*side)
+   trace(a,.309,.074*side,.084,.005,0)
+  end
+ end
+ local fog,streams={},{}
+ local function board(name,b)
+  return new("BillboardGui",r.root,{Name=name,Adornee=r.root,LightInfluence=0,Brightness=b,ClipsDescendants=false})
+ end
+ for j=1,12 do
+  local g=board("BinaryMist",1.65)
+  local im=new("ImageLabel",g,{ImageContent=mask("umbra"),Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
+  fog[j]={g,im}
+ end
+ for j=1,20 do
+  local g=board("BinaryStream",2.3)
+  local trail=new("ImageLabel",g,{Name="Trail",ImageContent=mask("AshVeil"..(1+j%3)),BackgroundTransparency=1,
+   AnchorPoint=Vector2.new(.5,1),Position=UDim2.fromScale(.5,1),Size=UDim2.fromScale(3.2,1.16)})
+  local puff=board("ImpactMist",2.35)
+  local cloud=new("ImageLabel",puff,{ImageContent=mask("AshVeil"..(1+j%3)),Size=UDim2.fromScale(1,1),BackgroundTransparency=1})
+  local digits={}
+  for k=1,9 do
+   digits[k]=new("TextLabel",g,{ZIndex=2,Font=Enum.Font.Code,TextScaled=true,BackgroundTransparency=1,
+    Text=(j*k+j+math.floor(k*1.6))%2==0 and "0" or "1",Size=UDim2.fromScale(1,1/9),Position=UDim2.fromScale(0,1-k/9)})
+  end
+  streams[j]={g,digits,plane(r,"BinaryRipple","Undertow",3),-1,trail,puff,cloud}
+ end
+ r.binary=function(t,unit,hit,charge,view,place)
+  local scale=unit*r.size
+  local c,power=r.color,r.power
+  local bright=c:Lerp(white,.38)
+  local strength=power*r.detail
+  local span=9.6*scale
+  seal.gui.Enabled=r.show.A and power>0
+  seal.part.Size=V(span,.025,span)
+  seal.part.CFrame=cf3(r.pos+V(0,.086,0))*CFrame.Angles(0,t*.085,0)
+  seal.img.ImageColor3=c:Lerp(white,.13)
+  seal.img.ImageTransparency=1-sat(power*(.81+.08*sin(3*t)+.21*hit))
+  local right=view.RightVector
+  local back=Vector3.yAxis:Cross(right)
+  for j,p in fog do
+   local g,im=p[1],p[2]
+   g.Enabled=r.show.D and strength>0
+   if not g.Enabled then continue end
+   local f=(t*.18+j*.38197)%1
+   local x=sin(j*2.37)*(3.85+.53*sin(t+j)+hit)
+   local y=2.1+4.1*f+.42*sin(j*4)+.48*hit
+   local w=5.8+1.4*f+.69*hit
+   place(g,r.pos+(right*x+V(0,y,0))*scale,w,w*.96,2.7+j*.07)
+   im.Rotation=j*73+t*(j%2==0 and 11 or -13)
+   im.ImageColor3=j%3==0 and c:Lerp(C(0,5,2),.78) or c
+   im.ImageTransparency=1-sat(strength*(.68+.2*charge)*sin(pi*f)^.65)
+  end
+  for j,p in streams do
+   local g,digits,ripple=p[1],p[2],p[3]
+   local active=j<=math.round(20*r.density) and strength>0
+   local phase=t*(.48+.07*sin(j*17.53))+j*.137
+   local f=phase%1
+   local x=(j%2==0 and 1 or -1)*(.46+.602*((math.ceil(j/2)*7)%10))
+   local z=abs(x)>3.4 and -2.4 or .72+1.2*(j*.71%1)
+   if abs(x)>5 then z=-.6 end
+   local origin=r.pos+(right*x*(1+z*.055)+back*z)*scale
+   local h=.43+.18*(j*.754%1)
+   local y=(.76-f)*11.5
+   g.Enabled=active and r.show.G
+   if g.Enabled then
+    g.StudsOffsetWorldSpace=origin-r.pos+V(0,(y+4.5*h)*scale,0)
+    g.Size=UDim2.fromScale(h*scale,9*h*scale)
+    local trail=p[5]
+    trail.ImageColor3=c:Lerp(C(0,40,18),.24)
+    trail.Rotation=3*sin(t*3+j)
+    trail.ImageTransparency=1-sat(strength*(.68+.065*hit)*sat((y+1.2)/1.4)*sat((8.8-y)/3.3))
+    local tick=math.floor(phase*12)
+    for k,o in digits do
+     if tick~=p[4] then o.Text=sin(j*37+k*57+tick*2.15)>0 and "1" or "0" end
+     o.TextColor3=k==1 and bright or c
+     local height=y+(k-.5)*h
+     o.TextTransparency=1-sat(strength*(1.24-k*.101+.18*hit)*sat(height*3)*sat(9-height))
+    end
+    p[4]=tick
+   end
+   local age=(f-.76)%1
+   ripple.gui.Enabled=active and r.show.H and age<.37
+   local puff,cloud=p[6],p[7]
+   puff.Enabled=ripple.gui.Enabled
+   if ripple.gui.Enabled then
+    local life=age/.37
+    place(puff,origin+V(0,.15+.58*life,0)*scale,1.15+1.8*life,1.05+life,0)
+    cloud.ImageColor3=c
+    cloud.Rotation=j*71+life*47
+    cloud.ImageTransparency=1-sat(strength*(1-life^1.6))
+    local w=(.69+age*4.4)*scale
+    ripple.part.Size=V(w,.018,w)
+    ripple.part.CFrame=cf3(origin+V(0,.113,0))
+    ripple.img.ImageColor3=bright
+    ripple.img.ImageTransparency=1-sat(strength*1.6*(1-age/.37))
+   end
+  end
+ end
+end
+
 local function makeBreakers(r)
  -- Foam stock: create.roblox.com/store/asset/85447548589768 and /16375320960.
  local maps={WaterGlass="rbxassetid://82524747954151",FoamLace="rbxassetid://16375320922",
@@ -1156,6 +1278,7 @@ local function motion(i,r,dt)
  end
  local center=r.pos+V(0,2.95,0)*unit
  local function point(x,y) return center+(view.RightVector*x+view.UpVector*y)*(r.size*unit) end
+ if r.binary then r.binary(t,unit,hit,charge,view,place) end
  if i==9 then r.sakura(t,unit,hit,charge,view,place) end
  if i==8 then
   if not r.breakers then r.breakers=makeBreakers(r) end
@@ -1378,16 +1501,21 @@ local function motion(i,r,dt)
    local f=(t*(.33+.045*(j%4))+j*.618034)%1
    local a=2*pi*j/24+.072*sin(j*6.92+t*.53)+.105*f
    local radius=4.35+.23*cos(j*3.1)+.36*f
-   local lift=j%3==0 and 1.26 or .49
+   if i==10 then radius+=.33+1.05*f end
+   local lift=i==10 and (.32+.4*(j%3)) or j%3==0 and 1.26 or .49
    local high=.13+f*lift
    p.world=r.pos+V(cos(a)*radius,high,sin(a)*radius)*unit*r.size
    depth=0
    w=3.08+.68*f+.34*sin(j*4)
    h=1.44+lift*.57+.88*f
    rot=14*sin(j*8)+22*(f-.5)*(j%2==0 and 1 or -1)
-   g.Brightness=1.58
+   g.Brightness=i==10 and 2.85 or 1.58
    img.ImageColor3=r.color:Lerp(C(15,1,6),j%4==0 and .85 or .07)
    opacity=sin(pi*f)^.82*(.58+.17*sin(j*4+t*.84)+.13*hit)*r.density
+   if i==10 then
+    w*=1.24
+    opacity*=1.42
+   end
   elseif kind=="mantle" then
    -- Ping-pong preserves continuity at both ends of the wing flutter.
    local frame=7-abs(7-math.floor(t*12)%14)
@@ -1532,7 +1660,7 @@ if purpleFloor then
      e.RotSpeed=NumberRange.new(-38,38)
     end
     if i==4 or i==8 then e.LightEmission=i==4 and .57 or .53 end
-    table.insert(r.groundSmoke,{emitter=e,brightness=i==6 and 1.65 or i==3 and .74 or i==7 and 1.25 or i==4 and .96 or i==9 and 1.15 or i==8 and .84 or 2,offset=at.Position,scale=scale,color=e.Color})
+    table.insert(r.groundSmoke,{emitter=e,brightness=i==10 and .48 or i==6 and 1.65 or i==3 and .74 or i==7 and 1.25 or i==4 and .96 or i==9 and 1.15 or i==8 and .84 or 2,offset=at.Position,scale=scale,color=e.Color})
    end
   end
   tuneGround(r)
