@@ -1,0 +1,2 @@
+# Unified diff context includes a leading space before source tabs and empty lines.
+*.patch text eol=lf -whitespace

@@ -1,0 +1,262 @@
+--- a/BiomeVeg.luau
++++ b/BiomeVeg.luau
+@@ -114,7 +114,2 @@
+ 
+-local function kitHeight(kit: Model): number
+-	local _, s = kit:GetBoundingBox()
+-	return s.Y
+-end
+-
+ local cache: {[string]: Folder} = {}
+@@ -125,2 +120,6 @@
+ 	local f = Instance.new("Folder"); f.Name = "Biome_" .. name
++	-- Each map entry has one orientation, tint and collision policy.
++	-- Only position and size vary per spot. Discard templates after this build.
++	local prepared: {[any]: {model: Model, height: number, bottomOffset: number}} = {}
++	local alternatives: {[any]: any} = {}
+ 	local kept: {Instance} = {}
+@@ -129,3 +128,4 @@
+ 		if e[1] == "keep" and e.avoid and string.find(s.orig.Name, e.avoid) then
+-			e = {e.alt, e[2], 1.05}
++			alternatives[e] = alternatives[e] or {e.alt, e[2], 1.05}
++			e = alternatives[e]
+ 		end
+@@ -137,4 +137,6 @@
+ 		elseif e[1] ~= "none" then
+-			local src = KITS:FindFirstChild(e[1]) :: Model?
+-			if src then
++			local spec = prepared[e]
++			if not spec then
++				local src = KITS:FindFirstChild(e[1]) :: Model?
++				if not src then continue end
+ 				local k = src:Clone()
+@@ -148,15 +150,4 @@
+ 				end
+-				local h = kitHeight(k)
+-				local jitter = if under then 0.75 + hash(s.i, 5) * 0.55 else 1
+-				if h > 0.01 then k:ScaleTo(k:GetScale() * (s.height * e[3] * jitter) / h) end
+-				local yaw = select(2, s.pivot:ToEulerAnglesYXZ())
+-				local at, bottom = s.pivot.Position, s.bottom
+-				if under then
+-					local c = clumpSpot(s)
+-					if c then at, bottom = c, c.Y end
+-				end
+-				k:PivotTo(CFrame.new(at) * CFrame.Angles(0, yaw + (s.i % 7) * 0.9, 0))
+-				local cf, size = k:GetBoundingBox()
+-				local sink = if under then size.Y * 0.12 else 0
+-				k:PivotTo(k:GetPivot() + Vector3.new(0, bottom - sink - (cf.Position.Y - size.Y / 2), 0))
++				local bounds, extent = k:GetBoundingBox()
++				local h = extent.Y
+ 				local solid = s.cat == "Trees" or s.cat == "Rocks"
+@@ -173,2 +164,29 @@
+ 				end
++				spec = {model = k, height = h, bottomOffset = k:GetPivot().Position.Y - bounds.Position.Y + h / 2}
++				prepared[e] = spec
++			end
++			do
++				local k = spec.model:Clone()
++				local h = spec.height
++				local jitter = if under then 0.75 + hash(s.i, 5) * 0.55 else 1
++				local factor = if h > 0.01 then (s.height * e[3] * jitter) / h else 1
++				if factor ~= 1 then k:ScaleTo(k:GetScale() * factor) end
++				local yaw = select(2, s.pivot:ToEulerAnglesYXZ())
++				local at, bottom = s.pivot.Position, s.bottom
++				if under then
++					local c = clumpSpot(s)
++					if c then at, bottom = c, c.Y end
++				end
++				local rotation = CFrame.Angles(0, yaw + (s.i % 7) * 0.9, 0)
++				-- A yaw preserves vertical bounds for level pivots, so ground the kit in one move.
++				if k.PrimaryPart then
++					k:PivotTo(CFrame.new(at) * rotation)
++					local cf, size = k:GetBoundingBox()
++					local sink = if under then size.Y * 0.12 else 0
++					k:PivotTo(k:GetPivot() + Vector3.new(0, bottom - sink - (cf.Position.Y - size.Y / 2), 0))
++				else
++					local sink = if under then h * 0.12 else 0
++					local y = bottom + (spec.bottomOffset - sink) * factor
++					k:PivotTo(CFrame.new(at.X, y, at.Z) * rotation)
++				end
+ 				k.Parent = f
+@@ -178,2 +196,3 @@
+ 	end
++	for _, spec in prepared do spec.model:Destroy() end
+ 	f:SetAttribute("KeptCount", #kept)
+--- a/IceSnow.luau
++++ b/IceSnow.luau
+@@ -3,3 +3,2 @@
+ local RunService = game:GetService("RunService")
+-local cam = workspace.CurrentCamera
+ 
+@@ -77,8 +76,38 @@
+ 
+-RunService.RenderStepped:Connect(function(dt)
+-	box.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 35, 0))
+-	pe.Rate += (target - pe.Rate) * math.min(1, dt * 0.8)
+-	if pe.Rate < 1 and target == 0 then pe.Rate = 0 end
+-	rain.Rate += (rainT - rain.Rate) * math.min(1, dt * 0.8); if rain.Rate < 1 and rainT == 0 then rain.Rate = 0 end
+-	dust.Rate += (dustT - dust.Rate) * math.min(1, dt * 0.8); if dust.Rate < 0.5 and dustT == 0 then dust.Rate = 0 end
++-- Concentrate particles near the camera under sustained frame pressure.
++-- Reducing both area and rate together preserves density near the player.
++local elapsed, frames, slow, fast = 0, 0, 0, 0
++local compact = false
++local function fade(emitter, goal, dt)
++	local rate = emitter.Rate
++	if math.abs(rate - goal) < 0.0001 then return end
++	local value = rate + (goal - rate) * math.min(1, dt * 0.8)
++	emitter.Rate = if math.abs(goal - value) < 0.5 then goal else value
++end
++RunService.Heartbeat:Connect(function(dt)
++	if target == 0 and rainT == 0 and dustT == 0 and pe.Rate == 0 and rain.Rate == 0 and dust.Rate == 0 then return end
++	elapsed += dt
++	frames += 1
++	if elapsed >= 1 then
++		local fps = frames / elapsed
++		slow = if fps < 28 then slow + 1 else 0
++		fast = if fps > 42 then fast + 1 else 0
++		if not compact and slow >= 2 then
++			compact = true
++			box.Size = Vector3.new(100, 1, 100)
++		elseif compact and fast >= 5 then
++			compact = false
++			box.Size = Vector3.new(140, 1, 140)
++		end
++		elapsed, frames = 0, 0
++	end
++	local camera = workspace.CurrentCamera
++	if camera then
++		local pos = camera.CFrame.Position + Vector3.new(0, 35, 0)
++		if (box.Position - pos).Magnitude > 0.5 then box.Position = pos end
++	end
++	local density = if compact then 10000 / 19600 else 1
++	fade(pe, target * density, dt)
++	fade(rain, rainT * density, dt)
++	fade(dust, dustT * density, dt)
+ end)
+--- a/PenMachineArt.luau
++++ b/PenMachineArt.luau
+@@ -24,2 +24,4 @@
+  local classic={}; local samples={}
++ -- The dispenser uses separate prompts. Visual meshes never collide or answer queries.
++ local visualOptions={CollisionFidelity=Enum.CollisionFidelity.Box}
+  local function makeTreats()
+@@ -49,3 +51,3 @@
+   end
+-  local p=A:CreateMeshPartAsync(Content.fromObject(e))
++  local p=A:CreateMeshPartAsync(Content.fromObject(e),visualOptions)
+   p.Name="Food ball" p.Color=Color3.new(1,1,1) p.Anchored=true p.CanCollide=false p.CastShadow=false p.CanTouch=false
+@@ -143,2 +145,21 @@
+ local buf=buffer.create(4194304)
++local cutoff=1024*512*4
++local function writeRun(offset,amount,color)
++ buffer.writeu32(buf,offset,color)
++ local filled=4
++ while filled<amount do
++  local len=math.min(filled,amount-filled)
++  buffer.copy(buf,offset+filled,buf,offset,len)
++  filled+=len
++ end
++end
++local function housingTint(color)
++ local tone=if bit32.extract(color,8,8)>160 then .67 else .83
++ tone+=(1-tone)*.25
++ local function channel(shift)
++  return math.round(bit32.extract(color,shift,8)*tone)
++ end
++ return 4278190080+channel(0)+channel(8)*256+channel(16)*65536
++end
++-- The fixed finish covers the upper half of the atlas. Split a run only at that boundary.
+ local offset=0
+@@ -146,8 +167,5 @@
+  local amount=pair[1]*4
+- buffer.writeu32(buf,offset,pair[2])
+- local n=4
+- while n<amount do
+-  local len=math.min(n,amount-n)
+-  buffer.copy(buf,offset+n,buf,offset,len) n+=len
+- end
++ local tinted=math.clamp(cutoff-offset,0,amount)
++ if tinted>0 then writeRun(offset,tinted,housingTint(pair[2])) end
++ if tinted<amount then writeRun(offset+tinted,amount-tinted,pair[2]) end
+  offset+=amount
+@@ -197,2 +215,7 @@
+   for _,m in d.chunks do
++   -- The unsplit crank was only used as a texture holder.
++   if m.template then
++    hardware=Content.fromObject(brushed())
++    continue
++   end
+    if m.metal and hardware and not m.bucket then
+@@ -246,5 +269,5 @@
+    local center=Vector3.zero
+-   local p=A:CreateMeshPartAsync(Content.fromObject(e))
++   local p=A:CreateMeshPartAsync(Content.fromObject(e),visualOptions)
+    p.Name="Housing" p.Color=Color3.new(1,1,1) p.Position=center p.Material=Enum.Material.SmoothPlastic
+-   if m.metal then if m.template then hardware=p end p.Name="Stainless crank" p.TextureContent=m.bucket and hardware.TextureContent or Content.fromObject(brushed()) p.Material=Enum.Material.Metal p.Reflectance=.045 elseif m.shell then p.Material=Enum.Material.Concrete end
++   if m.metal then p.Name="Stainless crank" p.TextureContent=m.bucket and hardware or Content.fromObject(brushed()) p.Material=Enum.Material.Metal p.Reflectance=.045 elseif m.shell then p.Material=Enum.Material.Concrete end
+    if m.printed then p.TextureContent=Content.fromObject(atlas) end
+@@ -253,3 +276,3 @@
+    if m.moving then p.Name=m.moving table.insert(crankPieces,p) end
+-   anchor(p,if m.template then nil else model)
++   anchor(p,model)
+   end
+@@ -294,3 +317,3 @@
+  band(18,122,148,{{1.313,1.21,255,255,255,0},{1.38,1.14,255,255,255,.72},{1.45,1.05,255,255,255,0}})
+- local proto=A:CreateMeshPartAsync(Content.fromObject(e))
++ local proto=A:CreateMeshPartAsync(Content.fromObject(e),visualOptions)
+  proto.Anchored=true proto.CanCollide=false proto.CastShadow=false  proto.Transparency=.13
+@@ -905,45 +928,11 @@
+ 
+- local finishButtons={}
+-local bodies={}
+-local ink
+-local extent=Vector2.new(1024,512)
+-for _,m in models do
+- for _,p in m:GetChildren() do
+-  if (p.Name=="Housing" or p.Name=="Globe seat") and p.Material==Enum.Material.SmoothPlastic then
+-   bodies[p]=p.Color
+-   if p:IsA("MeshPart") and p.TextureContent.Object then
+-    ink=p.TextureContent.Object
+-
+-   end
+-  end
+- end
+-end
+-
+-local function finish(index)
+- for p,base in bodies do
+-  p.Material=if index<=2 then Enum.Material.Plastic else Enum.Material.SmoothPlastic
+-  local tint=({.82,.865,.91})[index]
+-  p.Color=base:Lerp(Color3.new(),1-tint)
+- end
+- if ink then
+-  do
+-   -- This fixed finish is applied once. Reuse the readback buffer in place.
+-   local data=ink:ReadPixelsBuffer(Vector2.zero,extent)
+-   
+-   for i=0,buffer.len(data)-4,4 do
+-    local tone=buffer.readu8(data,i+1)>160 and .67 or .83
+-    tone+=(1-tone)*(index-1)*.25
+-    for j=0,2 do buffer.writeu8(data,i+j,math.round(buffer.readu8(data,i+j)*tone)) end
+-    buffer.writeu8(data,i+3,255)
+-   end
+-   ink:WritePixelsBuffer(Vector2.zero,extent,data)
+-  end
+- end
+- for j,o in finishButtons do
+-  o.BackgroundColor3=if index==j then rgb(255,203,99) else rgb(57,73,69)
+-  o.TextColor3=if index==j then rgb(30,39,35) else rgb(255,249,230)
+- end
+-end
+-
+- finish(2)
++ -- Fixed finish 2. Atlas tint was applied during decompression.
++ for _,m in models do
++  for _,p in m:GetChildren() do
++   if (p.Name=="Housing" or p.Name=="Globe seat") and p.Material==Enum.Material.SmoothPlastic then
++    p.Material=Enum.Material.Plastic
++    p.Color=p.Color:Lerp(Color3.new(),1-.865)
++   end
++  end
++ end
+  local all=models
